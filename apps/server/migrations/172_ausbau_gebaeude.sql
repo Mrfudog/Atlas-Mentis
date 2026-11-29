@@ -35,7 +35,18 @@ select 'buildOption', 'can become', 'possible at', '{Place}'::text[], '{Rule}'::
  where exists (select 1 from relation_def)
 on conflict (type) do nothing;
 
--- Die Kurzansicht des Orts: das Element oben, als Zusatz zu dem, was sie schon sagt.
+-- Die Kurzansicht des Orts: dieselbe Zeile wie `quick` an `Place` in
+-- `packages/registry/src/ansichten.ts` (`ansichten.test.ts` prüft es) — wo
+-- sie noch steht, wie 052/127 sie brachten.
+update interface_def i
+   set views = jsonb_set(i.views::jsonb, '{quick}', v.wert)
+  from (values
+    ('Place', 'quick', '{"adjust":{"add":{"q-f":["Place.kind","Place.environment","Place.state"]},"extra":[{"id":"oq-dev","el":"development","pos":5}]}}'::jsonb)
+  ) as v(art, ansicht, wert)
+ where i.name = v.art
+   and i.views::jsonb -> 'quick' = '{"adjust":{"add":{"q-f":["Place.kind","Place.environment","Place.state"]}}}'::jsonb;
+
+-- Hat jemand die Kurzansicht geändert, kommt nur das Element dazu.
 update interface_def
    set views = jsonb_set(views::jsonb, '{quick,adjust,extra}',
          coalesce(views::jsonb #> '{quick,adjust,extra}', '[]'::jsonb) || '[{"id":"oq-dev","el":"development","pos":5}]'::jsonb)
