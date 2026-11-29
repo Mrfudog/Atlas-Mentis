@@ -3137,6 +3137,36 @@ export const fieldGroups = {
    * Das ist nicht dasselbe wie Sichtbarkeit und nicht dasselbe wie Wissen:
    * ein Ort kann bekannt und trotzdem unerkundet sein.
    */
+  /**
+   * **Ausbau eines Gebäudes** (T-479, REQ-397; vorbereitet in T-470): die
+   * Stufe, auf der ein Betrieb steht, und als was ein Bauplatz betrieben
+   * wird, nachdem die Leitung die Wahl der Gruppe bestätigt hat. Was eine
+   * Stufe bringt und kostet, steht nicht hier, sondern an den Kanten
+   * `hasStage` — am Ort selbst oder an der Regel, als die er betrieben
+   * wird. Gerechnet wird beim Lesen (`developmentOf`, D8).
+   */
+  Development: {
+    schema: {
+      type: 'object',
+      properties: {
+        stage: {
+          type: 'number',
+          min: 0,
+          max: 10,
+          title: 'Stage',
+          description: 'The stage this building is developed to. 0: an empty lot or a building not yet run. What each stage brings and costs is on the stages (has stage edges) of the place or of what it is run as.',
+        },
+        business: {
+          type: 'string',
+          format: 'link',
+          title: 'Run as',
+          target: { interfaces: ['Rule'] },
+          description: 'What this building is run as — one of the build options of the lot, chosen by the group and confirmed by the GM. Its stages apply when the place has none of its own.',
+        },
+      },
+    },
+  },
+
   Explored: {
     schema: {
       type: 'object',

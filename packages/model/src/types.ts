@@ -537,6 +537,8 @@ export type LayoutElementKind =
   | 'crafting'
   /** Die Waren eines Ladens mit ihren Preisen und deren Herkunft (T-129). */
   | 'wares'
+  /** Stufe, Bonus, nächster Ausbau und Optionen eines Gebäudes (T-479). */
+  | 'development'
   /** Was ein Wissen vereint, ausgeschrieben und gesiebt (T-287). */
   | 'knowledgeContents'
   | 'board'
