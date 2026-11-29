@@ -55,6 +55,8 @@ const propertySchema = z
     requiredFor: z.enum(['prepared', 'ready']).optional(),
     description: z.string().optional(),
     glossary: z.string().optional(),
+    /* Das Icon des Feldes (T-461). */
+    icon: z.string().optional(),
     editOnly: z.boolean().optional(),
     suggest: z.boolean().optional(),
     many: z.boolean().optional(),
@@ -87,7 +89,8 @@ const objectSchema: z.ZodType<ObjectSchema> = z.lazy(() =>
 );
 
 const ViewPathStepSchema = z.object({
-  relation: z.string(),
+  /* Eine Art oder mehrere (T-454); eine leere Liste sagt nichts. */
+  relation: z.union([z.string(), z.array(z.string()).min(1)]),
   dir: z.enum(['out', 'in']).optional(),
   type: z.string().optional(),
 });
@@ -108,7 +111,7 @@ const LayoutWhenSchema = z.object({
 const LayoutElementSchema: z.ZodType<LayoutElement> = z.lazy(() =>
   z.object({
     id: z.string(),
-    el: z.enum(['heading', 'text', 'fields', 'prose', 'description', 'composed', 'usedBy', 'relations', 'image', 'linked', 'knowledge', 'map', 'sheet', 'turn', 'spells', 'campaign', 'inventory', 'crafting', 'wares', 'knowledgeContents', 'board', 'initiative', 'quests', 'timeline', 'live', 'table', 'prep', 'crawl', 'stack', 'members', 'standing', 'statblock', 'spell', 'item', 'shape', 'stats', 'token', 'parts', 'rules', 'reader', 'contents', 'classOverview', 'originOverview', 'tabs', 'section', 'columns', 'tileGroup', 'carousel', 'collapsible', 'quote', 'badges', 'edgeTable', 'structure', 'collection', 'steps', 'builder']),
+    el: z.enum(['heading', 'text', 'fields', 'prose', 'description', 'composed', 'usedBy', 'relations', 'image', 'linked', 'knowledge', 'map', 'sheet', 'turn', 'spells', 'campaign', 'inventory', 'crafting', 'wares', 'knowledgeContents', 'board', 'initiative', 'quests', 'timeline', 'live', 'table', 'prep', 'crawl', 'travel', 'stack', 'members', 'standing', 'statblock', 'spell', 'item', 'shape', 'stats', 'token', 'parts', 'rules', 'reader', 'contents', 'classOverview', 'originOverview', 'tabs', 'section', 'columns', 'tileGroup', 'carousel', 'collapsible', 'quote', 'badges', 'edgeTable', 'structure', 'collection', 'steps', 'builder']),
     text: z.string().optional(),
     fields: z.union([z.literal('all'), z.array(z.string())]).optional(),
     except: z.array(z.string()).optional(),
@@ -190,6 +193,8 @@ export const InterfaceDefSchema = z.object({
   targets: z.record(z.string(), linkTargetSchema).optional(),
   /* Wie ein Artikel dieser Art als Marker steht (T-214). */
   markerView: z.enum(['symbol', 'name', 'image', 'card']).optional(),
+  /* Das Icon der Art (T-461): ein Name aus dem Katalog, geerbt. */
+  icon: z.string().optional(),
 });
 
 export const EnumDefSchema = z.object({
@@ -248,6 +253,8 @@ export const ViewDefSchema = z.object({
       article: z.string().optional(),
     })
     .optional(),
+  /* Die Vorgabe einer Erfassungsmaske je Kontext (T-462). */
+  defaultIn: z.array(z.string()).optional(),
   /* Ein Beitrag (T-425, E-168): legt sich über die Ansicht seiner Gruppe. */
   adjust: LayoutAdjustSchema.optional(),
   priority: z.number().optional(),

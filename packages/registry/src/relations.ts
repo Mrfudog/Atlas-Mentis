@@ -28,7 +28,7 @@ export const relations: Record<string, RelationDef> = {
       type: 'object',
       properties: {
         vars: { type: 'object', title: 'Variable bindings' },
-        ability: { type: 'string', title: 'Ability', enum: ['str', 'dex', 'con', 'int', 'wis', 'cha', 'finesse', 'spell'] },
+        ability: { type: 'string', title: 'Ability', enum: ['str', 'dex', 'con', 'int', 'wis', 'cha', 'finesse', 'spell', 'primary'] },
         damageDice: { type: 'string', title: 'Damage dice' },
         damageType: { type: 'string', title: 'Damage type', enumRef: 'DamageType' },
         reach: { type: 'number', min: 0, unit: 'ft', title: 'Reach' },
@@ -41,6 +41,14 @@ export const relations: Record<string, RelationDef> = {
         toHit: { type: 'number', title: 'To hit (book, fixed)', format: 'signed' },
         damageFlat: { type: 'number', title: 'Damage modifier (book, fixed)', format: 'signed' },
         note: { type: 'string', format: 'long', title: 'Only here' },
+        saveDc: { type: 'number', min: 1, title: 'Save DC (here)' },
+        /* **Ab welcher Stufe** (T-497): ein Gefolgsmann (Strongholds &
+           Followers, Flee, Mortals!) schaltet Spezialaktionen mit seiner
+           Stufe frei. Die Stufe steht an seiner Kante `follows`; der Bogen
+           zeigt, was noch gesperrt ist. An der Kante, nicht an der Aktion:
+           dieselbe Aktion kommt bei zwei Gefolgsleuten auf
+           verschiedenen Stufen. */
+        level: { type: 'number', min: 1, max: 20, title: 'From level', description: 'A follower can use this from that level on; its level stands on its “follows” edge.' },
       },
     },
   },
@@ -812,13 +820,16 @@ export const relations: Record<string, RelationDef> = {
            `ringL1` — Wanderung: `prototype/migration/plaetze-nach-dem-blatt.mjs`.
            Wie schnell etwas von einem Platz kommt, sagt die Einstellung
            `slotDraw`, nicht diese Liste. */
+        /* `armor` (T-365, E-153 V5): der eine Rüstungsplatz, bis T-388 die
+           Kleidung einzeln bringt. `head`, `torso`, `hands`, `feet` bleiben
+           in der Liste — was dort liegt, behält seinen Platz. */
         slot: {
           type: 'string',
           title: 'Body slot',
           enum: ['head', 'shoulders', 'torso', 'hands', 'mainHand', 'offHand',
             'legs', 'feet', 'belt', 'holster1', 'holster2',
             'ringR1', 'ringR2', 'ringR3', 'ringR4', 'ringL1', 'ringL2', 'ringL3', 'ringL4',
-            'neck1', 'neck2', 'neck3', 'neck4'],
+            'neck1', 'neck2', 'neck3', 'neck4', 'armor'],
         },
         /* **Der Griff** (T-244): `two` heisst beide Hände — eine
            vielseitige Waffe mit dem zweiten Würfel, eine zweihändige zum
@@ -1554,6 +1565,49 @@ export const relations: Record<string, RelationDef> = {
   },
 
   /**
+   * **Ein System erweitert ein anderes** (E-100, T-132 Schritt 2): es gilt
+   * nur zusammen mit ihm — Default shapes auf Grid oder Slots, Basils
+   * Handwerk auf Kibbles; eine von mehreren Grundlagen genügt
+   * (`mechanicSelection`). `mode: 'overrides'` heisst: bei Gleichstand
+   * gewinnt die Erweiterung. Sie verträgt sich mit allem, womit ihre
+   * Grundlage sich verträgt.
+   */
+  extendsMechanic: {
+    type: 'extendsMechanic',
+    label: 'extends',
+    inverseLabel: 'extended by',
+    means: 'A rule mechanic builds on another and only applies together with it, such as default shapes on the grid inventory; with “overrides” it wins where both say something.',
+    from: ['RuleMechanic'],
+    to: ['RuleMechanic'],
+    cardinality: 'many',
+    props: {
+      type: 'object',
+      properties: {
+        mode: { type: 'string', title: 'How', enum: ['extends', 'overrides'], description: 'Extends adds to the base; overrides also wins where both say something.' },
+      },
+    },
+  },
+
+  /**
+   * **Ein System schliesst ein anderes aus** (E-100): Kibbles und das
+   * Handwerk aus D&D 5e. Einmal gespeichert, gilt in beide Richtungen;
+   * von beiden gilt das höhere im Stapel (E-091), das tiefere wird nicht
+   * angezeigt (E-094). Im selben Modul schliesst sich ohnehin aus, was
+   * keine Kante verbindet — die Kante braucht es dort, wo das nicht reicht:
+   * über Modulgrenzen, oder gegen eine Verträglichkeit, die eine
+   * Grundlage mitbrächte.
+   */
+  excludesMechanic: {
+    type: 'excludesMechanic',
+    label: 'excludes',
+    inverseLabel: 'excluded by',
+    means: 'Two rule mechanics never apply together in a campaign; stored once, it reads both ways, and the higher one in the stack wins.',
+    from: ['RuleMechanic'],
+    to: ['RuleMechanic'],
+    cardinality: 'many',
+  },
+
+  /**
    * Wozu ein Artikel gehört (REQ-005). Ohne diese Kante gehört er der
    * Kampagne selbst und ist immer da — das ist der Normalfall und soll
    * keine Zeile kosten.
@@ -1819,6 +1873,31 @@ export const relations: Record<string, RelationDef> = {
    * eine eigene Kante und darf etwas ganz anderes sagen — genau da wird es
    * interessant (REQ-081): einer traut, der andere nicht.
    */
+  /**
+   * **Gefolge** (T-497): ein Gefolgsmann, Begleiter oder ein Reittier folgt
+   * einer Figur — seinem Mentor, Reiter oder Besitzer. Die Kante steht beim
+   * Folgenden, denn er folgt einem und der Anführer vielen; an ihr stehen
+   * die Stufe (Spezialaktionen, Trefferpunkte nach Stufe) und die Sorte.
+   * Was mit dem Übungsbonus des Anführers wächst, sagt sein Statblock
+   * (`pbFrom`, `addPb`); gerechnet wird beim Lesen (`followerStats`, D8).
+   */
+  follows: {
+    type: 'follows',
+    label: 'follows',
+    inverseLabel: 'followed by',
+    means: 'A retainer, companion or mount follows a character — its mentor, rider or owner; the edge says its level, and its statblock may grow with the leader’s proficiency bonus.',
+    from: ['Creature'],
+    to: ['Creature'],
+    cardinality: 'one',
+    props: {
+      type: 'object',
+      properties: {
+        as: { type: 'string', title: 'As', suggest: true, description: 'retainer, companion, mount, follower — free text.' },
+        level: { type: 'number', min: 1, max: 20, title: 'Level', description: 'The follower’s level: it unlocks actions and hit points per level.' },
+      },
+    },
+  },
+
   regards: {
     type: 'regards',
     label: 'regards',

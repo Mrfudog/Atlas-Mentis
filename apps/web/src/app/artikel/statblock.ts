@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, input, untracked } from '@angular/core';
 import { entityName, enumRefKind, primaryInterface, statblockBook } from '@nw/model';
-import type { Entity, StatblockBook } from '@nw/model';
+import type { Entity, FollowerContext, StatblockBook } from '@nw/model';
 import { Bestand } from '../kern/bestand';
 import { BegriffLink, Glossar } from '../kern/glossar';
 import { Abschnitte } from './abschnitte';
@@ -70,13 +70,23 @@ import { Text } from './text';
         }
       </div>
       <div class="linie" aria-hidden="true"></div>
-      <nw-abschnitte [besitzer]="artikel()" />
+      <nw-abschnitte [besitzer]="artikel()" [folgt]="gefolge()" />
     }
   `,
   styleUrl: './buch.scss',
 })
 export class Statblock {
   readonly artikel = input.required<Entity>();
+  /**
+   * Wem der Statblock folgt (T-497): Stufe und Übungsbonus des Anführers.
+   * Der Server bringt es in `refs.follower` (am Statblock wie an der
+   * Kreatur), der Bestand hält es je Artikel; die Kreaturseite reicht es
+   * ausdrücklich herein, wo sie den gelesenen Statblock zeigt.
+   */
+  readonly folgt = input<FollowerContext | null>(null);
+  protected readonly gefolge = computed<FollowerContext | null>(
+    () => this.folgt() ?? this.bestand.gefolge().get(this.artikel().id) ?? null,
+  );
   /** Die verglichenen Fassungen (T-103): an jeder Zeile steht, was sie anders sagen. */
   readonly fassungen = input<readonly Vergleichsfassung[]>([]);
 
@@ -124,14 +134,21 @@ export class Statblock {
     return art;
   });
 
+  /** Was zuletzt gefragt wurde — kommt derselbe Artikel neu (Live, Speichern), fragt er nicht noch einmal. */
+  private gefragt = '';
+
   constructor() {
+    /* **Eine Frage für alle Übungen** (T-398): je Name eine Suche waren bei
+       einer Figur mit vierzig Übungen vierzig Abrufe, die sich am Server
+       stauten — und jede Antwort änderte `kurz` und holte erneut. */
     effect(() => {
-      const namen = this.uebungsNamen();
+      const namen = [...new Set(this.uebungsNamen())];
       const of = this.quellen();
       if (!namen.length || !of.length) return;
-      untracked(() => {
-        for (const q of namen) void this.bestand.liste({ of, q, limit: 20 }).catch(() => undefined);
-      });
+      const schluessel = `${of.join(',')}|${namen.join('\n')}`;
+      if (schluessel === this.gefragt) return;
+      this.gefragt = schluessel;
+      untracked(() => void this.bestand.liste({ of, name: namen, limit: 200 }).catch(() => undefined));
     });
     /* Worauf eine Fertigkeit rechnet, steht an ihrem Artikel — den holt,
        wer ihn braucht, mit den Teilen in einer Anfrage. */
@@ -160,6 +177,7 @@ export class Statblock {
     const name = this.bestand.name();
     return statblockBook(r, artikel, {
       nameOf: (id) => name(id),
+      follower: this.gefolge(),
       kindOf: (n) => {
         const k = uebungen.get(n.toLowerCase());
         return k ? primaryInterface(k) : undefined;

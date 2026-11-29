@@ -38,13 +38,14 @@ import {
   type TokenScope,
 } from './auth.js';
 import type { Repository } from './repo.js';
-import { currentCampaign, isTableRole } from '@nw/model';
+import { isTableRole } from '@nw/model';
 import { figurDazu } from './figurenzuteilung.js';
 
 /** Die Figuren mit ihrer Kampagne (T-412): `e_1 (in camp)`, ohne bekannte Kampagne nur die Id. */
 const figurenText = (u: { actorIds: string[]; actorCampaigns?: Record<string, string> }): string =>
   u.actorIds.map((a) => (u.actorCampaigns?.[a] ? `${a} (in ${u.actorCampaigns[a]})` : a)).join(', ');
 import { sorgeSpielerEbene } from './spielerebene.js';
+import { kontoKampagne } from './kampagne.js';
 
 async function askPassword(prompt: string): Promise<string> {
   const fromEnv = process.env['NW_PASSWORD'];
@@ -205,7 +206,7 @@ export async function runUserCommand(repo: Repository, argv: string[]): Promise<
       const campaignAt = rest.indexOf('--campaign');
       const kampagne =
         (campaignAt >= 0 ? rest[campaignAt + 1] : undefined) ??
-        currentCampaign(new Map((await repo.listEntities()).map((e) => [e.id, e])), (await repo.getRegistry()).settings ?? null)?.id;
+        kontoKampagne(new Map((await repo.listEntities()).map((e) => [e.id, e])), (await repo.getRegistry()).settings ?? null)?.id;
       if (!kampagne) throw new Error('Keine Kampagne: --campaign <kampagne> angeben.');
       await repo.putUser(figurDazu(existing, kampagne, actorId));
       return `${name} spielt jetzt auch ${actorId} (in ${kampagne}).`;
@@ -223,15 +224,13 @@ export async function runUserCommand(repo: Repository, argv: string[]): Promise<
           ? `${name}: ${r.map(([k, v]) => `${v} in ${k}`).join(', ')}.`
           : `${name} sitzt an keinem Tisch.`;
       }
-      const roles = { ...(existing.roles ?? {}) };
       if (!rolle || rolle === 'none') {
-        delete roles[kampagne];
-        await repo.putUser({ ...existing, roles });
+        await repo.setRole(existing.id, kampagne, null);
         return `${name} hat in ${kampagne} keine Rolle mehr.`;
       }
       if (!isTableRole(rolle)) throw new Error('Rolle: gm | co-gm | player | spectator | none');
-      roles[kampagne] = rolle;
-      await repo.putUser({ ...existing, roles });
+      /* Eine Zeile je Kampagne (T-452): das Konto wird nicht ganz zurückgeschrieben. */
+      await repo.setRole(existing.id, kampagne, rolle);
       /* Wer mitspielt, bekommt seine Spielerebene (T-164). */
       if (rolle === 'player') await sorgeSpielerEbene(repo, existing.id, kampagne);
       return `${name} ist in ${kampagne} jetzt ${rolle}.`;

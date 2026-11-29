@@ -21,7 +21,7 @@ import { Regeloptionen } from '../artikel/regeloptionen';
 import { Reiterleiste } from '../bogen/reiterleiste';
 import { KampagnenSichtbarkeit } from './sichtbarkeit';
 import { KampagnenArtikel } from './artikel-sicht';
-import { KampagnenEntscheidungen, type Aenderungsort } from './entscheidungen';
+import { KampagnenEntscheidungen, springeZu, type Aenderungsort } from './entscheidungen';
 
 /** Die Reiter der Kampagnenseite (T-254), in ihrer Reihenfolge. Ebenen und
  *  Regeln brauchen den Kampagnenartikel; ohne ihn stehen sie nicht da. */
@@ -383,10 +383,11 @@ const ROLLEN: { role: TableRole; text: string }[] = [
                  Kopfleiste; dann sagt sie es, und die Verwaltung schaltet
                  hier um wie dort. -->
             <p class="nicht-laufend">
-              Not the running campaign — the bar shows <b>{{ stapel.laufend()?.name }}</b>.
-              @if (kampagnen()?.isAdmin && m.campaign.exists) {
+              Not your running campaign — the bar shows <b>{{ stapel.laufend()?.name }}</b>.
+              <!-- Seit T-496 je Konto: wer hier eine Rolle hat, wechselt selbst. -->
+              @if (m.campaign.exists && waehlbar(m.campaign.id)) {
                 <button type="button" class="laufend-machen" [disabled]="laeuft()" (click)="laufendMachen(m.campaign.id)">
-                  Make this the running campaign
+                  Switch to this campaign
                 </button>
               }
             </p>
@@ -571,18 +572,10 @@ export class Verwaltung {
     void this.router.navigate([], { queryParams: { tab: id }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
-  /** „Change" an einer Entscheidung (T-141): in ihren Reiter, bei einer Regel an ihr System — das lädt erst, also wird kurz gewartet. */
+  /** „Change" an einer Entscheidung (T-141): in ihren Reiter, bei einer Regel an ihr System, sobald es geladen ist. */
   protected entscheidungAendern(ort: Aenderungsort): void {
     this.zeigeReiter(ort.tab);
-    if (!ort.anchor) return;
-    const ziel = ort.anchor;
-    let versuche = 0;
-    const suchen = () => {
-      const el = document.getElementById(ziel);
-      if (el) el.scrollIntoView({ block: 'start' });
-      else if (++versuche < 30) setTimeout(suchen, 100);
-    };
-    setTimeout(suchen, 0);
+    if (ort.anchor) springeZu(ort.anchor);
   }
 
   protected readonly mehrere = computed(() => (this.kampagnen()?.campaigns.length ?? 0) > 1);
@@ -623,7 +616,12 @@ export class Verwaltung {
     });
   }
 
-  /** Die gezeigte Kampagne laufen lassen — dasselbe wie die Wahl in der Kopfleiste (T-143, T-411). */
+  /** Ob dieses Konto in diese Kampagne wechseln darf (T-496): mit Rolle, die Verwaltung jede. */
+  protected waehlbar(id: string): boolean {
+    return this.stapel.kampagnen().some((c) => c.id === id);
+  }
+
+  /** In die gezeigte Kampagne wechseln — dasselbe wie die Wahl in der Kopfleiste (T-143, T-411, seit T-496 je Konto). */
   protected async laufendMachen(id: string): Promise<void> {
     await this.tun(() => this.stapel.wechseln(id));
   }

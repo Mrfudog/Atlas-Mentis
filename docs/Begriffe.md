@@ -89,6 +89,31 @@ gebraucht. (`itemType` ist seit P3 eine Aufzählung am Feld, die
 Gegenstandsarten von 5e.tools; ein Verbrauchsgut ist dort `potion`,
 `scroll` oder `food and drink`.)
 
+### Ein Typ trägt ein Icon, ein Artikel darf ein anderes wählen (T-461, REQ-460)
+
+Ein **Icon** ist ein Name aus einem Katalog (`map-pin`, `sword`,
+`scroll-text`), und drei Stellen dürfen einen tragen: die Art (`icon` an
+der Zeile, die `extends`-Kette hoch geerbt wie der Bereich — eine Stadt
+ist ein Ort und zeigt den Ort, bis sie etwas Eigenes sagt), das Feld
+(`icon` am Feld, vor seiner Beschriftung) und der Artikel (`Identity.icon`,
+das eigene schlägt das der Art). Gezeigt wird überall gleich — Liste,
+Kurzansicht, Kopf, Kanten, Kachel — über eine Komponente, die den Namen
+im Katalog nachschlägt; was er nicht kennt, zeichnet nichts.
+
+Warum ein Name und kein Bild: ein Bild ist ein Artikel (`Asset`) mit
+Datei, Ebene und Sichtbarkeit — richtig für das Porträt eines Ortes, zu
+schwer für das Zeichen, das vor dreihundert Orten steht. Ein Name wiegt
+nichts, wandert mit der Ausfuhr und sieht in hell und dunkel gleich aus,
+weil die Komponente ihn in Schriftfarbe zeichnet. Und warum am Artikel
+nur ein Überschreiben: die Vorgabe der Art ist der Normalfall, und wer
+sie an jedem Artikel wiederholte, hätte dreihundert Stellen, an denen sie
+auseinanderlaufen kann.
+
+Der Katalog (`packages/model/src/icons.ts`) ist heute ein Platzhaltersatz
+aus Lucide (ISC, je Icon ein Pfad, mit Beschriftung, Tags und Quelle);
+nach E-210 kommt er in ein Asset-Modul mit derselben Schnittstelle —
+Id, Pfad, Lizenz, Tags — und bündelt nur, was genutzt wird (REQ-462).
+
 ### Der erste Bestandteil zählt anders
 
 `extends` ist eine Liste, und die Reihenfolge ist keine Zierde. Der **erste**
@@ -144,8 +169,8 @@ Eine Tatsache, die ein Typ festhält. Ein Feld hat
 
 - einen **Schlüssel** (`hp`) und eine **Beschriftung** (`Hit points`) —
   die ein Typ für sich umbenennen darf, siehe unten,
-- eine **Art** — Text, langer Text, Zahl, Datum, Farbe, Auswahl, Verweis,
-  Ablage —,
+- eine **Art** — Text, langer Text, Zahl, Datum, Farbe, Icon, Auswahl,
+  Verweis, Ablage —,
 - bei einer **Auswahl** entweder eigene Werte oder den Namen einer
   Aufzählungszeile (`enumRef`), nie beides: zwei Listen an einem Feld wären
   zwei Antworten auf dieselbe Frage. **Mehrere Zeilen sind erlaubt** und
@@ -677,6 +702,17 @@ stehen sie nicht in der Leiste „Views“. Und weil eine Maske das Anlegen
 schneller machen soll und nicht strenger, fragt der Dialog die
 Pflichtfelder trotzdem: eine Maske, die eines vergisst, verhindert sonst
 das Anlegen — der Designer sagt es stattdessen.
+
+**Eine Art darf mehrere Masken haben** (T-462, REQ-461). Eine Kreatur
+wird einmal als Figur angelegt, die man spielt, und einmal als Gegner,
+den man bekämpft — dieselben Felder, eine andere Reihenfolge. Also sind
+„Roleplay“ und „Fight“ Ansichten in der Gruppe `createFull` mit Geltung
+(`Creature` bzw. `Creature` und `Statblock`), und wo mehrere gelten, wird
+gewählt: im Dialog „New article“ und über der Maske. Wo nichts gewählt
+ist, sagt der Kontext die Vorgabe (`defaultIn`: der Bereich der Seite
+oder die Art, von der aus angelegt wird). Nichts wird doppelt gespeichert,
+darum verliert der Wechsel nichts; und der Hilfetext steht am Feld
+(`description`), nicht in der Maske — er gilt überall, wo das Feld steht.
 
 **Ein Ablauf ist eine Maske mit Seiten** (T-425, REQ-440, E-176). Der
 Charakter-Assistent war eine eigene Seite mit eigenem Code; ein zweiter
@@ -1246,6 +1282,19 @@ weiss jede Figur, die diese Herkunft hat — heute aus Klasse, Herkunft und
 Hintergrund, später auch aus Wissenspunkten bei einer selbst erstellten
 Herkunft (REQ-354).
 
+**Die Leitung liest ihre Kampagne ungesiebt** (T-447, T-455; E-204 a,
+E-208 a). Das Wissen fragt nach Figuren, und eine Leitung hat keine — also
+galt sie dem Sieb als Konto, das nichts weiss, und verlor Geheimnisse,
+Taktik, Lösung, Hinweise und vor Kampfbeginn jeden Gegner ihrer eigenen
+Begegnung. Das war kein Schutz, sondern ein Loch in der Vorbereitung: was
+sie nicht lesen kann, kann sie weder pflegen noch freigeben, und ein
+Speichern aus der Artikelseite schrieb die gesiebte Begegnung zurück. Wer
+in der Kampagne des Artikels `gm` oder `co-gm` ist (`leadsArticle`),
+bekommt ihn darum ganz; die Grenze ist dieselbe wie beim Decknamen. Wer in
+der einen Runde leitet und in der anderen mitspielt, ist dort Betrachter
+wie jeder — die Rolle steht je Kampagne am Konto, und die Ebene sagt,
+wessen der Artikel ist.
+
 > **Nicht mehr:** es gab einen `KnowledgeLevel` — einen *Stand*, dem Figuren
 > über `atLevel` angehörten. Das war ein zweiter Weg zu „wer weiss das",
 > obwohl `Party` schon Empfänger sein konnte, und in zwei Jahren
@@ -1389,6 +1438,27 @@ ein Mitleiter sieht die Liste.
 
 `app_user.is_admin` ist etwas anderes: die Verwaltung der **Installation**.
 Sie schaltet Register, Einladungen und unbeschnittenes Lesen.
+
+### Die laufende Kampagne steht am Konto, die Sicht auch (T-496, D100)
+
+**Welche Kampagne läuft, ist eine Frage an das Konto**, nicht an die
+Installation. Solange sie eine Einstellung für alle war, gab es faktisch
+eine Kampagne: wer in zwei Runden spielte, kam in die zweite nur, wenn die
+Verwaltung für alle umschaltete — und der Tisch der ersten sah danach die
+falsche Runde. Jetzt wählt jedes Konto unter den Kampagnen, in denen es
+eine Rolle hat (die Verwaltung unter allen); `settings.campaign` bleibt als
+**Vorgabe** für Konten, die nichts gewählt haben. Gefragt wird die Rolle in
+der gewählten Kampagne — wer in A leitet und in B spielt, ist in B Spieler.
+
+**Die Sicht ist eine Kopie der Kampagne, keine zweite Rechnung.** Enger
+filtern (Campaign view) und eigene Ebenen (My view) gehören dem Konto,
+nicht der Kampagne. Gerechnet werden sie, indem `viewedCampaign` die
+Aufschaltkanten der Kampagne für dieses Konto austauscht — ausgeblendete
+Ebenen werden `mode: 'off'`, eigene ersetzen die aufgeschalteten — und
+dieselbe Stapelrechnung wie immer darüber läuft. Eine eigene Stapellogik
+für die Sicht wäre die zweite Stelle, die mit der ersten auseinanderläuft.
+Die Kopie wird nie geschrieben; Sichtbarkeit, Wissen, Rollen und
+Schreibebene fragen weiter die Kampagne.
 
 > **Nicht mehr:** `Access` — eine Karte mit `userIds` und `role` an der
 > Figur, für einen Tag auch an der Kampagne. Der Server las sie nie, denn
@@ -1929,6 +1999,25 @@ DEX und Übung +4 ergäben. Der Bogen nimmt ihn statt der Rechnung. Was ein
 Monster führt, sagt die Kante `equips` zum Gegenstand aus dem Buch; ein
 Inventar hat erst die Figur am Tisch.
 
+### Wer folgt, rechnet mit seinem Anführer (T-497)
+
+Ein Reittier, ein Begleiter, ein Gefolgsmann aus Strongholds & Followers
+oder Flee, Mortals! hat Zahlen, die nicht feststehen: „AC 12 + PB", „5
+Trefferpunkte je Stufe", „ab Stufe 3". Sie auszurechnen und einzutippen
+hiesse, sie bei jedem Stufenaufstieg neu zu tippen — und zu vergessen. Also
+steht am Statblock die Regel (`pbFrom`, `addPb`, `hpPerLevel`) und an der
+Kante `follows` zur Figur die Stufe; die Zahl rechnet der Bogen beim Lesen
+(D8). Die Stufe steht **an der Kante**, nicht am Statblock: sie ist das
+Verhältnis zur Figur, und ein Statblock aus dem Buch gilt für jeden
+Gefolgsmann dieser Sorte. Ebenso steht „ab Stufe 3" an `composedOf` und
+nicht an der Aktion.
+
+Eine eigene Art „Retainer" gibt es weiterhin nicht: was ihn ausmacht, sind
+Felder am Statblock und eine Kante, und `Creature.kind` sagt das Wort. Ein
+**Minion** ist dagegen ein Wahrheitswert und kein Wort, weil der Tracker
+ihn liest; **Villain Actions** sind eine Aktionsart wie Legendary Actions,
+und ihre Runde ein Feld der Aktion.
+
 ### Der Kopf und die Reiter der Spielerseite
 
 **Der Kopf steht über den Reitern**, nicht in einem (T-247): Trefferpunkte,
@@ -1961,6 +2050,18 @@ jede Figur jeden Kampfstab gleich. Und **verdrängt wird nicht still**:
 bevor ein Stück aus der Hand muss, fragt die Seite — verstauen, fallen
 lassen, abbrechen —, denn ein fallen gelassener Schild liegt am Boden und
 nicht im Rucksack, und das macht am Tisch einen Unterschied.
+
+**Das Gear erklärt, statt nur zu zeigen** (T-365, E-153). Eine Zahl ohne
+Grund lädt zum Streit ein: warum dauert die Kerze eine Runde? Darum sagt
+jede Ziehzeit, woher sie kommt — die Zone, der Platz, jeder Behälter, der
+eine Stufe dazugibt —, und das Raster, warum es so gross ist. Die Worte
+kommen aus derselben Rechnung wie die Stufe (`drawReason` liest die
+Schritte von `drawStage`); eine zweite Rechnung für die Begründung wäre
+die Stelle, an der Text und Wert auseinanderlaufen. **Die Plätze am Körper
+sind die des Moduls** (`slotDraw`) und keine Liste im Code: ein Platz mehr
+ist ein Eintrag in Rules & options. **Zonen malt die Leitung, nicht die
+Figur** — im Gear stünde sonst ein Werkzeug, mit dem Spielende ihre
+Ziehzeiten selbst günstiger machen.
 
 ### Der Initiative-Tracker ist ein eigenes System
 
@@ -2559,6 +2660,19 @@ Inventar“ nicht im Code, sondern als fehlende Kante in den Daten. Eigene
 Arten und kein Wort in `Layer.kind`: ein Feld, das Regel ist, leckt beim
 ersten Tippfehler.
 
+**Modul und System** (E-100, T-132). Am Tisch sagt man „wir spielen
+Inventar nach Raster, Handwerk nach Kibbles mit Basils Ergänzungen“. Das
+**Modul** ist der Bereich (Inventory, Crafting — im Register ein
+Regelsystem), das **System** die Variante darin (Grid, Kibbles — eine
+Regelmechanik). Je Modul gilt eines, samt dem, was es erweitert; was
+sich ausschliesst, sagt eine Kante und nicht ein Absatz. Darum gibt es
+drei Kanten: verträglich, **erweitert** (gilt nur mit der Grundlage —
+Formen ohne Raster sind sinnlos), **schliesst aus**. Was gilt, wird beim
+Lesen gerechnet und von oben im Stapel: wer die Hausregel höher legt,
+lässt sie gewinnen (E-091), und was verdrängt ist, wird nicht angezeigt
+(E-094) — es bleibt aber eine Ebene, die man wieder nach oben schieben
+kann.
+
 **Vorgabeformen kommen aus Gruppen, nicht aus 1900 Ergänzungen** (T-394,
 E-165). Eine Ergänzung je Gegenstand hätte jede Form hundertfach
 gespeichert: wer die Hausregel ändert (Pfeile 32 statt 20 je Stapel),
@@ -2933,6 +3047,13 @@ Wahrheiten über dieselbe Begegnung. Die Anzahl ist darum eine Frage beim
 **Hinzufügen** („Add a combatant“ · 4) und kein Feld: der Tracker legt so
 viele Kanten an und zählt sie am Tisch durch.
 
+**„Prepare on map“ ist eine Adresse, kein Zustand** (T-333). Die Leitung
+will von der Begegnung aus vorplatzieren, aber setzen kann man nur dort, wo
+die Karte gezeichnet wird — sie kennt Bildgrösse und Gitter. Ein Feld
+„bitte vorplatzieren“ an der Begegnung wäre ein Auftrag, der liegen bleibt,
+wenn niemand die Karte öffnet. Also trägt der Link den Wunsch
+(`?prepare=`), die Karte erfüllt ihn einmal und streicht ihn.
+
 **Ein Licht an der Wand ist ein Marker, kein Artikel** (T-320). Eine
 Fackel in einer Halterung hat keinen Namen, den jemand nachschlägt, und
 keine Werte; ein Artikel „Fackel 3" für jede wäre Bestand ohne Inhalt. Ein
@@ -3050,6 +3171,12 @@ ein Feld halb im Eis aus wie Eis, und der Plan rechnete es als trocken —
 man glaubte dem Bild und verlöre die Bewegung. Und eine Fläche gehört
 **einer Ebene** wie ein Marker: der Schlamm im Keller liegt nicht auf dem
 Turmdach, nur weil beide dieselbe Karte sind.
+
+**Eine Zeichnung ist ein Blatt** (T-219). Was die Leitung auf die Karte
+kritzelt — ein Pfeil, ein Kreis um die Falle —, liegt auf einem Blatt wie
+ein Bild, nur ohne Bild. Ein eigenes Feld für Zeichnungen wäre eine zweite
+Sorte Ebene gewesen, die Deckkraft, Ausblenden und „nur die Leitung“ noch
+einmal hätte lernen müssen; als Blatt kann sie das schon.
 
 **Die Dunkelheit verbirgt am Server, nicht auf dem Schirm** (T-219). Was
 im Dunkeln wartet, schwarz zu übermalen, hiesse, es trotzdem zu schicken —

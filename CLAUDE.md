@@ -241,12 +241,22 @@ wiederkommen, werden sie neu geschrieben.
   Kürzel oder Zählung; gesiebt wird im Listenindex am Server, nicht je
   Seite. Ein- und ausgeschaltet wird nur an der Kampagne (Kampagnenseite,
   Popup der Kopfleiste); Bibliothek und Werkbank (`allLayers=1`) sehen alle.
+  „Der Stapel" ist dabei der in der Sicht des Kontos (T-496, unten): wer
+  eine Ebene für sich ausblendet, für den steht sie nicht da.
 - **Zwei Fragen, und die grobe kommt zuerst.** Die **Sichtbarkeit**
   (`articleVisible`) sagt, ob ein Artikel überhaupt an jemanden geht; das
   **Wissen** (`redactEntity`) sagt, welche Felder darin. Beides zu einer
   Frage zu machen hiesse, einen Artikel dadurch zu verbergen, dass man alle
   seine Felder wegnimmt — und er stünde trotzdem in der Liste, mit Namen und
-  Bereich.
+  Bereich. **Die Leitung liest ihre Kampagne ungesiebt** (T-447, T-455;
+  E-204 a, E-208 a): wer in der Kampagne des Artikels `gm` oder `co-gm`
+  ist (`leadsArticle`, die Ebene sagt, wessen er ist), bekommt ihn im
+  Wissen ganz — Geheimnisse, Taktik, Lösung, Hinweise und jeden
+  Kampfteilnehmer mit Ziel und Werten —, auch ohne eigene Figur. Vorher
+  galt sie dem Sieb als „Konto ohne Figur" und verlor die eigene
+  Vorbereitung; ein Speichern aus der Artikelseite schrieb die gesiebte
+  Begegnung zurück. Die Leitung einer anderen Runde ist hier Betrachter,
+  die Spielerin wird weiter gesiebt, und die Sichtbarkeit fragt es nicht.
   Gelesen werden drei Felder, und die Reihenfolge ist die Regel:
   `hiddenFrom` schlägt `revealedTo` schlägt `audience`. **`public` ist die
   Vorgabe und heisst: jeder darf es sehen** — wer etwas verbergen will, sagt
@@ -314,7 +324,17 @@ wiederkommen, werden sie neu geschrieben.
   Seit Migration 152 hat jeder Artikel eine Ebene (E-182); was keine
   andere hatte, liegt in „Unassigned“ und gehört so niemandem besonders,
   bis es verschoben ist.
-  Ebenso offen: die laufende Kampagne ist eine globale Einstellung.
+  **Die laufende Kampagne wählt jedes Konto selbst** (T-496, REQ-395,
+  D100): unter den Kampagnen mit Rolle, die Verwaltung jede
+  (`PUT /api/me/campaign`); `settings.campaign` ist nur die Vorgabe für
+  Konten ohne Wahl. Am Server liest jede Route sie über `kontoKampagne`
+  (Anfrage-Speicher, gesetzt von `werIst` aus `alsKonto`); wer
+  ausserhalb einer Anfrage rechnet — das Sieb im Live-Kanal —, gibt
+  `user.campaign` ausdrücklich mit. **Die eigene Sicht** (REQ-396,
+  `/api/me/view`): Campaign view blendet Ebenen nur für dieses Konto aus,
+  My view wählt lesbare Ebenen; gerechnet als Kopie der Kampagne mit
+  anderen Aufschaltkanten (`viewedCampaign`), die nie geschrieben wird —
+  Sichtbarkeit, Wissen, Rollen und Schreibebene bleiben bei der Kampagne.
   **Eine Spielerebene gehört der Kampagne, die sie aufschaltet**, wie die
   Kampagnenebene (T-164): genau eine, also sieht deren Leitung darin, was
   sie dort sähe — die Ebene sagt Herkunft und Schreibrecht, die
@@ -384,6 +404,16 @@ wiederkommen, werden sie neu geschrieben.
   der Maske vorn, auch leer; ohne Gestaltung einer Art gilt das Heutige
   (`createLayout`), Pflichtfelder fragt der Dialog immer, der Designer
   warnt (`createMissingRequired`). Die Leiste „Views“ bietet sie nicht an.
+  **Mehrere Masken je Art** (T-462, REQ-461): eine Ansicht in der Gruppe
+  `createFull` mit Geltung ist eine Maske zur Wahl (`createForms`) —
+  `roleplay` (nach dem Universal Roleplaying Template von The Alexandrian)
+  und `fight` an der Kreatur, `fight` auch am Statblock; vorgewählt nach
+  `ViewDef.defaultIn` (Bereich oder Art, von der aus angelegt wird,
+  `createFormFor`), gewählt im Dialog „New article“ und über der Maske
+  (`?form=`). Eine Maske fragt auch Prosafelder (Element `prose`: leere
+  Abschnitte stehen da), der Hilfetext am Feld (`description`) erscheint
+  beim Fokus, und der Wechsel verliert nichts — dieselben Felder, anders
+  geordnet; Druck und Kachel bieten Masken nicht an (`createPlaceOf`).
   **Ein Ablauf ist eine Maske mit `steps`** (REQ-440, E-176,
   `packages/model/src/steps.ts`): jedes Kind eine Seite mit Zurück und
   Weiter; wo man steht, liest `currentStep` aus dem Befüllten, gespeichert
@@ -914,7 +944,7 @@ wiederkommen, werden sie neu geschrieben.
 ## Grundanforderungen an jede Änderung
 
 Von der Leitung festgelegt (21.10.2026), für jedes Coding-Projekt und jede
-Sitzung. Eine Änderung ist erst fertig, wenn alle fünf Punkte stehen; wo einer
+Sitzung. Eine Änderung ist erst fertig, wenn alle sechs Punkte stehen; wo einer
 nicht passt (z. B. reine Doku), sagt der Pull Request, warum.
 
 1. **Drei Teststufen, im selben Pull Request.**
@@ -954,6 +984,13 @@ nicht passt (z. B. reine Doku), sagt der Pull Request, warum.
    des Startpakets, Timeout, Limit), legt stattdessen eine Aufgabe im Bereich
    Performance an und nennt sie im Pull Request. Der Prüflauf nach jedem
    Release (T-322) vergleicht mit der Grundlinie.
+6. **Leistung mitdenken** (29.10.2026, T-398). Die Regeln P1–P8 und die
+   Budgets stehen in [docs/Performance.md](docs/Performance.md). Kurz: kein
+   Abruf je Element und keine doppelte Frage; am Server kein Durchlauf über
+   den ganzen Bestand je Artikel und kein Index, der bei jedem Schreiben
+   ganz verfällt; das Startpaket wächst nicht. Wer einen Ladepfad ändert,
+   nimmt ihn in `apps/web/e2e/abrufe.spec.ts` auf und nennt im Pull Request
+   die Zahl der Abrufe vorher und nachher.
 
 Die PR-Vorlage fragt jeden Punkt ab, und die Aufträge an die Sitzungen nennen
 ihn.

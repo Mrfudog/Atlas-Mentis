@@ -26,7 +26,6 @@ import {
   LAYER_COMPONENT,
   LAYER_RELATION,
   GROUP_RELATION,
-  currentCampaign,
   entityName,
   isGroupLayer,
   publisherGroups,
@@ -42,6 +41,7 @@ import type { Repository } from './repo.js';
 import { foldName, type User } from './auth.js';
 import { spielerEbenen } from './spielerebene.js';
 import { mitWahl } from './schreibebene.js';
+import { kontoKampagne } from './kampagne.js';
 
 /**
  * **Die Ebenen, die hier angelegt wurden** (T-109): jede, die nicht aus
@@ -54,7 +54,7 @@ import { mitWahl } from './schreibebene.js';
  * Kampagnenebene und trotzdem hier entstanden.
  */
 const IMPORTIERT = /^e5_/;
-export function eigeneEbenen(map: Map<string, Entity>): Set<string> {
+export function eigeneEbenen(map: ReadonlyMap<string, Entity>): Set<string> {
   return new Set(
     [...map.values()].filter((e) => isLayer(e) && !IMPORTIERT.test(e.id)).map((e) => e.id),
   );
@@ -63,22 +63,22 @@ export function eigeneEbenen(map: Map<string, Entity>): Set<string> {
 interface Deps {
   repo: Repository;
   viewerOf(request: FastifyRequest): Promise<User | null>;
-  schreibEbenen(user: User | null, map: Map<string, Entity>): Promise<Set<string>>;
-  zielEbenen(user: User | null, map: Map<string, Entity>, kampagne: Entity | null): Promise<Entity[]>;
+  schreibEbenen(user: User | null, map: ReadonlyMap<string, Entity>): Promise<Set<string>>;
+  zielEbenen(user: User | null, map: ReadonlyMap<string, Entity>, kampagne: Entity | null): Promise<Entity[]>;
   /** Wohin geschrieben werden darf, auch ausserhalb des Stapels (T-418). */
-  schreibZiele(user: User | null, map: Map<string, Entity>, kampagne: Entity | null): Promise<Array<{ layer: Entity; inPlay: boolean }>>;
-  kampagnenEbene(map: Map<string, Entity>, kampagne: Entity | null): Promise<Entity | null>;
-  vorgabeEbene(user: User | null, map: Map<string, Entity>, kampagne: Entity | null): Promise<Entity | null>;
+  schreibZiele(user: User | null, map: ReadonlyMap<string, Entity>, kampagne: Entity | null): Promise<Array<{ layer: Entity; inPlay: boolean }>>;
+  kampagnenEbene(map: ReadonlyMap<string, Entity>, kampagne: Entity | null): Promise<Entity | null>;
+  vorgabeEbene(user: User | null, map: ReadonlyMap<string, Entity>, kampagne: Entity | null): Promise<Entity | null>;
   schreibEbene(
     user: User | null,
-    map: Map<string, Entity>,
+    map: ReadonlyMap<string, Entity>,
     kampagne: Entity | null,
   ): Promise<{ layer: Entity | null; grund: Entity | null; chosen: string | null; dropped: string | null }>;
 }
 
 /** An einer Spielerebene (T-164): für welche Kampagne, und ob es die eigene ist. */
 function spielerVon(
-  map: Map<string, Entity>,
+  map: ReadonlyMap<string, Entity>,
   spieler: Map<string, { userId: string; campaign: string }>,
   id: string,
   userId: string,
@@ -97,7 +97,8 @@ export function registerEbenenrechte(
   { repo, viewerOf, schreibEbenen, zielEbenen, schreibZiele, kampagnenEbene, vorgabeEbene, schreibEbene }: Deps,
 ): void {
   const nein = (reply: FastifyReply, code: number, error: string) => reply.code(code).send({ error });
-  const bestand = async () => new Map((await repo.listEntities()).map((e) => [e.id, e]));
+  /* Die Tafel je Stand (T-398, P4), nicht je Anfrage gebaut. */
+  const bestand = () => repo.entityMap();
   const istEbene = (e: Entity | undefined): e is Entity => !!e && isLayer(e);
 
   /** Darf dieses Konto sagen, wer in dieser Ebene schreibt? */
@@ -122,7 +123,7 @@ export function registerEbenenrechte(
     const user = await viewerOf(request);
     if (!user) return nein(reply, 401, 'Nicht angemeldet.');
     const map = await bestand();
-    const kampagne = currentCampaign(map, (await repo.getRegistry()).settings ?? null);
+    const kampagne = kontoKampagne(map, (await repo.getRegistry()).settings ?? null);
     const schreibt = await schreibEbenen(user, map);
     const imSpiel = new Set((await zielEbenen(user, map, kampagne)).map((l) => l.id));
     const vorgabe = (await vorgabeEbene(user, map, kampagne))?.id ?? null;
@@ -177,7 +178,7 @@ export function registerEbenenrechte(
     const user = await viewerOf(request);
     if (!user) return nein(reply, 401, 'Nicht angemeldet.');
     const map = await bestand();
-    const kampagne = currentCampaign(map, (await repo.getRegistry()).settings ?? null);
+    const kampagne = kontoKampagne(map, (await repo.getRegistry()).settings ?? null);
     const l = await vorgabeEbene(user, map, kampagne);
     const spieler = l ? spielerEbenen(await repo.layerGrants()).get(l.id) : undefined;
     return {
@@ -196,7 +197,7 @@ export function registerEbenenrechte(
    */
   async function schreibStand(user: User) {
     const map = await bestand();
-    const kampagne = currentCampaign(map, (await repo.getRegistry()).settings ?? null);
+    const kampagne = kontoKampagne(map, (await repo.getRegistry()).settings ?? null);
     const s = await schreibEbene(user, map, kampagne);
     /* Auch Ebenen ausserhalb des Stapels (T-418): wählbar, mit `inPlay: false`. */
     const ziele = await schreibZiele(user, map, kampagne);
@@ -277,7 +278,7 @@ export function registerEbenenrechte(
     const user = await viewerOf(request);
     if (!user || user.disabledAt) return nein(reply, 401, 'Nicht angemeldet.');
     const map = await bestand();
-    const kampagne = currentCampaign(map, (await repo.getRegistry()).settings ?? null);
+    const kampagne = kontoKampagne(map, (await repo.getRegistry()).settings ?? null);
     if (!kampagne) return nein(reply, 409, 'Es läuft keine Kampagne.');
     const roh = request.body?.layer;
     const layer = typeof roh === 'string' && roh ? roh : null;
@@ -318,7 +319,7 @@ export function registerEbenenrechte(
     const ziel = await wahlZiel(request, reply, request.body?.user);
     if (!ziel) return reply;
     const map = await bestand();
-    const kampagne = currentCampaign(map, (await repo.getRegistry()).settings ?? null);
+    const kampagne = kontoKampagne(map, (await repo.getRegistry()).settings ?? null);
     if (!kampagne) return nein(reply, 409, 'Es läuft keine Kampagne.');
     const l = map.get(request.params.layer);
     if (!istEbene(l)) return nein(reply, 404, 'Diese Ebene gibt es nicht.');
@@ -334,7 +335,7 @@ export function registerEbenenrechte(
     const ziel = await wahlZiel(request, reply, request.query.user);
     if (!ziel) return reply;
     const map = await bestand();
-    const kampagne = currentCampaign(map, (await repo.getRegistry()).settings ?? null);
+    const kampagne = kontoKampagne(map, (await repo.getRegistry()).settings ?? null);
     const wahl = (await repo.getPrefs(ziel.id))[WRITE_LAYER_PREF];
     if (kampagne && wahl && typeof wahl === 'object' && kampagne.id in wahl) {
       const { [kampagne.id]: _weg, ...rest } = wahl as Record<string, unknown>;
@@ -550,7 +551,8 @@ export function registerEbenenrechte(
     if (issues.length) return reply.code(422).send({ error: 'Validierung fehlgeschlagen', issues });
     await repo.putEntity(neu);
     await repo.appendEvent('layer.publisher', l.id, { groups: ziel, by: user.id });
-    map.set(l.id, neu);
-    return publisherInfo(map, neu, eigeneEbenen(map));
+    /* Eine Kopie mit dem neuen Stand: die Tafel je Stand ist geteilt (T-398). */
+    const danach = new Map(map).set(l.id, neu);
+    return publisherInfo(danach, neu, eigeneEbenen(danach));
   });
 }

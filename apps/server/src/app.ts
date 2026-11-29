@@ -60,6 +60,7 @@ import {
   stateRefusal,
   primaryInterface,
   seesUnfinished,
+  leadsArticle,
   tableRole,
   partiesOf,
   inventoryRulesOf,
@@ -74,7 +75,11 @@ import {
   STATUS_COMPONENT,
   classParts,
   originParts,
-  currentCampaign,
+  cleanStackView,
+  viewedCampaign,
+  stackViewKey,
+  CAMPAIGN_PREF,
+  STACK_VIEW_PREF,
   campaignVisibility,
   effectiveAudience,
   inStack,
@@ -104,6 +109,10 @@ import {
   registryUsage,
   appliesCount,
   incomingIndex,
+  followerContextOf,
+  creatureStats,
+  followsEdge,
+  type FollowerContext,
   instancesOf,
   isBookPart,
   isInstance,
@@ -113,6 +122,7 @@ import {
   redactMap,
   zoneHidden,
   redactDark,
+  zoneLightShapes,
   redactBoard,
   redactQueryTiles,
   keepDrawState,
@@ -179,7 +189,7 @@ import {
   missingText,
   duplicateText,
 } from '@nw/model';
-import type { BulkChange, BulkPlan, BulkRequest, CopyMode, CraftCheck, CraftSource, Entity, Registry, ValidationIssue } from '@nw/model';
+import type { BulkChange, BulkPlan, BulkRequest, CopyMode, CraftCheck, CraftSource, Entity, Registry, StackView, ValidationIssue } from '@nw/model';
 import { seedRegistry, UNASSIGNED_LAYER_ROW } from '@nw/registry';
 import { RelationIdTaken, RevisionConflict } from './repo.js';
 import type { ReadyStand, Repository, StoredEvent } from './repo.js';
@@ -195,6 +205,7 @@ import { registerAufwertung } from './aufwertung.js';
 import { registerFiltergruppen } from './filtergruppen.js';
 import { registerSpaltenwahl } from './spaltenwahl.js';
 import { LAYER_SETS_PREF, registerEbenensets } from './ebenensets.js';
+import { darfWaehlen, kontoWahlen, registerKampagnenwahl } from './kampagnenwahl.js';
 import { inventareDerFigur, registerLaden } from './laden.js';
 import { liegenlassen, registerLiegen } from './liegen.js';
 import { registerAbfrage } from './abfrage.js';
@@ -226,6 +237,7 @@ import { registerTracker } from './initiative.js';
 import { insSpiel, registerSpielinstanz } from './spielinstanz.js';
 import { uebernahmeRouten, type Gegenstelle, type Sicherung } from './uebernahme.js';
 import { LocalChangeFeed, mitKanal, registerLive, type ChangeFeed } from './live.js';
+import { anfrageKonto, messe, messeSync, mitAnfrageSpeicher, mitZeiten, mitZeitmessung, setzeAnfrageKonto, zeitenKopf } from './zeitmessung.js';
 import {
   ATTEMPT_WINDOW_MINUTES,
   MAX_ATTEMPTS,
@@ -252,6 +264,7 @@ import {
   type TokenScope,
   type User,
 } from './auth.js';
+import { kontoKampagne } from './kampagne.js';
 
 /* Kanten, über die eine Figur etwas „hat". Was daran hängt, darf ihr
    Spieler schreiben — das Inventar ist seines, der Ort, an dem es liegt,
@@ -356,6 +369,9 @@ const DUMMY_HASH =
   '$argon2id$v=19$m=19456,t=2,p=1$c29tZXNhbHRzb21lc2FsdA$' +
   'PH0Zz8rUqZ9y1c0jzJtQ0dLxYQhL0ZBoVQ1sT0nQ0kM';
 
+/** Ein gebauter Teil der Oberfläche mit Hash im Namen: `chunk-23EWE3K5.js`, `styles-WXYZ5678.css`. */
+const GEHASHT = /-[A-Z0-9]{8,}\.(?:js|mjs|css)$/;
+
 export interface AppOptions {
   repo: Repository;
   logger?: boolean;
@@ -410,7 +426,10 @@ export function buildApp({
   /* **Jedes Schreiben meldet sich beim Live-Kanal** (T-116): die Hülle
      liegt um das Repository, bevor irgendeine Route oder ein Modul es
      bekommt — so vergisst es keine. */
-  repo = mitKanal(repo, live);
+  /* Die Stoppuhr darum (T-398): jede Methode zählt unter `db` im Server-Timing.
+     Ganz aussen, was je Anfrage einmal gefragt wird — so zählt `db` nur, was
+     wirklich an die Datenbank ging. */
+  repo = mitAnfrageSpeicher(mitZeitmessung(mitKanal(repo, live)));
 
   /* **Eine vergebene Kanten-Id ist kein Serverfehler** (T-410): sie kommt
      aus dem, was geschrieben werden sollte, und die Meldung sagt, was zu
@@ -437,8 +456,11 @@ export function buildApp({
      Log, damit man auf dem Server sieht, welche Route wartet. Gemessen wird
      von der Ankunft bis zum Absenden, ohne die Übertragung. */
   const beginn = new WeakMap<FastifyRequest, bigint>();
-  app.addHook('onRequest', async (request) => {
+  /* Mit `done` statt `async`: so läuft die ganze Anfrage im Speicher ihrer
+     Zeiten (`mitZeiten`, T-398), und jeder Abschnitt bucht dort. */
+  app.addHook('onRequest', (request, _reply, done) => {
     beginn.set(request, process.hrtime.bigint());
+    mitZeiten(done);
   });
   /* **Der Server sagt, dass er startet** (T-086, REQ-246), statt eine
      Anfrage hängen zu lassen, bis der Bestand gelesen ist: 503 mit der
@@ -458,7 +480,7 @@ export function buildApp({
     const t0 = beginn.get(request);
     if (t0 === undefined) return;
     const ms = Number(process.hrtime.bigint() - t0) / 1e6;
-    void reply.header('Server-Timing', `app;dur=${ms.toFixed(1)}`);
+    void reply.header('Server-Timing', zeitenKopf(ms));
     if (request.url.startsWith('/api/')) {
       request.log.info({ route: request.routeOptions.url ?? request.url, ms: Math.round(ms) }, 'dauer');
     }
@@ -471,7 +493,18 @@ export function buildApp({
 
   if (staticRoot) {
     // The Angular app, plus a catch-all so client-side routes survive a reload.
-    void app.register(fastifyStatic, { root: staticRoot });
+    /* **Was gehasht ist, ändert sich nie** (T-398, P7): `main-ABCD1234.js`
+       heisst nach jedem Bau anders, also darf der Browser es ein Jahr halten
+       und nicht mehr nachfragen — auf dev kam jeder Teil mit `max-age=0`.
+       Die Seite selbst fragt immer nach, sonst erreicht ein Deploy niemanden. */
+    void app.register(fastifyStatic, {
+      root: staticRoot,
+      /* Sonst setzt @fastify/static selbst `public, max-age=0` darüber. */
+      cacheControl: false,
+      setHeaders: (res, pfad) => {
+        res.setHeader('Cache-Control', GEHASHT.test(pfad) ? 'public, max-age=31536000, immutable' : 'no-cache');
+      },
+    });
     /* **Welche Oberfläche dieser Server ausliefert** (T-086): ein Hash von
        `index.html`, die die gehashten Teile nennt. Steht an jeder Antwort
        der Schnittstelle; ändert er sich unter einer offenen Seite, sagt
@@ -492,7 +525,7 @@ export function buildApp({
       if (request.url.startsWith('/api/')) {
         return reply.code(404).send({ error: 'Nicht gefunden' });
       }
-      return reply.sendFile('index.html');
+      return reply.header('Cache-Control', 'no-cache').sendFile('index.html');
     });
   }
 
@@ -529,7 +562,12 @@ export function buildApp({
   function werIst(request: FastifyRequest): Promise<Wer | null> {
     let p = gefragt.get(request);
     if (!p) {
-      p = ermittle(request);
+      /* Kampagne und Sicht des Kontos in den Anfrage-Speicher (T-496): jede
+         Stelle, die die laufende Kampagne braucht, liest dort (`kontoKampagne`). */
+      p = ermittle(request).then((wer) => {
+        setzeAnfrageKonto(wer ? { campaign: wer.user.campaign ?? null, stackView: wer.user.stackView ?? null } : null);
+        return wer;
+      });
       gefragt.set(request, p);
     }
     return p;
@@ -542,15 +580,33 @@ export function buildApp({
       const treffer = await repo.useToken(hashToken(roh));
       if (!treffer || treffer.user.disabledAt) return null;
       const { passwordHash: _hash, ...user } = treffer.user;
-      return { user: inKampagne(user, await laufendeKampagne()), token: treffer.token };
+      return { user: await alsKonto(user), token: treffer.token };
     }
     const token = request.cookies?.[COOKIE];
     if (!token) return null;
     const user = await repo.touchSession(hashToken(token), sessionExpiry().toISOString());
     if (!user || user.disabledAt) return null;
     const { passwordHash: _hash, ...rest } = user;
-    return { user: inKampagne(rest, await laufendeKampagne()) };
+    return { user: await alsKonto(rest) };
   }
+  /**
+   * **Das Konto, wie es in seiner Kampagne fragt** (T-496, REQ-395): die
+   * gewählte Kampagne, wenn es dort eine Rolle hat (die Verwaltung jede)
+   * und es sie gibt, sonst die Vorgabe der Installation; „meine Figuren"
+   * sind die dieser Kampagne (T-412), und die Sicht auf ihren Stapel ist
+   * die eigene (REQ-396). Jede Route liest `user.campaign`, keine die
+   * Einstellung allein.
+   */
+  async function alsKonto<U extends User>(user: U): Promise<U> {
+    const wahl = await kontoWahl.lesen(user.id);
+    let kampagne: string | null = null;
+    if (wahl.campaign && darfWaehlen(user, wahl.campaign) && (await repo.getEntity(wahl.campaign))?.interfaces?.[0] === CAMPAIGN_TYPE) {
+      kampagne = wahl.campaign;
+    }
+    kampagne ??= await laufendeKampagne();
+    return { ...inKampagne(user, kampagne), campaign: kampagne, stackView: kampagne ? cleanStackView(wahl.views[kampagne]) : null };
+  }
+  const kontoWahl = kontoWahlen(repo);
   /** Die laufende Kampagne, für `inKampagne` (T-412): eine Anfrage fragt
    *  in ihr, also sind „meine Figuren" die Figuren dieser Kampagne. */
   async function laufendeKampagne(): Promise<string | null> {
@@ -561,8 +617,9 @@ export function buildApp({
     if (gesetzt && (await repo.getEntity(gesetzt))?.interfaces?.[0] === CAMPAIGN_TYPE) return gesetzt;
     const stempel = `${await repo.version()}|${gesetzt ?? ''}`;
     if (ohneEinstellung?.stempel !== stempel) {
-      const alle = new Map((await repo.listEntities()).map((e) => [e.id, e]));
-      ohneEinstellung = { stempel, id: currentCampaign(alle, settings)?.id ?? null };
+      const alle = await repo.entityMap();
+      /* Die Vorgabe, nicht die Wahl eines Kontos: `null` fragt den Anfrage-Speicher nicht. */
+      ohneEinstellung = { stempel, id: kontoKampagne(alle, settings, null)?.id ?? null };
     }
     return ohneEinstellung.id;
   }
@@ -608,11 +665,15 @@ export function buildApp({
     if (!wer) return 'nein';
     const gespeichert = await repo.getUser(zielId);
     const ziel = gespeichert ? (({ passwordHash: _h, ...r }) => r)(gespeichert) : null;
-    const alle = new Map((await repo.listEntities()).map((e) => [e.id, e]));
-    const kampagne = currentCampaign(alle, (await repo.getRegistry()).settings ?? null)?.id ?? null;
+    const alle = await repo.entityMap();
+    /* In der Kampagne dessen, der hineinschaut (T-496): dort leitet er. */
+    const kampagne = kontoKampagne(alle, (await repo.getRegistry()).settings ?? null, wer.user.campaign)?.id ?? null;
     if (!ziel || !kampagne || !mayViewAs(wer.user, ziel, kampagne)) return 'nein';
     await merkeBeginn(wer.user, ziel, kampagne);
-    return { als: viewedAs(wer.user, inKampagne(ziel, kampagne), kampagne), von: wer.user, kampagne };
+    /* Ohne eigene Sicht des Mitglieds: gefragt ist, was es sehen *darf*. Der
+       Anfrage-Speicher rechnet dann ebenso (Fassungen, Ebenennamen). */
+    setzeAnfrageKonto({ campaign: kampagne, stackView: null });
+    return { als: { ...viewedAs(wer.user, inKampagne(ziel, kampagne), kampagne), campaign: kampagne, stackView: null }, von: wer.user, kampagne };
   }
 
   /**
@@ -642,7 +703,7 @@ export function buildApp({
   /** **Die Ebene einer Kampagne** (T-098, E-001): die spezifischste
    *  aufgeschaltete, die keine andere Kampagne aufschaltet und keinem Konto
    *  gehört. Dorthin legen Spielende an, darin schreiben `gm` und `co-gm`. */
-  async function kampagnenEbene(map: Map<string, Entity>, kampagne: Entity | null): Promise<Entity | null> {
+  async function kampagnenEbene(map: ReadonlyMap<string, Entity>, kampagne: Entity | null): Promise<Entity | null> {
     return kampagne ? campaignLayer(map, kampagne, await besessen()) : null;
   }
 
@@ -656,7 +717,7 @@ export function buildApp({
    * `co-gm` die Ebene jeder Kampagne, die es leitet. Die Verwaltung schreibt
    * ohnehin alles; hier stehen für sie nur ihre zugeteilten Ebenen.
    */
-  async function schreibEbenen(user: User | null, map: Map<string, Entity>): Promise<Set<string>> {
+  async function schreibEbenen(user: User | null, map: ReadonlyMap<string, Entity>): Promise<Set<string>> {
     if (!user || user.disabledAt) return new Set();
     const grants = await repo.layerGrants();
     const spieler = spielerEbenen(grants);
@@ -697,7 +758,7 @@ export function buildApp({
    * für alle anderen die erste Zielebene (die Leitung: die Ebene der
    * Kampagne). `null`: hier legt dieses Konto nicht an.
    */
-  async function grundEbene(user: User | null, map: Map<string, Entity>, kampagne: Entity | null): Promise<Entity | null> {
+  async function grundEbene(user: User | null, map: ReadonlyMap<string, Entity>, kampagne: Entity | null): Promise<Entity | null> {
     if (!user || user.disabledAt || !kampagne) return null;
     const ziele = await zielEbenen(user, map, kampagne);
     if (user.roles?.[kampagne.id] === 'player' && !user.isAdmin) {
@@ -715,7 +776,7 @@ export function buildApp({
    */
   async function schreibEbene(
     user: User | null,
-    map: Map<string, Entity>,
+    map: ReadonlyMap<string, Entity>,
     kampagne: Entity | null,
   ): Promise<{ layer: Entity | null; grund: Entity | null; chosen: string | null; dropped: string | null }> {
     const grund = await grundEbene(user, map, kampagne);
@@ -728,12 +789,12 @@ export function buildApp({
   }
 
   /** Die Schreibebene, nur wenn sie gewählt ist und gilt — ohne Wahl `null`. */
-  async function gewaehlteSchreibEbene(user: User | null, map: Map<string, Entity>, kampagne: Entity | null): Promise<Entity | null> {
+  async function gewaehlteSchreibEbene(user: User | null, map: ReadonlyMap<string, Entity>, kampagne: Entity | null): Promise<Entity | null> {
     const s = await schreibEbene(user, map, kampagne);
     return s.chosen && !s.dropped ? s.layer : null;
   }
 
-  async function vorgabeEbene(user: User | null, map: Map<string, Entity>, kampagne: Entity | null): Promise<Entity | null> {
+  async function vorgabeEbene(user: User | null, map: ReadonlyMap<string, Entity>, kampagne: Entity | null): Promise<Entity | null> {
     return (await schreibEbene(user, map, kampagne)).layer;
   }
 
@@ -745,7 +806,7 @@ export function buildApp({
    * Ebene der Kampagne, dann von oben nach unten. Für die Verwaltung die
    * Ebene der Kampagne und ihre zugeteilten.
    */
-  async function zielEbenen(user: User | null, map: Map<string, Entity>, kampagne: Entity | null): Promise<Entity[]> {
+  async function zielEbenen(user: User | null, map: ReadonlyMap<string, Entity>, kampagne: Entity | null): Promise<Entity[]> {
     if (!user || user.disabledAt || !kampagne) return [];
     const schreibt = await schreibEbenen(user, map);
     const eigene = await kampagnenEbene(map, kampagne);
@@ -768,7 +829,7 @@ export function buildApp({
    */
   async function schreibZiele(
     user: User | null,
-    map: Map<string, Entity>,
+    map: ReadonlyMap<string, Entity>,
     kampagne: Entity | null,
   ): Promise<Array<{ layer: Entity; inPlay: boolean }>> {
     if (!user || user.disabledAt || !kampagne) return [];
@@ -831,7 +892,7 @@ export function buildApp({
 
   /** Die Spielercharaktere unter diesen Ids — nur sie sind ausgenommen
    *  (E-014 d), nicht jede Kreatur, die einem Konto zugeteilt ist. */
-  function spielerfiguren(ids: Iterable<string>, bestand: Map<string, Entity>, registry: Registry): Set<string> {
+  function spielerfiguren(ids: Iterable<string>, bestand: ReadonlyMap<string, Entity>, registry: Registry): Set<string> {
     const raus = new Set<string>();
     for (const id of ids) {
       const e = bestand.get(id);
@@ -841,22 +902,58 @@ export function buildApp({
   }
 
   /** **Die eigene Figur dieses Kontos** samt Statblock und Inventar (E-014 d). */
-  function eigeneFigur(user: User, bestand: Map<string, Entity>, registry: Registry): Set<string> {
+  function eigeneFigur(user: User, bestand: ReadonlyMap<string, Entity>, registry: Registry): Set<string> {
     return teileVon(spielerfiguren(user.actorIds ?? [], bestand, registry), bestand.values(), FIGUR_KANTEN);
   }
 
   /** **Vom Status-Gate ausgenommen** (E-014 d): die eigenen Figuren *aller*
    *  Konten — wer welche führt, steht am Server (`app_user_actor`). */
-  async function ausgenommen(bestand: Map<string, Entity>, registry: Registry): Promise<Set<string>> {
+  async function ausgenommen(bestand: ReadonlyMap<string, Entity>, registry: Registry): Promise<Set<string>> {
     const ids = (await repo.listUsers()).filter((u) => !u.disabledAt).flatMap((u) => u.actorIds ?? []);
     return mitBehaeltern(teileVon(spielerfiguren(ids, bestand, registry), bestand.values(), FIGUR_KANTEN), bestand.values());
   }
 
+  /**
+   * **Mit wessen Augen gesiebt wird** — je Bestand und Betrachter einmal
+   * (T-398, P4). Gerechnet läuft es mehrmals über den ganzen Bestand
+   * (Eigenes, Ausgenommenes, Schreibebenen); auf dev waren das 450–600 ms
+   * je Sieb-Aufruf und 80–90 % des Siebs, und eine Artikelseite siebt
+   * mehrmals. Der Schlüssel nennt alles, wovon es abhängt: das Konto, die
+   * Ebenenzuteilungen, die Figuren aller Konten, das Register — der
+   * Bestand ist die Tafel selbst (je Stand eine).
+   */
+  const augenJe = new WeakMap<ReadonlyMap<string, Entity>, Map<string, Promise<Awaited<ReturnType<typeof augeRechnen>>>>>();
+  async function augeVon(user: User, bestand: ReadonlyMap<string, Entity>, registry: Registry) {
+    const [grants, konten] = await Promise.all([repo.layerGrants(), repo.listUsers()]);
+    const key = JSON.stringify([
+      user.id,
+      user.disabledAt ?? null,
+      user.actorIds ?? [],
+      user.layerIds ?? [],
+      user.ownedLayerIds ?? [],
+      user.authoredIds ?? [],
+      user.roles ?? {},
+      grants,
+      konten.map((u) => [u.id, u.disabledAt ?? null, u.actorIds ?? []]),
+      registerStempel(registry),
+    ]);
+    let je = augenJe.get(bestand);
+    if (!je) augenJe.set(bestand, (je = new Map()));
+    let lauf = je.get(key);
+    if (!lauf) {
+      lauf = messe('s.auge.neu', () => augeRechnen(user, bestand, registry));
+      je.set(key, lauf);
+      lauf.catch(() => je!.delete(key));
+      /* Wenige Betrachter je Stand; mehr als 32 heisst, es läuft etwas aus dem Ruder. */
+      if (je.size > 32) je.delete(je.keys().next().value!);
+    }
+    return lauf;
+  }
   /** Mit wessen Augen gesiebt wird: Figuren, Rollen, Eigenes, Ausgenommenes. */
-  async function augeVon(user: User, bestand: Map<string, Entity>, registry: Registry) {
+  async function augeRechnen(user: User, bestand: ReadonlyMap<string, Entity>, registry: Registry) {
     /* Die Regeln je Gruppe der laufenden Kampagne (T-252, E-098): sagt ein
        Artikel keine Stufe, sagt es seine Gruppe. */
-    const campaignRules = campaignVisibility(bestand, registry, currentCampaign(bestand, registry.settings ?? null));
+    const campaignRules = campaignVisibility(bestand, registry, kontoKampagne(bestand, registry.settings ?? null));
     return {
       actors: user.actorIds ?? [],
       roles: user.roles ?? {},
@@ -886,11 +983,11 @@ export function buildApp({
    * (`zielEbenen`; die Leitung in der Ebene ihrer Kampagne, E-001). Eine
    * eigene Ebene legt jedes Konto an (`POST /api/layers`).
    */
-  async function mayCreate(user: User, alle?: Map<string, Entity>): Promise<boolean> {
+  async function mayCreate(user: User, alle?: ReadonlyMap<string, Entity>): Promise<boolean> {
     if (user.disabledAt) return false;
     if (user.isAdmin) return true;
-    const map = alle ?? new Map((await repo.listEntities()).map((e) => [e.id, e]));
-    const kampagne = currentCampaign(map, (await repo.getRegistry()).settings ?? null);
+    const map = alle ?? await repo.entityMap();
+    const kampagne = kontoKampagne(map, (await repo.getRegistry()).settings ?? null);
     if (!kampagne) return false;
     if (user.roles?.[kampagne.id] === 'player') return true;
     return (await zielEbenen(user, map, kampagne)).length > 0;
@@ -902,7 +999,7 @@ export function buildApp({
    * ein Mitleiter. Gehört er keiner einzelnen, zählt `gm` irgendwo, wie bei
    * der Sichtbarkeit (`campaignOf`).
    */
-  function maySetReady(user: User, alle: Map<string, Entity>, article: Entity, figur?: ReadonlySet<string>): boolean {
+  function maySetReady(user: User, alle: ReadonlyMap<string, Entity>, article: Entity, figur?: ReadonlySet<string>): boolean {
     if (user.isAdmin) return true;
     /* Die eigene Figur nennt ihr Spieler selbst fertig (E-014 d). */
     if (figur?.has(article.id)) return true;
@@ -924,8 +1021,8 @@ export function buildApp({
     if (user.isAdmin) return true;
     const rollen = user.roles ?? {};
     if (!Object.values(rollen).includes('gm')) return false;
-    const alle = new Map((await repo.listEntities()).map((e) => [e.id, e]));
-    const kampagne = currentCampaign(alle, (await repo.getRegistry()).settings ?? null);
+    const alle = await repo.entityMap();
+    const kampagne = kontoKampagne(alle, (await repo.getRegistry()).settings ?? null);
     return !!kampagne && rollen[kampagne.id] === 'gm';
   }
 
@@ -974,7 +1071,7 @@ export function buildApp({
 
        `null` heisst „alles" und nicht „nichts": die Spielleitung bekommt
        keine Liste über den ganzen Bestand geschickt. */
-    const bestand = user ? new Map((await repo.listEntities()).map((e) => [e.id, e])) : null;
+    const bestand = user ? await repo.entityMap() : null;
     let writable: string[] | null = null;
     if (user && !user.isAdmin && bestand) {
       const eigen = await ownedBy(user, bestand.values());
@@ -1305,6 +1402,8 @@ export function buildApp({
     if (url.startsWith('/api/me/prefs/')) return;
     /* … und seine gespeicherten Ebenenauswahlen (T-186); geladen wird über die Kampagnenroute. */
     if (url === '/api/me/layer-sets' || url.startsWith('/api/me/layer-sets/')) return;
+    /* … und seine Kampagne und Sicht (T-496); die Routen prüfen selbst, was es wählen darf. */
+    if (url === '/api/me/campaign' || url === '/api/me/view') return;
     if ((url === '/api/bulk' || url.startsWith('/api/bulk/')) && isLeitung(user)) return;
     /* Das eigene Leeren einer Ebene zurücknehmen (T-176): die Route prüft, wer es war. */
     if (/^\/api\/bulk\/[^/]+\/undo$/.test(url)) return;
@@ -1435,13 +1534,13 @@ export function buildApp({
     }
     return gezaehlt.lauf;
   });
-  function zaehle(registry: Registry, alle: Entity[], map: Map<string, Entity>) {
+  function zaehle(registry: Registry, alle: Entity[], map: ReadonlyMap<string, Entity>) {
     const usage = registryUsage(registry, alle);
     /* **Gespeichert und sichtbar sind zwei Zahlen** (T-069). Das Register
        zählte den ganzen Bestand und widersprach damit der Liste, die nur
        zeigt, was die laufende Kampagne aufschaltet. Beides steht jetzt da;
        „sichtbar" heisst im Stapel, vor Sichtbarkeit und Wissen. */
-    const kampagne = currentCampaign(map, registry.settings ?? null);
+    const kampagne = kontoKampagne(map, registry.settings ?? null);
     const stapel = kampagne ? playStack(map, kampagne, registry) : null;
     /* Gestaltete Ansichten (T-268): wie viele Artikel jede bekommt —
        gezählt, was im Stapel steht; Teile und Instanzen sind keine Artikel
@@ -1511,23 +1610,39 @@ export function buildApp({
    */
   /* Die laufende Kampagne je Bestand: ohne Einstellung sucht
      `currentCampaign` den ganzen Bestand ab, und das Sieb fragt je Aufruf. */
-  const kampagneJe = new WeakMap<Map<string, Entity>, { key: string; kampagne: Entity | null }>();
-  function kampagneIn(map: Map<string, Entity>, settings: Record<string, string> | null): Entity | null {
-    const key = settings?.[CAMPAIGN_SETTING] ?? '';
+  /* Seit T-496 je Konto: die gewählte Kampagne geht vor (`chosen`). */
+  const kampagneJe = new WeakMap<ReadonlyMap<string, Entity>, { key: string; kampagne: Entity | null }>();
+  function kampagneIn(map: ReadonlyMap<string, Entity>, settings: Record<string, string> | null, chosen?: string | null): Entity | null {
+    const key = `${chosen ?? ''}|${settings?.[CAMPAIGN_SETTING] ?? ''}`;
     const da = kampagneJe.get(map);
     if (da?.key === key) return da.kampagne;
-    const kampagne = currentCampaign(map, settings);
+    const kampagne = kontoKampagne(map, settings, chosen);
     kampagneJe.set(map, { key, kampagne });
     return kampagne;
   }
 
-  const stapelJe = new WeakMap<Map<string, Entity>, { key: string; stapel: ReturnType<typeof playStack> }>();
-  function stapelFuer(roh: Map<string, Entity>, kampagne: Entity | null, registry: Registry): ReturnType<typeof playStack> {
-    const key = `${kampagne?.id ?? ''}|${registerStempel(registry)}`;
-    const da = stapelJe.get(roh);
-    if (da?.key === key) return da.stapel;
-    const stapel = playStack(roh, kampagne, registry);
-    stapelJe.set(roh, { key, stapel });
+  /* **Mehrere Stapel je Stand** (T-496): je Kampagne und Sicht einer —
+     zwei Konten in zwei Runden oder mit eigener Sicht fragen abwechselnd,
+     und ein Stapel je Stand hiesse, ihn bei jedem Wechsel neu zu rechnen
+     (mit hunderttausend Teilen eine Sekunde, P3). Höchstens wenige: der
+     älteste geht, wenn ein neuer kommt. */
+  const STAPEL_JE_STAND = 8;
+  const stapelJe = new WeakMap<ReadonlyMap<string, Entity>, Map<string, ReturnType<typeof playStack>>>();
+  function stapelFuer(
+    roh: ReadonlyMap<string, Entity>,
+    kampagne: Entity | null,
+    registry: Registry,
+    /* Ohne Angabe die Sicht des fragenden Kontos (Anfrage-Speicher). */
+    sicht: StackView | null | undefined = anfrageKonto()?.stackView,
+  ): ReturnType<typeof playStack> {
+    const key = `${kampagne?.id ?? ''}|${stackViewKey(sicht)}|${registerStempel(registry)}`;
+    let je = stapelJe.get(roh);
+    if (!je) stapelJe.set(roh, (je = new Map()));
+    const da = je.get(key);
+    if (da) return da;
+    const stapel = playStack(roh, viewedCampaign(kampagne, sicht), registry);
+    if (je.size >= STAPEL_JE_STAND) je.delete(je.keys().next().value!);
+    je.set(key, stapel);
     return stapel;
   }
 
@@ -1546,7 +1661,7 @@ export function buildApp({
   async function sieve(
     request: FastifyRequest,
     entities: Entity[],
-    bestand?: Entity[] | Map<string, Entity>,
+    bestand?: Entity[] | ReadonlyMap<string, Entity>,
     /** Vor dem Wissen auf das Nötige kürzen — der Index der Liste braucht
      *  nur die Karten, die eine Zeile zeigt, und das Wissen gilt je Feld:
      *  was gekürzt wird, hätte keinen anderen Wert gesiebt. */
@@ -1566,33 +1681,45 @@ export function buildApp({
   /** **Das Sieb für ein Konto statt einer Anfrage** — der Live-Kanal
    *  (T-116) siebt je Empfänger, ohne dass eine Anfrage dasteht. Dieselbe
    *  Rechnung, damit der Kanal kein Umweg an ihr vorbei ist. */
-  async function sieveFuer(
+  function sieveFuer(
     user: User | null,
     entities: Entity[],
-    bestand?: Entity[] | Map<string, Entity>,
+    bestand?: Entity[] | ReadonlyMap<string, Entity>,
+    schmal?: (e: Entity) => Entity,
+    stapel: Stapelfrage = 'inPlay',
+  ): Promise<Entity[]> {
+    return messe('sieb', () => sieveRechnen(user, entities, bestand, schmal, stapel));
+  }
+  async function sieveRechnen(
+    user: User | null,
+    entities: Entity[],
+    bestand?: Entity[] | ReadonlyMap<string, Entity>,
     schmal?: (e: Entity) => Entity,
     stapel: Stapelfrage = 'inPlay',
   ): Promise<Entity[]> {
     /* **Eine Instanz geht aufgelöst hinaus**, mit ihrer Vorlage darin und
        der Angabe, welche Felder von dort kommen. Gespeichert ist an ihr nur,
        was abweicht; ohne Auflösung hätte Wache 1 keine Trefferpunkte. */
-    const roh =
-      bestand instanceof Map
-        ? bestand
-        : new Map((bestand ?? (await repo.listEntities())).map((e) => [e.id, e]));
+    /* Ohne Bestand die Tafel je Stand (T-398, P4), nicht je Aufruf eine neue —
+       dieselbe wie `roh().map`, die die meisten Routen mitgeben: die Augen
+       (`augeVon`) und Indizes hängen an ihr, und zwei Tafeln je Stand hiessen
+       zweimal rechnen. */
+    const roh = bestand === undefined ? (await rohStandLesen()).map : Array.isArray(bestand) ? new Map(bestand.map((e) => [e.id, e])) : bestand;
     const registry = await repo.getRegistry();
     /* **Die nullte Frage: steht der Artikel im Stapel?** (E2, A2) Was eine
        aufgeschaltete Ebene herausnimmt oder eine spezifischere Fassung
        überschreibt, ist nicht da — für jeden, auch für die Verwaltung.
        Bis zum 7.10. rechnete das nur der Prototyp, und der Server schickte
        solche Artikel trotzdem hinaus. */
-    const kampagne = kampagneIn(roh, registry.settings ?? null);
+    /* Ausdrücklich das Konto, nicht der Anfrage-Speicher: der Live-Kanal siebt im Speicher der schreibenden Anfrage. */
+    const kampagne = messeSync('s.kampagne', () => kampagneIn(roh, registry.settings ?? null, user?.campaign ?? null));
     /* Einmal je Bestand und Register gerechnet, nicht je Aufruf (T-086,
        T-108): mit hunderttausend Teilen kostet der Stapel eine Sekunde,
-       und die Leseansicht siebt je Anfrage zwei- oder dreimal. */
-    const sicht = stapelFuer(roh, kampagne, registry);
+       und die Leseansicht siebt je Anfrage zwei- oder dreimal. Gerechnet
+       mit der Sicht des Kontos (T-496, REQ-396): enger oder eigene Ebenen. */
+    const sicht = messeSync('s.stapel', () => stapelFuer(roh, kampagne, registry, user?.stackView ?? null));
     const vergleich = (stapel === 'versions' || stapel === 'compare') && siehtVergleich(user, kampagne);
-    entities = entities
+    entities = messeSync('s.imspiel', () => entities
       .filter((e) =>
         typeof stapel === 'object'
           ? sicht.inPlay(e) ||
@@ -1611,7 +1738,7 @@ export function buildApp({
       )
       /* Ein Stück mit Enhancements bekommt Name, Preis und Boni gerechnet
          dazu (T-300, D8), nach der Preisregel der Kampagne. */
-      .map((e) => withEnhancement(roh, readInstance(roh, e), e, itemPricingOf(kampagne)));
+      .map((e) => withEnhancement(roh, readInstance(roh, e), e, itemPricingOf(kampagne))));
     if (!user || user.isAdmin) return entities;
     /* Der Zusammenhang ist immer der ganze Bestand, auch wenn nur ein
        Artikel gesiebt wird: welche Information ein Feld beansprucht und
@@ -1648,13 +1775,13 @@ export function buildApp({
        was jemand erfahren hat, hat eine Figur erfahren. Eigenes geht in
        jedem Stand an ihn (REQ-237), und die Figuren der Mitspielenden sind
        vom Stand ausgenommen (E-014 d). */
-    const auge = await augeVon(user, roh, registry);
+    const auge = await messe('s.auge', () => augeVon(user, roh, registry));
     /* **Der letzte fertige Stand gilt für alle anderen** (REQ-237, E-012):
        fiel ein Artikel nach einer Änderung einer Spielerin auf `prepared`,
        bekommt, wer den Arbeitsstand nicht sieht (`seesUnfinished`), die
        Kopie von vorher — in der Liste, als Artikel und als Zusammenhang
        des Siebs. Nennt die Leitung ihn wieder fertig, gilt der neue. */
-    const fertig = await fertigeStaende();
+    const fertig = await messe('s.fertig', () => fertigeStaende());
     if (fertig.size) {
       const statt = new Map<string, Entity>();
       for (const [id, st] of fertig) {
@@ -1662,8 +1789,10 @@ export function buildApp({
         if (jetzt && !isReady(jetzt) && !seesUnfinished(roh, jetzt, auge)) statt.set(id, st.entity);
       }
       if (statt.size) {
-        alle = new Map(roh);
-        for (const [id, e] of statt) alle.set(id, e);
+        /* Eine Kopie: die Tafel je Stand ist geteilt (T-398). */
+        const mitFertigen = new Map(roh);
+        for (const [id, e] of statt) mitFertigen.set(id, e);
+        alle = mitFertigen;
         entities = entities.map((e) => (statt.has(e.id) ? readInstance(alle, statt.get(e.id)!) : e));
       }
     }
@@ -1689,7 +1818,7 @@ export function buildApp({
       if (!nebel) {
         const eigene = new Set(augen);
         for (const a of augen) for (const r of alle.get(a)?.relations ?? []) if (r.type === PARTY_RELATION) eigene.add(r.to);
-        nebel = { fog: mapRulesOf(currentCampaign(alle, registry.settings ?? null)).fog, own: (id) => eigene.has(id) };
+        nebel = { fog: mapRulesOf(kampagne).fog, own: (id) => eigene.has(id) };
       }
       return nebel;
     };
@@ -1700,13 +1829,27 @@ export function buildApp({
         darkvision: (id) => darkvisionFor(alle, id),
         carried: () => carriedLights(alle, k),
         keep: (id) => inParty(alle, id),
+        /* Magische Dunkelheit, ein erleuchteter Saal (T-219): das Licht der Zonen. */
+        zones: (v) => zoneLightShapes(v, (id) => alle.get(id)),
       });
     /* Was die Kampagne Spielenden von der Initiative zeigt (T-022). */
-    const initRegeln = initiativeRulesOf(currentCampaign(alle, registry.settings ?? null));
-    return entities
-      .filter((e) => articleVisible(alle, e, auge))
-      /* Ein Deckname verdeckt für alle ausser der Leitung (REQ-178). */
-      .map((e) => redactEntity(registry, alle, schmal ? schmal(e) : e, augen, gmFields, initRegeln, !seesUnfinished(alle, e, auge)))
+    const initRegeln = initiativeRulesOf(kampagne);
+    const sichtbar = messeSync('s.sichtbar', () => entities.filter((e) => articleVisible(alle, e, auge)));
+    /* Ein Deckname verdeckt für alle ausser der Leitung (REQ-178). */
+    /* **Die Leitung der Kampagne des Artikels bekommt ihn ungesiebt im
+       Wissen** (T-447, T-455; E-204 a, E-208 a): ohne eigene Figur hiess
+       `augen` `[]`, und das Sieb nahm ihr Geheimnisse, Taktik, Lösung und
+       Hinweise ihrer eigenen Runde weg und vor Kampfbeginn jeden Gegner
+       der Begegnung (`redactParticipants`). Die Grenze ist die Rolle in
+       der Kampagne des Artikels (`leadsArticle`), wie beim Decknamen —
+       die Leitung einer anderen Runde bleibt Betrachter, die Spielerin
+       wird weiter gesiebt. Die Sichtbarkeit (`articleVisible`) bleibt. */
+    const gewusst = messeSync('s.wissen', () =>
+      sichtbar.map((e) =>
+        redactEntity(registry, alle, schmal ? schmal(e) : e, leadsArticle(alle, e, auge) ? undefined : augen, gmFields, initRegeln, !seesUnfinished(alle, e, auge)),
+      ),
+    );
+    return gewusst
       .map((e) =>
         isMap(e) && !seesUnfinished(alle, e, auge)
           ? /* Das Kartenbild nur, soweit aufgedeckt (T-312, E-041): die
@@ -1740,7 +1883,6 @@ export function buildApp({
        Artikel aus `/api/entities/:id`. Die Kurzfassung `?as=summary` ist
        am 13.10. weggefallen (W7) — sie war genau der Weg, auf dem der
        Browser 7,7 MB lud, bevor er eine Zeile zeigte. */
-    const alle = await repo.listEntities();
     /* `?ids=a,b,c`: **diese Artikel ganz**, in einer Anfrage — die Teile
        eines Statblocks (die Ziele seiner `composedOf`-Kanten), die ein
        geöffneter Artikel zeichnet (W2). Ein Drache hat dreizehn Teile;
@@ -1749,14 +1891,17 @@ export function buildApp({
     if (request.query.ids !== undefined) {
       const ids = new Set(request.query.ids.split(',').map((x) => x.trim()).filter(Boolean));
       if (ids.size > 500) return reply.code(400).send({ error: 'Höchstens 500 Ids je Anfrage' });
-      const gesiebt = await sieve(request, alle.filter((e) => ids.has(e.id)), alle);
+      /* Aus der Tafel je Stand (T-398, P4): ein Nachschlagen je Id statt
+         eines Durchlaufs, und das Sieb findet seine Augen wieder. */
+      const karte = (await roh()).map;
+      const gesiebt = await sieve(request, [...ids].flatMap((id) => karte.get(id) ?? []), karte);
       /* Mit den Feldern aus aufgeschalteten Ergänzungen (T-142): das
          Kachelinventar liest so die Form aus „Item shapes" — ohne die Id
          zu wechseln, denn die Kante zeigt auf diesen Artikel. Darunter die
          Vorgabeform des Inventarmoduls (T-394). */
       return Promise.all(gesiebt.map(async (e) => (await mitVorgabeform(await mitErgaenzungen(e))).entity));
     }
-    return sieve(request, alle, alle);
+    return sieve(request, await repo.listEntities());
   });
 
   /* **Die eigene Kampagne als Datei** (T-077, REQ-199): Register und die
@@ -1800,7 +1945,14 @@ export function buildApp({
     ueberschreiber: Map<string, Entity[]>;
     namen: Map<string, Entity[]>;
   } | null = null;
-  async function roh(): Promise<NonNullable<typeof rohStand>> {
+  function roh(): Promise<NonNullable<typeof rohStand>> {
+    return messe('stand', rohLesen);
+  }
+  /** Dasselbe unter anderem Namen — im Sieb heisst die Tafel selbst `roh`. */
+  function rohStandLesen(): Promise<NonNullable<typeof rohStand>> {
+    return roh();
+  }
+  async function rohLesen(): Promise<NonNullable<typeof rohStand>> {
     const stempel = await repo.version();
     if (rohStand?.stempel === stempel) return rohStand;
     const alle = await repo.listEntities();
@@ -1830,6 +1982,9 @@ export function buildApp({
 
   /** Ein kleiner Hash des Registers: ändert es sich, gilt kein Index mehr. */
   function registerStempel(registry: Registry): string {
+    return messeSync('regstempel', () => registerStempelRechnen(registry));
+  }
+  function registerStempelRechnen(registry: Registry): string {
     const s = JSON.stringify(registry);
     let h = 2166136261;
     for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
@@ -1849,7 +2004,7 @@ export function buildApp({
   async function darfAlleEbenen(request: FastifyRequest): Promise<boolean> {
     const [stand, registry, user] = await Promise.all([roh(), repo.getRegistry(), viewerOf(request)]);
     if (!user) return true;
-    const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
     return user.isAdmin || (!!kampagne && !!rechtAn(user, kampagne.id));
   }
   async function indexFor(
@@ -1868,7 +2023,9 @@ export function buildApp({
       !user || user.isAdmin
         ? '*'
         : `${user.id}|${(user.actorIds ?? []).join(',')}|${(user.authoredIds ?? []).join(',')}|${JSON.stringify(user.roles ?? {})}|${[...(await ausgenommen(stand.map, registry))].sort().join(',')}|${(user.layerIds ?? []).join(',')}|${[...(await besessen())].sort().join(',')}`;
-    const key = `${stand.stempel}|${stapel}|${alleEbenen ? 'alle' : ''}|${registerStempel(registry)}|${wer}`;
+    /* Kampagne und Sicht des Kontos gehören in den Schlüssel (T-496): zwei
+       Konten in zwei Runden sehen zwei Listen, auch als Verwaltung. */
+    const key = `${stand.stempel}|${stapel}|${alleEbenen ? 'alle' : ''}|${registerStempel(registry)}|${user?.campaign ?? ''}|${stackViewKey(user?.stackView)}|${wer}`;
     let lauf = indizes.get(key);
     if (lauf) {
       indizes.delete(key);
@@ -1877,8 +2034,10 @@ export function buildApp({
     }
     /* Der Rang je Artikel für die Kopfzeile der Fassungen (T-092) —
        derselbe Stapel, einmal gerechnet. */
-    const kampagne = currentCampaign(stand.map, registry.settings ?? null);
-    const rang = playStack(stand.map, kampagne, registry);
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null, user?.campaign ?? null);
+    /* In der Sicht des Kontos (REQ-396): was es ausblendet, steht nicht da. */
+    const gelesen = viewedCampaign(kampagne, user?.stackView);
+    const rang = playStack(stand.map, gelesen, registry);
     /* **Was nicht aufgeschaltet ist, steht nicht da** (T-207): Ebenen
        ausserhalb des Stapels (und der Vergleichsebenen, wer sie sieht)
        fallen hier heraus — als Zeile, als Name und als Ebene einer Zeile.
@@ -1886,7 +2045,7 @@ export function buildApp({
        Auswahl auf einmal; der Zählindex (`unactivated`) bleibt, wie er war. */
     const genannt =
       (stapel === 'inPlay' && !alleEbenen) || stapel === 'compare'
-        ? shownLayers(stand.map, kampagne, siehtVergleich(user, kampagne))
+        ? shownLayers(stand.map, gelesen, siehtVergleich(user, kampagne))
         : null;
     /* **Der Vergleichsindex** (T-213): was nur eine Vergleichsebene bringt,
        ein eigener Index neben dem des Spiels — im selben zählten Facetten
@@ -1920,7 +2079,8 @@ export function buildApp({
       if (ja === undefined) istGegenstand.set(typ, (ja = typeChain(registry, typ).includes('Item')));
       return projektion(ja ? withDefaultShape(e, vf.idx, vf).entity : e);
     };
-    lauf = sieve(request, stand.alle, stand.map, mitForm, stapel).then(async (gesiebt) => {
+    /* Den Index zu bauen ist sein eigener Abschnitt (T-398): danach ist er da, und nur der erste zahlt. */
+    lauf = messe('index', () => sieve(request, stand.alle, stand.map, mitForm, stapel)).then(async (gesiebt) => {
       /* Herkunft (T-382): Zeiten aus dem ungesiebten Bestand, wer hinzufügte
          neben dem Konto. Nur für Zeilen, die ohnehin dastehen. */
       const [creators, konten] = await Promise.all([repo.creators(), repo.listUsers()]);
@@ -2035,7 +2195,7 @@ export function buildApp({
   ): Promise<{ idx: ListIndex; offset: number; canEnable: { campaign: string } | null } | null> {
     if (roh_['compare'] !== '1' && roh_['compare'] !== 'true') return null;
     const [stand, registry, user] = await Promise.all([roh(), repo.getRegistry(), viewerOf(request)]);
-    const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
     if (!kampagne || !siehtVergleich(user, kampagne)) return null;
     const offset = Math.max(0, Number.parseInt(String(roh_['compareOffset'] ?? '0'), 10) || 0);
     return {
@@ -2139,7 +2299,7 @@ export function buildApp({
     q: ReturnType<typeof parseListQuery>,
   ): Promise<{ campaign: { id: string; name: string }; total: number; canManage: boolean } | null> {
     const [stand, registry, user] = await Promise.all([roh(), repo.getRegistry(), viewerOf(request)]);
-    const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
     if (!kampagne) return null;
     const aus = queryList(await indexFor(request, 'unactivated'), {
       ...q,
@@ -2167,7 +2327,7 @@ export function buildApp({
    * ersetzt eine aufgeschaltete Ebene den Artikel über `overrides`, die
    * Fassung, sonst er selbst. Gesiebt wird danach wie immer.
    */
-  async function geltend(e: Entity, map: Map<string, Entity>): Promise<Entity> {
+  async function geltend(e: Entity, map: ReadonlyMap<string, Entity>): Promise<Entity> {
     /* Ist `map` der Stand, den wir halten, fragt niemand die Datenbank nach
        dem Stempel — eine Kapitelseite fragt hier für jeden Verweis darin,
        und je Frage ein `count(*)` über 150 000 Artikel waren drei Sekunden. */
@@ -2297,12 +2457,12 @@ export function buildApp({
   async function fertigungswert(
     request: FastifyRequest,
     e: Entity,
-    map: Map<string, Entity>,
+    map: ReadonlyMap<string, Entity>,
   ): Promise<{ table: unknown; mine: unknown[] } | null> {
     const registry = await repo.getRegistry();
     if (!typeChain(registry, primaryInterface(e)).includes(RECIPE_COMPONENT)) return null;
     const get = (id: string) => map.get(id);
-    const campaign = currentCampaign(map, registry.settings ?? null);
+    const campaign = kontoKampagne(map, registry.settings ?? null);
     const benannt = (c: CraftCheck) => {
       const quelle = (q: CraftSource) => (q.holder ? { ...q, name: entityName(map.get(q.holder)) } : q);
       return { ...c, source: { tool: quelle(c.source.tool), ability: quelle(c.source.ability), dc: quelle(c.source.dc) } };
@@ -2328,7 +2488,7 @@ export function buildApp({
   async function begegnungsBezug(
     request: FastifyRequest,
     e: Entity,
-    map: Map<string, Entity>,
+    map: ReadonlyMap<string, Entity>,
     registry: Registry,
   ): Promise<BegegnungsBezug | null> {
     if (!istBegegnung(registry, e)) return null;
@@ -2336,7 +2496,7 @@ export function buildApp({
       .map((id) => map.get(id))
       .filter((x): x is Entity => !!x);
     const sichtbar = ziele.length ? await sieve(request, ziele, map) : [];
-    const kampagne = currentCampaign(map, registry.settings ?? null);
+    const kampagne = kontoKampagne(map, registry.settings ?? null);
     const user = await viewerOf(request);
     const leitet = !!user && leitetTisch(user, kampagne?.id ?? null);
     return {
@@ -2348,13 +2508,13 @@ export function buildApp({
   async function ladenwaren(
     request: FastifyRequest,
     e: Entity,
-    map: Map<string, Entity>,
+    map: ReadonlyMap<string, Entity>,
   ): Promise<{ table: unknown[]; mine: unknown[] } | null> {
     const registry = await repo.getRegistry();
     if (!typeChain(registry, primaryInterface(e)).includes(SHOP_TYPE)) return null;
     /* Gerechnet wird in der Preissicht (T-139): jede Ware mit dem Preis
        ihrer geltenden Fassung, etwa aus „AI generated prices". */
-    const kampagne = currentCampaign(map, registry.settings ?? null);
+    const kampagne = kontoKampagne(map, registry.settings ?? null);
     const roherStand = map;
     map = withVersionPrices(map, kampagne, registry);
     /* Eine Kante auf eine Collection steht für ihre Mitglieder (REQ-439): gesiebt wird jede Ware einzeln. */
@@ -2522,7 +2682,7 @@ export function buildApp({
        oder vergleicht (T-207) — „PHB · Ein Buch, das niemand aufschaltet"
        wäre die Ebene, die nirgends sonst steht. */
     const kampagne = kampagneIn(stand.map, registry.settings ?? null);
-    const genannt = shownLayers(stand.map, kampagne, siehtVergleich(await viewerOf(request), kampagne));
+    const genannt = shownLayers(stand.map, viewedCampaign(kampagne, anfrageKonto()?.stackView), siehtVergleich(await viewerOf(request), kampagne));
     const ids = new Set<string>();
     for (const r of e.relations ?? []) {
       if (!r.to) continue;
@@ -2603,8 +2763,10 @@ export function buildApp({
       : 0;
     if (!basis || !sichtbar) return reply.code(404).send({ error: 'Nicht gefunden' });
     const registry = await repo.getRegistry();
-    const kampagne = currentCampaign(stand.map, registry.settings ?? null);
-    const sicht = playStack(stand.map, kampagne, registry);
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
+    /* Im Spiel heisst: in der Sicht dieses Kontos (T-496, REQ-396). */
+    const gelesen = viewedCampaign(kampagne, anfrageKonto()?.stackView);
+    const sicht = playStack(stand.map, gelesen, registry);
     const roheFassungen = versionsOf(stand.map, basis.id);
     const gesiebt = roheFassungen.length
       ? await sieve(request, roheFassungen, stand.map, undefined, 'versions')
@@ -2612,7 +2774,7 @@ export function buildApp({
     const user = await viewerOf(request);
     const eigene = kampagne && rechtAn(user, kampagne.id) === 'manage' ? await kampagnenEbene(stand.map, kampagne) : null;
     const vergleichsIds = new Set(compareLayers(stand.map, kampagne).map((l) => l.id));
-    const imSpiel = activeLayerRanks(stand.map, kampagne);
+    const imSpiel = activeLayerRanks(stand.map, gelesen);
     /* Übernommen ist eine Fassung, wenn eine Kopie in der Kampagnenebene
        mit `variantOf` auf sie zeigt und etwas überschreibt (`adopt`). */
     const kopieVon = new Map<string, string>();
@@ -2627,7 +2789,7 @@ export function buildApp({
     /* Genannt werden nur Spiel- und Vergleichsebenen (T-207): liegt der
        Artikel auch in einem Buch, das die Kampagne nicht aufschaltet, steht
        es hier nicht. */
-    const genannt = shownLayers(stand.map, kampagne, siehtVergleich(user, kampagne));
+    const genannt = shownLayers(stand.map, viewedCampaign(kampagne, anfrageKonto()?.stackView), siehtVergleich(user, kampagne));
     const ebenenIds = new Set(layersOf(basis));
     /* **Welche Fassung Listen und Verweise zeigen** (T-403): die mit dem
        höchsten Rang unter denen im Spiel — mit dem Vorrang der Kampagne
@@ -2696,11 +2858,11 @@ export function buildApp({
   async function freigabeAm(
     request: FastifyRequest,
     entity: Entity,
-    map: Map<string, Entity>,
+    map: ReadonlyMap<string, Entity>,
     vergleich: boolean,
   ): Promise<{ enable?: { campaign: string }; enabled?: { campaign: string } } | null> {
     const registry = await repo.getRegistry();
-    const kampagne = currentCampaign(map, registry.settings ?? null);
+    const kampagne = kontoKampagne(map, registry.settings ?? null);
     if (!kampagne || rechtAn(await viewerOf(request), kampagne.id) !== 'manage') return null;
     if (enabledArticles(kampagne).has(entity.id)) return { enabled: { campaign: kampagne.id } };
     return vergleich ? { enable: { campaign: kampagne.id } } : null;
@@ -2737,7 +2899,7 @@ export function buildApp({
       if (rechtAn(user, c) !== 'manage') return reply.code(403).send({ error: 'Übernehmen darf die Leitung.' });
       const stand = await roh();
       const registry = await repo.getRegistry();
-      const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+      const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
       if (!kampagne || kampagne.id !== c) {
         return reply.code(409).send({ error: 'Übernehmen geht nur in der laufenden Kampagne.' });
       }
@@ -2823,6 +2985,9 @@ export function buildApp({
     if (key === WRITE_LAYER_PREF) return reply.code(400).send({ error: 'Die Schreibebene setzt PUT /api/layers/write oder PUT /api/layers/:layer/default.' });
     /* Gespeicherte Ebenenauswahlen prüft ihre eigene Route (T-186). */
     if (key === LAYER_SETS_PREF) return reply.code(400).send({ error: 'Ebenenauswahlen speichert POST /api/me/layer-sets.' });
+    /* Kampagne und Sicht je Konto prüfen ihre eigenen Routen (T-496). */
+    if (key === CAMPAIGN_PREF) return reply.code(400).send({ error: 'Your campaign is set by PUT /api/me/campaign.' });
+    if (key === STACK_VIEW_PREF) return reply.code(400).send({ error: 'Your view is set by PUT /api/me/view.' });
     const value = request.body?.value ?? null;
     if (JSON.stringify(value).length > 8000) return reply.code(400).send({ error: 'Zu gross.' });
     await repo.putPref(user.id, key, value);
@@ -2837,36 +3002,96 @@ export function buildApp({
    * ihn.
    */
   app.get<{ Params: { id: string } }>('/api/entities/:id/backlinks', async (request, reply) => {
+    const r = (await rueckbezuegeFuer(request, [request.params.id])).get(request.params.id);
+    return r ?? reply.code(404).send({ error: 'Nicht gefunden' });
+  });
+
+  /**
+   * **Was auf diese Artikel zeigt** — je Id die Rückbezüge, gesiebt; fehlt
+   * eine Id in der Antwort, gibt es den Artikel für diesen Betrachter nicht.
+   * Ein Durchlauf über den Bestand für alle Ids (T-398): das Board fragte
+   * je Karte einzeln, und jede Frage las alle Artikel.
+   */
+  async function rueckbezuegeFuer(
+    request: FastifyRequest,
+    ids: readonly string[],
+  ): Promise<Map<string, { from: ReturnType<typeof summaryOf>; relation: ReturnType<typeof backlinks>[number]['relation'] }[]>> {
     const stand = await roh();
-    const gefunden = stand.map.get(request.params.id);
-    const ziel = gefunden ? await geltend(gefunden, stand.map) : undefined;
-    /* Auch eine Fassung aus einer Vergleichsebene hat Rückbezüge (T-092). */
-    const sichtbar =
-      ziel &&
-      ((await sieve(request, [ziel], stand.map)).length ||
-        (await sieve(request, [ziel], stand.map, undefined, 'compare')).length);
-    if (!ziel || !sichtbar) {
-      return reply.code(404).send({ error: 'Nicht gefunden' });
+    /* Je gefragter Id ihr Ziel (die geltende Fassung) und alles, was auf
+       es zeigen darf: eine Fassung (E-018) sammelt auch, was aufs Original
+       zeigt — die Szenen eines angepassten Kapitels hängen weiter dort.
+       Ihre eigene Kante `overrides` zählt nicht. */
+    const ziele = new Map<string, { ziel: Entity; auch: Set<string> }>();
+    for (const id of new Set(ids)) {
+      const gefunden = stand.map.get(id);
+      const ziel = gefunden ? await geltend(gefunden, stand.map) : undefined;
+      if (!ziel) continue;
+      /* Auch eine Fassung aus einer Vergleichsebene hat Rückbezüge (T-092). */
+      const sichtbar =
+        (await sieve(request, [ziel], stand.map)).length || (await sieve(request, [ziel], stand.map, undefined, 'compare')).length;
+      if (sichtbar) ziele.set(id, { ziel, auch: new Set([ziel.id, ...replacedIds(stand.map, ziel)]) });
     }
-    /* Eine Fassung (E-018) sammelt auch, was aufs Original zeigt: die
-       Szenen eines angepassten Kapitels hängen weiter am Original. Ihre
-       eigene Kante `overrides` zählt nicht. */
-    const auch = new Set([ziel.id, ...replacedIds(stand.map, ziel)]);
-    /* Gesiebt wird nur, wer überhaupt auf ihn zeigt — nicht der ganze
-       Bestand (W7: für einen Spieler eine halbe Sekunde je Artikelseite).
-       Das Sieb nimmt Kanten nur weg, nie dazu; die Antwort ist dieselbe. */
-    /* Die Teile eines Kapitels zeigt das Element `parts` (T-108) — in
-       „Linked here" stünden sonst hundert Absätze unter „contains". */
-    const zeigen = stand.alle
-      .filter((e) => e.id !== ziel.id && !isBookPart(e) && (e.relations ?? []).some((r) => auch.has(r.to)))
-      .map((e) => (auch.size > 1 ? { ...e, relations: (e.relations ?? []).map((r) => (auch.has(r.to) ? { ...r, to: ziel.id } : r)) } : e));
-    const gesiebt = zeigen.length ? await sieve(request, zeigen, stand.map) : [];
+    const aus = new Map<string, { from: ReturnType<typeof summaryOf>; relation: ReturnType<typeof backlinks>[number]['relation'] }[]>();
+    if (!ziele.size) return aus;
+    /* Welche gefragte Id eine Kante trifft — ein Nachschlagen statt eines
+       Vergleichs je Ziel. */
+    const trifft = new Map<string, string[]>();
+    for (const [id, { auch }] of ziele) for (const a of auch) (trifft.get(a) ?? trifft.set(a, []).get(a)!).push(id);
+    /* Gesiebt wird nur, wer überhaupt auf sie zeigt — nicht der ganze
+       Bestand (W7). Das Sieb nimmt Kanten nur weg, nie dazu. Die Teile
+       eines Kapitels zeigt das Element `parts` (T-108) — in „Linked here"
+       stünden sonst hundert Absätze unter „contains". */
+    const zeigt = new Map<string, Entity[]>();
+    for (const e of stand.alle) {
+      if (isBookPart(e)) continue;
+      for (const r of e.relations ?? []) {
+        for (const id of trifft.get(r.to) ?? []) {
+          if (e.id === ziele.get(id)!.ziel.id) continue;
+          const l = zeigt.get(id) ?? zeigt.set(id, []).get(id)!;
+          if (!l.includes(e)) l.push(e);
+        }
+      }
+    }
+    const kandidaten = [...new Set([...zeigt.values()].flat())];
+    const gesiebt = new Map((kandidaten.length ? await sieve(request, kandidaten, stand.map) : []).map((e) => [e.id, e]));
     const registry = await repo.getRegistry();
     const felder = summaryFields(registry);
-    return backlinks(registry, gesiebt, ziel.id).map((b) => ({
-      from: summaryOf(b.from, felder),
-      relation: b.relation,
-    }));
+    for (const [id, { ziel, auch }] of ziele) {
+      const von = (zeigt.get(id) ?? [])
+        .map((e) => gesiebt.get(e.id))
+        .filter((e): e is Entity => !!e)
+        .map((e) => (auch.size > 1 ? { ...e, relations: (e.relations ?? []).map((r) => (auch.has(r.to) ? { ...r, to: ziel.id } : r)) } : e));
+      aus.set(
+        id,
+        backlinks(registry, von, ziel.id).map((b) => ({ from: summaryOf(b.from, felder), relation: b.relation })),
+      );
+    }
+    return aus;
+  }
+
+  /**
+   * **Mehrere Artikel auf einmal** (T-398): `GET /api/entities/batch?ids=a,b&backlinks=1`
+   * — je Artikel genau, was `/api/entities/:id` schickt (`artikelAntwort`),
+   * und mit `backlinks=1` auch, was auf ihn zeigt. Für Seiten, die viele
+   * Artikel ganz brauchen: das Board mit seinen Karten. Beides steht nach
+   * der gefragten Id; was fehlt, steht in `missing` — für diesen Betrachter
+   * gibt es es nicht.
+   */
+  app.get<{ Querystring: { ids?: string; backlinks?: string } }>('/api/entities/batch', async (request, reply) => {
+    const ids = [...new Set(String(request.query.ids ?? '').split(',').map((x) => x.trim()).filter(Boolean))];
+    if (ids.length > 200) return reply.code(400).send({ error: 'At most 200 ids per request — ask in pages.' });
+    /* Nach der **gefragten** Id: wer ein Original öffnet, bekommt die
+       geltende Fassung mit ihrer eigenen Id (E-018). */
+    const entities: Record<string, NonNullable<Awaited<ReturnType<typeof artikelAntwort>>>> = {};
+    const missing: string[] = [];
+    for (const id of ids) {
+      const a = await artikelAntwort(request, id);
+      if (a) entities[id] = a;
+      else missing.push(id);
+    }
+    const mitRueck = request.query.backlinks === '1' || request.query.backlinks === 'true';
+    const rueck = mitRueck ? await rueckbezuegeFuer(request, Object.keys(entities)) : null;
+    return { entities, missing, ...(rueck ? { backlinks: Object.fromEntries(rueck) } : {}) };
   });
 
   /**
@@ -2942,7 +3167,7 @@ export function buildApp({
   async function verfahren(request: FastifyRequest) {
     const stand = await roh();
     const registry = await repo.getRegistry();
-    const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
     const genannt = (kampagne?.relations ?? []).filter((r) => r.type === 'allowsMethod').map((r) => r.to);
     const sichtbar = genannt.length
       ? new Set((await sieve(request, genannt.map((i) => stand.map.get(i)).filter((e): e is Entity => !!e), stand.map)).map((e) => e.id))
@@ -2978,7 +3203,7 @@ export function buildApp({
     const user = await viewerOf(request);
     if (!user) return reply.code(401).send({ error: 'Nicht angemeldet' });
     const stand = await roh();
-    const kampagne = currentCampaign(stand.map, (await repo.getRegistry()).settings ?? null);
+    const kampagne = kontoKampagne(stand.map, (await repo.getRegistry()).settings ?? null);
     if (!kampagne) return { campaign: null, players: [] };
     const campaign = { id: kampagne.id, name: entityName(kampagne) };
     if (!user.isAdmin && !user.roles?.[kampagne.id]) return { campaign, players: [] };
@@ -3024,7 +3249,7 @@ export function buildApp({
   app.get('/api/inventory', async (request) => {
     const stand = await roh();
     const registry = await repo.getRegistry();
-    const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
     const gruppen = kampagne ? await sieve(request, partiesOf(stand.map, kampagne.id), stand.map) : [];
     const ids = new Set(gruppen.map((p) => p.id));
     const mitglieder = await sieve(
@@ -3096,7 +3321,7 @@ export function buildApp({
   async function ausruestungsVerfahren(request: FastifyRequest) {
     const stand = await roh();
     const registry = await repo.getRegistry();
-    const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
     const genannt = (kampagne?.relations ?? []).filter((r) => r.type === 'allowsEquipment').map((r) => r.to);
     const sichtbar = genannt.length
       ? new Set((await sieve(request, genannt.map((i) => stand.map.get(i)).filter((e): e is Entity => !!e), stand.map)).map((e) => e.id))
@@ -3340,6 +3565,15 @@ export function buildApp({
   registerFiltergruppen(app, { repo, viewerOf, roh });
   registerSpaltenwahl(app, { repo, viewerOf, roh });
   registerEbenensets(app, { repo, viewerOf });
+  registerKampagnenwahl(app, {
+    repo,
+    viewerOf,
+    wahl: kontoWahl,
+    inFremderSicht: async (request) => (await sichtVon(request)) !== null,
+    /* Die Ebenen selbst stehen in keinem Stapel; gesiebt wird nur ihre Sichtbarkeit. */
+    lesbareEbenen: (user, ebenen, bestand) =>
+      sieveFuer(user, ebenen, bestand, undefined, { preview: new Set(ebenen.map((e) => e.id)), whole: true }),
+  });
   /* Der Fertigungsauftrag (T-128): Material reservieren, Proben, Abrechnung. */
   registerHandwerk(app, {
     repo,
@@ -3477,14 +3711,31 @@ export function buildApp({
     viewerOf,
     sieveFuer: (user, entities, bestand) => sieveFuer(user, entities, bestand),
     roh,
+    alsKonto,
     ...(liveHeartbeatMs ? { heartbeatMs: liveHeartbeatMs } : {}),
   });
   app.addHook('onClose', async () => kanal.close());
 
   app.get<{ Params: { id: string }; Querystring: { stand?: string; allLayers?: string } }>('/api/entities/:id', async (request, reply) => {
+    const antwort = await artikelAntwort(request, request.params.id, request.query);
+    return antwort ?? reply.code(404).send({ error: 'Nicht gefunden' });
+  });
+
+  /**
+   * **Ein Artikel, wie ihn die Artikelseite bekommt** — gesiebt, mit der
+   * geltenden Fassung und seinen `refs`; `null` heisst: gibt es nicht, oder
+   * nicht für diesen Betrachter. Eine Funktion, damit der gebündelte Abruf
+   * (`/api/entities/batch`, T-398) genau dasselbe ausliefert und kein
+   * zweiter Weg am Sieb vorbei entsteht.
+   */
+  async function artikelAntwort(
+    request: FastifyRequest,
+    id: string,
+    frage: { stand?: string | undefined; allLayers?: string | undefined } = {},
+  ): Promise<(Entity & { refs: Record<string, unknown> }) | null> {
     const stand = await roh();
-    const gefunden = stand.map.get(request.params.id) ?? (await repo.getEntity(request.params.id));
-    if (!gefunden) return reply.code(404).send({ error: 'Nicht gefunden' });
+    const gefunden = stand.map.get(id) ?? (await repo.getEntity(id));
+    if (!gefunden) return null;
     /* **Wer das Original öffnet, bekommt die Fassung, die gilt** (E-018,
        T-082): ein Verweis im Abenteuer zeigt aufs Original, und in einer
        Kampagne, die es angepasst hat, ist die Fassung die Sache. Die
@@ -3503,7 +3754,7 @@ export function buildApp({
       const registry = await repo.getRegistry();
       const sieht = !user || user.isAdmin || seesUnfinished(stand.map, entity, await augeVon(user, stand.map, registry));
       if (sieht) {
-        const alt = request.query.stand === 'ready';
+        const alt = frage.stand === 'ready';
         ready = { at: fertig.at, old: alt };
         if (alt) zeige = fertig.entity;
       }
@@ -3521,7 +3772,7 @@ export function buildApp({
        einem Artikel, dessen Ebene nicht aufgeschaltet ist — wie die
        Massenänderung (T-182), gesiebt, als wäre sie es. Ohne den Schalter
        bleibt es beim Stapel (E2). */
-    if (!gesiebt && (request.query.allLayers === '1' || request.query.allLayers === 'true') && (await viewerOf(request))?.isAdmin) {
+    if (!gesiebt && (frage.allLayers === '1' || frage.allLayers === 'true') && (await viewerOf(request))?.isAdmin) {
       [gesiebt] = await sieve(request, [zeige], stand.map, undefined, 'unactivated');
     }
     /* **Form und Stapel aus dem Inventarmodul** (T-394, E-165): gerechnet,
@@ -3544,7 +3795,7 @@ export function buildApp({
        da etwas ist. Vorher stand hier `einer ?? entity` — der Rückfall
        schickte genau den Artikel, den das Sieb gerade zurückgehalten
        hatte. */
-    if (!einer) return reply.code(404).send({ error: 'Nicht gefunden' });
+    if (!einer) return null;
     /* Die Namen, die der Artikel braucht, kommen mit (W7) — der Browser
        hält keinen Bestand mehr, aus dem er sie nachschlagen könnte. */
     /* „Im Buch lesen" (T-091): wohin die Quellenangabe führt, wenn seine Ebene Text hat. */
@@ -3554,13 +3805,16 @@ export function buildApp({
     /* Die geltende Stufe und woher sie kommt (T-252), für das Kapitel
        „Admin" (T-277): sagt der Artikel keine, sagt es seine Gruppe. */
     const registry = await repo.getRegistry();
-    const audience = effectiveAudience(stand.map, einer, campaignVisibility(stand.map, registry, currentCampaign(stand.map, registry.settings ?? null)));
+    const audience = effectiveAudience(stand.map, einer, campaignVisibility(stand.map, registry, kontoKampagne(stand.map, registry.settings ?? null)));
     /* Was aus einer Ergänzung kommt (T-142): das Element Shape schreibt die Form dorthin. */
     const supplied = await ergaenzungen(einer);
     /* An einer Begegnung (T-215): die Haltung der Beteiligten zur Gruppe,
        gesiebt wie jeder Artikel, und für die Leitung die schon
        freigegebenen Hinweise. */
     const encounter = await begegnungsBezug(request, einer, stand.map, registry);
+    /* Wem eine Kreatur (oder die Kreatur dieses Statblocks) folgt (T-497):
+       Stufe und Übungsbonus des Anführers, für den Bogen. */
+    const follower = await gefolgeVon(request, einer, stand.map);
     const refs = {
       audience,
       ...(Object.keys(supplied).length ? { supplied } : {}),
@@ -3573,6 +3827,7 @@ export function buildApp({
       ...(craft ? { craft } : {}),
       ...(shop ? { shop } : {}),
       ...(encounter ? { encounter } : {}),
+      ...(follower ? { follower } : {}),
     };
     /* Ob „Adapt" angeboten wird (E-018, T-082) und in welche Ebenen
        (`adaptTo`, T-098): dieselbe Frage wie die Route, damit die Seite
@@ -3590,7 +3845,30 @@ export function buildApp({
         ? { ...mitNehmen, adaptable: true, adaptTo: ziele.map((l) => ({ id: l.id, name: entityName(l) })) }
         : mitNehmen,
     };
-  });
+  }
+
+  /**
+   * **Gefolge** (T-497): folgt die Kreatur — oder die Kreatur, der dieser
+   * Statblock gehört — einer Figur (`follows`), kommen Stufe und
+   * Übungsbonus des Anführers mit. Der Anführer wird gesiebt wie jeder
+   * Artikel: wer ihn nicht sieht, bekommt seinen Namen nicht, die Zahl
+   * schon (sie steht ohnehin im Bogen). Ein Gang über den Bestand nur,
+   * wenn es die Kante gibt (`creatureStats` sucht den Statblock).
+   */
+  async function gefolgeVon(request: FastifyRequest, e: Entity, map: ReadonlyMap<string, Entity>): Promise<FollowerContext | null> {
+    const kreatur = primaryInterface(e) === 'Statblock'
+      ? map.get((e.relations ?? []).find((r) => r.type === 'belongsTo')?.to ?? '')
+      : e;
+    if (!followsEdge(kreatur)) return null;
+    const f = followerContextOf(kreatur, map, (leader) => creatureStats(leader, map).prof.value, entityName);
+    if (!f) return null;
+    const leader = f.leader ? map.get(f.leader) : undefined;
+    if (!leader || !(await sieve(request, [leader], map)).length) {
+      const { leader: _l, leaderName: _n, ...ohne } = f;
+      return ohne;
+    }
+    return f;
+  }
 
   /** Was sich in die Geschichte holen lässt (E-026): ein Teil der Geschichte, kein Ganzes einer Runde. */
   const OHNE_UEBERNAHME = new Set([CAMPAIGN_TYPE, 'Session']);
@@ -3604,7 +3882,7 @@ export function buildApp({
    * der Geschichte ist (ein Kapitel, eine Szene); leer heisst: nicht
    * anbieten.
    */
-  async function uebernahmeZiele(request: FastifyRequest, e: Entity, map: Map<string, Entity>): Promise<Entity[]> {
+  async function uebernahmeZiele(request: FastifyRequest, e: Entity, map: ReadonlyMap<string, Entity>): Promise<Entity[]> {
     const user = await viewerOf(request);
     if (!user || user.disabledAt) return [];
     const registry = await repo.getRegistry();
@@ -3614,7 +3892,7 @@ export function buildApp({
     const teil = kette.includes('BookPart');
     if (!(kette.includes('Story') || kette.includes(CHAPTER_TYPE) || teil) || OHNE_UEBERNAHME.has(primaryInterface(e))) return [];
     if ((e.relations ?? []).some((r) => r.type === OVERRIDES_RELATION)) return [];
-    const kampagne = currentCampaign(map, registry.settings ?? null);
+    const kampagne = kontoKampagne(map, registry.settings ?? null);
     if (!kampagne || !inStack(map, e, kampagne, registry)) return [];
     const ebene = await kampagnenEbene(map, kampagne);
     if (!ebene || layersOf(e).includes(ebene.id)) return [];
@@ -3657,7 +3935,7 @@ export function buildApp({
         into: ziele.map((z) => ({ id: z.id, name: entityName(z), type: primaryInterface(z) })),
       });
     }
-    const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
     const ebene = (await kampagnenEbene(stand.map, kampagne))!;
     /* Ein Teil eines Buchs steht im Ziel an der nächsten Stelle (T-108). */
     const imFluss = [CHAPTER_TYPE, ...BOOK_PART_TYPES].includes(primaryInterface(original));
@@ -3752,13 +4030,13 @@ export function buildApp({
    * schreiben — auch einen Artikel ohne Ebene: der gehört niemandem, und
    * ändern heisst für alle ausser der Verwaltung, eine Fassung anzulegen.
    */
-  async function anpassZiele(request: FastifyRequest, e: Entity, map: Map<string, Entity>): Promise<Entity[]> {
+  async function anpassZiele(request: FastifyRequest, e: Entity, map: ReadonlyMap<string, Entity>): Promise<Entity[]> {
     const user = await viewerOf(request);
     if (!user || user.disabledAt) return [];
     if ((e.relations ?? []).some((r) => r.type === OVERRIDES_RELATION)) return [];
     if (OHNE_FASSUNG.has(primaryInterface(e))) return [];
     const registry = await repo.getRegistry();
-    const kampagne = currentCampaign(map, registry.settings ?? null);
+    const kampagne = kontoKampagne(map, registry.settings ?? null);
     if (!kampagne || !inStack(map, e, kampagne, registry)) return [];
     const ebenen = layersOf(e);
     /* Die Verwaltung schreibt ohnehin alles; eine Fassung legt sie in die
@@ -3880,7 +4158,7 @@ export function buildApp({
          hat (T-098), legt dort an — die genannte, sonst die erste. */
       let spielerin = false;
       if (user && !user.isAdmin) {
-        const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+        const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
         /* Genannt oder gewählt werden darf auch eine Ebene ausserhalb des Stapels (T-418). */
         const ziele = (await schreibZiele(user, stand.map, kampagne)).map((x) => x.layer);
         const genannt = relations.filter((r) => r.type === 'inLayer').map((r) => r.to);
@@ -3944,7 +4222,7 @@ export function buildApp({
            in der Testebene landen und mit „Empty this layer" wieder gehen;
            ohne Wahl in die Parkplatz-Ebene „Unassigned“ (E-182): jeder
            Artikel hat eine Ebene, und die Werkbank führt ihn als offen. */
-        const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+        const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
         const gewaehlt = await gewaehlteSchreibEbene(user, stand.map, kampagne);
         /* Ohne Wahl die Ebene der laufenden Kampagne — dort sucht man, was
            man eben angelegt hat; erst ohne Kampagne der Parkplatz. */
@@ -4005,7 +4283,7 @@ export function buildApp({
           const konto = await repo.getUser(user.id);
           if (konto && !konto.actorIds.includes(id)) {
             /* In der Kampagne, in der sie angelegt wird — der laufenden (T-412). */
-            await repo.putUser(figurDazu(konto, currentCampaign(stand.map, registry.settings ?? null)?.id ?? null, id));
+            await repo.putUser(figurDazu(konto, kontoKampagne(stand.map, registry.settings ?? null)?.id ?? null, id));
           }
         }
       }
@@ -4143,7 +4421,7 @@ export function buildApp({
           return { code: 403, body: { error: 'Only the administration keeps articles outside every layer. Choose one of your write layers.' } };
         }
         const map = new Map((await repo.listEntities()).map((e) => [e.id, e]));
-        const kampagne = currentCampaign(map, (await repo.getRegistry()).settings ?? null);
+        const kampagne = kontoKampagne(map, (await repo.getRegistry()).settings ?? null);
         const ziele = new Set((await schreibZiele(wer, map, kampagne)).map((x) => x.layer.id));
         const fremd = wechsel.added.filter((l) => !ziele.has(l));
         if (fremd.length) {
@@ -4234,7 +4512,7 @@ export function buildApp({
        Karte eine Begegnung, bewegen Spielende Tokens nur über den Zugplan. */
     if (vorherRoh && isMap(vorherRoh)) {
       const alleJetzt = await repo.listEntities();
-      const kampagneJetzt = currentCampaign(new Map(alleJetzt.map((e) => [e.id, e])), (await repo.getRegistry()).settings ?? null);
+      const kampagneJetzt = kontoKampagne(new Map(alleJetzt.map((e) => [e.id, e])), (await repo.getRegistry()).settings ?? null);
       const sperre = zugSperre(await viewerOf(request), alleJetzt, vorherRoh, entity, kampagneJetzt?.id ?? null);
       if (sperre) return { code: 423, body: { error: sperre } };
     }
@@ -4253,7 +4531,7 @@ export function buildApp({
       const neu = [...nachher].filter((z) => !vorher.has(z));
       if (neu.length || [...vorher].some((z) => !nachher.has(z))) {
         const wer = await viewerOf(request);
-        const kampagneJetzt = currentCampaign(bestand, (await repo.getRegistry()).settings ?? null);
+        const kampagneJetzt = kontoKampagne(bestand, (await repo.getRegistry()).settings ?? null);
         const darf = !!wer && (leitetTisch(wer, kampagneJetzt?.id ?? null) || enhancementsByOf(kampagneJetzt) === 'players');
         if (!darf) return { code: 403, body: { error: 'Enhancements hängt die Leitung an.' } };
         const ohne = { ...entity, relations: (entity.relations ?? []).filter((r) => !(r.type === ENCHANTED_RELATION && neu.includes(r.to))) };
@@ -4324,7 +4602,7 @@ export function buildApp({
        Kampf oder Karte und gilt `immediately`, bleibt liegen, was nicht
        verstaut ist. Nach dem Schreiben — die Sitzung steht dann schon. */
     if (vorherRoh && tableMovedOn(vorherRoh, entity) && typeChain(registry, primaryInterface(entity)).includes('Session')) {
-      const kampagne = currentCampaign(new Map((await repo.listEntities()).map((e) => [e.id, e])), registry.settings ?? null);
+      const kampagne = kontoKampagne(new Map((await repo.listEntities()).map((e) => [e.id, e])), registry.settings ?? null);
       if (kampagne && stowingRuleOf(kampagne) === 'immediately') {
         await liegenlassen({ repo, roh, schreibeGeprueft: (e, erwartet) => schreibeGeprueft(e, undefined, erwartet) }, entity.id, kampagne, 'movedOn');
         const frisch = await repo.getEntity(entity.id);
@@ -4508,7 +4786,7 @@ export function buildApp({
     if (!prop.suggest || !typ || !feld) return reply.code(400).send({ error: `${typ}.${feld} does not suggest values; it is a fixed list or plain text. Turn on “suggests values in use” in the registry first.` });
     const alle = await repo.listEntities();
     const art = alle.filter((e) => typeChain(registry, primaryInterface(e)).includes(typ));
-    const sichtbar = await sieve(request, art, alle);
+    const sichtbar = await sieve(request, art, (await rohStandLesen()).map);
     const zahl = new Map<string, number>();
     for (const e of sichtbar) {
       const wert = (e.components?.[typ] as Record<string, unknown> | undefined)?.[feld];
@@ -4636,7 +4914,7 @@ export function buildApp({
        ein Original, das schon eine Fassung ersetzt, steht im Stapel. */
     const gesehen = original ? (await sieve(request, [original], stand.map, undefined, 'versions')).length > 0 : false;
     if (!original || !gesehen) return reply.code(404).send({ error: 'Nicht gefunden' });
-    const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
     const ziele = await anpassZiele(request, original, stand.map);
     if (!kampagne || !ziele.length) {
       if (!user.isAdmin) return reply.code(403).send({ error: 'Dafür hast du keine Ebene, in der du schreibst.' });
@@ -4711,7 +4989,7 @@ export function buildApp({
       const original = stand.map.get(request.params.id);
       const gesehen = original ? (await sieve(request, [original], stand.map, undefined, 'versions')).length > 0 : false;
       if (!original || !gesehen || isLayer(original)) return reply.code(404).send({ error: 'Nicht gefunden' });
-      const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+      const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
       const ziele: { id: string; name: string }[] = (
         mode === 'version'
           ? await anpassZiele(request, original, stand.map)
@@ -4894,13 +5172,13 @@ export function buildApp({
     if (typeof wer === 'string') return reply.code(403).send({ error: wer });
     const t0 = Date.now();
     const alle = await repo.listEntities();
-    const imSpiel = await sieve(request, alle, alle);
+    const imSpiel = await sieve(request, alle, (await rohStandLesen()).map);
     /* **Der Parkplatz zählt mit** (E-186): was in „Unassigned“ liegt, steht
        in keiner laufenden Kampagne — die Werkbank führt es trotzdem als
        offene Arbeit. Gesiebt nach Sichtbarkeit, nur nicht nach dem Stapel. */
     const geparkt = alle.filter((e) => (e.relations ?? []).some((r) => r.type === LAYER_RELATION && r.to === UNASSIGNED_LAYER_ROW.id));
     const daIds = new Set(imSpiel.map((e) => e.id));
-    const gesiebt = [...imSpiel, ...(await sieve(request, geparkt, alle, undefined, 'unactivated')).filter((e) => !daIds.has(e.id))];
+    const gesiebt = [...imSpiel, ...(await sieve(request, geparkt, (await rohStandLesen()).map, undefined, 'unactivated')).filter((e) => !daIds.has(e.id))];
     const registry = await repo.getRegistry();
     const exists = new Map(alle.map((e) => [e.id, e.interfaces?.[0] ?? ''] as const));
     const roh = String(request.query.limit ?? '50');
@@ -4935,7 +5213,7 @@ export function buildApp({
    * Die schreibt das Konto nicht selbst; sie zu verweigern hiesse, dass ein
    * fremder Verweis das Löschen des Eigenen sperrt. Geprüft wird weiter.
    */
-  async function pruefeLauf(user: User, registry: Registry, roh: Map<string, Entity>, changes: BulkChange[], folgen = false) {
+  async function pruefeLauf(user: User, registry: Registry, roh: ReadonlyMap<string, Entity>, changes: BulkChange[], folgen = false) {
     const danach = new Map(roh);
     for (const c of changes) {
       if (c.after) danach.set(c.id, c.after);
@@ -5020,9 +5298,9 @@ export function buildApp({
        `allLayers` (T-182): dazu, was nur fehlt, weil seine Ebene nicht
        aufgeschaltet ist — gesiebt, als wäre sie es. */
     const gesiebt = [
-      ...(await sieve(request, alle, alle)),
+      ...(await sieve(request, alle, (await rohStandLesen()).map)),
       ...(await sieve(request, alle.filter(isSupplement), alle, undefined, 'versions')),
-      ...(auftrag.allLayers ? await sieve(request, alle, alle, undefined, 'unactivated') : []),
+      ...(auftrag.allLayers ? await sieve(request, alle, (await rohStandLesen()).map, undefined, 'unactivated') : []),
     ];
     const auswahl = [...new Map(selectEntities(registry, gesiebt, auftrag.select).map((e) => [e.id, e])).values()];
     const r = await fuehreLaufAus(request, wer, registry, roh, auftrag, auswahl.map((e) => e.id));
@@ -5038,7 +5316,7 @@ export function buildApp({
     request: FastifyRequest,
     wer: Wer,
     registry: Registry,
-    roh: Map<string, Entity>,
+    roh: ReadonlyMap<string, Entity>,
     auftrag: BulkRequest,
     ausgewaehlt: string[],
     art?: 'delete-own' | 'move-layer',
@@ -5175,13 +5453,13 @@ export function buildApp({
       const alle = await repo.listEntities();
       const roh = new Map(alle.map((e) => [e.id, e]));
       const registry = await repo.getRegistry();
-      const kampagne = currentCampaign(roh, registry.settings ?? null);
+      const kampagne = kontoKampagne(roh, registry.settings ?? null);
       const ebene = user.isAdmin
         ? await gewaehlteSchreibEbene(user, roh, kampagne)
         : await vorgabeEbene(user, roh, kampagne);
       const sichtbar = new Set(
         [
-          ...(await sieve(request, alle, alle)),
+          ...(await sieve(request, alle, (await rohStandLesen()).map)),
           ...(await sieve(request, alle.filter(isSupplement), alle, undefined, 'versions')),
         ].map((e) => e.id),
       );
@@ -5253,7 +5531,7 @@ export function buildApp({
         return reply.code(403).send({ error: 'Only the administration keeps articles outside every layer. Choose one of your write layers.' });
       }
       if (layer && !user.isAdmin) {
-        const kampagne = currentCampaign(roh, registry.settings ?? null);
+        const kampagne = kontoKampagne(roh, registry.settings ?? null);
         const ziele = new Set((await schreibZiele(user, roh, kampagne)).map((x) => x.layer.id));
         if (!ziele.has(layer)) {
           return reply.code(403).send({
@@ -5262,7 +5540,7 @@ export function buildApp({
         }
       }
       const sichtbar = new Set(
-        [...(await sieve(request, alle, alle)), ...(await sieve(request, alle, alle, undefined, 'unactivated'))].map((e) => e.id),
+        [...(await sieve(request, alle, (await rohStandLesen()).map)), ...(await sieve(request, alle, (await rohStandLesen()).map, undefined, 'unactivated'))].map((e) => e.id),
       );
       const fehlt = ids.filter((id) => !sichtbar.has(id) || !roh.has(id));
       if (fehlt.length) return reply.code(404).send({ error: `Nicht gefunden: ${fehlt.join(', ')}` });

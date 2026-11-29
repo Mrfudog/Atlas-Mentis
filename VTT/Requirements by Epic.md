@@ -1,7 +1,7 @@
 ---
 tags: [vtt, requirements, view]
 status: derived
-updated: 2026-10-29
+updated: 2026-11-29
 ---
 
 # Requirements by Epic
@@ -345,7 +345,7 @@ Figur geführt erstellen und steigern: Klasse, Herkunft, Hintergrund, Wahlen, At
 
 ## EP-04 Spielererlebnis
 
-44 Stories · 120 Punkte · 7 steht · 13 teils · 24 offen — [[EP-04 Spielererlebnis]]
+44 Stories · 120 Punkte · 7 steht · 14 teils · 23 offen — [[EP-04 Spielererlebnis]]
 
 ### F-025 Spieleransicht & Telefon
 
@@ -369,7 +369,7 @@ Liste und Raster, Behälter und Zonen, Ausrüstungsfigur, Ziehen und Verstauen, 
 | [[REQ-275]] | Erhaltene Gegenstände als Instanz | Spieler | 2 | 3 | teils |
 | [[REQ-320]] | Formen frei malen, auch nicht rechteckig | Spielleitung | 2 | 2 | offen |
 | [[REQ-321]] | Stapel im Raster | Spieler | 2 | 3 | offen |
-| [[REQ-322]] | Besondere Zonen mit eigenen Regeln | Spieler | 2 | 3 | offen |
+| [[REQ-322]] | Besondere Zonen mit eigenen Regeln | Spieler | 2 | 3 | teils |
 | [[REQ-323]] | Alle möglichen Plätze eines Gegenstands | Spieler | 2 | 3 | teils |
 | [[REQ-324]] | Hände als Plätze mit Regeln | Spieler | 2 | 3 | teils |
 | [[REQ-325]] | Gegenstandsartikel im Detailbereich | Spieler | 2 | 1 | offen |
@@ -435,7 +435,7 @@ Körperplan des Inventarmoduls, tragende Ausrüstung als Behälter mit eigenem k
 
 ## EP-05 Kampagne & Sitzungen
 
-33 Stories · 119 Punkte · 17 steht · 5 teils · 11 offen — [[EP-05 Kampagne & Sitzungen]]
+34 Stories · 122 Punkte · 18 steht · 5 teils · 11 offen — [[EP-05 Kampagne & Sitzungen]]
 
 ### F-029 Kampagne
 
@@ -445,6 +445,7 @@ Die Kampagne als Wurzel: Einstellungen, Kampagnenwerte, Anlegen mit Dialog, Bere
 |---|---|---|---|---|---|
 | [[REQ-075]] | Die Kampagne als Wurzel | Spielleitung | 1 | 3 | steht |
 | [[REQ-278]] | Bereiche als eigene Seiten | Spielleitung | 1 | 2 | steht |
+| [[REQ-395]] | Kampagne je Konto wählen | Spieler | 1 | 3 | steht |
 | [[REQ-043]] | Einstellungen der Kampagne | Spielleitung | 2 | 2 | steht |
 | [[REQ-236]] | Kampagne mit Dialog anlegen | Spielleitung | 2 | 3 | offen |
 | [[REQ-279]] | Kampagnenwerte pflegen und in Texten nutzen | Spielleitung | 2 | 2 | teils |
@@ -752,7 +753,7 @@ Widgets: Notizen, Schnellanlage, Begegnung, Timer, Tabellen, Musik, Fragen. — 
 
 ## EP-09 Karten
 
-29 Stories · 132 Punkte · 18 steht · 6 teils · 5 offen — [[EP-09 Karten]]
+29 Stories · 132 Punkte · 20 steht · 6 teils · 3 offen — [[EP-09 Karten]]
 
 ### F-055 Karte & Kartenebenen
 
@@ -763,7 +764,7 @@ Karte mit Bild, Gitter, Massstab; Unterkarten zum Hineinzoomen. — [[F-055 Kart
 | [[REQ-385]] | Karten-Widget mit Werkzeugen, Ebenen und Grössen | Spielleitung | 2 | 8 | offen |
 | [[REQ-130]] | Karte mit Gitter und Massstab | Spielleitung | 3 | 2 | steht |
 | [[REQ-131]] | Unterkarten zum Hineinzoomen | Spielleitung | 3 | 8 | steht |
-| [[REQ-132]] | Kartenebene festhalten | Spielleitung | 3 | 1 | offen |
+| [[REQ-132]] | Kartenebene festhalten | Spielleitung | 3 | 1 | steht |
 | [[REQ-293]] | Ladeanzeige für Kartenbilder | Spielleitung | 3 | 1 | steht |
 | [[REQ-138]] | Grosse Karten in Kacheln | Spieler | 4 | 5 | steht |
 
@@ -829,7 +830,7 @@ Zeichnen, Assets platzieren, Effekte. — [[F-061 Karteneditor]]
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
 | [[REQ-141]] | Effekte auf der Karte | Spielleitung | 5 | 8 | offen |
-| [[REQ-142]] | Auf Karten zeichnen | Spielleitung | 5 | 8 | offen |
+| [[REQ-142]] | Auf Karten zeichnen | Spielleitung | 5 | 8 | steht |
 | [[REQ-143]] | Karteneditor | Spielleitung | 5 | 13 | offen |
 
 ## EP-10 Medien & Assets
@@ -896,7 +897,7 @@ PDF anzeigen, Seiten anspringen, Texte erkennen. — [[F-066 PDF & OCR]]
 
 ## EP-11 Oberfläche & Navigation
 
-38 Stories · 157 Punkte · 21 steht · 6 teils · 10 offen · 1 ersetzt — [[EP-11 Oberfläche & Navigation]]
+39 Stories · 162 Punkte · 22 steht · 6 teils · 10 offen · 1 ersetzt — [[EP-11 Oberfläche & Navigation]]
 
 ### F-067 Boards
 
@@ -933,6 +934,7 @@ Filter einer Seite, gespeicherte Filtergruppen. — [[F-069 Filter & Filtergrupp
 
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
+| [[REQ-396]] | Globalfilter mit Campaign view und My view | Spieler | 1 | 5 | steht |
 | [[REQ-303]] | Filtergruppen je Seite | Spielleitung | 2 | 3 | steht |
 | [[REQ-318]] | Ein Ebenenfilter, global und speicherbar | Spielleitung | 2 | 3 | steht |
 | [[REQ-386]] | Suche und Filter in den Modulen | Spielleitung | 2 | 3 | offen |

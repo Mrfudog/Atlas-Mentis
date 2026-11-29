@@ -196,6 +196,12 @@ export interface PropertySchema {
    */
   description?: string;
   /**
+   * **Das Icon dieses Feldes** (T-461): ein Name aus dem Katalog, gezeigt vor
+   * der Beschriftung, wo das Feld steht. Am Feld und nur dort — ein Icon
+   * je Art für dasselbe Feld wäre eine zweite Feldliste.
+   */
+  icon?: string;
+  /**
    * **Der Glossarbegriff, der dieses Feld erklärt** (T-347, T-225): sein
    * Name, wie er am Glossarartikel steht („Hit points"). Dann zeigen
    * Feldtitel und Handbuch den Eintrag statt eines eigenen Satzes — eine
@@ -387,6 +393,14 @@ export interface InterfaceDef {
    * (`markerViewOf`). Ohne Angabe: das Bild, sonst das Symbol.
    */
   markerView?: 'symbol' | 'name' | 'image' | 'card';
+  /**
+   * **Das Icon dieser Art** (T-461, REQ-460): ein Name aus dem Katalog
+   * (`icons.ts`), die `extends`-Kette hoch geerbt wie `area` — eine Stadt
+   * ist ein Ort und zeigt den Ort, bis sie etwas Eigenes sagt. Ein Artikel
+   * darf es überschreiben (`Identity.icon`). Gelesen über `typeIcon` und
+   * `iconOf`; ohne Angabe gibt es keines.
+   */
+  icon?: string;
 }
 
 /**
@@ -533,6 +547,8 @@ export type LayoutElementKind =
   | 'table'
   | 'prep'
   | 'crawl'
+  /** Die Reise einer Gruppe (T-350, REQ-170): Tag, Wache, Zehrung, „Wait a watch" und „Next node". */
+  | 'travel'
   | 'standing'
   | 'stack'
   /**
@@ -799,7 +815,10 @@ export interface LayoutElement {
  * Abfrage. `type` engt die Artikel am Ende ein (die `extends`-Kette hoch).
  */
 export interface ViewPathStep {
-  relation: string;
+  /** Die Kantenart — oder mehrere (T-454): `['features', 'participates']`
+   *  folgt jeder davon, und ein Artikel, der über zwei kommt, steht
+   *  einmal. Gelesen wird über `stepRelations`, nie am Feld selbst. */
+  relation: string | string[];
   dir?: 'out' | 'in';
   type?: string;
 }
@@ -931,6 +950,15 @@ export interface ViewDef {
   group?: string;
   /** **Wofür sie gilt**; ohne Angabe für jeden Artikel (global). */
   applies?: ViewApplies;
+  /**
+   * **Wo diese Erfassungsmaske die Vorgabe ist** (T-462, REQ-461): eine
+   * Ansicht in der Gruppe `createFull` steht zur Wahl, sobald mehrere für
+   * eine Art gelten (`createForms`); welche vorgewählt ist, sagt der
+   * Kontext — der Bereich der Seite (`world`, `play` …) oder die Art des
+   * Artikels, von dem aus angelegt wird (`Encounter`). Ohne Angabe gilt
+   * die erste in der Reihenfolge des Registers.
+   */
+  defaultIn?: string[];
   /**
    * **Ein Beitrag statt einer Ansicht** (T-425, E-168, REQ-434): legt sich
    * über die Ansicht seiner Gruppe, statt sie zu ersetzen — fügt Elemente

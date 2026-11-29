@@ -13,7 +13,7 @@
 -- steht der Block am Anfang. Nur, wo die Anordnung ein Array ist und
 -- `se-people` noch fehlt — zweimal laufen ändert nichts. Kein Artikel und
 -- keine Kante wird geändert.
--- Nummer beim Anlegen nachgesehen: 166 (165 hat T-333 vergeben).
+-- Nummer beim Anlegen nachgesehen: 166; beim Hereinholen von preprod (29.11.) auf 171 umgezogen, weil 166–170 inzwischen vergeben sind.
 
 with alt as (
   select d.name, e.el, e.ord

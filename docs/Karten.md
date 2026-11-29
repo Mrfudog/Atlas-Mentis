@@ -57,6 +57,39 @@ echten Stapel tut es `redactEntity`, bevor es losgeschickt wird.
 
 ---
 
+### Auf der Karte zeichnen (T-219, REQ-142)
+
+**Eine Zeichnung liegt auf einem Blatt** — einem Blatt ohne Bild, dessen
+Striche in `Map.sheets[].strokes` stehen. So hat sie alles, was ein Blatt
+hat: Deckkraft, Ein- und Ausblenden in der Leiste „Layers“, und `gmOnly`,
+mit dem der Server sie Spielenden gar nicht erst schickt (`redactMap`).
+Ein eigenes Feld `Map.drawings` daneben wäre eine zweite Sorte Ebene, die
+jede dieser Fragen noch einmal stellen müsste. Weil `sheets` im Register
+ein freies Objekt ist, braucht es dafür keine Migration.
+
+- Ein Strich ist `path` (Freihand), `line`, `rect` oder `ellipse` (die
+  beiden aus zwei Ecken), Punkte in Anteilen der Karte, Farbe und Breite
+  (in Anteilen der Breite — er wird beim Zoomen dicker wie das Bild).
+  Gezeichnet in einer `viewBox` 0 0 1 `ar`, damit er rund bleibt.
+- Werkzeuggruppe **Draw** (Taste D, nur wer die Karte schreibt): *Layer*
+  wählt die Zeichenebene (ohne Wahl legt der erste Strich „Drawing n“
+  an), *Pen*, *Line*, *Rectangle*, *Ellipse*, Farbe, Breite, *Erase*
+  (einen Strich antippen — ein Rechteck am Rand), *GM only* für die
+  gewählte Ebene. Sichtbar wo Wände, Unterkarten oder Marker
+  eingeschaltet sind, wie *Zones*.
+- Je Ebene (Stockwerk) eigene Blätter, also eigene Zeichnungen.
+- Live: eine Zeichnung ist eine Änderung der Karte und kommt über den
+  Live-Kanal (T-399) zu den Spielenden.
+- **Text und Stempel**: ein Strich `kind: 'text'` mit einem Punkt (der
+  Mitte), dem Wortlaut `text` (höchstens 200 Zeichen) und der
+  Schriftgrösse in `width`. *Text* nimmt ein getipptes Wort, *Stamp* ein
+  Zeichen aus einer kleinen Auswahl (☠ ⚠ ✕ ★ ⚑ ⚔ ⌂ ?). Gezeichnet als
+  Textknoten im SVG, nie als HTML (M10); radiert, wer in seinen Kasten
+  tippt.
+- Noch nicht: Striche verschieben; eigene Stempelbilder.
+
+---
+
 ## Sperren: Wand, Tür, Fenster, Abgrund
 
 Eine Liste, drei Fragen. `Map.walls` hiess einmal „Sichtblocker“ und
@@ -117,7 +150,8 @@ Gerechnet in `packages/model/src/mapdraw.ts`, gezeichnet in
   `DOOR_WIDTH`. Geklickt wird das Viereck (`doorRect`), gerechnet die
   Mittellinie: die Dicke ist Griff und Bild, keine zweite Sperre.
 - **Einrasten mit Stärke** (`snapPoint`): an einen vorhandenen Punkt, eine
-  Gitterecke (Quadrate) oder eine Linie, so weit, wie der Regler sagt —
+  Gitterecke (Quadrate; auf Hexkarten die nächste Ecke des Hexfelds,
+  T-219) oder eine Linie, so weit, wie der Regler sagt —
   in **Bildschirmpunkten**, also beim Zoomen gleich, am Telefon um 1,6
   weiter. Der Punkt geht vor der Ecke, die Ecke vor der Linie. Alt setzt
   ohne Einrasten.
@@ -419,8 +453,20 @@ Spielerin — bloss schwarz übermalt.
   immer.
 - Kommt ein Licht dazu oder zieht jemand, kommt die Karte über den
   Live-Kanal neu (T-399) — und mit ihr, wer jetzt zu sehen ist.
-- Die Vorschau „View as“ der Leitung hält im Dunkeln noch nichts zurück;
-  sie zeigt dort die Dunkelheit, nicht das Sieb.
+- Die Vorschau „View as“ der Leitung rechnet dasselbe im Browser: als
+  eine Figur, was sie sieht; als alle Spielenden, was irgendeine
+  Spielerfigur oder die Gruppe sieht.
+
+**Das Licht der Zonen** (`ZoneKind.light`): wo eine Zone liegt, gilt ihr
+Licht statt das der Karte (`lightAt`, die zuletzt gezeichnete oben).
+**Magische Dunkelheit** auf einer hellen Karte: wer darin steht, geht nur
+an Spielende, die ihn mit Dunkelsicht oder in einem Licht sehen; die Seite
+malt die Zone für sie deckend dunkel, auch wenn sie „Areas“ ausblenden —
+Dunkelheit ist Sicht, keine Beschriftung. Ein **erleuchteter Saal** in
+einer dunklen Karte: wer darin in Sichtlinie steht, ist zu sehen, und die
+Dunkelheit ist dort ausgeschnitten wie bei einem Licht. Dass Dunkelsicht
+magische Dunkelheit nicht durchdringt, kennt die Zonenart noch nicht —
+dafür bräuchte sie eine eigene Angabe.
 
 ### Lichter an Gegenständen, an und aus (T-305)
 
@@ -1007,8 +1053,8 @@ Gruppen-Token (`partyPosition`) und was ein Spieler nicht bekommt
   (S), Tokens (T, Leitung), Messen (M) und Nebel (F, Leitung); die aktive
   Gruppe zeigt ihre Unterwerkzeuge in einer Zeile über der Karte, noch
   einmal wählen oder Esc führt zurück zur Auswahl. Wände (T-118), Notizen
-  und Zeichnen sind in `GRUPPEN` vorgesehen und stehen erst mit ihrem
-  Werkzeug da. Die Tasten gelten unter Play, im Vollbild oder mit dem
+  und Zeichnen stehen inzwischen mit ihrem Werkzeug da (Zeichnen seit
+  T-219). Die Tasten gelten unter Play, im Vollbild oder mit dem
   Fokus in der Karte, nie beim Tippen. Über der Bühne bleibt, was die
   Sicht einstellt: Zoom, Blätter, „View as“ (GM · all players · eine
   Figur, T-320 — vorher „Player view“ und „For“), Vollbild.
@@ -1087,6 +1133,12 @@ ist; beides steht an der Karte, weil Aufgedecktes bleibt.
   / on / off). Die Bewegung zählt in beiden Fällen; ohne Aufdecken deckt
   die Leitung nachher auf. Wände rechnet die Seite dabei noch nicht — der
   Prototyp nimmt das Sichtpolygon.
+- **Sicht aufdecken** (*Reveal sight*, T-219): die Leitung tippt ein Token
+  an und deckt auf, was es von seinem Platz aus sieht — bis zur nächsten
+  Wand, im Dunkeln nur seine Dunkelsicht und die Lichter, in die es
+  hineinsieht (`revealView`, dieselbe Rechnung wie ein Zug des Servers).
+  Gilt der Nebel je Figur, für diese Figur. Sieht es nichts Neues, sagt die
+  Seite das, statt eine leere Form zu speichern.
 - **Je Gruppe oder je Figur** (`Campaign.fog`, T-204): je Gruppe sieht
   jede Spielerin alles Aufgedeckte. Je Figur darf eine Form `for` nennen —
   eine Figur oder eine Gruppe —, und dann sehen sie nur diese, ihre
@@ -1232,6 +1284,51 @@ flowchart LR
   Aufgedecktes wandern hin, die Sitzung zeigt auf sie.
 - **Stockwerke** (T-307, E-108) kommen als Ebenen derselben Karte: eine
   Instanz je Gebäude, Formen und Marker tragen dann ihre Ebene.
+
+## Unterwegs bemerken (T-350, REQ-209)
+
+`packages/model/src/spotting.ts`, am Server `bemerkenUnterwegs`
+(`apps/server/src/zugplan.ts`). Aus dem Prototyp (`confirmMove`).
+
+Geht eine Figur der Spielenden einen Weg — frei gezogen
+(`POST /api/maps/:id/move`) oder im bestätigten Zugplan —, fragt jedes
+Feld des Wegs ab dem ersten Schritt, was sie von dort bemerkt:
+
+- **Versteckte Tokens** (`marker.props.hidden`): gegen ihre Heimlichkeit —
+  `props.stealth` am Token, sonst 10 + Heimlichkeit aus dem Statblock der
+  Kreatur (`senseNumbers`). Ohne beides bemerkt sie niemand; dann deckt die
+  Leitung von Hand auf.
+- **Versteckte Zonen** (`ZoneKind.hiddenUntil`, noch nicht `found`): gegen
+  diese Zahl, von einem Feld der Zone aus.
+
+Gerechnet mit derselben Prüfung wie überall (`notices`): Sichtlinie gegen
+die Sperren, die den Blick halten; Licht aus Karte, Lichtern und Zonen; im
+Dunkeln nur mit Dunkelsicht, die dann als Dämmerlicht zählt; −5 im
+Dämmerlicht und in leicht verdeckten Feldern; schwer verdeckt sieht
+niemand. Die Gruppe sieht mit den Augen ihres besten Mitglieds. Was
+bemerkt wird, steht danach da (`hidden` weg) bzw. ist gefunden
+(`found: true`), und eine Zeile sagt es: im Ergebnis des Zugplans, beim
+freien Ziehen als Hinweis über der Karte.
+
+**Zonen betreten** (REQ-208, `zonesEntered`): wer eine Zone betritt, deren
+Art Schaden, einen Rettungswurf, einen Zustand oder Bewegungskosten nennt,
+bekommt eine Zeile („Rook enters Thorns: difficult terrain."). Gewürfelt
+wird nicht — ob die Falle diesmal greift, entscheidet die Leitung. Eine
+versteckte, ungefundene Zone nennt die Zeile nicht.
+
+Ohne Gitter wird nichts geprüft (es gibt keine Feldmitten). Schickt die
+Seite beim freien Ziehen keine Felder, gilt der Schritt vom Feld des
+Tokens zum Zielfeld.
+
+```mermaid
+flowchart LR
+  W[Weg: Felder ab dem 1. Schritt] --> K[hiddenOnMap<br/>Verstecke + Heimlichkeit]
+  K --> S[spotsAlong<br/>Sichtlinie · Licht · PP]
+  S -->|bemerkt| A[hidden weg / found: true]
+  W --> Z[zonesEntered<br/>Zonen mit Wirkung]
+  A --> L[Zeilen im Ergebnis]
+  Z --> L
+```
 
 ## Der Zugplan (T-198, Prototyp)
 

@@ -59,6 +59,14 @@ import {
   carriedLights,
   darkvisionFor,
   revealSeenAlong,
+  isManualTile,
+  hiddenOnMap,
+  senseNumbers,
+  spotsAlong,
+  zonesEntered,
+  partyMembers,
+  heldWeaponTiles,
+  proficienciesOf,
   wallsClear,
   fogOn,
   opportunityAttacks,
@@ -66,7 +74,6 @@ import {
   PARTY_RELATION,
   participantIds,
   REACTION_EVENT,
-  currentCampaign,
   diceModifier,
   entityName,
   hitChance,
@@ -162,6 +169,7 @@ import type { Repository } from './repo.js';
 import { leitetTisch, tischSitzung, wurfEintragen } from './wuerfe.js';
 import type { InsSpiel } from './spielinstanz.js';
 import { durchschicken, geoDerEbene } from './uebergang.js';
+import { kontoKampagne } from './kampagne.js';
 
 interface Stand {
   alle: Entity[];
@@ -234,7 +242,18 @@ export function kachelnVon(map: Map<string, Entity>, sb: Entity | null, sichtbar
           return [{ id: a.id, name: entityName(a), actionTypeName: art ? entityName(art) : null, action, edge: (r.props ?? {}) as Card }];
         })
     : [];
-  return tilesFor(stats, aktionen, add);
+  const kacheln = tilesFor(stats, aktionen, add);
+  /* Waffen in der Hand sind Angriffe (T-354): eine Spielerfigur führt ihr
+     Langschwert im Inventar, nicht als Aktion am Statblock. Was der
+     Statblock schon unter demselben Namen nennt, kommt nicht doppelt. */
+  if (!figur) return kacheln;
+  const schon = new Set(kacheln.map((k) => k.name.toLowerCase()));
+  const waffen = heldWeaponTiles(figur, map, { stats, proficiencies: proficienciesOf(figur, sb ?? undefined, map), add }).filter(
+    (k) => !schon.has(k.name.toLowerCase()),
+  );
+  /* Vor dem waffenlosen Schlag, wie am Bogen: erst, was die Hände halten. */
+  const i = kacheln.findIndex((k) => k.id === 'std:unarmed');
+  return i < 0 ? [...kacheln, ...waffen] : [...kacheln.slice(0, i), ...waffen, ...kacheln.slice(i)];
 }
 
 /**
@@ -562,6 +581,68 @@ export function wegAufdecken(
   return revealSeenAlong(karte, pts, nat, () => `s-${randomUUID()}`, figur, darkvisionFor(bestand, figur), carriedLights(bestand, karte));
 }
 
+/**
+ * **Was eine Figur unterwegs bemerkt und betritt** (T-350, REQ-209,
+ * REQ-208): auf dem Weg eines Zuges fragt jedes Feld, ob die Figur von dort
+ * einen Versteckten (Heimlichkeit) oder eine versteckte Zone
+ * (`hiddenUntil`) bemerkt — dann steht er da (`hidden` weg, `found`). Nur
+ * die Seite der Spielenden bemerkt; was die Leitung zieht, sieht sie
+ * ohnehin. Wer eine Zone mit Wirkung betritt, bekommt eine Zeile, gewürfelt
+ * wird nicht. Ohne Gitter oder ohne Felder im Weg: nichts.
+ */
+export function bemerkenUnterwegs(
+  karte: Entity,
+  stand: Stand,
+  kampf: Entity | null,
+  figur: string,
+  rel: string,
+  path: readonly { x: number; y: number }[],
+  nat: { w: number; h: number } | null,
+): { karte: Entity; zeilen: string[] } {
+  const geo = nat ? gridGeometry(mapSettings(karte), nat) : null;
+  if (!geo || !nat || path.length < 2) return { karte, zeilen: [] };
+  const pts = path.map((c) => cellPoint(geo, c));
+  const zeilen: string[] = [];
+  const wer = entityName(stand.map.get(figur) ?? { id: figur, name: figur, interfaces: [], components: {}, relations: [] });
+  const sinne = (id: string) => {
+    const e = stand.map.get(id);
+    return e ? senseNumbers(creatureStats(resolveInstance(stand.map, e), stand.map)) : null;
+  };
+  let neu = karte;
+  if (seiteVon(stand, kampf, figur) === 'party') {
+    /* Die Gruppe sieht mit den Augen ihres besten Mitglieds — das Gruppen-Token steht für alle. */
+    const eigen = stand.map.get(figur);
+    const augen = eigen && primaryInterface(eigen) === 'Party' ? partyMembers(stand.map, figur).map((m) => sinne(m.id)) : [sinne(figur)];
+    const pp = Math.max(10, ...augen.map((x) => x?.pp ?? 10));
+    const darkvision = Math.max(0, ...augen.map((x) => x?.darkvision ?? 0), darkvisionFor(stand.map, figur));
+    const kandidaten = hiddenOnMap(karte, stand.map, geo, rel, (to) => sinne(to)?.stealth ?? null);
+    const gesehen = spotsAlong(karte, nat, stand.map, pts, { pp, darkvision }, kandidaten, carriedLights(stand.map, karte));
+    if (gesehen.length) {
+      const weg = new Map(gesehen.map((g) => [g.rel, g]));
+      neu = {
+        ...karte,
+        relations: (karte.relations ?? []).map((r) => {
+          const g = weg.get(r.id);
+          if (!g) return r;
+          const props = (r.props ?? {}) as Record<string, unknown>;
+          if (g.kind === 'zone') return { ...r, props: { ...props, found: true } as Relation['props'] };
+          const { hidden: _weg, ...rest } = props;
+          return { ...r, props: rest as Relation['props'] };
+        }),
+      };
+      for (const g of gesehen) {
+        const name = entityName(stand.map.get(g.to) ?? { id: g.to, name: g.kind === 'zone' ? 'a hidden zone' : 'someone', interfaces: [], components: {}, relations: [] });
+        zeilen.push(g.kind === 'zone' ? `${wer} notices ${name} (PP ${g.pp} vs ${g.dc}).` : `${wer} spots ${name} (PP ${g.pp} vs ${g.dc}).`);
+      }
+    }
+  }
+  for (const z of zonesEntered(neu, stand.map, pts)) {
+    const name = entityName(stand.map.get(z.to) ?? { id: z.to, name: 'a zone', interfaces: [], components: {}, relations: [] });
+    zeilen.push(`${wer} enters ${name}: ${z.line}.`);
+  }
+  return { karte: neu, zeilen };
+}
+
 export function registerZugplan(app: FastifyInstance, deps: ZugplanDeps): void {
   const { repo, feed, viewerOf, roh, sieve, geltend, schreibeGeprueft } = deps;
 
@@ -625,7 +706,7 @@ export function registerZugplan(app: FastifyInstance, deps: ZugplanDeps): void {
     const roheKarte = await geltend(gefunden, stand.map);
     const [karte] = await sieve(request, [roheKarte], stand.map);
     if (!karte) return { fehler: 404 as const };
-    const kampagne = currentCampaign(stand.map, (await repo.getRegistry()).settings ?? null);
+    const kampagne = kontoKampagne(stand.map, (await repo.getRegistry()).settings ?? null);
     const leitet = leitetTisch(user, kampagne?.id ?? null);
     return { user, stand, roheKarte, karte, kampagne, leitet };
   }
@@ -867,6 +948,10 @@ export function registerZugplan(app: FastifyInstance, deps: ZugplanDeps): void {
       const b = request.body ?? {};
       const figur = figuren(stand, karte, user, leitet, kampagne).find((e) => e.id === b.actor);
       if (!figur) return reply.code(403).send({ error: 'Planen darf, wer die Figur führt oder am Tisch leitet — und sie braucht ein Token auf dieser Karte.' });
+      /* Eine freie Aktion ohne Notiz (REQ-403) sagt nicht, was geschieht — das sagt der Fehler, statt sie still zu verlieren. */
+      if ((Array.isArray(b.steps) ? b.steps : []).some((x) => isManualTile((x as { tile?: string } | null)?.tile) && !String((x as { note?: unknown }).note ?? '').trim())) {
+        return reply.code(422).send({ error: 'Say in a note what the free action does.' });
+      }
       const steps = (Array.isArray(b.steps) ? b.steps : []).slice(0, 30).map(cleanStep).filter((s): s is PlanStep => !!s);
       if (!steps.length) return reply.code(422).send({ error: 'Ein Plan braucht mindestens einen Schritt.' });
       /* Die Stufe der Kampagne (T-325): was sie nicht anbietet, nimmt sie auch nicht an. */
@@ -1054,9 +1139,21 @@ export function registerZugplan(app: FastifyInstance, deps: ZugplanDeps): void {
 
       let neu = moveMarker(roheKarte, marker.rel.id, to);
       if (!asset && regeln.revealOnMove && fogOn(roheKarte) && nat) neu = onFloor(neu, ebene, (v) => wegAufdecken(v, marker.to, schritt, marker, nat, stand.map));
+      /* Unterwegs bemerken und betreten (T-350): dieselbe Rechnung wie im Zugplan. */
+      let seen: string[] = [];
+      if (!asset) {
+        neu = onFloor(neu, ebene, (v) => {
+          /* Ohne Felder vom Browser: von dort, wo das Token stand, bis wohin es kam. */
+          const g = nat ? gridGeometry(mapSettings(v), nat) : null;
+          const weg = schritt.path.length > 1 || !g ? schritt.path : [cellAt(g, marker), cellAt(g, to)];
+          const b = bemerkenUnterwegs(v, stand, encounterOnMap(stand.alle, roheKarte.id), marker.to, marker.rel.id, weg, nat);
+          seen = b.zeilen;
+          return b.karte;
+        });
+      }
       const r = await schreibeGeprueft(neu);
       if ('issues' in r) return reply.code(422).send({ error: 'Die Karte liess sich nicht schreiben.', issues: r.issues });
-      return { moved: marker.rel.id, to };
+      return { moved: marker.rel.id, to, ...(seen.length ? { seen } : {}) };
     },
   );
 
@@ -1483,7 +1580,16 @@ export function registerZugplan(app: FastifyInstance, deps: ZugplanDeps): void {
              Felder, sonst die Gerade —, für die Figur, die ihn ging. */
           if (aufdecken && plan.nat && von) karte = onFloor(karte, ebene, (v) => wegAufdecken(v, figur.id, s, von, plan.nat!, stand.map));
         }
-        results.push({ step: s.id, text: `Moved ${s.feet} ft.` });
+        /* Unterwegs bemerken und betreten (T-350): Versteckte, versteckte Zonen, Zonen mit Wirkung. */
+        let unterwegs: string[] = [];
+        if (rel) {
+          karte = onFloor(karte, ebene, (v) => {
+            const b = bemerkenUnterwegs(v, stand, kampf, figur.id, rel, s.path, plan.nat ?? null);
+            unterwegs = b.zeilen;
+            return b.karte;
+          });
+        }
+        results.push({ step: s.id, text: [`Moved ${s.feet} ft.`, ...unterwegs].join(' ') });
         continue;
       }
       if (s.kind === 'passage') {
@@ -1501,6 +1607,11 @@ export function registerZugplan(app: FastifyInstance, deps: ZugplanDeps): void {
         if ('fehler' in d) return { fehler: d.fehler, error: d.error, ...(d.issues ? { issues: d.issues } : {}) };
         results.push({ step: s.id, text: `Went through the ${s.name}${s.feet ? ` (${s.feet} ft)` : ''}.` });
         return { plan: { ...rest, state: 'confirmed', asked: [...gefragt], results } };
+      }
+      /* **Eine freie Aktion** (REQ-403): sie tut, was die Notiz sagt — keine Regel, kein Wurf, aber im Ergebnis als „manual“. */
+      if (isManualTile(s.tile)) {
+        results.push({ step: s.id, text: `${entityName(figur)}: ${s.note ?? s.name}${s.targetName ? ` → ${s.targetName}` : ''} (manual, ${s.name.toLowerCase()})`, manual: true });
+        continue;
       }
       const t = kacheln.get(s.tile);
       const ziel = s.target ? stand.map.get(s.target) : undefined;

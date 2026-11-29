@@ -48,6 +48,8 @@ export interface Zelle {
   fehlt?: boolean;
   /** Ein Bildfeld (`format: 'asset'`, T-114): gezeichnet als Vorschau, nicht als Id. */
   bild?: string;
+  /** Das Icon des Feldes (`PropertySchema.icon`, T-461), vor der Beschriftung. */
+  icon?: string;
 }
 
 export interface Prosa {
@@ -106,6 +108,8 @@ export interface Stueck {
     | 'zauberliste'
     /** Was die Kampagne einer Figur gezeigt hat (T-247). */
     | 'kampagne'
+    /** Die Reise einer Gruppe (T-350): Tag, Wache, Zehrung. */
+    | 'reise'
     /** Was nur der Baum zeichnet (T-310): Behälter, Tabellenzeilen, Werte des Designers. */
     | 'baum';
   text?: string;
@@ -209,6 +213,7 @@ export function feldZellen(r: Registry, e: Entity, name: (id: string) => string 
       out.push({
         ...(links?.length ? { links } : {}),
         ...(schema?.format === 'asset' && typeof wert === 'string' ? { bild: wert } : {}),
+        ...(schema?.icon ? { icon: schema.icon } : {}),
         ref: `${comp}.${prop}`,
         comp,
         prop,
@@ -397,6 +402,11 @@ export function anordnen(
          Seite es noch nicht — dort kommt nichts vom Server mit. */
       case 'standing':
         out.push({ id: el.id, art: 'haltung', ...(el.text ? { text: el.text } : {}) });
+        break;
+      /* Die Reise einer Gruppe (T-350, REQ-170): die Zähler stehen weiter in
+         der Feldtabelle; hier stehen, was sie heissen, und die zwei Schritte. */
+      case 'travel':
+        out.push({ id: el.id, art: 'reise' });
         break;
       /* Was ein Wissen vereint (T-287): die Komponente fragt selbst. */
       case 'knowledgeContents':

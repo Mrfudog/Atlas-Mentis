@@ -142,6 +142,7 @@ keiner Liste und wird über den Artikel erreicht, der sie braucht.
 | `titles` | `Typ.feld` → eigene Beschriftung eines geerbten Feldes (`Time.until` → „Deadline" am Auftrag) — geerbt |
 | `targets` | `Typ.feld` → eigenes Ziel eines geerbten Feldes (`Image.image` an der Karte: Kartenbilder, T-119); ersetzt `target` des Feldes ganz — geerbt (`fieldTarget`) |
 | `views` | je Ansicht eine eigene Anordnung (Liste) oder eine Anpassung der geerbten (`{ adjust }`, T-110) — geerbt über `layoutFor` |
+| `icon` | das Icon der Art (T-461, REQ-460): ein Name aus dem Katalog (`icons.ts`, `map-pin`, `sword`), vor dem Namen ihrer Artikel in Liste, Kurzansicht, Kopf, Kanten und Kacheln — geerbt (`typeIcon`); ein Artikel überschreibt es mit `Identity.icon` (`iconOf`) |
 
 ### 3.3 Vererbung
 
@@ -152,8 +153,8 @@ keiner Liste und wird über den Artikel erreicht, der sie braucht.
 - die **Kanten**, deren `from` oder `to` einen Typ der Kette nennt — eine
   Spielerfigur *ist* eine Kreatur,
 - die **Zieltypen** von Verweisfeldern (`target.interfaces`) ebenso,
-- `area`, `units`, `titles`, `targets`, `views`: der nächste Typ in der
-  Kette, der etwas sagt, gewinnt.
+- `area`, `units`, `titles`, `targets`, `views`, `icon`: der nächste Typ in
+  der Kette, der etwas sagt, gewinnt.
 
 Ein geerbtes Feld wird nicht einzeln ausgeblendet; wer es nicht will, nimmt
 den Typ nicht. Umbenannt wird es über `titles`.
@@ -213,6 +214,7 @@ Dazu nach Bedarf: `Image`, `Source`, `Time`, `Todos`, `Lore`, `Secrets`,
 | `prominent` | steht beim Bearbeiten auch leer da (`Description.description`, `Status.status`, T-195) |
 | `description` | ein Satz, was das Feld meint — gezeigt in „+ Add field“ (T-195) |
 | `glossary` | der Glossarbegriff, der das Feld erklärt (Name, `Statblock.hp` → „Hit points“): der Feldname ist gepunktet und trägt seine Definition (T-347) |
+| `icon` | das Icon des Feldes (T-461): ein Name aus dem Katalog, vor der Beschriftung, wo das Feld steht — am Feld und nur dort, ein Icon je Art für dasselbe Feld wäre eine zweite Feldliste |
 | `suggest` | ein freies Wort schlägt vor, was sichtbare Artikel darin tragen (`Creature.kind`) |
 | `readOnly` | ausgegeben, nicht eingetippt (`Identity.id`) |
 | `editOnly` | nur in der Maske, nie beim Lesen: ein Schlüssel zum Ordnen (`Time.sort`, T-126) |
@@ -230,6 +232,7 @@ Dazu nach Bedarf: `Image`, `Source`, `Time`, `Todos`, `Lore`, `Secrets`,
 | `string` + `suggest` | freies Wort mit Vorschlägen | `"npc"` | Text mit Liste |
 | `string` `date` | Weltdatum als Text; `Time.sort` daneben zum Ordnen (`editOnly`: nur in der Maske) | `"Mirtul 12, 1492 DR"` | Text |
 | `string` `color` | Farbe | `"#8a4b2a"` | Farbwähler |
+| `string` `icon` | ein Icon aus dem Katalog (`Identity.icon`, T-461) | `"map-pin"` | Icon-Wähler: Suche nach Name und Tag, „None“ nimmt die Wahl zurück |
 | `string` `link` + `target` | ein Artikel eines Zieltyps | Artikel-Id | Suche nach Name und Alias, nur im Zieltyp; `target.tags` zuerst; gelesen als Name mit Link |
 | `array` + `link` + `target` | mehrere Artikel eines Zieltyps; jeder Eintrag wird geprüft (`link_wrong_type`) | `[id, …]` | Chips mit × und Suche, nur im Zieltyp; gelesen als Namen mit Link (T-068) |
 | `string` `asset` | ein `Asset`-Artikel oder eine `https`-Adresse (12.1) | Artikel-Id | Bild: hochladen, ziehen, einfügen, Kamera, vorhandenes wählen, Adresse; gezeigt als Bild |
@@ -493,6 +496,7 @@ flowchart LR
 | G14 | **Die Form eines Gegenstands wird gemalt und ohne Ränder gespeichert** (T-142): `Item.rows` (`#` belegt, `.` frei), gemalt im Element `shape` auf einem Raster von 5 × 5, das am Rand wächst, oder als Zeilen getippt (`X`/`0` aus dem Vault gehen auch); gespeichert ohne leere Zeilen und Spalten am Rand (`trimShape`, aus dem Vault `shapeFromVault`). **Gespiegelt wird an der Kante wie gedreht** (`holds.props.flip`, vor der Drehung, `itemShape`), angeboten nur, wo die gespiegelte Form keine Drehung der ursprünglichen ist (`shapeChiral`). **Das Bild liegt in der Form**: `Item.inventoryImage`, sonst `Image.image`, nach `Item.inventoryFrame` (`zoom`, `x`, `y` in Prozent, `rot` in Vierteln, `fit` `contain`/`cover`) und nur in den belegten Feldern; der Ausschnitt steht am Gegenstand (bzw. seiner Fassung), die Lage an der Kante. | `trimShape`, `shapeFromVault`, `shapeChiral`, `inventoryFrame`, `inventoryImageOf`, `packages/model/test/form.test.ts` |
 | G15 | **Vorgabeformen wohnen im Inventarmodul, nicht am Gegenstand** (T-394, E-165, E-075 b, REQ-333): eine aufgeschaltete Ebene mit der Karte `ShapeDefaults` trägt **Gruppen** (`shapeGroups`: Form `rows`, `stackSize`, `carryable`, Referenzgegenstand `ref`, Satz `rule`, Notiz `note`, für Kunstgegenstände `shapes` mit Gewichten je Preisstufe `tiers` in Gold) und **Werte je Gegenstand** (`shapeItems`, Schlüssel ist die Artikel-Id: `group`, `ref` — `null` heisst keiner —, eigene Form `rows` — `null` heisst keine —, `stackSize`). Gerechnet beim Lesen (D8, `defaultShapeOf`), der erste Treffer gilt: `Item.rows` am Gegenstand › eigene Form im Untermodul › **Referenzgegenstand** (Kette bis sechs Schritte, ohne Kreis, wie er in der Kampagne gilt) › Gruppe trägt nicht (keine Form) › Zufallsform nach Preis (FNV-Hash der Id, dieselbe Statue liegt immer gleich) › Form der Gruppe, oder die eigene ihres Referenzgegenstands. Ein Stapel am Gegenstand oder im Untermodul gilt über jeder geerbten Form. Mehrere Ebenen mit der Karte legen sich in der Reihenfolge des Stapels übereinander, Feld für Feld (`campaignShapeDefaults`). `GET /api/entities/:id` und `?ids=` bringen Form und Stapel im Gegenstand mit — ebenso der Listenindex (`GET /api/list`: Spalte Shape, Filter „hat Shape“ `@has:Item.rows`) — und sagen woher (`refs.shape`: `source` item/own/reference/random/group/none, `group`, `ref` — ein Referenzgegenstand, den der Betrachter nicht sieht, wird nicht genannt). **Geschrieben** wird nur die Abweichung: schickt die Maske die gerechneten Werte zurück, fallen sie weg (`stripDefaultShape`). **Geändert** wird die Karte über `PUT /api/inventory/shapes/groups/:id` und `…/items/:id` (`withShapeGroup`, `withShapeItem`: ein Wert setzt, `null` nimmt ein Feld heraus, `rows: []` heisst ausdrücklich keine Form) in der genannten Formebene, die der Betrachter schreibt — **in die Ebene selbst**, ob eine Kampagne sie aufschaltet oder nicht: die Formen gehören dem Modul, eine Kampagne schaltet es auf und passt es mit einer eigenen Formebene darüber an; ohne Angabe in die spezifischste aufgeschaltete, die er schreibt —, gegen die gelesene Revision — zwei Änderungen an derselben Karte zur selben Zeit gehen beide durch. `PUT /api/inventory/shapes` legt viele Gruppen und Werte Feld für Feld auf einmal über die Karte (`mergeShapeDefaults`, mit `dryRun`; das Werkzeug `scripts/vorgabeformen.mjs` lädt so die Seite der Leitung). `GET /api/inventory/shapes` liefert die Übersicht (Gruppen, je sichtbarem Gegenstand Form, Herkunft und die lokale Angabe `set`), gesiebt wie jede Route; die Seite ist `/inventory/shapes` (Rules & options › Inventory › Item shapes), am Gegenstand das Element Shape mit Herkunft, „Group & reference“ und „Use the default“. Die Karte trägt eine Regelmechanik (`RuleMechanic`, E-166, § 10.1a): **die Vorgaben stehen in der Ebene von Grid** und kommen so mit dem Regelwerk in jede Kampagne, die das Raster aufschaltet (D90); eine Kampagne passt sie mit einer eigenen Formebene darüber an, wie die umgezogene Formebene aus T-142 (Migration 141). Als Formebene gilt, was die Karte trägt oder die Mechanik `grid` oder `shapes` ist (`isShapesLayer`). | `defaultShapeOf`, `withDefaultShape`, `campaignShapeDefaults`, `stripDefaultShape`, `packages/model/test/defaultShapes.test.ts`, `apps/server/test/vorgabeformen.test.ts` |
 | G16 | **In der Hand ist ein Platz an der Kante, und der Griff auch** (T-244): `holds.props.slot` `mainHand`/`offHand`, dazu `holds.props.grip: two` für beide Hände (vielseitig mit dem zweiten Würfel, zweihändig zum Angreifen). Wer wohin darf und wer weichen muss, rechnet `wieldPlan` aus den Eigenschaften des Gegenstands (`hasProperty`, `Item.itemType`): zweihändig belegt beide Hände, ein Schild nur die Nebenhand, eine Rüstung keine; braucht die Nebenhand ein Stück, rückt eine beidhändig gehaltene vielseitige Waffe auf eine Hand, statt zu gehen. Verdrängtes wird verstaut (erster freier Platz, `stowSpots`, sonst unverstaut) oder fallen gelassen (`tier: ground`); aus einem Stapel geht eines in die Hand. Was die Hände dann sperren, rechnet weiter `handState`. | `wieldPlan`, `applyWield`, `wieldOptions`, `handChecks`, `packages/model/test/wield.test.ts` |
+| G16 | **Der Körper hat die Plätze, die das Modul nennt** (T-365, E-153 V5): die Schlüssel der Einstellung `slotDraw`, in ihrer Reihenfolge, nummerierte (`ringR1` … `ringR4`, `neck1` …) als Gruppe — keine Liste im Code (`bodyPlaces`); die Hände stehen darüber (G15), Gurt und Holster kommen mit T-367. **Kleidung ist vorerst ein Platz** `armor` (`-` in `slotDraw`: von dort wird nichts gezogen); einzeln kommt sie mit T-388, `head`/`torso`/`hands`/`feet` bleiben gültig, und was dort liegt, steht unter „Other places". An einen Ringplatz darf ein Ring, an `armor` eine Rüstung, ein Schild an keinen (`bodyPlaceCheck`); Anlegen schreibt `slot` und `tier: worn` und nimmt das Stück aus dem Raster, Verdrängtes wird verstaut (`applyWear`). **Einstimmung** steht an der Kante (`holds.props.attuned`), gezählt über das Inventar und seine Behälter (`attunedCount`), höchstens `attunementLimit` (Einstellung, Vorgabe 3); einstimmen nur, was `Item.attunement` verlangt. **Die Ziehzeit sagt ihren Grund** (`drawReason` über `drawStage`, REQ-216): „turn (zone action, Bag of Holding +1)". **Das Tragraster sagt seine Grösse** (`explainCarry`): „Small 4×4 + extra 2×2 (STR 14 → +2)", der Grund eines gerechneten Feldes aus `derivedReason`. | `bodyPlaces`, `bodyPlaceCheck`, `applyWear`, `attunedCount`, `attunementCheck`, `drawReason`, `explainCarry`, Migration 168, `packages/model/test/gear.test.ts` |
 
 Offen: wie viele Ladungen ein Stück am Tisch noch hat (ein Stand am
 Gegenstand oder an `holds`).
@@ -519,6 +523,11 @@ flowchart LR
 | S1 | **Der Statblock wächst** (M5): `languageNote` (was keine Sprache ist: „telepathy 120 ft.", „any four languages"), `conditionImmunities` (Verweise auf `Condition`-Artikel, seit T-078; vorher ihre Namen), `legendaryActions` (Anzahl je Runde), `legendaryActionsLair` (Anzahl im Lair, wo sie abweicht — „3 (4 in Lair)", T-437; der Satz über den Legendären Aktionen nennt sie), `bonuses` (`{"Stealth": 6}` — feste Boni, die nicht aus Übung folgen; der Bogen nimmt sie statt der Rechnung), `token` (Asset). `size` liest die Zeile `Size`, englisch. Er nimmt `Proficiencies`, `Lore` und `Image` dazu; die Umgebung eines Monsters sind Marken. | `validateEntity` |
 | S2 | **Die Übungen wohnen am Statblock**, nicht an der Kreatur: sie gehören zu den Zahlen (Übungsbonus, Attribut). An beiden Stellen wären sie zwei Antworten auf „worin ist sie geübt". | Register (`typeChain`) |
 | S3 | **Was ein Statblock führt, ist die Kante `equips`** (Statblock → Item): der Gegenstand aus dem Buch, kein Inventar. | Kantenprüfung |
+| S4 | **Gefolge, Begleiter, Reittiere** (T-497, MCDM): die Kreatur folgt einer Figur über `follows` (Kreatur → Kreatur, `one`, `props.as` frei, `props.level` 1–20). Ihr Statblock sagt, was daran hängt: `pbFrom` (`leader` — der Übungsbonus des Anführers, `level` — der ihrer eigenen Stufe), `addPb` (`ac`, `damage`, `dc`, `hp` — wo das Buch „+ PB" schreibt), `hpPerLevel`, `tempHpPerLevel`, `primaryAbility` (ein Angriff mit `ability: primary` rechnet darauf). Gerechnet beim Lesen (`followerNumbers`, D8); ohne Anführer oder Stufe steht die Formel („13 + PB", „5 + 5 per level"). Der Server gibt Stufe und Übungsbonus des Anführers als `refs.follower` mit, an der Kreatur und an ihrem Statblock; den Namen eines Anführers, den der Betrachter nicht sieht, nicht. | `followerNumbers`, `gefolge.test.ts` |
+| S5 | **Stufenaktionen stehen an der Kante** (T-497): `composedOf.props.level` sagt, ab welcher Stufe ein Gefolgsmann die Aktion hat — an der Kante, weil dieselbe Aktion bei zwei Gefolgsleuten auf verschiedenen Stufen kommt. Der Bogen ordnet nach Stufe, nennt sie („(level 3)") und dimmt, was die Stufe an `follows` noch nicht erreicht (`unlockedAt`). | `bookSections` |
+| S6 | **Villain Actions sind eine Aktionsart mit Runde** (T-497): die Aktionsart ist ein Artikel wie jede andere (sie kommt mit dem Regelwerk), `Action.round` sagt die Runde; der Bogen ordnet den Abschnitt danach („Round 1: …"). Dazu `Action.saveDc`/`saveAbility` (auch `composedOf.props.saveDc`): der SG wie im Buch, mit `addPb: dc` plus Übungsbonus. | `bookSections` |
+| S7 | **Ein Minion ist ein Wahrheitswert am Statblock** (`minion`, T-497, Flee, Mortals!), kein Wort an `combatRole`: die Laufzeit liest ihn. Beim Kampfstart würfeln Minions derselben Vorlage eine Initiative (`minionGroup`, `startEncounter`); Schaden im Tracker setzt ihn auf 0 (`damageAtTable`, `minionDamage`), und mit der Regeloption **Overkill** (`Campaign.overkill`, Sorte Combat) nennt die Zeile den Rest für den nächsten in Reichweite. Feste Schadenszahlen ohne Würfel sind schon `damageFlat` an `composedOf`. | `gefolge.test.ts` |
+| S8 | **Ein eigener Übungsbonus für Rettungswürfe** (`saveProf`, T-497): wo ein Statblock für Rettungswürfe einen anderen Bonus nennt als für Angriffe; leer gilt der Übungsbonus. Eine feste Zahl je Wurf bleibt `bonuses`. | `statblockBook` |
 | C1 | **Klasse, Unterklasse, Abstammung, Hintergrund sind Arten unter `Rule`** (Bereich `rules`). Jede nimmt `Proficiencies` (was sie fest gewährt — die Beschriftung heisst dort „Grants proficiency in") und `Choices` (was zu wählen ist, C6). Die Klasse trägt `hitDie`, `primaryAbility`, `startingEquipment`, `multiclassRequirement`, `multiclassProficient`, `subclassTitle`, mit der Unterklasse `casterProgression` und `spellAbility`; die Abstammung `size`, `speed`, `abilityBonus` (`{"con": 2}`), `age`, `darkvision`, `resistances`. | `validateEntity` |
 | C2 | **Die Figur zeigt darauf:** `hasClass` (mehrmals, `props.level` Pflicht, `props.subclass` → `Subclass`), `hasAncestry` und `hasBackground` (je eine). `PlayerCharacter.class` und `.ancestry` sind weg. | Kantenprüfung |
 | C3 | **Die Stufe wird gerechnet:** `level = sum(hasClass.level)`, `proficiency = 2+(sum(hasClass.level)-1)/4` (D8). Ohne Klasse keine Stufe — kein Wert statt 0. | Rechenwerk (`derivedValue` mit Kanten) |
@@ -639,6 +648,17 @@ durchgezählt am Tisch (`label` „Goblin 1“ … — weitergezählt nach der
 höchsten Nummer, die schon dasteht). „Add a combatant“ bietet dabei
 „Create … as …“ an. Migration 165 ergänzt `happensAt` und die Anordnung,
 wo sie `e-yield` trägt.
+
+**Vorplatzieren von der Begegnung aus** (T-333): solange sie nicht läuft,
+zeigt der Tracker der Leitung „Prepare on map“, wenn die Begegnung eine
+Karte hat (`TrackerView.map`, aus `onMap`, nur für die Leitung). Der Link
+öffnet die Karte mit `?prepare=<Begegnung>`; die Seitenleiste tut dort
+einmal, was „Prepare n“ tut (verborgene Tokens mit
+`marker.props.encounter`, T-203), und der Parameter fällt danach weg —
+ein Neuladen setzt nicht ein zweites Mal. Gespeichert wird nichts Neues:
+der Auftrag steht in der Adresse, nicht an der Begegnung. Wie bisher
+bekommt jedes Ziel **einen** Marker — vier Kanten auf denselben Statblock
+sind auf der Karte ein Token.
 
 Ob Szene und Begegnung **eine Art** werden, entscheidet E-118 — das hier
 gilt in beiden Fällen.
@@ -834,8 +854,8 @@ der Artikelseite und Play › Map):
 | K15 | **Vorplatzieren und Beginnen** (T-203): „Prepare“ in der Seitenleiste setzt die Teilnehmer einer nicht laufenden Begegnung als Spiel-Tokens mit `hidden` und `encounter` (die Begegnung) — Spielenden hält `redactMap` sie zurück wie jeden versteckten Marker, „Clear play tokens“ lässt sie stehen. „Start“ (`POST /api/encounters/:id/start`, nur die Leitung) setzt Runde 1, Zug 0, `phase: running`, würfelt die Initiative für jeden ohne (W20 plus Geschicklichkeit des Statblocks, ins Log; die der Gegner verdeckt), deckt die vorplatzierten Tokens dieser Begegnung auf und lässt die Sitzung sie führen (`activeEncounter`). | `prepareMarker`, `startPrepared`, `startEncounter`, `kampfstart.ts` |
 | K16 | **Sperren** (T-118, docs/Karten.md › Sperren): `Map.walls` ist eine Liste, je Eintrag `kind` — `wall`, `door`, `secret`, `window`, `chasm` (Hindernis), `invisible` —, die Strecke `x1/y1/x2/y2` in Anteilen und an Türen `state` (`open`, `closed`, `locked`; der alte Schalter `open: true` wird gelesen). Was eine Art hält (Bewegung, Sicht, Licht), sind Daten (`WALL_KINDS`); eine offene Tür hält nichts. Spielende bekommen nur die Sperren am Aufgedeckten, eine geschlossene Geheimtür als Wand, eine verschlossene Tür als zu (`redactWalls` in `redactMap`); gezeichnet werden für sie nur die Türen. Ein Zug einer Spielerin durch eine Sperre, die den Schritt hält, wird abgelehnt; der Zugplan rechnet sie als Wände (`planGrid`). | `walls.ts`, `zugplan.ts` (`/move`), `planGrid` |
 | K17 | **Türen und Sichtlinie** (T-118): `POST /api/maps/:id/door` schaltet eine Tür — die Leitung jede, Spielende auf und zu, wenn `Campaign.doors` `players` sagt, mit einer eigenen Figur höchstens anderthalb Felder davon; verschlossen bleibt zu (423). Hält auf einer Karte etwas den Blick, deckt ein Zug (mit `revealOnMove`) das **Sichtpolygon** von den Punkten seines Weges auf (höchstens sechs, `revealAlong`), und eine geöffnete Tür das der Gruppenfiguren, die sie sehen (`tuerAufdecken`) — jeweils als Form `poly` mit `for`. Ohne Sperren bleibt es der Pinselstrich; Licht und Dunkelsicht zählen noch nicht. | `visionPolygon`, `sightPolygon`, `sightReveal`, `tueren.ts` |
-| K18 | **Licht und Dunkelsicht** (T-216, REQ-140, docs/Karten.md › Licht und Dunkelsicht): `Map.lighting` (`bright`, `dim`, `dark`; ohne Angabe hell) sagt, wie hell die Karte ist; ein Licht ist ein Marker mit `props.light` (hell) und `props.dim` (der ganze Radius), in Feldern; es reicht bis zur nächsten Sperre, die Licht hält. Die Dunkelsicht wird aus `senses` am Statblock gelesen (D8), ein Gruppen-Token sieht wie seine weitestsehende Figur. Im Dunkeln deckt ein Zug oder eine geöffnete Tür auf, was die Dunkelsicht reicht, und von jedem Licht den Teil, in den die Figur hineinsieht: als `poly` mit `within` (das Sichtpolygon als Klammer — gilt nur, wo es in beiden liegt). Die Seite zeichnet darüber die Dunkelheit und die **laufende Sicht** (das gerade Gesehene hell, das einmal Aufgedeckte gedämpft), im Browser gerechnet; der Kontext schickt dafür `darkvision` je eigener Figur. **T-305:** ein Gegenstand leuchtet mit `Item.lightBright`/`lightDim` (Fuss, dämmrig darüber hinaus) — als Marker selbst, in der Hand einer Figur (`inHand`) ihr Token, eine Gruppe wie ihr hellstes Mitglied; ein Radius an der Kante schlägt ihn, `marker.props.lightOff` macht jedes Licht des Markers aus; der Kontext schickt `lights` je Markerziel. Im Dunkeln ist, was nur die Dunkelsicht erreicht, **grau** (das Licht bleibt farbig). **T-219:** auf einer dunklen Ebene bekommen Spielende ein Spiel-Token nur, wenn eine eigene Figur auf dieser Ebene es sieht (`redactDark` am Server, nach `redactMap`); ohne eigene Figur dort bleibt die Ebene, wie sie ist. | `itemLight`, `carriedLight`, `carriedLights`, `setLightOff`, `mapLighting`, `mapLights`, `litAreas`, `darkvisionFor`, `figureView`, `revealSeenAlong`, `revealView`, `redactDark` |
-| K19 | **Karteneditor** (T-304, docs/Karten.md › Zeichnen): eine Form (Linienzug, Linie, Rechteck, Ellipse, Polygon) wird beim Fertigstellen zu Strecken in `Map.walls` und ist kein eigener Eintrag; „Closed“ schliesst den Linienzug. Eine Tür trägt ihre Dicke `width` (Anteile der Breite, ohne Angabe `DOOR_WIDTH`) und wird als Viereck gezeichnet und geklickt; Sicht, Licht und Schritt lesen die Mittellinie. Eine Tür oder ein Fenster über einer Wand schneidet sie an ihren Rändern (Schalter, Vorgabe an); das Löschen bietet an, sie wieder zusammenzufügen. Eingerastet wird an Punkt, Gitterecke oder Linie, mit einem Fangradius in Bildschirmpunkten. Das Gitter setzt man auf der Karte (Ursprung, ein Feld abgreifen); geschrieben werden `gridShape`, `gridSize`, `gridOffsetX/Y`. | `mapdraw.ts` (`shapeOutline`, `outlineWalls`, `snapPoint`, `cutWalls`, `joinAround`, `moveWallPoint`, `gridFromCell`, `setGrid`) |
+| K18 | **Licht und Dunkelsicht** (T-216, REQ-140, docs/Karten.md › Licht und Dunkelsicht): `Map.lighting` (`bright`, `dim`, `dark`; ohne Angabe hell) sagt, wie hell die Karte ist; ein Licht ist ein Marker mit `props.light` (hell) und `props.dim` (der ganze Radius), in Feldern; es reicht bis zur nächsten Sperre, die Licht hält. Die Dunkelsicht wird aus `senses` am Statblock gelesen (D8), ein Gruppen-Token sieht wie seine weitestsehende Figur. Im Dunkeln deckt ein Zug oder eine geöffnete Tür auf, was die Dunkelsicht reicht, und von jedem Licht den Teil, in den die Figur hineinsieht: als `poly` mit `within` (das Sichtpolygon als Klammer — gilt nur, wo es in beiden liegt). Die Seite zeichnet darüber die Dunkelheit und die **laufende Sicht** (das gerade Gesehene hell, das einmal Aufgedeckte gedämpft), im Browser gerechnet; der Kontext schickt dafür `darkvision` je eigener Figur. **T-305:** ein Gegenstand leuchtet mit `Item.lightBright`/`lightDim` (Fuss, dämmrig darüber hinaus) — als Marker selbst, in der Hand einer Figur (`inHand`) ihr Token, eine Gruppe wie ihr hellstes Mitglied; ein Radius an der Kante schlägt ihn, `marker.props.lightOff` macht jedes Licht des Markers aus; der Kontext schickt `lights` je Markerziel. Im Dunkeln ist, was nur die Dunkelsicht erreicht, **grau** (das Licht bleibt farbig). **T-219:** auf einer dunklen Ebene bekommen Spielende ein Spiel-Token nur, wenn eine eigene Figur auf dieser Ebene es sieht (`redactDark` am Server, nach `redactMap`); ohne eigene Figur dort bleibt die Ebene, wie sie ist. Das Licht einer Zone (`ZoneKind.light`, `zoneLightShapes`) gilt an ihrer Stelle statt das der Karte: in magischer Dunkelheit auf einer hellen Karte sieht man nur mit Dunkelsicht oder Licht, in einem erleuchteten Saal einer dunklen Karte, wer in Sichtlinie steht. | `itemLight`, `carriedLight`, `carriedLights`, `setLightOff`, `mapLighting`, `mapLights`, `litAreas`, `darkvisionFor`, `figureView`, `revealSeenAlong`, `revealView`, `redactDark` |
+| K19 | **Karteneditor** (T-304, docs/Karten.md › Zeichnen): eine Form (Linienzug, Linie, Rechteck, Ellipse, Polygon) wird beim Fertigstellen zu Strecken in `Map.walls` und ist kein eigener Eintrag; „Closed“ schliesst den Linienzug. Eine Tür trägt ihre Dicke `width` (Anteile der Breite, ohne Angabe `DOOR_WIDTH`) und wird als Viereck gezeichnet und geklickt; Sicht, Licht und Schritt lesen die Mittellinie. Eine Tür oder ein Fenster über einer Wand schneidet sie an ihren Rändern (Schalter, Vorgabe an); das Löschen bietet an, sie wieder zusammenzufügen. Eingerastet wird an Punkt, Gitterecke (auf Hexkarten die Ecke des Hexfelds, T-219) oder Linie, mit einem Fangradius in Bildschirmpunkten. Das Gitter setzt man auf der Karte (Ursprung, ein Feld abgreifen); geschrieben werden `gridShape`, `gridSize`, `gridOffsetX/Y`. | `mapdraw.ts` (`shapeOutline`, `outlineWalls`, `snapPoint`, `cutWalls`, `joinAround`, `moveWallPoint`, `gridFromCell`, `setGrid`) |
 | K20 | **Gitter gestalten und Tokens am Gitter** (T-314, T-317): `Map.gridColor` (`#rrggbb`), `Map.gridOpacity` (0–1) und `Map.gridHidden` sagen, wie das Gitter aussieht; ausgeblendet misst und rastet es weiter. `Map.snapTokens` (Vorgabe an) rastet ein Token beim Loslassen so, dass sein Platz auf ganzen oder halben Feldern liegt. Der Platz ist `marker.props.size`, sonst die Grösse des Statblocks nach `Campaign.tokenSizes` (`rules`, `tinyHalf`), sonst ein Feld; der Zugplan bleibt bei ganzen Feldern (D58). | `gridStroke`, `tokenSpan`, `snapTokenCentre`, `setMarkerSize`, Migration 108 |
 | K21 | **Wer Tokens zieht, sagt die Kampagne** (T-290, E-040): `Campaign.tokenMove` — `none` (nur die Leitung), `own` (die Figuren des Kontos, `app_user_actor`; Vorgabe), `party` (dazu die Gruppe der Kampagne und ihre Mitglieder, `memberOfParty`), `allies` (dazu, wer auf der Seite der Gruppe steht: im Kampf `participates.props.ally`, sonst Spielerfiguren) oder `all` (jedes Token, das der Betrachter auf seiner gesiebten Karte sieht). Jede Stufe nimmt die engere mit; die Leitung zieht immer. Ob ein Zug sofort gilt oder ein Vorschlag ist, bleibt `Campaign.moves` (K14) — keine zweite Einstellung für dieselbe Frage. Gefragt wird an einer Stelle (`mayMoveToken`), der Server rechnet die Mengen (`zieher`) und schickt der Seite, was sie ziehen darf (`movable` im Kartenkontext); geschrieben wird nur die Stelle des einen Tokens (`POST /api/maps/:id/move`). Im Kampf plant eine Spielerin **nur ihre eigenen Figuren** über den Zugplan (K28, seit T-325); `none` nimmt ihr den Plan der eigenen Figur nicht. Ein Vorschlag steht gestrichelt für jeden, der das Token sieht. | `mayMoveToken`, `zieher`/`darfZiehen` (`zugplan.ts`), Migration 109 |
 | K22 | **Assets auf der Karte: fix oder verschiebbar** (T-306, docs/Karten.md › Assets): ein Asset ist ein Marker `kind: scenery` (Tokens › Add asset), er rastet nicht und darf dasselbe Ziel mehrfach zeigen. **Vorgabe fix:** `marker.props.movable` fehlt. In der **Bearbeitung** (Seite der Karte, wer sie schreibt) ist jedes zieh-, dreh- (`rot`) und skalierbar (`size`, `ratio`, Tokens › Asset); in **Play** bewegt sich nur, was `movable` ist — über `POST /api/maps/:id/move` an der offenen Karte (der Instanz, T-289), durch die Leitung immer, durch Spielende nach `mayMoveAsset` (`tokenMove` `party`, `allies` oder `all`, und Züge nicht mit Bestätigung — ein Vorschlag nennt eine Figur); der Kontext schickt `movableAssets` (Kanten-Ids). Ein fixes schiebt in Play niemand (403). **Sperren:** `marker.props.blocks` nennt eine Sperrart ausser Türen (`WALL_KINDS`); der gedrehte Umriss wird **beim Lesen** zu vier Sperren dieser Art (`assetWalls`, D8) und gilt für Schritt, Sicht und Licht (`blockingWalls`) — in `Map.walls` steht nichts davon. Das eigene Licht eines Assets leuchtet aus seinem Umriss heraus; ein gezogenes Asset hält sich nicht selbst. Licht am Asset wie an jedem Marker (K18). | `markerMovable`, `mayMoveAsset`, `assetCorners`, `assetWalls`, `blockingWalls`, `setAssetProps` |
@@ -852,7 +872,8 @@ der Artikelseite und Play › Map):
 | K32 | **Marker zwischen Kartenstufen** (T-328, docs/Karten.md › Marker und Tokens zwischen Kartenstufen): die Marker einer Unterkarte (`static`, `quest`, `play`; erste Ebene) erscheinen auf der Karte darüber an ihrer umgerechneten Lage (`liftMarkers`, über die geltende Verknüpfung), bei mehr als sechs als Bündel mit Zahl — gerechnet beim Lesen (D8), gesiebt wie beide Karten. Ein Marker der Karte darüber im Bereich einer Unterkarte ist dort ein Vorschlag „To place" (`placementSuggestions`, nur Leitung); bestätigt wandert er hinunter (`confirmPlacement`: unten neu, oben weg), mit `stay` an der Kante `marker` bleibt er oben gemeint. Keine zweite Kopie. |
 | K33 | **Markeransicht wählbar** (T-214, docs/Karten.md › Markeransicht): ein Marker steht als `symbol` (Anfangsbuchstaben), `name` (Symbol mit Namen), `image` (Token oder Bild, sonst Symbol) oder `card` (die Ansicht `quick` des Ziels als kleine Karte). Die genaueste Angabe gilt: `marker.props.view`, `Map.markerView`, `Campaign.markerViews[Map.kind]`, `InterfaceDef.markerView` der Art des Ziels (die `extends`-Kette hoch geerbt), sonst `image` — so standen Marker vorher, bestehende Karten ändern sich nicht. Assets (`scenery`) und freie Lichter fragen nicht. Die Vorgabe der Art liefert der Kartenkontext je Ziel (`targets[id].view`), die der Kartenart als `kindMarkerView`; die Karte zeichnet daraus, zurückgehalten wird wie bei jedem Marker am Server. | `map.ts` (`markerViewOf`, `markerViewForType`, `mapMarkerViewOf`, `kindMarkerViewOf`, `withMarkerView`, `withMapMarkerView`, `withKindMarkerView`), `ruleOptions.ts` (`markerViews`), `karten.ts`, Spalte `interface_def.marker_view`, Migration 133 |
 | K34 | **Notizen auf der Karte sind Artikel** (T-214, E-070 a, docs/Karten.md › Notizen): Art `Note` (Bereich `play`, `Identity`, `Description` als „Text“, `Status`, `Visibility`, `Tags`; `markerView: 'card'`). Notes › Add note legt sie an (Name: die erste Zeile, `noteName`; Sichtbarkeit `gm` oder `players`; Stand `ready`) und setzt einen gewöhnlichen Marker auf sie — verschoben, entfernt und eingestellt wie jeder Marker. Kein Text an der Kante: so hat die Notiz Ebene, Stand, Verweise und Sichtbarkeit wie jeder Artikel, und zurückgehalten wird sie am Server wie jeder (`redactMap` nimmt den Marker, das Sieb den Namen im Kartenkontext). | `Note` in `interfaces.ts`, `noteName` (`map.ts`), `karte.ts` (`notizAnlegen`), Migration 134 |
-| K35 | **Zonen und Gebiete auf der Karte** (T-219, REQ-193, docs/Karten.md › Zonen und Gebiete): die Kanten `zone` (auf eine `ZoneKind`) und `territory` (auf irgendeinen Artikel) tragen eine Form in Anteilen — `rect` (`x`, `y`, `w`, `h`), `circle` (`r`) oder `poly` (`pts`) — und wie ein Marker ihre Ebene (`floor`, leer: das Erdgeschoss). Gezeichnet wird **aufs Gitter gerastert**: ein Feld gehört dazu, wenn seine Mitte in der Form liegt — dieselbe Regel wie das Gelände im Zugplan (Z3); ohne Gitter steht die Form selbst da, über `AREA_CELL_LIMIT` Feldern auch. Die Farbe ist `territory.color`, sonst sagt sie die Regel der Zone (Dunkelheit, Schaden, Gelände, Licht), ein Gebiet ohne Farbe bekommt einen Farbton aus der Id seines Herrn. Spielende bekommen keine Fläche auf einen Artikel, den sie nicht sehen, keine versteckte Zone (`hiddenUntil` an der Art, `found` an der Kante noch nicht) und unter dem Nebel nur, was davon aufgedeckt ist (`redactMap` mit `hideZone`). Name und Regel der Ziele schickt der Kontext (`areas`), gesiebt. Gezogen wird in der Gruppe *Zones*: Rechteck, Ellipse (als Vieleck) oder Vieleck auf eine Zonenart oder Fraktion (`addArea`); `found` gilt je Kante (`setAreaFound`), *Remove* nimmt nur die Kante (`removeArea`, `areaAt`). | `areas.ts` (`mapAreas`, `addArea`, `areaAt`, `removeArea`, `setAreaFound`, `areaCells`, `cellCorners`, `areaColor`, `zoneRuleSummary`, `zoneHidden`), `shapeRevealed`, `redactMap`, Migration 164 |
+| K35 | **Zonen und Gebiete auf der Karte** (T-219, REQ-193, docs/Karten.md › Zonen und Gebiete): die Kanten `zone` (auf eine `ZoneKind`) und `territory` (auf irgendeinen Artikel) tragen eine Form in Anteilen — `rect` (`x`, `y`, `w`, `h`), `circle` (`r`) oder `poly` (`pts`) — und wie ein Marker ihre Ebene (`floor`, leer: das Erdgeschoss). Gezeichnet wird **aufs Gitter gerastert**: ein Feld gehört dazu, wenn seine Mitte in der Form liegt — dieselbe Regel wie das Gelände im Zugplan (Z3); ohne Gitter steht die Form selbst da, über `AREA_CELL_LIMIT` Feldern auch. Die Farbe ist `territory.color`, sonst sagt sie die Regel der Zone (Dunkelheit, Schaden, Gelände, Licht), ein Gebiet ohne Farbe bekommt einen Farbton aus der Id seines Herrn. Spielende bekommen keine Fläche auf einen Artikel, den sie nicht sehen, keine versteckte Zone (`hiddenUntil` an der Art, `found` an der Kante noch nicht) und unter dem Nebel nur, was davon aufgedeckt ist (`redactMap` mit `hideZone`). Name und Regel der Ziele schickt der Kontext (`areas`), gesiebt. Gezogen wird in der Gruppe *Zones*: Rechteck, Ellipse (als Vieleck) oder Vieleck auf eine Zonenart oder Fraktion (`addArea`); `found` gilt je Kante (`setAreaFound`), *Remove* nimmt nur die Kante (`removeArea`, `areaAt`). | `areas.ts` (`mapAreas`, `addArea`, `areaAt`, `removeArea`, `setAreaFound`, `areaCells`, `cellCorners`, `areaColor`, `zoneRuleSummary`, `zoneHidden`, `zoneLightShapes`), `shapeRevealed`, `redactMap`, Migration 164 |
+| K36 | **Zeichnen auf der Karte** (T-219, REQ-142, docs/Karten.md › Auf der Karte zeichnen): eine Zeichnung ist ein Blatt ohne Bild mit `strokes` (`Map.sheets[]`, ein freies Objekt im Register — keine Migration). Ein Strich: `kind` (`path`, `line`, `rect`, `ellipse`, `text`), `pts` in Anteilen, `color`, `width` in Anteilen der Breite (bei `text` die Schriftgrösse, dazu `text`: Beschriftung oder Stempel, ein Punkt). Ein Blatt mit Strichen wird gezeichnet wie eines mit Bild (`drawnSheets`), `gmOnly` hält es für Spielende zurück (`redactMap`). | `strokes.ts` (`addDrawingSheet`, `addStroke`, `removeStroke`, `setSheetGmOnly`, `strokeAt`, `strokePath`), `mapSheets` |
 
 **Der Zug auf der Karte (D56, REQ-206–210; Grössen D58, REQ-224).** Gerechnet wird beim Lesen,
 gespeichert nur, was danach gilt:
@@ -976,7 +997,7 @@ und ein Ziel, das kein Gegenstand ist, bleiben und werden aufgezählt.
 | | Regel |
 |---|---|
 | E1 | **Ohne `inLayer` gehört ein Artikel der Kampagne und ist immer da.** Das ist der Normalfall und kostet keine Zeile. |
-| E2 | **Was gilt, ist eine Abfrage** (`inStack`, `resolveArticle`, `inPlay` in `packages/model/src/stack.ts`): ein Artikel steht im Stapel, wenn eine aufgeschaltete Ebene ihn bringt und keine spezifischere ihn herausnimmt; Überschreibungen werden bis zum Ende der Kette verfolgt, nicht im Kreis. Gelöscht wird dabei nie. **Der Server siebt damit zuerst** — vor Sichtbarkeit und Wissen, für jeden, auch die Verwaltung (A2, 7.10.); die laufende Kampagne ist die Einstellung `campaign`, sonst die erste. Ohne irgendeine Kampagne gilt alles. |
+| E2 | **Was gilt, ist eine Abfrage** (`inStack`, `resolveArticle`, `inPlay` in `packages/model/src/stack.ts`): ein Artikel steht im Stapel, wenn eine aufgeschaltete Ebene ihn bringt und keine spezifischere ihn herausnimmt; Überschreibungen werden bis zum Ende der Kette verfolgt, nicht im Kreis. Gelöscht wird dabei nie. **Der Server siebt damit zuerst** — vor Sichtbarkeit und Wissen, für jeden, auch die Verwaltung (A2, 7.10.); die laufende Kampagne ist die des Kontos (T-496: gewählt mit Rolle), sonst die Einstellung `campaign`, sonst die erste; gerechnet wird in der Sicht des Kontos (`viewedCampaign`: enger oder eigene Ebenen, REQ-396). Ohne irgendeine Kampagne gilt alles. |
 | E2a | **Ohne Aufschalten ist ein Artikel einer Ebene nicht da** — er ist nicht gelöscht, er steht nur in keiner Liste der Kampagne. Sobald es eine Kampagne gibt, zeigt der Server nur, was ihre aufgeschalteten Ebenen bringen, und Artikel ohne Ebene; eine Ebene, die sie nicht aufschaltet (z. B. ein Buch aus 5e.tools nach dem Einlesen), bleibt mit all ihren Artikeln aussen vor. **Darum sagen es die Listen** (T-069): `/api/list` zählt je Ebene, was mit denselben Filtern fehlt, weil die laufende Kampagne die Ebene nicht aufschaltet (`unactivatedLayers`, Feld `unactivated`), und Kompendium, Bereiche und Board-Suche sagen es in **einer Zeile** mit der Zahl und einem Link auf die Kampagne (`canManage`) — ohne die Ebenen aufzuzählen (T-207). Was eine aufgeschaltete Ebene herausnimmt oder eine Fassung überschreibt, zählt nicht — das ist Absicht. Das Register zählt je Art beides: im Stapel und gespeichert. |
 | E2b | **Was nicht aufgeschaltet ist, steht nicht da** (T-207, `shownLayers` in `stack.ts`): genannt werden die Ebenen des Stapels (`resolvedStack`, Gruppen und ihre Mitglieder) und — wer sie sieht (`Campaign.compareFor`) — die Vergleichsebenen; eine andere erscheint weder als Artikel (die Ebene selbst), noch als Ebene einer Zeile, Fassung, Filteroption, Quellenkürzel oder Zählung. Gesiebt wird am Server **einmal im Listenindex** (`buildListIndex(…, shown)`) — damit gilt es für `/api/list`, `/api/search`, `/api/sources` und jede Auswahl —, dazu an `GET /api/entities/:id` (`refs.names` der `inLayer`-Ziele) und `…/versions`. Ohne Kampagne gibt es keinen Stapel und alles steht da. Ausnahmen bewusst: die Kampagnenseite und das Popup der Kopfleiste (dort wird geschaltet), die Bibliothek (Bücher zum Aufschalten, T-168) und die Werkbank (`/api/list?allLayers=1`, nur Verwaltung, `gm` und `co-gm`). |
 | E2c | **Vergleichsartikel auf Wunsch in Listen** (T-213): mit `compare=1` hängen `/api/list` und `/api/search` einen Block `compare` an (`total`, `rows` mit `notInPlay`, `canEnable`), gerechnet in einem **eigenen Index** (`indexFor(…, 'compare')`: `sieve(…, 'compare')`, also `inCompare` und nicht im Stapel) — Facetten und `total` des Spiels zählen ihn nicht. Darin steht nur, was **keine Fassung im Spiel** hat (`versionGroups`); dieselben Filter gelten, geblättert wird für sich (`compareOffset`). Nur wer Vergleichsebenen sieht (`siehtVergleich`), sonst fehlt der Block; `canEnable` nur die Leitung (`manage`), „Enable" schreibt `enables` (E13a). Die Oberfläche fragt danach nur mit dem Schalter im Popup (aus als Vorgabe, `GET /api/campaigns` → `current.compare` sagt, ob es Vergleichsebenen gibt). |
@@ -1201,7 +1222,21 @@ beansprucht; die Felder aus der Einstellung `gmFields`
 (`Secrets.secret`, `Tactics.tactics`, `Encounter.solution`, `Encounter.hint`), es sei denn, eine gewusste
 Information gibt einen Eintrag frei; der Name, wenn beansprucht — dann steht
 der Deckname (`Identity.cover`). Kanten bleiben. Eine zweite Prüfung in der
-Maske gibt es nicht.
+Maske gibt es nicht. Von den Teilnehmern einer Begegnung (`participates`)
+gehen an Spielende nur die aufgedeckten, ohne Notiz der Leitung und vor
+ihrem ersten Zug gar nicht (`redactParticipants`, REQ-213, D58).
+
+**Wer die Kampagne des Artikels leitet** (`gm`, `co-gm` in `campaignOf`,
+`leadsArticle`), bekommt ihn **ungesiebt im Wissen** — auch ohne eigene
+Figur (T-447, T-455; E-204 a, E-208 a): die `gmFields`, jedes von einer
+Information beanspruchte Feld und jeden Teilnehmer mit Ziel und Werten.
+Bis dahin galt ein solches Konto als „Betrachter ohne Figur" und verlor
+Geheimnisse, Taktik, Lösung, Hinweise und vor Kampfbeginn alle Gegner
+seiner eigenen Runde; speicherte es die Begegnung aus der Artikelseite,
+schrieb es die gesiebten Kanten zurück. Die Grenze ist die Rolle in der
+Kampagne des Artikels, wie beim Decknamen (`seesUnfinished`) — die
+Leitung einer anderen Kampagne bleibt ein Betrachter wie jeder, und die
+Sichtbarkeit (9.1) fragt nicht danach.
 
 ### 9.4 Schreiben
 
@@ -1778,6 +1813,7 @@ E-030 b). Das „+" der Suche hatte von T-138 bis T-346 eine fünfte,
 | `create` mit `builder` | „New article“ (T-425, REQ-433, E-169) | nichts zum Ausfüllen: das Anlegen führt in den Charakter-Assistenten (`/characters/new`, mit Name, Ebene und den schon gewählten Pflichtfeldern); Vorgabe der Spielerfigur (Migration 154, `hasBuilder`). Auf einer Seite zeichnet `builder` einen Verweis darauf |
 | `create` | der schnelle Dialog „Create … as …“ aus einer Auswahl (T-425, REQ-432, E-169) | die Felder, die die Maske der Art nennt, in ihrer Reihenfolge und ohne Obergrenze; Pflichtfelder fragt der Dialog immer. **Ohne Gestaltung** (keine Art die Kette hoch sagt etwas, die Ansicht nennt keine Felder; `createLayout().designed`): wie bisher Pflichtfelder und die einfachen Felder von `quick`, höchstens acht |
 | `createFull` | die Artikelseite im Bearbeiten gleich nach „New article“ (`?edit=create`) | die Seite in dieser Anordnung, und die Maske zeigt ihre Felder vorn, auch leer; die übrigen hinter „+ Add field“. Ohne Gestaltung öffnet „New article“ wie bisher `full` (`?edit=1`). Der Designer warnt, wenn eine Maske Pflichtfelder auslässt (`createMissingRequired`); die Leiste „Views“ bietet beide Masken nicht an — gestaltet werden sie unter Registry › Views. Migration 153 bringt die Zeilen. **Ein Ablauf** (REQ-440, E-176): ein Element `steps` in der Maske macht aus jedem Kind eine Seite (Titel: sein `text`, sonst „Step n“, `createSteps`); die Bearbeitung zeigt eine auf einmal mit Back und Next, und **wo man steht, wird gelesen, nicht gespeichert** (`currentStep`: nach dem letzten Schritt mit einem Wert der nächste, ausser weiter vorn fehlt ein Pflichtfeld). Gelesen stehen die Seiten untereinander |
+| `roleplay`, `fight` (Masken der Gruppe `createFull`, T-462, REQ-461) | „New article“ und das Bearbeiten einer Kreatur (`roleplay`, `fight`) oder eines Statblocks (`fight`): gewählt im Dialog unter „Form“ und über der Maske, `?form=` | eine Ansicht mit `group: 'createFull'` und Geltung ist eine Maske zur Wahl (`createForms`); vorgewählt ist die, deren `defaultIn` den Kontext nennt — den Bereich der Seite oder die Art, von der aus angelegt wird (`createFormFor`) —, sonst die erste. `roleplay` nach dem Universal Roleplaying Template (The Alexandrian): Erscheinung, Rollenspielhinweise (`Creature.personality`, seit T-462 „Roleplaying“), Hintergrund, Schlüsselinfos, Agenda, Geheimnisse, Beziehungen; `fight`: der Statblock (an der Kreatur `linked`, am Statblock wie im Buch), Grösse und Token, der Stand, Taktik, Beute, Begegnungen. **Eine Maske fragt auch Prosafelder** (Element `prose`: je Feld ein leerer Abschnitt), der Hilfetext am Feld (`PropertySchema.description`) erscheint beim Fokus, und **der Wechsel verliert nichts** — dieselben Karten, anders geordnet; was einen Wert hat, bleibt sichtbar. Druck, Kachel und die Leiste „Views“ bieten Masken nicht an (`createPlaceOf`). Migration 169 bringt Zeilen und Felder |
 | eigene, z. B. `handout` | dort, wo gewählt wird: die Kachel auf dem Board, der Druck | was sie sagt — der Handzettel: Bild, Beschreibung, die Werte, die die Art dafür wählt (T-234), Absatz, Vorlesetext |
 
 **Ansichten sind Zeilen und werden im Register bearbeitet** (Register ›
@@ -1960,7 +1996,14 @@ Kanten und ihre Ziele, nicht Zeilen.
 
 **Das Element `collection`** (T-425, REQ-430, E-142, E-172) zeigt die
 Artikel am Ende seines Pfads **in der Ansicht ihrer eigenen Art**: die
-Session über `← partOf` ihre Szenen und Begegnungen. `types` engt auf
+Session über `← partOf` ihre Szenen und Begegnungen. **Ein Schritt darf
+mehrere Kantenarten nennen** (T-454, `ViewPathStep.relation: string |
+string[]`, gelesen über `stepRelations`): `← partOf › features |
+participates` bringt die Leute aus Szene und Kampf, und wer über beide
+kommt, steht einmal — `followPath` dedupliziert je Schritt, die Werte der
+Kante (`props`) kommen vom ersten Treffer. Im Designer nimmt „Also via“
+dem letzten Schritt eine Art dazu, × am Chip lässt sie weg; `pathText`
+schreibt `features | participates`. `types` engt auf
 Arten ein (die `extends`-Kette hoch), `show` sagt Kacheln (`tiles`,
 Vorgabe), Liste (`list`) oder Tabelle (`table`: Name, Art, die Werte der
 Kante aus `props` und die Felder aus `fields` als Spalten — was früher
@@ -1984,11 +2027,11 @@ höchstens `limit` (Vorgabe 24); gefragt wird `GET /api/list` wie im
 Kompendium (`collectionQuery`), gesiebt am Server. **Vorgaben:** die
 Session trägt `se-contains` (Migration 144) und darunter, zwei Schritte
 vom Abend weg, **die Sitzung auf einen Blick** (T-151, REQ-282, Migration
-166): `se-people` (`← partOf › features`, Kreaturen, Kacheln), `se-fight`
+171): `se-people` (`← partOf › features`, Kreaturen, Kacheln), `se-fight`
 (`← partOf › participates`, Kreaturen), `se-places` (`› happensAt`) und
 `se-maps` (`› onMap`), alle nach Name — gleich unter `live`, vor der
-Vorbereitung. Ein Schritt nennt eine Kante, darum sind Szene und Kampf zwei
-Sammlungen (T-454); jede andere Geschichte
+Vorbereitung. Szene und Kampf sind noch zwei Sammlungen; seit T-454 darf
+ein Schritt mehrere Kanten nennen, und T-464 legt sie zusammen; jede andere Geschichte
 `st-contains` an `Story` (Arc, Szene, Kampagne; Position 65, nach den
 Teilen), ein Ort `o-within` (Unterorte, Liste) und `o-residents` (wer dort
 lebt, Kacheln; Migration 145); die Szene stellt `st-contains` als Liste
@@ -2363,6 +2406,7 @@ sind Zeilen, Darstellung ist Code.**
 | `sheet`, `inventory`, `crafting` | Bogen, Kachelraster, Werkbank |
 | `map`, `board`, `initiative`, `live` | Karte, Leinwand, Initiative, Sitzungsschirm |
 | `quests`, `timeline`, `prep`, `table`, `crawl` | Auftragsbrett, Zeitleiste, Vorbereitung, Tabelle, Punktreise |
+| `travel` | **die Reise einer Gruppe** (T-350, REQ-170): Tag, Wache und wann Rationen und Licht fällig sind (`travelLine`), dazu „Wait a watch" und „Next node" (`travelStep`, `travel.ts`) — geschrieben in `Party`, gerechnet aus den Einstellungen `travel*`. Vom Inventar nimmt es nichts. Die Zähler bleiben in der Feldtabelle |
 | `stack`, `members` | der Ebenenstapel, die Konten am Tisch |
 | `statblock`, `spell`, `item` | **wie im Buch** (W2): Statblock wie im MM (Kopf kursiv, Kopfzeilen, sechs Werte in einer Reihe, Saves bis Challenge, Abschnitte aus `composedOf` je Aktionsart), Zauber wie im PHB (Casting Time, Range, Components, Duration, At Higher Levels), Gegenstand wie im DMG (Art, Seltenheit, Einstimmung kursiv; AC, Schaden, Preis, Gewicht). Jedes zeichnet **alle** Felder seiner Karten (`BOOK_CARDS`, `book.ts`), was keine Stelle im Buch hat als Zusatzzeile; die Feldtabelle derselben Anordnung nimmt diese Karten mit `except` heraus. Masse in der Einheit von `units` |
 | `stats` | **die Kennzahlen** (T-206): Rüstungsklasse, Trefferpunkte, Bewegung, Initiative, passive Wahrnehmung, Herausforderung als eine Reihe Kacheln (`keyStats`, `book.ts`), dazu die Zustände einer Figur. An einem Statblock aus ihm selbst; an einem anderen Artikel aus dem, was über eine `asField`-Kante hängt und in `quick` selbst `stats` zeigt (der Statblock einer Kreatur), mit dessen Stand: Trefferpunkte jetzt/Maximum aus `Vitals`. Die Kurzansicht von `Statblock` und `Creature` — Karte, Popup, Token; der Bogen (`statblock`) bleibt der Artikelseite. Nimmt kein Feld aus der Tabelle |
@@ -2477,6 +2521,7 @@ die Seite zeichnet sie (`verwaltung/entscheidungen.ts`).
 
 | Feld | Bedeutung |
 |---|---|
+| `value` | der Stand in Worten; Ebenen über sechs als Zahl und die ersten fünf (`157 layers: … and 152 more`) |
 | `state` | `set` gewählt; `default` es gilt die Vorgabe (keine Vergleichsebene, nur eingebaute Verfahren); `open` nichts gewählt (keine Ebene im Spiel, niemand leitet, keine Variante) |
 | `change` | der Reiter (`layers`, `members`, `rules`), bei Regeln die Stelle `regel-<System>` |
 | `consequence` | Anlegen (`abilities`, `equipment`, `character`): nur für neue und aufsteigende Figuren; sonst: beim Lesen, nichts wird umgeschrieben; Installation: gilt für jede Kampagne, ändert die Verwaltung |
@@ -2492,12 +2537,43 @@ flowchart LR
 
 ### 10.1a Regelsysteme und Regelmechaniken sind Ebenen (E-166, T-394)
 
-Ein **Regelsystem** ist eine Ebene der Art `RuleSystem` (Karte `RuleSystem.sort`: welcher Bereich der Regeloptionen, z. B. `inventory`), als Gruppe (`Layer.kind: 'group'`): aufgeschaltet bringt es seine Mechaniken, und jede lässt sich wie jedes Gruppenmitglied ausnehmen und umsortieren (E-091). Eine **Regelmechanik** ist eine Ebene der Art `RuleMechanic` (`RuleMechanic.method`: das Wort, das die Laufzeit ausführt — `weight`, `slots`, `grid`, `shapes`), Mitglied ihres Regelsystems über `partOf`. **Wer mit wem gilt, sagt die Kante `compatibleWith`** zwischen Mechaniken — einmal gespeichert, in beide Richtungen gelesen (`compatibleMechanics`); Grid gilt mit Weight, Default shapes mit Grid und Slots. Was nicht so verbunden ist, schliesst sich innerhalb eines Regelsystems aus.
+Ein **Regelsystem** ist eine Ebene der Art `RuleSystem` (Karte `RuleSystem.sort`: welcher Bereich der Regeloptionen, z. B. `inventory`), als Gruppe (`Layer.kind: 'group'`): aufgeschaltet bringt es seine Mechaniken, und jede lässt sich wie jedes Gruppenmitglied ausnehmen und umsortieren (E-091). Eine **Regelmechanik** ist eine Ebene der Art `RuleMechanic` (`RuleMechanic.method`: das Wort, das die Laufzeit ausführt — `weight`, `slots`, `grid`, `shapes`), Mitglied ihres Regelsystems über `partOf`. **Wer mit wem gilt, sagt die Kante `compatibleWith`** zwischen Mechaniken — einmal gespeichert, in beide Richtungen gelesen (`compatibleMechanics`); Grid gilt mit Weight. Was nicht so verbunden ist, schliesst sich innerhalb eines Regelsystems aus.
 
 - **Beide sind Ebenen**, und „ist eine Ebene“ fragt `isLayer` (`LAYER_TYPES` in `stack.ts`) statt `interfaces[0] === 'Layer'` — Stapel, Schreibrechte, Listen, Löschschutz und Ausfuhr behandeln sie wie jede Ebene. Ein Registertest hält `LAYER_TYPES` mit den Arten zusammen, die von `Layer` erben.
 - **Startzeilen, keine Migration**: `RULE_SYSTEM_LAYERS` (`packages/registry/src/regelsysteme.ts`) beschreibt Inventory, Weight, Slots, Grid und Default shapes; der Start legt an, was fehlt (`regelsystemeNachziehen`), mit Nummer (`rulesystem-0001`, `rulemechanic-0001` …) und durch `validateEntity`, und ändert nichts, was da ist. Migration 140 bringt nur die Registerzeilen.
 - **Was am Tisch zählt, wählt vorerst `Campaign.inventory`** (`inventoryRulesOf`, unverändert). Wie zwei kompatible Mechaniken zusammen zählen (Raster und Gewicht), ist eine eigene Aufgabe.
 - **Grid** trägt die Vorgabeformen (Karte `ShapeDefaults`, G15, D90): ist das Raster in der Kampagne aufgeschaltet, gelten ihre Gruppen und Werte je Gegenstand. Default shapes kann sie ebenso tragen und steht im Stapel darunter.
+
+#### 10.1b Modulrahmen: Modul, System, Erweiterung, Ausschluss (E-100, T-132 Schritt 2)
+
+In der Sprache von E-100 ist ein **Regelsystem das Modul** (Inventory, Crafting, Party inventory, Travel, Map, Combat, Character, Magic, Creatures — `RuleSystem.sort`) und eine **Regelmechanik ein System darin** (Weight, Grid; Kibbles, „Basil"). Gewählt wird durch Aufschalten, wie jede Ebene. Wie Systeme zueinander stehen, sagen drei Kanten zwischen Mechaniken:
+
+| Kante | heisst | gelesen |
+|---|---|---|
+| `compatibleWith` | gelten zusammen (Grid mit Weight) | beide Richtungen |
+| `extendsMechanic` | erweitert und gilt **nur mit** der Grundlage; eine von mehreren genügt (Default shapes auf Grid oder Slots). `props.mode: 'overrides'`: gewinnt bei Gleichstand. Eine Erweiterung verträgt sich mit allem, womit ihre Grundlage sich verträgt | vorwärts |
+| `excludesMechanic` | nie zusammen, auch über Modulgrenzen (Kibbles und D&D-Handwerk) | beide Richtungen |
+
+**Was gilt, rechnet `mechanicSelection(entities, campaign)`** (`packages/model/src/mechanics.ts`, D8, nichts gespeichert): der aufgelöste Stapel von oben gelesen (E-091); eine Mechanik gilt, wenn keine geltende sie ausschliesst und im selben Modul jede geltende mit ihr verträglich ist — sonst ist sie **verdrängt** (`displaced`, mit `reason` `excluded` oder `incompatible` und `by`) und wird nicht angezeigt (E-094, `heldMechanics`). Danach fällt jede Erweiterung, von deren Grundlagen keine gilt (`missingBase`), und weil sie dann nichts mehr verdrängt, wird neu gerechnet, bis nichts mehr fällt. Ergebnis je Modul: `applies` (von oben) und `held`; je geltender Überschreibung `overrides` (welche Grundlagen sie bei Gleichstand ersetzt).
+
+```mermaid
+flowchart BT
+  W[Weight] -->|partOf| INV((Inventory · Modul))
+  G[Grid] -->|partOf| INV
+  S[Slots] -->|partOf| INV
+  D[Default shapes] -->|partOf| INV
+  G -.-|compatibleWith| W
+  D ==>|extendsMechanic| G
+  D ==>|extendsMechanic| S
+  K[Kibbles] -->|partOf| CR((Crafting · Modul))
+  DND[D&D 5e] -->|partOf| CR
+  B[Basil] -->|partOf| CR
+  K -.-x|excludesMechanic| DND
+  B ==>|extendsMechanic · overrides| K
+```
+
+- **Default shapes erweitert Grid und Slots** (Startzeilen; Migration 166 macht aus den Kanten `compatibleWith` einer Mechanik `shapes` an `grid`/`slots` Kanten `extendsMechanic`). Als blosse Verträglichkeit hätte sie im Modul Weight verdrängt.
+- **Noch nicht** (Schritt 3/4): die Teilsysteme lesen `mechanicSelection` noch nicht — das Inventar zählt weiter nach `Campaign.inventory`, das Handwerk nach den Kampagnenfeldern; die Kampagnenseite zeigt die Auswahl noch nicht; die Laufzeit kennt nur die Mechaniken des Inventars (`method`). Eine Ebene, die zu einem System beiträgt (Basils Handwerksregeln zu Kibbles), hängt mit `partOf` an der Mechanik; damit sie mitkommt, muss die Mechanik eine Gruppe sein (`Layer.kind: 'group'`).
 
 ### 10.2 Glossar und Handbuch (T-242, T-225)
 
@@ -2730,7 +2806,7 @@ Erzeugt aus `packages/registry` — nicht von Hand ändern:
 [Artikeltypen.md](Artikeltypen.md) neu.
 
 <!-- register:anfang -->
-Stand 2026-10-29: 66 Artikelarten, 28 Grundtypen, 74 Kantenarten, 9 Aufzählungszeilen, 14 Einheiten, 6 Variablen.
+Stand 2026-11-29: 66 Artikelarten, 28 Grundtypen, 77 Kantenarten, 9 Aufzählungszeilen, 14 Einheiten, 6 Variablen.
 
 ### Grundtypen
 
@@ -2743,7 +2819,7 @@ Stand 2026-10-29: 66 Artikelarten, 28 Grundtypen, 74 Kantenarten, 9 Aufzählungs
 | `Difficulty` | `difficulty` | `Scene` `Encounter` |
 | `Effects` | `effects` | 5 |
 | `Facts` | `fact` | 4 |
-| `Identity` | `name` `id` `aliases` `cover` | 27 |
+| `Identity` | `name` `id` `aliases` `cover` `icon` | 27 |
 | `Image` | `image` `caption` `alt` | 17 |
 | `ItemFeature` (rules) | `appliesTo` `namePrefix` `nameSuffix` `priceAdd` `priceMult` `mechanics` | `ItemProperty` `Enhancement` |
 | `Lore` | `lore` | 18 |
@@ -2754,7 +2830,7 @@ Stand 2026-10-29: 66 Artikelarten, 28 Grundtypen, 74 Kantenarten, 9 Aufzählungs
 | `ReadAloud` | `readaloud` | 7 |
 | `Secrets` | `secret` | 16 |
 | `ShapeDefaults` | `shapeGroups` `shapeItems` | `RuleMechanic` |
-| `Source` | `publication` `page` `anchor` `url` `srd` | 13 |
+| `Source` | `publication` `page` `anchor` `url` `srd` | 15 |
 | `Status` | `status` | 24 |
 | `Tactics` | `tactics` | `Statblock` `Scene` `Encounter` |
 | `Tags` | `tags` | 27 |
@@ -2777,7 +2853,7 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 |---|---|---|---|---|---|
 | `Armor` | `Item` | `ac` `armorType` `strength` `stealthDisadvantage` | `casts` `hasProperty` `enchantedWith` `carries` `instanceOf` | `equips` `sells` `buys` `holds` `leftBehind` `needs` `yields` `craftsWith` `loot` `instanceOf` | quick, handout, overview |
 | `Article` | `Source` `Todos` `Lore` `Secrets` | — | — | `describedIn` | — |
-| `Creature` | `Image` `Source` `Vars` `Vitals` `Lore` `Facts` `Secrets` `ReadAloud` | `appearance` `personality` `species` `kind` `role` `attitude` `figure` | `worships` `owes` `memberOf` `livesIn` `discount` `memberOfParty` `carries` `craftsWith` `crafting` `regards` | `belongsTo` `owes` `discount` `shopkeeper` `questGiver` `features` `knownBy` `participates` `regards` | quick, handout, overview, full |
+| `Creature` | `Image` `Source` `Vars` `Vitals` `Lore` `Facts` `Secrets` `ReadAloud` | `appearance` `personality` `background` `keyInfo` `agenda` `species` `kind` `role` `attitude` `figure` | `worships` `owes` `memberOf` `livesIn` `discount` `memberOfParty` `carries` `craftsWith` `crafting` `follows` `regards` | `belongsTo` `owes` `discount` `shopkeeper` `questGiver` `features` `knownBy` `participates` `follows` `regards` | quick, handout, overview, full |
 | `Deity` | `Image` `Source` `Lore` `Secrets` | `pantheon` `title` `alignment` `domains` `symbol` `province` `plane` | — | `worships` | quick, handout, overview |
 | `Event` | `Time` `Lore` `Secrets` `ReadAloud` | `kind` | `partOf` `involves` | `partOf` | overview, quick |
 | `Faction` | `Image` `Lore` `Secrets` | `kind` `color` `ranks` `goal` | `worships` `casts` `partOf` `controls` `discount` `regards` | `memberOf` `partOf` `discount` `questGiver` `features` `knownBy` `regards` | overview, quick, handout, full |
@@ -2786,7 +2862,7 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 | `Material` | `Item` | `materialType` `trades` | `casts` `hasProperty` `enchantedWith` `carries` `instanceOf` | `equips` `sells` `buys` `holds` `leftBehind` `needs` `yields` `craftsWith` `loot` `instanceOf` | — |
 | `Party` | `Image` `Lore` | `level` `motto` `day` `watch` `sinceRation` `sinceLight` `actions` | `abilityPool` `partyOf` `carries` `craftsWith` `crafting` `regards` | `discount` `memberOfParty` `knownBy` `participates` `regards` | overview, quick, full |
 | `Place` | `Image` `Lore` `ReadAloud` `Secrets` `Source` | `kind` `environment` `state` `arrival` | `partOf` `tableFor` `route` | `livesIn` `partOf` `controls` `happensAt` `mapOf` `route` | overview, quick, handout, full |
-| `PlayerCharacter` | `Creature` | `backstory` `level*` `proficiency*` | `worships` `casts` `hasClass` `hasAncestry` `hasBackground` `chose` `owes` `memberOf` `livesIn` `discount` `memberOfParty` `carries` `craftsWith` `crafting` `regards` | `belongsTo` `owes` `discount` `shopkeeper` `questGiver` `features` `knownBy` `participates` `regards` | create |
+| `PlayerCharacter` | `Creature` | `backstory` `level*` `proficiency*` | `worships` `casts` `hasClass` `hasAncestry` `hasBackground` `chose` `owes` `memberOf` `livesIn` `discount` `memberOfParty` `carries` `craftsWith` `crafting` `follows` `regards` | `belongsTo` `owes` `discount` `shopkeeper` `questGiver` `features` `knownBy` `participates` `follows` `regards` | create |
 | `Shop` | `Place` | `priceMod` `buyRate` | `partOf` `sells` `buys` `discount` `shopkeeper` `tableFor` `route` | `livesIn` `partOf` `controls` `happensAt` `mapOf` `route` | full |
 | `Weapon` | `Item` | `category` `damage` `damage2` `damageType` `range` `ammoType` | `casts` `hasProperty` `enchantedWith` `carries` `instanceOf` | `equips` `sells` `buys` `holds` `leftBehind` `needs` `yields` `craftsWith` `loot` `instanceOf` | quick, handout, overview |
 | `World` | `Image` `Lore` | `calendar` | — | `inWorld` | — |
@@ -2796,18 +2872,18 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 | Art | erbt | eigene Felder | Kanten von hier | Kanten hierher | Anordnung |
 |---|---|---|---|---|---|
 | `Arc` | `Story` | `levelFrom` `levelTo` `hook` `outcome` | `partOf` `happensAt` `features` `onMap` `loot` `tableFor` | `partOf` `chapterOf` `describedIn` `mapOf` | overview, quick |
-| `Campaign` | `Story` `VisibilityRules` | `compareFor` `playerStart` `languages` `feats` `hitPoints` `inventory` `itemPricing` `enhancementsBy` `stowing` `craftFailure` `craftCritSuccess` `craftCritFailure` `craftConfirm` `craftLearning` `craftLearnRarity` `playerRolls` `ruleGraphs` `combat` `initNames` `initHealth` `initEffects` `initActions` `initColumns` `initQuickActions` `turnPlanner` `fog` `moves` `tokenMove` `revealOnMove` `doors` `tokenSizes` `passageTrigger` `passageWhen` `passageMove` `passageAction` `passageConfirm` `mapLinkShow` `mapLinkShowPlayers` `mapLinkOuter` `mapTools` `markerViews` | `allowsMethod` `allowsSubstitution` `allowsEquipment` `partOf` `happensAt` `features` `craftsWith` `onMap` `loot` `tableFor` `inWorld` `activates` `layerRule` `enables` `prefers` | `partOf` `chapterOf` `describedIn` `partyOf` `mapOf` | full |
+| `Campaign` | `Story` `VisibilityRules` | `compareFor` `playerStart` `languages` `feats` `hitPoints` `inventory` `itemPricing` `enhancementsBy` `stowing` `craftFailure` `craftCritSuccess` `craftCritFailure` `craftConfirm` `craftLearning` `craftLearnRarity` `playerRolls` `ruleGraphs` `combat` `initNames` `initHealth` `initEffects` `initActions` `overkill` `initColumns` `initQuickActions` `turnPlanner` `fog` `moves` `tokenMove` `revealOnMove` `doors` `tokenSizes` `passageTrigger` `passageWhen` `passageMove` `passageAction` `passageConfirm` `mapLinkShow` `mapLinkShowPlayers` `mapLinkOuter` `mapTools` `markerViews` | `allowsMethod` `allowsSubstitution` `allowsEquipment` `partOf` `happensAt` `features` `craftsWith` `onMap` `loot` `tableFor` `inWorld` `activates` `layerRule` `enables` `prefers` | `partOf` `chapterOf` `describedIn` `partyOf` `mapOf` | full |
 | `Quest` | `Todos` `Time` `Lore` `Secrets` | `progress` `reward` `deadline` `restriction` `tasks` | `partOf` `questGiver` `questAbout` `loot` | — | overview, quick, handout, full |
 | `Scene` | `Story` `Tactics` `Difficulty` | `mode` | `partOf` `happensAt` `features` `onMap` `loot` `tableFor` | `partOf` `chapterOf` `describedIn` `mapOf` | overview, quick, full |
 | `Session` | `Story` | `activeScene` `activeEncounter` `activeMap` `mapNavigation` `nowPlaying` `moves` `log` `partyNote` `stewardship` | `partOf` `leftBehind` `happensAt` `features` `onMap` `loot` `tableFor` | `partOf` `chapterOf` `describedIn` `mapOf` | full |
-| `Story` | `Todos` `Time` `Lore` `Secrets` `ReadAloud` | `kind` `played` `summary` | `partOf` `happensAt` `features` `onMap` `loot` `tableFor` | `partOf` `chapterOf` `describedIn` `mapOf` | overview, quick, full |
+| `Story` | `Todos` `Time` `Lore` `Secrets` `ReadAloud` `Source` | `kind` `played` `summary` | `partOf` `happensAt` `features` `onMap` `loot` `tableFor` | `partOf` `chapterOf` `describedIn` `mapOf` | overview, quick, full |
 
 **Rules**
 
 | Art | erbt | eigene Felder | Kanten von hier | Kanten hierher | Anordnung |
 |---|---|---|---|---|---|
 | `AbilityMethod` | `Rule` | `method` `scores` `budget` `costs` `dice` `count` `scope` | `affects` `casts` `partOf` | `composedOf` `affects` `allowsMethod` `abilityPool` `grants` `partOf` | overview |
-| `Action` | `Rule` | `actionType` `recharge` `uses` `attack` `ability` `toHitBonus` `reach` `range` `target` `damageDice` `damageBonus` `damageType` `extraDamageDice` `extraDamageType` | `affects` `casts` `partOf` | `composedOf` `affects` `grants` `partOf` | overview |
+| `Action` | `Rule` | `actionType` `recharge` `uses` `attack` `ability` `toHitBonus` `reach` `range` `target` `damageDice` `damageBonus` `damageType` `extraDamageDice` `extraDamageType` `saveDc` `saveAbility` `round` | `affects` `casts` `partOf` | `composedOf` `affects` `grants` `partOf` | overview |
 | `ActionType` | `Rule` | `per` `count` | `affects` `casts` `partOf` | `composedOf` `affects` `grants` `partOf` | — |
 | `Ancestry` | `Rule` `Proficiencies` `Choices` `Lore` `Image` | `size` `speed` `abilityBonus` `abilityNote` `age` `darkvision` `creatureType` `resistances` | `affects` `casts` `subraceOf` `grants` `partOf` `tableFor` | `composedOf` `affects` `subraceOf` `hasAncestry` `chose` `grants` `partOf` `knownBy` | quick, full, overview |
 | `Background` | `Rule` `Proficiencies` `Choices` `Lore` `Image` | `startingEquipment` | `affects` `casts` `grants` `partOf` `tableFor` | `composedOf` `affects` `hasBackground` `chose` `grants` `partOf` `knownBy` | full |
@@ -2830,7 +2906,7 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 | `Rule` | `Source` `Vars` | `kind` `autolink` `key` `graph` | `affects` `casts` `partOf` | `composedOf` `affects` `grants` `partOf` | quick, overview |
 | `Skill` | `Rule` | `ability` | `affects` `casts` `partOf` | `composedOf` `affects` `grants` `partOf` `loot` | — |
 | `Spell` | `Rule` | `level` `school` `castingTime` `castingAction` `castingUnit` `castingCondition` `rangeKind` `range` `components` `material` `materialCost` `materialConsumed` `duration` `durationAmount` `durationUnit` `concentration` `ritual` `higherLevels` `save` `attack` `damageTypes` | `affects` `casts` `partOf` | `composedOf` `affects` `casts` `spellList` `grants` `partOf` | quick, print, handout, overview, full |
-| `Statblock` | `Source` `Abilities` `Proficiencies` `Vars` `Tactics` `Lore` `Image` | `system` `size` `creatureType` `alignment` `ac` `acNote` `hp` `hpFormula` `speed` `cr` `prof` `carryExtra*` `combatRole` `senses` `languageNote` `resistances` `vulnerabilities` `immunities` `conditionImmunities` `legendaryActions` `legendaryActionsLair` `bonuses` `token` `spellAbility` `casterLevel` `spellSlots` `spellDc*` `spellAttack*` | `composedOf` `belongsTo` `casts` `equips` `instanceOf` | `features` `participates` `instanceOf` | print, overview, quick, full |
+| `Statblock` | `Source` `Abilities` `Proficiencies` `Vars` `Tactics` `Lore` `Image` | `system` `size` `creatureType` `alignment` `ac` `acNote` `hp` `hpFormula` `speed` `cr` `prof` `carryExtra*` `combatRole` `senses` `languageNote` `resistances` `vulnerabilities` `immunities` `conditionImmunities` `legendaryActions` `legendaryActionsLair` `bonuses` `saveProf` `minion` `primaryAbility` `pbFrom` `addPb` `hpPerLevel` `tempHpPerLevel` `token` `spellAbility` `casterLevel` `spellSlots` `spellDc*` `spellAttack*` | `composedOf` `belongsTo` `casts` `equips` `instanceOf` | `features` `participates` `instanceOf` | print, overview, quick, full |
 | `Subclass` | `Rule` `Proficiencies` `Choices` `Lore` `Image` | `shortName` `casterProgression` `spellAbility` | `affects` `casts` `spellList` `subclassOf` `grants` `partOf` `tableFor` | `composedOf` `affects` `chose` `grants` `partOf` `knownBy` | overview |
 | `Substitution` | `Rule` | `replaces` `with` `withTags` `rarity` `ratio` | `affects` `casts` `partOf` | `composedOf` `affects` `allowsSubstitution` `grants` `partOf` | — |
 | `Table` | `Source` `Secrets` | `kind` `die` `columns` `rows` | `entry` | `tableFor` | overview, full |
@@ -2843,7 +2919,7 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 |---|---|---|---|---|---|
 | `Board` | — | `width` `height` `snap` `background` `backgroundColor` `backgroundFit` `backgroundMap` `rules` `shapes` `anchors` | `partOf` `placed` | — | full, quick |
 | `CraftingOrder` | `Recipe` | `progress` `outcome` `started` `checks` | `needs` `yields` `instanceOf` | `craftsWith` `instanceOf` `crafting` | overview, full |
-| `Encounter` | `Todos` `Tactics` `ReadAloud` `Secrets` `Difficulty` `Played` | `kind` `xpBudget` `phase` `round` `turn` `surprise` `solution` `hint` `goal` `check` | `partOf` `happensAt` `features` `participates` `onMap` `loot` `tableFor` `instanceOf` | `instanceOf` | quick, overview, full |
+| `Encounter` | `Todos` `Tactics` `ReadAloud` `Secrets` `Difficulty` `Played` `Source` | `kind` `xpBudget` `phase` `round` `turn` `surprise` `solution` `hint` `goal` `check` | `partOf` `happensAt` `features` `participates` `onMap` `loot` `tableFor` `instanceOf` | `instanceOf` | quick, overview, full |
 | `Map` | `Image` `Secrets` `ReadAloud` `Played` | `sheets` `floors` `floorReveal` `floorReleased` `baseHidden` `baseGmOnly` `kind` `markerView` `gridShape` `gridSize` `gridOffsetX` `gridOffsetY` `gridColor` `gridOpacity` `gridHidden` `snapTokens` `scale` `lighting` `fog` `released` `reveal` `revealOnMove` `walls` `tiles` `tileCols` `tileRows` `tileSize` | `mapOf` `insideMap` `marker` `zone` `territory` `instanceOf` | `insideMap` `onMap` `instanceOf` | overview, quick, full |
 | `Note` | — | — | — | — | — |
 
@@ -2859,7 +2935,7 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 | `Layer` | — | `kind` `order` `abbreviation` `published` `author` `version` `levels` `storyline` `groupBy` `defaultAudience` | `partOf` | `partOf` `inLayer` `activates` `layerRule` | full |
 | `Paragraph` | `BookPart` | `kind` | `partOf` | `describedIn` | — |
 | `ReadAloudText` | `BookPart` `ReadAloud` | — | `partOf` | `describedIn` | — |
-| `RuleMechanic` | `Layer` `ShapeDefaults` | `method` | `partOf` `compatibleWith` | `partOf` `compatibleWith` `inLayer` `activates` `layerRule` | — |
+| `RuleMechanic` | `Layer` `ShapeDefaults` | `method` | `partOf` `compatibleWith` `extendsMechanic` `excludesMechanic` | `partOf` `compatibleWith` `extendsMechanic` `excludesMechanic` `inLayer` `activates` `layerRule` | — |
 | `RuleSystem` | `Layer` | `sort` | `partOf` | `partOf` `inLayer` `activates` `layerRule` | — |
 
 ### Kanten
@@ -2879,7 +2955,7 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 | `chapterOf` | Chapter → Story | ja | — | — |
 | `chose` | PlayerCharacter → Choices |  | — | `choice` `picks` `by` `level` `items` |
 | `compatibleWith` | RuleMechanic → RuleMechanic |  | — | — |
-| `composedOf` | Statblock → Rule |  | Abschnitt „Actions & traits" | `vars` `ability` `damageDice` `damageType` `reach` `range` `target` `toHitBonus` `damageBonus` `extraDamageDice` `extraDamageType` `toHit` `damageFlat` `note` |
+| `composedOf` | Statblock → Rule |  | Abschnitt „Actions & traits" | `vars` `ability` `damageDice` `damageType` `reach` `range` `target` `toHitBonus` `damageBonus` `extraDamageDice` `extraDamageType` `toHit` `damageFlat` `note` `saveDc` `level` |
 | `controls` | Faction → Place |  | — | — |
 | `crafting` | Creature \| PlayerCharacter \| Party → Recipe |  | — | `day` `days` `put` `rolls` |
 | `craftsWith` | Campaign \| Party \| Creature → Recipe \| Item |  | — | `tool` `ability` `dc` `note` |
@@ -2889,8 +2965,11 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 | `enchantedWith` | Item → Enhancement |  | — | — |
 | `entry` | Table → * |  | — | `weight` `qty` `label` `requiresTag` `note` |
 | `equips` | Statblock → Item |  | — | — |
+| `excludesMechanic` | RuleMechanic → RuleMechanic |  | — | — |
 | `explains` | GlossaryTerm → * |  | — | — |
+| `extendsMechanic` | RuleMechanic → RuleMechanic |  | — | `mode` |
 | `features` | Story \| Encounter → Creature \| Statblock \| Faction \| Hazard |  | — | — |
+| `follows` | Creature → Creature | ja | — | `as` `level` |
 | `grants` | Class \| Subclass \| Ancestry \| Background \| Feat → Rule |  | — | `level` |
 | `happensAt` | Story \| Encounter → Place |  | — | — |
 | `hasAncestry` | PlayerCharacter → Ancestry | ja | — | — |
@@ -2945,7 +3024,7 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 
 | Zeile | Wörter | genannt von |
 |---|---|---|
-| `Ability` | str · dex · con · int · wis · cha | `Proficiencies.saves` `Skill.ability` `Class.primaryAbility` `Class.spellAbility` `Subclass.spellAbility` `Disease.save` `Spell.save` `ZoneKind.save` `Statblock.spellAbility` `Recipe.ability` |
+| `Ability` | str · dex · con · int · wis · cha | `Proficiencies.saves` `Skill.ability` `Class.primaryAbility` `Class.spellAbility` `Subclass.spellAbility` `Disease.save` `Action.saveAbility` `Spell.save` `ZoneKind.save` `Statblock.primaryAbility` `Statblock.spellAbility` `Recipe.ability` |
 | `Audience` | public · campaign · players · gm | `Visibility.audience` `Layer.defaultAudience` |
 | `DamageType` | 13: acid · bludgeoning · cold · fire … | `Ancestry.resistances` `Action.damageType` `Action.extraDamageType` `Spell.damageTypes` `Weapon.damageType` |
 | `DrawTime` | free action · bonus action · action · turn · round | `Inventory.zones` |
@@ -2959,7 +3038,7 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 
 - Einheiten: length · imperial: `ft` `in` `mi`; length · metric: `cm` `m` `km`; weight · imperial: `lb` `oz`; weight · metric: `g` `kg`; volume · imperial: `gal` `pt`; volume · metric: `ml` `l`
 - Variablen: `ATK` `DMG` `DMG2` `DMGTYP` `DMGTYP2` `RNG`
-- Einstellungen: `gridSize` `gridUnit` `inventoryCols` `inventoryRows` `carrySheet` `carrySquares` `carryZones` `slotDraw` `handActions` `container:Backpack` `container:Bag of Holding` `today` `gmFields` `units` `travelRationEvery` `travelLightEvery` `travelWatchesPerDay`
+- Einstellungen: `gridSize` `gridUnit` `inventoryCols` `inventoryRows` `carrySheet` `carrySquares` `carryZones` `slotDraw` `handActions` `attunementLimit` `container:Backpack` `container:Bag of Holding` `today` `gmFields` `units` `travelRationEvery` `travelLightEvery` `travelWatchesPerDay`
 <!-- register:ende -->
 
 ---
