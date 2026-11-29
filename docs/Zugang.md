@@ -192,7 +192,14 @@ campaign_member (campaign_id, user_id, role)   -- gm | co-gm | player | spectato
 ```
 
 Eine Zeile je Konto und Kampagne, neben `app_user_actor` (welche Figuren ein
-Konto führt). Gesetzt wird sie auf der Seite **Campaign** (`/campaign`, W3)
+Konto führt). **Geschrieben wird sie einzeln** (`Repository.setRole`,
+T-452): die Mitgliederrouten und `user role` setzen oder löschen genau die
+eine Zeile und lesen die übrigen nicht — `putUser` nimmt Rollen nur beim
+Anlegen eines Kontos mit. Es war einmal anders: jede Route las das Konto,
+setzte `roles[c]` und schrieb es ganz zurück, und `putUser` glich
+`campaign_member` auf die gelesenen Rollen ab; zwei Runden, die dasselbe
+Konto gleichzeitig aufnahmen, löschten sich so gegenseitig die Rolle.
+Gesetzt wird sie auf der Seite **Campaign** (`/campaign`, W3)
 oder von der Kommandozeile:
 
 ```bash
@@ -213,9 +220,11 @@ Kontoangabe in einem Artikel: der Server las die Karte nie, und sie wäre mit
 jeder Ausfuhr mitgewandert (REQ-199).
 
 Das Sieb bekommt dafür die Rollen des Kontos mit, nicht nur die Figuren:
-eine Leitung hat keine Figur. Das Wissen
-fragt weiter nur nach den Figuren — was jemand erfahren hat, hat eine Figur
-erfahren.
+eine Leitung hat keine Figur. Das Wissen fragt bei Spielenden nur nach den
+Figuren — was jemand erfahren hat, hat eine Figur erfahren. **Die Leitung
+der Kampagne eines Artikels liest ihn ungesiebt** (`leadsArticle`, T-447,
+T-455): ohne Figur galt sie dem Wissen als Konto, das nichts weiss, und
+verlor Geheimnisse, Taktik und die Gegner ihrer eigenen Begegnung.
 
 ---
 
@@ -451,11 +460,11 @@ sieht Mara das nicht?".
 - **Artikel ohne Ebene** schreibt nur die Verwaltung; die Leitung ändert
   sie als Fassung in der Ebene ihrer Kampagne (T-098). Ob sie mit der
   Kampagne wandern sollen, hängt an der offenen Frage unten.
-- **Die laufende Kampagne ist eine globale Einstellung.** `currentCampaign()`
-  liest `setting('campaign')` — wer umschaltet, schaltet für alle um.
-  Solange das so ist, gibt es faktisch eine Kampagne. Sie muss der
-  Betrachter mitbringen: die, in denen er leitet, plus die, in deren Stapel
-  seine Figur liegt.
+- ~~**Die laufende Kampagne ist eine globale Einstellung.**~~ Seit T-496
+  (27.11.2026, D100) wählt jedes Konto seine Kampagne selbst — unter denen
+  mit Rolle, die Verwaltung jede —, und `setting('campaign')` ist nur noch
+  die Vorgabe. Der Server fragt sie je Anfrage (`alsKonto`,
+  `kontoKampagne`).
 - **Ohne Ebenenkante gehört ein Artikel niemandem besonders** — heute 65 von
   75. Das stimmt bei *einer* Kampagne; bei zweien braucht jede ihre eigene
   Ebene, und die Umkehrung kostet eine Wanderung.

@@ -8,7 +8,7 @@
         {
           "heading": "Finding your way",
           "text": [
-            "The header leads to the areas World, Story, Rules and Play, and to the Compendium, which lists everything at once. Under the mark at the left you see the running campaign and how many layers it plays with.",
+            "The header leads to the areas World, Story, Rules and Play, and to the Compendium, which lists everything at once. Under the mark at the left you see your running campaign and how many layers you see in it; “my view” or “narrowed” beside it says you have changed what you see.",
             "Search with Ctrl+K or /. Each hit opens its quick view with +; Enter opens the article."
           ]
         },
@@ -41,7 +41,16 @@
             "A campaign plays with layers — books, homebrew, its own layer and one per player. What no switched-on layer brings is not there, for anyone. Under an article’s title you see which layer this version is in. Its chapter Admin — on every article — names the layers of its other versions too and why it shows: in play, from a compare layer, enabled as extra content, or in no layer.",
             "Players see what is ready, what was revealed to their character and what they made themselves. Nothing has a separate “player view”: you see the same page with less in it.",
             "As GM, “View as ▾” under the campaign in the header shows the site as one of your members — players with their characters, spectators, co-GMs. Every page then shows what they would see, read only; the band at the top and Alt+Shift+V lead back. On a phone, View as is in the campaign popup.",
-            "Knowledge decides which fields players read. On any article, the Knowledge box (GMs) sets which information exists and which knowledge it belongs to; give the knowledge to characters, a party, a faction — or to an ancestry, background, class or feat, and everyone who has it knows. An information can also hold for a whole group, like every orc. The page of a knowledge writes out all it brings together, so players read what they know in one place."
+            "Knowledge decides which fields players read. On any article, the Knowledge box (GMs) sets which information exists and which knowledge it belongs to; give the knowledge to characters, a party, a faction — or to an ancestry, background, class or feat, and everyone who has it knows. An information can also hold for a whole group, like every orc. The page of a knowledge writes out all it brings together, so players read what they know in one place. The GM and co-GMs of a campaign read its articles whole — secrets, tactics, solutions, hints and every combatant — even without a character of their own; whoever runs another campaign reads here like any player."
+          ]
+        },
+        {
+          "heading": "Your campaign and your view",
+          "text": [
+            "Each account has its own running campaign. If you have a role in several, choose in the popup under the mark (Running campaign): it changes for you only, on every device — the others at the table stay in theirs. Accounts that have not chosen are in the installation’s default, which the admin sets.",
+            "The popup has two tabs. Campaign view shows the campaign’s layers; untick one to hide it for yourself — the campaign does not change, and Reset brings back all of them. My view lets you pick any layer you can read instead, for example a rulebook the campaign does not use, and save or reuse a selection.",
+            "Your view only changes which layers you see. Who sees which article, what you write and where it goes stay with the campaign: a hidden article stays hidden in My view, and new articles still go to your write layer.",
+            "GMs find “Turn layers on or off for the whole campaign” folded in Campaign view — that changes the campaign for everyone at the table."
           ]
         },
         {
@@ -55,6 +64,13 @@
           "heading": "Help on every page",
           "text": [
             "The “?” in the header opens the help for the page you are on — the same text as in the chapter Pages below — with what is new there."
+          ]
+        },
+        {
+          "heading": "Icons and where they come from",
+          "text": [
+            "A type carries an icon in the registry (Registry › a type › Icon), its subtypes inherit it, a field may carry one, and an article may choose its own under Identity › Icon. The same icon then stands before the name wherever the article is named: lists, quick views, the title, edges and board cards. Where no name stands beside it, the icon names itself for screen readers.",
+            "The icon set is Lucide (https://lucide.dev), used under the ISC licence — portions of it come from Feather Icons under the MIT licence (© 2013–2023 Cole Bemis; © 2025 Lucide Contributors). Icons for game content (weapons, spells, monsters) and a library of your own symbols are planned as modules of a shared asset collection."
           ]
         }
       ]
@@ -79,6 +95,8 @@
           "text": [
             "Give a story its shape with part of: an encounter group (a scene) is part of its chapter (an arc), an encounter part of its group, and part of the session in which you play it. Arc, scene and session list what hangs on them under Contains — the session only its own encounters, the chapter all of them.",
             "Create the session under Play, put the scene, the encounter and the map you need on it, and set what you prepare to ready when players may see it.",
+            "An encounter carries what you prepare: where it happens (happens at → a place), the map it is fought on, its loot with quantity and chance, and its combatants. Add them under Edit › Relations — the picker offers Create “…” as … for anything that does not exist yet — and the encounter's page shows Place, Map and Loot as groups. Several of the same foe are added in one go in the tracker (Add a combatant, How many): each gets its own row.",
+            "To set the foes on the map before the session, press Prepare on map in the encounter's initiative tracker: the map opens with its combatants placed in the middle, hidden from the players until you start the encounter. Drag them where they lurk.",
             "During play the session says which map, encounter and scene run; Play shows them to the table.",
             "Taking a map into play (Take into play on Play, or Start encounter) makes the session's own copy of it — a map in play: tokens, fog and the fight live there, the prepared map stays untouched, and the next session on the same map starts fresh. Players see it only once you press Release to players, with the fog already on. Afterwards the map's page lists every table under Played, to look at again.",
             "Players stay on the map on the table: frames of sub-maps are only picture for them. To let them zoom into a sub-map or out to the map above, press Players stay here on the map in play — it turns into Players change maps and is saved on the session. They still reach only maps you took into play and released in this session; you can always change maps yourself.",
@@ -94,6 +112,14 @@
           ]
         },
         {
+          "heading": "Changing one campaign decision",
+          "text": [
+            "Open the campaign page; the Overview shows Decisions: the layers in play, compare layers, members and roles, and every rule of Rules & options, one row each.",
+            "Each row says what is decided now — decided, default or open — and what a change does. Ability scores and starting equipment apply to characters made from now on; most rules are read at once and nothing stored is rewritten.",
+            "Press Change on the row. The tab where just this decision is made opens — for a rule, at its system. Make the change there; the other decisions stay as they are."
+          ]
+        },
+        {
           "heading": "Deciding who sees single articles",
           "text": [
             "Open the campaign page and the Layers or Visibility tab. Under the layers or the groups stands “Articles and their layers”: every article in play with its layer and who sees it.",
@@ -102,6 +128,16 @@
             "For several, tick them (or “all shown”) and use the bar above the list: the same levels, Follow the group, and Show to / Hide from each player. The selection stays, so you can set a level and then show the same articles to one player.",
             "The message says how many changed. Articles in a layer you do not write — a rulebook several campaigns share — can be set too: the choice becomes a rule of this campaign for that one article (“campaign (this article)”), and the book stays as it is. It wins over every group; the article’s own setting still wins over it.",
             "↺ in a row, or Follow the group, removes the article's own setting: the campaign's rule for its group or the layer's default applies again."
+          ]
+        },
+        {
+          "heading": "Switching campaign or looking at your own layers",
+          "text": [
+            "1. Click the campaign under the mark in the header. The popup Campaign & layers opens.",
+            "2. To play in another campaign, choose it under Running campaign. Only campaigns you have a role in are listed; the change is for your account only.",
+            "3. To see less of your campaign, stay in Campaign view and untick the layers you do not want. The bar then says “narrowed”. Reset shows them all again.",
+            "4. To see other layers, open My view. It starts with the campaign’s layers; tick or untick any layer you can read. Under Saved selections, “Save my view” keeps the selection under a name and “Use” brings it back.",
+            "5. Back to Campaign view at any time: the campaign’s layers return, and your own selection stays saved for next time."
           ]
         },
         {
@@ -171,6 +207,16 @@
           ]
         },
         {
+          "heading": "Putting on rings and armor",
+          "text": [
+            "Open your character and the Gear tab. Under Body are the places your campaign’s sheet names — Armor, Legs, Rings on the right and left hand, Necklaces — with what each holds.",
+            "Tap the ring in the grid. The places it may go light up green; the others are faded, and their tooltip says why (only a ring). On the right, Wear offers the first free place of each group.",
+            "Tap a ring place on your right hand. If something was there, it goes back into the first free place in the grid.",
+            "The ring asks for attunement: with it picked, press Attune. The counter next to Body goes to Attuned 1 / 3; at the limit Attune is greyed out with the reason. End attunement frees the slot.",
+            "Read the line under the item: Draw: action (Rings · right hand 1) — what pulling it off costs. Items in containers say which container added a step."
+          ]
+        },
+        {
           "heading": "Giving a character a +1 dagger",
           "text": [
             "Give the character a dagger as usual — bought, looted or handed over, it arrives as their own piece. Open the piece (from the inventory) and, under Enhancements, choose Add enhancement: +1 Weapon. Add Silvered too if you like; only enhancements whose “Variant applies to” fits are offered first, and one that does not fit is refused.",
@@ -195,6 +241,17 @@
             "A type without a design keeps the old behaviour: the dialog asks required fields and the simple fields of the card, New article opens the full page.",
             "To guide through several pages, add Steps to Create (full) and put a section with its fields inside for each page; its heading is the page’s title. Creating then shows one page at a time with Back and Next. Nothing tracks the progress: reopening starts after the last page that has something filled in, or at the first page that misses a required field.",
             "Put the element Character builder into Create of a type, and New article opens the character builder with the name you typed. The player character does this by default."
+          ]
+        },
+        {
+          "heading": "Creating a creature: Roleplay or Fight",
+          "text": [
+            "New article, type Creature: the dialog shows Form with Roleplay and Fight. In World and Story Roleplay is preselected, in Play and Rules Fight; change it if you like, then Create.",
+            "Roleplay opens the new creature with what you need to play them, in this order: Appearance (one or two things the players notice first), Roleplaying (two or three cues — a mannerism, how they speak, what they want), Background, Key info (what the party can learn from or through them, one entry per piece), Agenda, Secrets. Relationships are “regards” relations under Relations. The order follows the Universal Roleplaying Template by The Alexandrian; the help texts are our own words.",
+            "Fight opens with the fight first: at a statblock size, AC, hit points, speed, challenge, the six abilities, senses, resistances, immunities, legendary actions and the token, then combat role and tactics; at a creature the hit points now, hit dice, conditions, and a note that the numbers live on its statblock, with a link to edit it. A creature without a statblock is told so — save, then add one on the sheet.",
+            "Focus any field to see its help below the title; it goes away when you leave the field.",
+            "Switch between Roleplay, Fight and All fields at any time above the fields: both forms write the same fields, nothing is stored twice, and what already has a value stays visible. Save writes everything you entered, whichever form is open.",
+            "Editing later: Edit offers the same Form row with All fields chosen; pick Roleplay to bring its fields forward, even empty ones. The forms are views in Registry › Views (group Create (full), applying to Creature or to Creature and Statblock): change their fields or add a third there."
           ]
         },
         {
@@ -337,6 +394,16 @@
             "3. Open “Relations”, choose a relation or field (the number says how many in the list have it), then has, has none, at least or at most, and Add. Example: Item, Shape, has — the items with a grid shape.",
             "4. For a relation set to has, pick an article under it — “member of: Guild” keeps the guild's members.",
             "5. Add more conditions; all of them apply. × removes one. The choice stays in the address and in a filter group saved with ▾ in the header."
+          ]
+        },
+        {
+          "heading": "Giving a character a retainer or a mount",
+          "text": [
+            "1. Create the follower as a creature (Kind: retainer, companion or mount) with its statblock.",
+            "2. On the creature, add the relation “follows” to the character and set its level.",
+            "3. On the statblock, set Proficiency bonus from: “leader” for a mount or companion that uses its rider’s bonus, “level” for a retainer with its own. Tick where the book writes “+ PB” under Adds the proficiency bonus to, and fill Hit points per level if it has them.",
+            "4. For actions it gains with levels, set From level on their “composed of” relation; a retainer’s signature attack takes the ability “primary” and the statblock’s Primary ability.",
+            "5. Raise the level on “follows” when the follower grows — the sheet recalculates armour class, hit points, saves and attacks, and unlocks the actions of the new level."
           ]
         },
         {

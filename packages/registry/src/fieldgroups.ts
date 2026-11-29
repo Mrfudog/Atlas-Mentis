@@ -60,6 +60,16 @@ export const fieldGroups = {
           title: 'Cover name',
           description: 'The name players see while the real name is a secret they have not learned.',
         },
+        /* **Das eigene Icon** (T-461, REQ-460): ein Name aus dem Katalog,
+           schlägt das Icon der Art. Leer heisst: das der Art. Ein Feld, weil
+           es Daten sind, die mit dem Artikel wandern — nicht ein Bild, das
+           hochgeladen wird (das ist `Image`). */
+        icon: {
+          type: 'string',
+          title: 'Icon',
+          format: 'icon',
+          description: 'A symbol from the icon set, shown before the name in lists, cards and the title. Empty: the icon of its type.',
+        },
       },
     },
   },
@@ -188,7 +198,13 @@ export const fieldGroups = {
     schema: {
       type: 'object',
       properties: {
-        secret: { type: 'string', format: 'long', many: true, title: 'Secrets' },
+        secret: {
+          type: 'string',
+          format: 'long',
+          many: true,
+          title: 'Secrets',
+          description: 'What is true and not yet known at the table. One entry per secret; each is withheld from players until you reveal it on its own.',
+        },
       },
     },
   },
@@ -218,7 +234,13 @@ export const fieldGroups = {
     schema: {
       type: 'object',
       properties: {
-        tactics: { type: 'string', format: 'long', many: true, title: 'Tactics' },
+        tactics: {
+          type: 'string',
+          format: 'long',
+          many: true,
+          title: 'Tactics',
+          description: 'How this one fights: what it opens with, whom it targets, when it flees. For the GM only.',
+        },
       },
     },
   },
@@ -434,9 +456,47 @@ export const fieldGroups = {
         /* Prosa, die nur eine Kreatur hat. Ein eigener Bestandteil dafür
            wäre einer mit genau einem Nutzer — davon gab es hier schon
            achtunddreissig. */
-        appearance: { type: 'string', format: 'long', many: true, title: 'Appearance' },
-        personality: { type: 'string', format: 'long', many: true, title: 'Personality' },
-        species: { type: 'string', suggest: true, title: 'Species' },
+        /* **Die Felder der Maske „Roleplay“** (T-462, REQ-461), nach dem
+           Universal Roleplaying Template von The Alexandrian: Erscheinung,
+           zwei bis drei Rollenspielhinweise, Hintergrund, Schlüsselinfos —
+           je Feld ein Hilfetext in eigenen Worten, der beim Fokus erscheint.
+           `personality` hiess bis T-462 „Personality“ und heisst jetzt
+           „Roleplaying“: der Schlüssel bleibt, die Einträge auch. */
+        appearance: {
+          type: 'string',
+          format: 'long',
+          many: true,
+          title: 'Appearance',
+          description: 'What the players notice first: one or two things to see, hear or smell that make this one recognisable at once. (After the Universal Roleplaying Template, The Alexandrian.)',
+        },
+        personality: {
+          type: 'string',
+          format: 'long',
+          many: true,
+          title: 'Roleplaying',
+          description: 'Two or three cues for playing them at the table — a mannerism, how they speak, what they want from a conversation. One cue per entry. (After the Universal Roleplaying Template, The Alexandrian.)',
+        },
+        background: {
+          type: 'string',
+          format: 'long',
+          many: true,
+          title: 'Background',
+          description: 'Where they come from and what made them who they are — only as much as the table needs. A player character’s D&D background is an edge, not this field. (After the Universal Roleplaying Template, The Alexandrian.)',
+        },
+        keyInfo: {
+          type: 'string',
+          format: 'long',
+          many: true,
+          title: 'Key info',
+          description: 'What the party can learn from or through them: the clues, favours and facts this one holds. One entry per piece, so you see what has been handed out. (After the Universal Roleplaying Template, The Alexandrian.)',
+        },
+        agenda: {
+          type: 'string',
+          format: 'long',
+          title: 'Agenda',
+          description: 'What they are after right now, in a sentence — it decides what they do when the party turns up.',
+        },
+        species: { type: 'string', suggest: true, title: 'Species', description: 'What they are — human, goblin, owlbear. The list suggests what other creatures use.' },
         /**
          * **Was für eine Kreatur das ist** — npc, companion, retainer,
          * pet, summon, follower.
@@ -452,12 +512,18 @@ export const fieldGroups = {
          * Eintrag und keine Registeränderung. `role` bleibt daneben und
          * meint etwas anderes — der Wirt, die Wache, die Händlerin.
          */
-        kind: { type: 'string', suggest: true, title: 'Kind' },
-        role: { type: 'string', suggest: true, title: 'Role' },
+        kind: {
+          type: 'string',
+          suggest: true,
+          title: 'Kind',
+          description: 'What sort of creature this is at the table — npc, companion, retainer, pet, summon. Free text; the list suggests what other creatures use.',
+        },
+        role: { type: 'string', suggest: true, title: 'Role', description: 'What they are in the world: the innkeeper, the guard captain, the fence.' },
         attitude: {
           type: 'string',
           title: 'Attitude',
           enum: ['freundlich', 'neutral', 'feindlich', 'unbekannt'],
+          description: 'How they meet the party right now. How they regard particular people is a “regards” relation.',
         },
         /* **Die Figur im Reiter „Worn"** (REQ-214, D54): nach Basils
            Blatt männlich, weiblich oder neutral, an der Kreatur und nicht
@@ -548,7 +614,7 @@ export const fieldGroups = {
            der Bogen zeigt die Zahl. Die Spanne sagt, wie weit das Quadrat
            auf dem Blatt reicht; das Inventar klemmt darauf. */
         carryExtra: { type: 'number', title: 'Extra carry square', derived: 'mod(str)', min: 0, max: 5 },
-        combatRole: { type: 'string', suggest: true, title: 'Combat role' },
+        combatRole: { type: 'string', suggest: true, title: 'Combat role', description: 'Its job in a fight — brute, skirmisher, controller, leader. Free text; the list suggests what other statblocks use.' },
         senses: { type: 'string', title: 'Senses' },
         /* `languages`, `saves` und `skills` standen hier als freier Text
            und zugleich als Listen an `Proficiencies` — dieselbe Sache
@@ -587,6 +653,54 @@ export const fieldGroups = {
            Rettungswurf) auf den ganzen Bonus. Was hier nicht steht, rechnet
            der Bogen. */
         bonuses: { type: 'object', title: 'Fixed bonuses' },
+        /* **Ein eigener Übungsbonus für Rettungswürfe** (T-497): manche
+           Statblöcke (Gefolge, Begleiter aus MCDM-Büchern) nennen für
+           Rettungswürfe einen anderen Bonus als für Angriffe und
+           Fertigkeiten. Leer heisst: der Übungsbonus. Eine feste Zahl je
+           Wurf steht weiter unter `bonuses`. */
+        saveProf: {
+          type: 'number', title: 'Saving throw proficiency', format: 'signed',
+          description: 'Added to proficient saving throws instead of the proficiency bonus, when the statblock names a different one. Empty: the proficiency bonus.',
+          glossary: 'Saving throw',
+        },
+        /* **Minion** (T-497, Flee, Mortals!): stirbt an jedem Treffer und
+           handelt mit seinesgleichen — beim Kampfstart würfeln Minions
+           derselben Vorlage eine Initiative (`startEncounter`), der Schaden
+           im Tracker setzt sie auf 0 und nennt den Überschuss, wenn die
+           Kampagne „Overkill" spielt. Ein Wahrheitswert und kein Wort an
+           `combatRole`: die Laufzeit liest ihn. */
+        minion: {
+          type: 'boolean', title: 'Minion',
+          description: 'Dies to any damage from an attack or failed save, and takes its turn together with the other minions of its kind.',
+          glossary: 'Minion',
+        },
+        /* **Gefolge und Begleiter** (T-497): Werte, die mit der Stufe des
+           Gefolgsmanns oder dem Übungsbonus seines Anführers wachsen. Die
+           Stufe und der Anführer stehen an der Kante `follows` der
+           Kreatur; gerechnet wird beim Lesen (D8, `followerStats`). */
+        primaryAbility: {
+          type: 'string', title: 'Primary ability', enumRef: 'Ability',
+          description: 'The ability a retainer is built around; attacks with the ability “primary” use it.',
+        },
+        pbFrom: {
+          type: 'string', title: 'Proficiency bonus from', enum: ['leader', 'level'],
+          description: 'Where the proficiency bonus comes from, instead of the number above: the leader it follows (a mount or companion), or its own level on the “follows” edge (a retainer).',
+          glossary: 'Proficiency bonus',
+        },
+        addPb: {
+          type: 'array', title: 'Adds the proficiency bonus to', items: { type: 'string' },
+          enum: ['ac', 'damage', 'dc', 'hp'],
+          description: 'Values written as “+ PB” in the book: armour class, the damage of its attacks, the save DCs of its actions, its hit points.',
+        },
+        hpPerLevel: {
+          type: 'number', min: 0, title: 'Hit points per level',
+          description: 'Added once per level of the follower to the hit points above.',
+        },
+        tempHpPerLevel: {
+          type: 'number', min: 0, title: 'Temporary hit points per level',
+          description: 'Temporary hit points it gains, per level of the follower — say in the text when.',
+          glossary: 'Temporary hit points',
+        },
         /* Das Bild auf der Karte. Ein Asset und keine URL: die Bilder von
            5e.tools kommen nicht herein (E5). */
         token: { type: 'string', format: 'asset', title: 'Token', target: { where: { component: 'Asset', property: 'kind', value: 'token' } } },
@@ -745,7 +859,7 @@ export const fieldGroups = {
         ability: {
           type: 'string',
           title: 'Ability',
-          enum: ['str', 'dex', 'con', 'int', 'wis', 'cha', 'finesse', 'spell'],
+          enum: ['str', 'dex', 'con', 'int', 'wis', 'cha', 'finesse', 'spell', 'primary'],
         },
         toHitBonus: { type: 'number', title: 'To-hit bonus', format: 'signed' },
         reach: { type: 'number', min: 0, unit: 'ft', title: 'Reach' },
@@ -760,6 +874,19 @@ export const fieldGroups = {
            ohne Modifikator, mitgewürfelt. */
         extraDamageDice: { type: 'string', title: 'Extra damage dice' },
         extraDamageType: { type: 'string', title: 'Extra damage type', enumRef: 'DamageType' },
+        /* **Ein Rettungswurf mit SG** (T-497): der Statblock rechnet ihn
+           nicht, er steht im Buch — aber „+ PB" eines Begleiters kommt
+           dazu (`Statblock.addPb`). */
+        saveDc: { type: 'number', min: 1, title: 'Save DC', description: 'The DC of the saving throw this action asks for, as the book prints it.' },
+        saveAbility: { type: 'string', title: 'Save ability', enumRef: 'Ability' },
+        /* **Villain Actions** (T-497, MCDM): je Runde eine, in der
+           Reihenfolge des Buchs; der Bogen ordnet danach. Die Aktionsart
+           ist ein Artikel wie jede andere, hier steht nur die Runde. */
+        round: {
+          type: 'number', min: 1, max: 10, title: 'Round',
+          description: 'For actions used once in a set round, such as villain actions: the round (1, 2, 3 …). The statblock lists them in this order.',
+          glossary: 'Villain action',
+        },
       },
     },
   },
@@ -3249,6 +3376,10 @@ export const fieldGroups = {
         initHealth: { type: 'string', title: 'Foes’ health shown to players', enum: ['none', 'coarse', 'exact'], default: 'coarse' },
         initEffects: { type: 'string', title: 'Effects shown to players', enum: ['all', 'party', 'none'], default: 'all' },
         initActions: { type: 'string', title: 'Foes’ actions shown to players', enum: ['hidden', 'shown'], default: 'hidden' },
+        /* **Overkill** (T-497, Flee, Mortals!): Schaden über das hinaus,
+           was ein Minion noch hatte, nennt der Tracker als Rest für den
+           nächsten in Reichweite. Gelesen über `initiativeRulesOf`. */
+        overkill: { type: 'string', title: 'Overkill', enum: ['off', 'on'], default: 'off' },
         initColumns: {
           type: 'array',
           title: 'Tracker columns',
@@ -3447,8 +3578,8 @@ export const fieldGroups = {
         sort: {
           type: 'string',
           title: 'Rule area',
-          enum: ['inventory', 'items', 'crafting', 'abilities', 'equipment', 'character', 'travel', 'units', 'map', 'combat', 'table'],
-          description: 'Which area of Rules & options this rule system covers, such as inventory.',
+          enum: ['inventory', 'partyInventory', 'items', 'crafting', 'abilities', 'equipment', 'character', 'magic', 'creatures', 'travel', 'units', 'map', 'combat', 'table'],
+          description: 'Which area of Rules & options this rule system covers, such as inventory. A rule system is a module; its rule mechanics are the systems a campaign picks from.',
         },
       },
     },
@@ -3457,7 +3588,9 @@ export const fieldGroups = {
   /**
    * **Eine Regelmechanik ist eine Ebene** (E-166): Grid, Weight, Slots,
    * Default shapes — eine Option eines Regelsystems (`partOf`), die sagt,
-   * mit welchen anderen sie zusammen gilt (Kante `compatibleWith`).
+   * mit welchen anderen sie zusammen gilt (Kante `compatibleWith`), welche
+   * sie erweitert (`extendsMechanic`) und welche sie ausschliesst
+   * (`excludesMechanic`, E-100). Was gilt, rechnet `mechanicSelection`.
    * `method` ist das Wort, das die Laufzeit ausführt; was am Tisch zählt,
    * wählt vorerst `Campaign.inventory`.
    */

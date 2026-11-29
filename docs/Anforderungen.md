@@ -1,6 +1,6 @@
 # Anforderungen — was gefordert war und was steht
 
-Stand 2026-10-28. Jede Story aus dem Vault (`VTT/Stories/`, gegliedert in Epics und Features), mit dem Stand im Repo.
+Stand 2026-11-27. Jede Story aus dem Vault (`VTT/Stories/`, gegliedert in Epics und Features), mit dem Stand im Repo.
 Erzeugt von `packages/registry/scripts/anforderungen.mjs`; der Stand ist ein Urteil und steht in der Story-Notiz
 (`stand`, `standNotiz`) — wer ihn anders sieht, ändert die Notiz und lässt das Skript laufen.
 
@@ -12,21 +12,21 @@ Erzeugt von `packages/registry/scripts/anforderungen.mjs`; der Stand ist ein Urt
 | **ersetzt** | anders gelöst als gefordert, mit Absicht — die Anmerkung sagt wie |
 | **verworfen** | entschieden gegen die Anforderung |
 
-Zusammen: 187 steht · 64 teils · 127 offen · 10 ersetzt · 6 verworfen — 394 Stories in 84 Features und 12 Epics.
+Zusammen: 191 steht · 65 teils · 124 offen · 10 ersetzt · 6 verworfen — 396 Stories in 84 Features und 12 Epics.
 
 | Epic | Stories | Stand |
 |---|---|---|
 | [EP-01 Inhaltsgerüst](#ep-01-inhaltsgerüst) | 56 | 33 steht · 10 teils · 7 offen · 4 ersetzt · 2 verworfen |
 | [EP-02 Zugang & Betrieb](#ep-02-zugang--betrieb) | 51 | 28 steht · 8 teils · 12 offen · 1 ersetzt · 2 verworfen |
 | [EP-03 Kreaturen & Figuren](#ep-03-kreaturen--figuren) | 30 | 19 steht · 2 teils · 8 offen · 1 ersetzt |
-| [EP-04 Spielererlebnis](#ep-04-spielererlebnis) | 44 | 7 steht · 13 teils · 24 offen |
-| [EP-05 Kampagne & Sitzungen](#ep-05-kampagne--sitzungen) | 33 | 17 steht · 4 teils · 12 offen |
+| [EP-04 Spielererlebnis](#ep-04-spielererlebnis) | 44 | 7 steht · 14 teils · 23 offen |
+| [EP-05 Kampagne & Sitzungen](#ep-05-kampagne--sitzungen) | 34 | 18 steht · 4 teils · 12 offen |
 | [EP-06 Welt & Lore](#ep-06-welt--lore) | 17 | 8 steht · 1 teils · 6 offen · 2 ersetzt |
 | [EP-07 Regeln & Nachschlagen](#ep-07-regeln--nachschlagen) | 29 | 13 steht · 3 teils · 13 offen |
 | [EP-08 Live-Spiel](#ep-08-live-spiel) | 33 | 14 steht · 6 teils · 12 offen · 1 ersetzt |
-| [EP-09 Karten](#ep-09-karten) | 29 | 18 steht · 6 teils · 5 offen |
+| [EP-09 Karten](#ep-09-karten) | 29 | 20 steht · 6 teils · 3 offen |
 | [EP-10 Medien & Assets](#ep-10-medien--assets) | 23 | 4 steht · 3 teils · 16 offen |
-| [EP-11 Oberfläche & Navigation](#ep-11-oberfläche--navigation) | 38 | 21 steht · 6 teils · 10 offen · 1 ersetzt |
+| [EP-11 Oberfläche & Navigation](#ep-11-oberfläche--navigation) | 39 | 22 steht · 6 teils · 10 offen · 1 ersetzt |
 | [EP-12 Import & Inhalte](#ep-12-import--inhalte) | 11 | 5 steht · 2 teils · 2 offen · 2 verworfen |
 
 ## EP-01 Inhaltsgerüst
@@ -342,7 +342,7 @@ Kreatur, Statblock (Vorlage und Instanz), Charakterbogen und Charaktermanager �
 | REQ-250 | Startausrüstung je Kampagne | 2 | **steht** | Startausrüstung nach Kampagnenregel (T-096) |
 | REQ-251 | Sprachen der Kampagne | 1 | **steht** | `Campaign.languages` (T-095) |
 | REQ-273 | Eigene Verfahren für Attributswerte | 2 | **steht** | E-016 |
-| REQ-274 | Charakter- und Kampagnenmanager jederzeit aufrufen | 3 | **offen** |  |
+| REQ-274 | Charakter- und Kampagnenmanager jederzeit aufrufen | 3 | **offen** | Kampagnenteil steht (T-141, PR #437: Decisions auf /campaign › Overview); Figurenteil offen, wartet auf den Assistenten als Ansicht (T-436 → T-451). |
 
 ## EP-04 Spielererlebnis
 
@@ -356,7 +356,7 @@ Was Spielende sehen und tun: Spieleransicht und Telefon, eigene Figur und eigene
 
 **Erklärt in:** [Zugang.md](../docs/Zugang.md), [Spieltisch.md](../docs/Spieltisch.md)
 
-**Offen mit Prio 1–3:** REQ-069 Am Telefon spielen (teils) · REQ-072 Eigene Notizen (offen) · REQ-074 Schnellzugriffe (teils) · REQ-083 Eigene Quests und Ziele (offen) · REQ-109 Lore-Texte von Spielenden (teils) · REQ-200 Chat mit der Leitung und unter Spielenden (offen) · REQ-201 Aus dem Chat wird Inhalt (offen) · REQ-202 Chats bleiben privat (offen) · REQ-215 Tragraster aus Grösse und Stärke (teils) · REQ-216 Behälter in Behältern (teils) · REQ-225 Fallenlassen und Verstauen (teils) · REQ-275 Erhaltene Gegenstände als Instanz (teils) · REQ-311 Spieleransicht mit der eigenen Figur im Fokus (teils) · REQ-320 Formen frei malen, auch nicht rechteckig (offen) · REQ-321 Stapel im Raster (offen) · REQ-322 Besondere Zonen mit eigenen Regeln (offen) · REQ-323 Alle möglichen Plätze eines Gegenstands (teils) · REQ-324 Hände als Plätze mit Regeln (teils) · REQ-325 Gegenstandsartikel im Detailbereich (offen) · REQ-326 Ziehen und Ablegen im Raster (offen) · REQ-327 Packen am Telefon (offen) · REQ-328 Ablage für nicht Verstautes (offen) · REQ-332 Beute öffnen und nehmen (offen) · REQ-333 Vorgaben für Formen und Stapel (teils) · REQ-334 Tragende Ausrüstung als Behälter mit eigenem Raster (offen) · REQ-335 Verbund: Zellen, die gemeinsam ein Stück tragen (offen) · REQ-336 Festlegen, wo ein Gegenstand getragen werden darf (offen) · REQ-337 Sehen, was weichen muss (teils) · REQ-338 Körperplätze als Plan des Moduls (offen) · REQ-339 Tragende Ausrüstung an der Figur (offen) · REQ-340 Raster und Zonen eines Trägers in der Maske (offen) · REQ-346 Was die Kampagne meiner Figur gezeigt hat (teils) · REQ-391 Tragestufen mit Folgen (offen)
+**Offen mit Prio 1–3:** REQ-069 Am Telefon spielen (teils) · REQ-072 Eigene Notizen (offen) · REQ-074 Schnellzugriffe (teils) · REQ-083 Eigene Quests und Ziele (offen) · REQ-109 Lore-Texte von Spielenden (teils) · REQ-200 Chat mit der Leitung und unter Spielenden (offen) · REQ-201 Aus dem Chat wird Inhalt (offen) · REQ-202 Chats bleiben privat (offen) · REQ-215 Tragraster aus Grösse und Stärke (teils) · REQ-216 Behälter in Behältern (teils) · REQ-225 Fallenlassen und Verstauen (teils) · REQ-275 Erhaltene Gegenstände als Instanz (teils) · REQ-311 Spieleransicht mit der eigenen Figur im Fokus (teils) · REQ-320 Formen frei malen, auch nicht rechteckig (offen) · REQ-321 Stapel im Raster (offen) · REQ-322 Besondere Zonen mit eigenen Regeln (teils) · REQ-323 Alle möglichen Plätze eines Gegenstands (teils) · REQ-324 Hände als Plätze mit Regeln (teils) · REQ-325 Gegenstandsartikel im Detailbereich (offen) · REQ-326 Ziehen und Ablegen im Raster (offen) · REQ-327 Packen am Telefon (offen) · REQ-328 Ablage für nicht Verstautes (offen) · REQ-332 Beute öffnen und nehmen (offen) · REQ-333 Vorgaben für Formen und Stapel (teils) · REQ-334 Tragende Ausrüstung als Behälter mit eigenem Raster (offen) · REQ-335 Verbund: Zellen, die gemeinsam ein Stück tragen (offen) · REQ-336 Festlegen, wo ein Gegenstand getragen werden darf (offen) · REQ-337 Sehen, was weichen muss (teils) · REQ-338 Körperplätze als Plan des Moduls (offen) · REQ-339 Tragende Ausrüstung an der Figur (offen) · REQ-340 Raster und Zonen eines Trägers in der Maske (offen) · REQ-346 Was die Kampagne meiner Figur gezeigt hat (teils) · REQ-391 Tragestufen mit Folgen (offen)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 
@@ -379,7 +379,7 @@ Was Spielende sehen und tun: Spieleransicht und Telefon, eigene Figur und eigene
 | REQ-183 | Gruppeninventar | 3 | **steht** | `carries` von `Party` |
 | REQ-214 | Ausrüstungsfigur | 4 | **steht** | `Creature.figure`, Plätze des Blatts an `holds.props.slot`, Reiter „Worn“ mit Figur (Prototyp, D54) |
 | REQ-215 | Tragraster aus Grösse und Stärke | 3 | **teils** | `Statblock.carryExtra` gerechnet, Grundquadrat aus `carrySquares`; `carryGrid` im Modell, Prototyp (D54). Zonen je Zelle setzbar („Shape & zones“); die Vorgabe nach Spalten kommt noch aus der globalen Einstellung `carryZones`, nicht aus dem Inventarmodul (E-096) |
-| REQ-216 | Behälter in Behältern | 3 | **teils** | Ziehstufe die Kette hinauf (`drawStage`), `slotDraw`, Basiszonen `carryZones` und Vorlagen `container:*` (D54). Offen nach E-096: innere Zonen zählen heute absolut (das Langsamere aus Zone und Behälter + 1), nicht vom Platz des Behälters aus |
+| REQ-216 | Behälter in Behältern | 3 | **teils** | Ziehstufe die Kette hinauf (`drawStage`), `slotDraw`, Basiszonen `carryZones` und Vorlagen `container:*` (D54). Offen nach E-096: innere Zonen zählen heute absolut (das Langsamere aus Zone und Behälter + 1), nicht vom Platz des Behälters aus. Seit T-365 sagt das Gear je Stück die Stufe mit Begründung (`drawReason`) |
 | REQ-217 | Ziehen am Bogen | 3 | **steht** | Abschnitt „Actions“ am Bogen, je `DrawTime`-Stufe „Draw“ mit Weg (Prototyp, D54); die Kosten rechnet `drawStage` (relativ nach E-096 mit REQ-216) |
 | REQ-225 | Fallenlassen und Verstauen | 3 | **teils** | „Drop“/„Stow“ am Bogen in der Zeile ihrer Kosten (Einstellung `handActions`), `tier: ground`, Gurt frei in `slotDraw`; `handActions`/`inHand` im Modell (Prototyp, D58). Offen nach E-080 a: Kosten aus dem Modul (`fixed`/`drawPlusOne`), am Platz und im Verdrängen-Dialog |
 | REQ-275 | Erhaltene Gegenstände als Instanz | 2 | **teils** | `instanceOf` am Item vorhanden (T-150 läuft) |
@@ -387,7 +387,7 @@ Was Spielende sehen und tun: Spieleransicht und Telefon, eigene Figur und eigene
 | REQ-277 | Gegenstände mit Form spiegeln | 4 | **offen** |  |
 | REQ-320 | Formen frei malen, auch nicht rechteckig | 2 | **offen** |  |
 | REQ-321 | Stapel im Raster | 2 | **offen** |  |
-| REQ-322 | Besondere Zonen mit eigenen Regeln | 2 | **offen** |  |
+| REQ-322 | Besondere Zonen mit eigenen Regeln | 2 | **teils** | T-365: Körperplätze aus dem Plan des Inventarmoduls (slotDraw), Ringe nur an Ringplätze, Rüstung an den Rüstungsplatz; besondere Zonen mit Regeln und Rücken/Gurt offen (T-367). |
 | REQ-323 | Alle möglichen Plätze eines Gegenstands | 2 | **teils** | Ziele Hände, Raster, Not stowed, Boden mit ✓/⚠/✗ und Grund (`wieldOptions`, T-244); Körperplätze, Behälter und Telefonblatt mit der zweiten Etappe |
 | REQ-324 | Hände als Plätze mit Regeln | 2 | **teils** | Hände als Plätze, zweihändig, vielseitig (Griff an `holds.props.grip`), Schild nur Nebenhand mit Folgen ohne Übung, Fokus — `wield.ts`, Gear (T-244 Demo-Etappe); Ziehkosten aus dem Modul offen |
 | REQ-325 | Gegenstandsartikel im Detailbereich | 2 | **offen** |  |
@@ -459,6 +459,7 @@ Kampagnenmanager, Bereich Story (Arcs, Quests, Szenen), Sitzungen und Vorbereitu
 | REQ-236 | Kampagne mit Dialog anlegen | 2 | **offen** | Kampagne anlegen ohne Dialog |
 | REQ-278 | Bereiche als eigene Seiten | 1 | **steht** | `area` am Typ |
 | REQ-279 | Kampagnenwerte pflegen und in Texten nutzen | 2 | **teils** | Auflösung steht; Maske fehlt |
+| REQ-395 | Kampagne je Konto wählen | 1 | **steht** | T-496: laufende Kampagne je Konto (`PUT /api/me/campaign`, Einstellung `campaign` am Konto), die Einstellung der Installation nur noch Vorgabe; Sieb, Liste, Suche, Live-Kanal, Anlegen, Schreibebene und View as fragen die Kampagne des Kontos (`alsKonto`, `kontoKampagne`) |
 
 ### F-030 Bereich Story
 
@@ -487,7 +488,7 @@ Kampagnenmanager, Bereich Story (Arcs, Quests, Szenen), Sitzungen und Vorbereitu
 
 | ID | Story | Prio | Stand | Anmerkung |
 |---|---|---|---|---|
-| REQ-085 | Begegnungen | 2 | **steht** | `Encounter`, `participates`, `onMap`, `loot`, `tableFor` |
+| REQ-085 | Begegnungen | 2 | **steht** | `Encounter`, `participates`, `onMap`, `loot`, `tableFor`; die Leitung liest ihre Begegnung ungesiebt — Lösung, Hinweise, Taktik, alle Teilnehmer (T-447, T-455, D97) |
 | REQ-172 | Begegnungstabellen je Gebiet | 3 | **steht** | `entry.weight`, `requiresTag`, `tableFor` |
 | REQ-173 | Weltzustand zwischen Sitzungen | 4 | **offen** |  |
 | REQ-221 | Begegnungen bauen | 3 | **offen** |  |
@@ -757,7 +758,7 @@ Karte und Kartenebenen, Tokens und Marker, Nebel, Licht und Sicht, Bewegung und 
 
 **Erklärt in:** [Karten.md](../docs/Karten.md)
 
-**Offen mit Prio 1–3:** REQ-132 Kartenebene festhalten (offen) · REQ-135 Tokens im Spiel (teils) · REQ-208 Zonen mit eigenen Regeln (teils) · REQ-210 Karte und Initiative im Vollbild (teils) · REQ-294 Token ohne Bild zeigt den Anfangsbuchstaben (teils) · REQ-312 Eigenes Token bewegen (teils) · REQ-385 Karten-Widget mit Werkzeugen, Ebenen und Grössen (offen)
+**Offen mit Prio 1–3:** REQ-135 Tokens im Spiel (teils) · REQ-208 Zonen mit eigenen Regeln (teils) · REQ-210 Karte und Initiative im Vollbild (teils) · REQ-294 Token ohne Bild zeigt den Anfangsbuchstaben (teils) · REQ-312 Eigenes Token bewegen (teils) · REQ-385 Karten-Widget mit Werkzeugen, Ebenen und Grössen (offen)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 
@@ -767,7 +768,7 @@ Karte und Kartenebenen, Tokens und Marker, Nebel, Licht und Sicht, Bewegung und 
 |---|---|---|---|---|
 | REQ-130 | Karte mit Gitter und Massstab | 3 | **steht** | `Map` mit Gitter, Massstab, `mapOf` |
 | REQ-131 | Unterkarten zum Hineinzoomen | 3 | **steht** | `insideMap` mit Rahmen, Hineinzoomen |
-| REQ-132 | Kartenebene festhalten | 3 | **offen** |  |
+| REQ-132 | Kartenebene festhalten | 3 | **steht** | Schloss neben „Fit“ hält die Kartenstufe (#440, T-219) |
 | REQ-138 | Grosse Karten in Kacheln | 4 | **steht** | `Map.tiles` |
 | REQ-293 | Ladeanzeige für Kartenbilder | 3 | **steht** | T-126 |
 | REQ-385 | Karten-Widget mit Werkzeugen, Ebenen und Grössen | 2 | **offen** |  |
@@ -797,7 +798,7 @@ Karte und Kartenebenen, Tokens und Marker, Nebel, Licht und Sicht, Bewegung und 
 |---|---|---|---|---|
 | REQ-206 | Bewegungsrechner | 3 | **steht** | Rechner 5-10-5 über Feld × Parität (`movement.ts`, Prototyp `mvSearch`), Modi genau · Reichweite · aus, Tempo als Zahl in `Session.moves` mit Kurzwahl, SL setzt frei und bestätigt über das Tempo hinaus; nur Quadratraster (D56) |
 | REQ-207 | Pfad mit Wegpunkten | 3 | **steht** | Wegpunkte per Klick, günstigster Weg dazwischen, Parität läuft weiter (`pathVia`); Gefahren und Reichweite von Gegnern meidbar (D56) |
-| REQ-208 | Zonen mit eigenen Regeln | 3 | **teils** | `ZoneKind` (Regelartikel) + Kante `zone`: Kosten, Licht und Verdeckung in Weg und Sicht, versteckt bis PP n; Schaden/Rettungswurf/Zustand gezeigt und beim Betreten in `Session.log`. Offen: Auslöser zu Zugbeginn/-ende, Zonenlicht in der Dunkelheitsmaske (D56) |
+| REQ-208 | Zonen mit eigenen Regeln | 3 | **teils** | `ZoneKind` (Regelartikel) + Kante `zone`: Kosten, Licht und Verdeckung in Weg und Sicht, versteckt bis PP n; Schaden/Rettungswurf/Zustand gezeigt und beim Betreten in `Session.log`. Zonenlicht in der Dunkelheitsmaske seit #449 (T-219): magische Dunkelheit und erleuchteter Saal, am Server und in „View as“. Offen: Auslöser zu Zugbeginn/-ende |
 | REQ-210 | Karte und Initiative im Vollbild | 3 | **teils** | Prototyp: Vollbild für Karte und Initiative, SL-/Spieleransicht der Karte, Spielende bewegen eigene Tokens; offen: `redactEntity` hält versteckte Marker am Server nicht zurück (D56) |
 | REQ-312 | Eigenes Token bewegen | 2 | **teils** | Prototyp ja; in der Seite noch nicht für Spielende |
 
@@ -822,7 +823,7 @@ Karte und Kartenebenen, Tokens und Marker, Nebel, Licht und Sicht, Bewegung und 
 | ID | Story | Prio | Stand | Anmerkung |
 |---|---|---|---|---|
 | REQ-141 | Effekte auf der Karte | 5 | **offen** |  |
-| REQ-142 | Auf Karten zeichnen | 5 | **offen** | Aufgabe #60 |
+| REQ-142 | Auf Karten zeichnen | 5 | **steht** | Zeichenebene = Blatt ohne Bild (#445), Text und Stempel (#449, T-219); Pinsel und Effekte → REQ-141 |
 | REQ-143 | Karteneditor | 5 | **offen** |  |
 
 ## EP-10 Medien & Assets
@@ -866,7 +867,7 @@ Bilder und Dateien: Ablage, Bildverwaltung und Bildklassen, Token-Werkstatt, Dru
 
 | ID | Story | Prio | Stand | Anmerkung |
 |---|---|---|---|---|
-| REQ-298 | Bilder bearbeiten und Tokens zusammenstellen | 4 | **offen** |  |
+| REQ-298 | Bilder bearbeiten und Tokens zusammenstellen | 4 | **offen** | Zuschneiden und Rand aus der Auswahl stehen (T-297, T-301); eigene Ränder: Form und Darstellung (T-302, PR #434), Quelle offen (E-205); Hintergrund entfernen und Generator offen (T-121). |
 | REQ-330 | Inventory image an einen Gegenstand binden | 3 | **offen** |  |
 | REQ-331 | Hilfe für Gegenstandsbilder | 4 | **offen** |  |
 
@@ -936,6 +937,7 @@ Boards, Suche, Filter und Filtergruppen, Navigation und Kurzansicht, Bearbeiten 
 | REQ-303 | Filtergruppen je Seite | 2 | **steht** | T-137, `list_filter`; seit T-382 auch Zeit und Autor (`f=@added:7d`, `@changed`, `@by`), D85 |
 | REQ-318 | Ein Ebenenfilter, global und speicherbar | 2 | **steht** | T-186: keine Ebenen-Häkchen mehr auf World/Story/Rules/Compendium; „Saved selections“ im Popup der Kopfleiste (`/api/me/layer-sets`); Filtergruppen ohne `layer`/`nolayer` (Migration 080 legt die alten Angaben nach `list_filter_ebenen_alt`) |
 | REQ-386 | Suche und Filter in den Modulen | 2 | **offen** |  |
+| REQ-396 | Globalfilter mit Campaign view und My view | 1 | **steht** | T-496: zwei Reiter im Popup der Kopfleiste; Sicht je Konto und Kampagne (`/api/me/view`, Einstellung `stackView`), am Server gerechnet über `viewedCampaign` — enger (`hide`) oder eigene Ebenen (`mine`); gespeicherte Auswahlen in My view |
 
 ### F-070 Navigation & Kurzansicht
 
@@ -1076,7 +1078,7 @@ Offene und teilweise Stories mit Priorität 1 bis 3, nach Priorität:
 - **REQ-319** (2, offen, Regeln & Nachschlagen) — Inventarregeln als wählbares Modul
 - **REQ-320** (2, offen, Spielererlebnis) — Formen frei malen, auch nicht rechteckig
 - **REQ-321** (2, offen, Spielererlebnis) — Stapel im Raster
-- **REQ-322** (2, offen, Spielererlebnis) — Besondere Zonen mit eigenen Regeln
+- **REQ-322** (2, teils, Spielererlebnis) — Besondere Zonen mit eigenen Regeln — *T-365: Körperplätze aus dem Plan des Inventarmoduls (slotDraw), Ringe nur an Ringplätze, Rüstung an den Rüstungsplatz; besondere Zonen mit Regeln und Rücken/Gurt offen (T-367).*
 - **REQ-323** (2, teils, Spielererlebnis) — Alle möglichen Plätze eines Gegenstands — *Ziele Hände, Raster, Not stowed, Boden mit ✓/⚠/✗ und Grund (`wieldOptions`, T-244); Körperplätze, Behälter und Telefonblatt mit der zweiten Etappe*
 - **REQ-324** (2, teils, Spielererlebnis) — Hände als Plätze mit Regeln — *Hände als Plätze, zweihändig, vielseitig (Griff an `holds.props.grip`), Schild nur Nebenhand mit Folgen ohne Übung, Fokus — `wield.ts`, Gear (T-244 Demo-Etappe); Ziehkosten aus dem Modul offen*
 - **REQ-325** (2, offen, Spielererlebnis) — Gegenstandsartikel im Detailbereich
@@ -1128,7 +1130,6 @@ Offene und teilweise Stories mit Priorität 1 bis 3, nach Priorität:
 - **REQ-120** (3, teils, Live-Spiel) — Spielprotokoll — *Würfe im Protokoll; Zustandsereignisse nicht gespeichert*
 - **REQ-123** (3, offen, Live-Spiel) — Timer
 - **REQ-128** (3, teils, Live-Spiel) — Kampf aus Sicht der Spielenden — *dieselbe Ansicht, gesiebt*
-- **REQ-132** (3, offen, Karten) — Kartenebene festhalten
 - **REQ-135** (3, teils, Karten) — Tokens im Spiel — *Tokens als Kanten; keine getrennte Lebensdauer je Sitzung*
 - **REQ-160** (3, teils, Oberfläche & Navigation) — Zwischen Ankern springen
 - **REQ-167** (3, offen, Medien & Assets) — Drucken
@@ -1139,10 +1140,10 @@ Offene und teilweise Stories mit Priorität 1 bis 3, nach Priorität:
 - **REQ-201** (3, offen, Spielererlebnis) — Aus dem Chat wird Inhalt
 - **REQ-204** (3, offen, Live-Spiel) — Spielleiter-Schirm
 - **REQ-205** (3, teils, Live-Spiel) — Ein Board je Geschichtsartikel — *ein Board je Geschichtsartikel über `partOf`, Liste und Anlegen in der Seite (W4, D63); offen: Umschalten auf dem Schirm, Filter nach Artikeln aus offenen Boards*
-- **REQ-208** (3, teils, Karten) — Zonen mit eigenen Regeln — *`ZoneKind` (Regelartikel) + Kante `zone`: Kosten, Licht und Verdeckung in Weg und Sicht, versteckt bis PP n; Schaden/Rettungswurf/Zustand gezeigt und beim Betreten in `Session.log`. Offen: Auslöser zu Zugbeginn/-ende, Zonenlicht in der Dunkelheitsmaske (D56)*
+- **REQ-208** (3, teils, Karten) — Zonen mit eigenen Regeln — *`ZoneKind` (Regelartikel) + Kante `zone`: Kosten, Licht und Verdeckung in Weg und Sicht, versteckt bis PP n; Schaden/Rettungswurf/Zustand gezeigt und beim Betreten in `Session.log`. Zonenlicht in der Dunkelheitsmaske seit #449 (T-219): magische Dunkelheit und erleuchteter Saal, am Server und in „View as“. Offen: Auslöser zu Zugbeginn/-ende*
 - **REQ-210** (3, teils, Karten) — Karte und Initiative im Vollbild — *Prototyp: Vollbild für Karte und Initiative, SL-/Spieleransicht der Karte, Spielende bewegen eigene Tokens; offen: `redactEntity` hält versteckte Marker am Server nicht zurück (D56)*
 - **REQ-215** (3, teils, Spielererlebnis) — Tragraster aus Grösse und Stärke — *`Statblock.carryExtra` gerechnet, Grundquadrat aus `carrySquares`; `carryGrid` im Modell, Prototyp (D54). Zonen je Zelle setzbar („Shape & zones“); die Vorgabe nach Spalten kommt noch aus der globalen Einstellung `carryZones`, nicht aus dem Inventarmodul (E-096)*
-- **REQ-216** (3, teils, Spielererlebnis) — Behälter in Behältern — *Ziehstufe die Kette hinauf (`drawStage`), `slotDraw`, Basiszonen `carryZones` und Vorlagen `container:*` (D54). Offen nach E-096: innere Zonen zählen heute absolut (das Langsamere aus Zone und Behälter + 1), nicht vom Platz des Behälters aus*
+- **REQ-216** (3, teils, Spielererlebnis) — Behälter in Behältern — *Ziehstufe die Kette hinauf (`drawStage`), `slotDraw`, Basiszonen `carryZones` und Vorlagen `container:*` (D54). Offen nach E-096: innere Zonen zählen heute absolut (das Langsamere aus Zone und Behälter + 1), nicht vom Platz des Behälters aus. Seit T-365 sagt das Gear je Stück die Stufe mit Begründung (`drawReason`)*
 - **REQ-221** (3, offen, Kampagne & Sitzungen) — Begegnungen bauen
 - **REQ-225** (3, teils, Spielererlebnis) — Fallenlassen und Verstauen — *„Drop“/„Stow“ am Bogen in der Zeile ihrer Kosten (Einstellung `handActions`), `tier: ground`, Gurt frei in `slotDraw`; `handActions`/`inHand` im Modell (Prototyp, D58). Offen nach E-080 a: Kosten aus dem Modul (`fixed`/`drawPlusOne`), am Platz und im Verdrängen-Dialog*
 - **REQ-227** (3, offen, Regeln & Nachschlagen) — Masse im Fliesstext umrechnen — *umgerechnet werden nur Felder mit `unit` und Angriffszeilen (`convertText`, W2)*
@@ -1151,7 +1152,7 @@ Offene und teilweise Stories mit Priorität 1 bis 3, nach Priorität:
 - **REQ-253** (3, offen, Inhaltsgerüst) — Ebenen und Artikel kopieren — *später; Kopie ohne `overrides`*
 - **REQ-268** (3, teils, Zugang & Betrieb) — Dev-Token aus der Werkbank erzeugen — *Tokens am Konto in `konto/`; aus der Werkbank für andere Konten nicht*
 - **REQ-271** (3, offen, Zugang & Betrieb) — Konflikte bei der Übernahme nebeneinander lösen — *Konflikte werden heute nur gemeldet*
-- **REQ-274** (3, offen, Kreaturen & Figuren) — Charakter- und Kampagnenmanager jederzeit aufrufen
+- **REQ-274** (3, offen, Kreaturen & Figuren) — Charakter- und Kampagnenmanager jederzeit aufrufen — *Kampagnenteil steht (T-141, PR #437: Decisions auf /campaign › Overview); Figurenteil offen, wartet auf den Assistenten als Ansicht (T-436 → T-451).*
 - **REQ-283** (3, offen, Kampagne & Sitzungen) — Kampagnen-Ladebildschirm
 - **REQ-285** (3, teils, Welt & Lore) — Fraktionspreise — *`discount` nach Rang, `controls`*
 - **REQ-288** (3, teils, Import & Inhalte) — Preise für jeden Gegenstand — *T-139 (`priceNote`) läuft*

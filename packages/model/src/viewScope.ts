@@ -16,7 +16,7 @@
 import type { Entity, LayoutAdjust, LayoutElement, LayoutWhen, Registry, ViewApplies, ViewDef, ViewPathStep } from './types.js';
 import { primaryInterface, typeChain } from './entity.js';
 import { withViewStyles } from './tokens.js';
-import { RETIRED_PLACES, applyAdjust, layoutFor, viewKeys, whenHolds } from './views.js';
+import { CREATE_VIEWS, RETIRED_PLACES, applyAdjust, layoutFor, viewKeys, whenHolds, type CreateView } from './views.js';
 
 /** Wie genau eine Ansicht gilt; die Reihenfolge ist die Rangfolge. */
 export const VIEW_SCOPES = ['article', 'condition', 'type', 'global'] as const;
@@ -152,6 +152,62 @@ export function viewsFor(
     });
   });
   return raus.sort((a, b) => a.rang - b.rang || a.i - b.i).map(({ rang: _r, i: _i, ...c }) => c);
+}
+
+/**
+ * **Zu welchem Anlegeort eine Ansicht gehört** (T-462, REQ-461): die Orte
+ * `create` und `createFull` selbst, und jede Ansicht, deren Gruppe einer
+ * davon ist — eine Erfassungsmaske. Sonst `null`. Die Leiste „Views“ lässt
+ * sie weg: eine Maske sagt, was man beim Anlegen fragt, nicht, was man liest.
+ */
+export function createPlaceOf(registry: Pick<Registry, 'views'>, key: string): CreateView | null {
+  const def = registry.views[key];
+  if (!def) return null;
+  const gruppe = viewGroup(key, def);
+  return (CREATE_VIEWS as readonly string[]).includes(gruppe) ? (gruppe as CreateView) : null;
+}
+
+/** Eine Erfassungsmaske zur Wahl (T-462): Schlüssel, Beschriftung, wo sie Vorgabe ist. */
+export interface CreateForm {
+  key: string;
+  label: string;
+  defaultIn: readonly string[];
+}
+
+/**
+ * **Die Masken, zwischen denen eine Art wählt** (T-462, REQ-461): die
+ * gestalteten Ansichten in der Gruppe eines Anlegeorts, die für diese Art
+ * gelten — in der Reihenfolge des Registers. „Roleplay“ und „Fight“ an der
+ * Kreatur, „Fight“ allein am Statblock. Der Ort selbst (`createFull`) zählt
+ * nicht: er ist der Rückfall, keine Wahl. Ein Beitrag (`adjust`) auch nicht.
+ */
+export function createForms(
+  registry: Pick<Registry, 'interfaces' | 'views'>,
+  type: string,
+  place: CreateView = 'createFull',
+): CreateForm[] {
+  const stub: Gelesen = { id: '', interfaces: [type], components: {}, relations: [] };
+  return viewKeys(registry)
+    .filter((key) => key !== place && createPlaceOf(registry, key) === place)
+    .map((key) => ({ key, def: registry.views[key]! }))
+    .filter(({ def }) => !isContribution(def) && appliesHolds(registry, def.applies, stub))
+    .map(({ key, def }) => ({ key, label: def.label, defaultIn: def.defaultIn ?? [] }));
+}
+
+/**
+ * **Welche Maske vorgewählt ist** (T-462): die erste, deren `defaultIn`
+ * den Kontext nennt — den Bereich der Seite oder die Art, von der aus
+ * angelegt wird —, sonst die erste geltende; `null`, wenn keine gilt.
+ */
+export function createFormFor(
+  registry: Pick<Registry, 'interfaces' | 'views'>,
+  type: string,
+  context: readonly string[] = [],
+  place: CreateView = 'createFull',
+): string | null {
+  const formen = createForms(registry, type, place);
+  const passend = formen.find((f) => f.defaultIn.some((c) => context.includes(c)));
+  return (passend ?? formen[0])?.key ?? null;
 }
 
 /**
@@ -492,6 +548,20 @@ export interface PathHit {
 }
 
 /**
+ * **Die Kantenarten eines Schritts** (T-454): ein Wort oder eine Liste —
+ * die eine Stelle, die das Feld liest. Leer kommt nicht vor (die Prüfung
+ * verlangt mindestens eine), ein leerer String zählt nicht.
+ */
+export function stepRelations(step: Pick<ViewPathStep, 'relation'>): string[] {
+  return (Array.isArray(step.relation) ? step.relation : [step.relation]).filter((r) => !!r);
+}
+
+/** Die erste Kantenart eines Schritts — für Beschriftungen, die genau eine brauchen. */
+export function firstRelation(step: Pick<ViewPathStep, 'relation'> | undefined): string | undefined {
+  return step ? stepRelations(step)[0] : undefined;
+}
+
+/**
  * **Einem Pfad folgen** (T-268): vom Artikel über Kanten zu den Artikeln am
  * Ende. `get` liefert einen Artikel nach Id (was fehlt oder zurückgehalten
  * ist, fällt weg), `incoming` die Kanten, die auf einen zeigen. Ohne Pfad
@@ -507,11 +577,14 @@ export function followPath(
   for (const schritt of path ?? []) {
     const weiter: PathHit[] = [];
     const gesehen = new Set<string>();
+    /* Mehrere Arten in einem Schritt (T-454): jede zählt, ein Ziel einmal —
+       in der Reihenfolge der Kanten am Artikel, nicht der Arten. */
+    const arten = new Set(stepRelations(schritt));
     for (const { entity: e } of stand) {
       const kanten =
         schritt.dir === 'in'
-          ? ctx.incoming(e.id).filter((k) => k.type === schritt.relation).map((k) => ({ id: k.from, props: k.props ?? {} }))
-          : (e.relations ?? []).filter((r) => r.type === schritt.relation).map((r) => ({ id: r.to, props: (r.props ?? {}) as Record<string, unknown> }));
+          ? ctx.incoming(e.id).filter((k) => arten.has(k.type)).map((k) => ({ id: k.from, props: k.props ?? {} }))
+          : (e.relations ?? []).filter((r) => arten.has(r.type)).map((r) => ({ id: r.to, props: (r.props ?? {}) as Record<string, unknown> }));
       for (const k of kanten) {
         const ziel = ctx.get(k.id);
         if (!ziel || gesehen.has(ziel.id)) continue;
@@ -525,10 +598,13 @@ export function followPath(
   return stand;
 }
 
-/** Ein Pfad in Worten: `shopkeeper › Shop › sells › Item`. */
+/** Ein Pfad in Worten: `shopkeeper › Shop › sells › Item`; mehrere Arten mit Strich: `features | participates`. */
 export function pathText(path: readonly ViewPathStep[] | undefined, start = ''): string {
   const teile = start ? [start] : [];
-  for (const s of path ?? []) teile.push(s.dir === 'in' ? `← ${s.relation}` : s.relation, ...(s.type ? [s.type] : []));
+  for (const s of path ?? []) {
+    const arten = stepRelations(s).join(' | ');
+    teile.push(s.dir === 'in' ? `← ${arten}` : arten, ...(s.type ? [s.type] : []));
+  }
   return teile.join(' › ');
 }
 
@@ -536,9 +612,10 @@ export function pathText(path: readonly ViewPathStep[] | undefined, start = ''):
 export function pathIds(entity: Entity, path: readonly ViewPathStep[] | undefined, incoming: (id: string) => readonly IncomingEdge[]): string[] {
   const s = path?.[0];
   if (!s) return [];
+  const arten = new Set(stepRelations(s));
   return s.dir === 'in'
-    ? incoming(entity.id).filter((k) => k.type === s.relation).map((k) => k.from)
-    : (entity.relations ?? []).filter((r) => r.type === s.relation).map((r) => r.to);
+    ? incoming(entity.id).filter((k) => arten.has(k.type)).map((k) => k.from)
+    : (entity.relations ?? []).filter((r) => arten.has(r.type)).map((r) => r.to);
 }
 
 // ---------------------------------------------------------------- der Baum

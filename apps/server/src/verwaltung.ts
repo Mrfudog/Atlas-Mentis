@@ -36,11 +36,12 @@ import {
   publisherInfo,
   offLayers,
   resolvedStack,
+  viewedCampaign,
+  isDefaultView,
   withOff,
   groupSwitched,
   GROUP_RELATION,
   campaignsOf,
-  currentCampaign,
   playStack,
   filterOf,
   withFilter,
@@ -84,6 +85,8 @@ import { foldName, hashToken, mayViewAs, newInviteCode, type Invite, type User }
 import { inDieGruppe, neueGruppe } from './gruppe.js';
 import { BOARD_EVENT } from './kampagnenboard.js';
 import { eigeneEbenen } from './ebenenrechte.js';
+import { kontoKampagne } from './kampagne.js';
+import { darfWaehlen } from './kampagnenwahl.js';
 
 /**
  * **Eine Auswahl aus dem Körper lesen** (T-105, T-187): `{ areas?, types? }`,
@@ -167,7 +170,7 @@ export function mayActivate(
 }
 
 /** Was jede Ebene enthält und wem sie gehört — einmal je Bestand (T-143). */
-function zaehle(alle: Map<string, Entity>) {
+function zaehle(alle: ReadonlyMap<string, Entity>) {
   const ebenen = [...alle.values()].filter((e) => isLayer(e));
   const zahl = new Map<string, number>();
   /* Was eine Ebene enthält, je Art — gerechnet, nie gespeichert (D8, T-088). */
@@ -202,12 +205,9 @@ interface Deps {
 export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Deps): void {
   const nein = (reply: FastifyReply, code: number, error: string) => reply.code(code).send({ error });
 
+  /* Aus der Tafel je Stand (T-398, P4): die Kampagnen sind wenige, der Bestand nicht. */
   const kampagnen = async (): Promise<Map<string, Entity>> =>
-    new Map(
-      (await repo.listEntities())
-        .filter((e) => (e.interfaces ?? [])[0] === CAMPAIGN_TYPE)
-        .map((e) => [e.id, e]),
-    );
+    new Map([...(await repo.entityMap()).values()].filter((e) => (e.interfaces ?? [])[0] === CAMPAIGN_TYPE).map((e) => [e.id, e]));
 
   /**
    * **Darf diese Kampagne diese Figur vergeben?** Ja, wenn der Artikel da
@@ -244,8 +244,13 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
     const user = await viewerOf(request);
     if (!user) return nein(reply, 401, 'Nicht angemeldet.');
     const da = await kampagnen();
-    const laufend = currentCampaign(da, (await repo.getRegistry()).settings ?? null);
+    const settings = (await repo.getRegistry()).settings ?? null;
+    /* Die Kampagne dieses Kontos (T-496, REQ-395), nicht die der Installation. */
+    const laufend = kontoKampagne(da, settings, user.campaign ?? null);
+    const vorgabe = kontoKampagne(da, settings, null);
     const alleJetzt = laufend ? await bestandAls(await repo.version()) : new Map<string, Entity>();
+    /* Gezählt in der Sicht des Kontos (REQ-396): die Kopfleiste sagt, was hier steht. */
+    const gelesen = viewedCampaign(laufend, user.stackView);
     const ids = new Set<string>(user.isAdmin ? da.keys() : []);
     for (const [c, r] of Object.entries(user.roles ?? {})) if (r === 'gm' || r === 'co-gm') ids.add(c);
     return {
@@ -265,6 +270,14 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
          Verwaltung (`mayWrite`). */
       canCreate: user.isAdmin,
       isAdmin: user.isAdmin,
+      /* **Zur Wahl** (T-496, REQ-395): jede Kampagne, in der dieses Konto
+         eine Rolle hat, für die Verwaltung jede. `default` ist die Vorgabe
+         der Installation, `chosen`, ob das Konto selbst gewählt hat. */
+      choices: [...da.values()]
+        .filter((c) => darfWaehlen(user, c.id))
+        .map((c) => ({ id: c.id, name: entityName(c), role: user.roles?.[c.id] ?? null }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'de')),
+      default: vorgabe?.id ?? null,
       /* **Die laufende Kampagne** (T-143) — sie steht in der Kopfleiste,
          für jeden am Tisch. Ihr Name ist kein Geheimnis: ihr Inhalt ist,
          was jeder ohnehin sieht. `role` sagt, was man an ihr ist. */
@@ -275,7 +288,9 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
             role: user.roles?.[laufend.id] ?? null,
             may: rechtAn(user, laufend.id),
             /* Wie viele Ebenen Inhalt bringen — Gruppen aufgelöst, ohne sie selbst. */
-            layers: resolvedStack(alleJetzt, laufend).filter((l) => !isGroupLayer(l)).length,
+            layers: resolvedStack(alleJetzt, gelesen).filter((l) => !isGroupLayer(l)).length,
+            /* Die eigene Sicht (REQ-396): `campaign` ganz, `narrowed` enger, `mine` eigene Ebenen. */
+            view: !user.stackView || isDefaultView(user.stackView) ? 'campaign' : user.stackView.mode === 'mine' ? 'mine' : 'narrowed',
             /* Wie viele Vergleichsebenen dieser Betrachter sieht (T-213) —
                ohne eine gibt es den Schalter „Show comparison" nicht. */
             compare: siehtVergleich(user, laufend) ? compareLayers(alleJetzt, laufend).length : 0,
@@ -289,14 +304,14 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
   });
 
   /**
-   * **Die laufende Kampagne wechseln** (T-143) — die Einstellung
-   * `campaign` im Register. Sie gilt für die ganze Installation (offen in
-   * CLAUDE.md: „die laufende Kampagne ist eine globale Einstellung"), also
-   * wechselt sie nur die Verwaltung; der Kampagnenmanager (T-141) übernimmt.
+   * **Die Vorgabe der Installation setzen** (T-143, seit T-496 nur noch
+   * Vorgabe) — die Einstellung `campaign` im Register. Sie gilt für jedes
+   * Konto, das selbst keine Kampagne gewählt hat (`PUT /api/me/campaign`),
+   * also setzt sie nur die Verwaltung.
    */
   app.put<{ Body: { id?: unknown } }>('/api/campaigns/current', async (request, reply) => {
     const user = await viewerOf(request);
-    if (!user?.isAdmin) return nein(reply, 403, 'Die laufende Kampagne wechselt die Verwaltung; sie gilt für alle.');
+    if (!user?.isAdmin) return nein(reply, 403, 'Only the administration sets the default campaign. Choose your own with PUT /api/me/campaign.');
     const id = request.body?.id;
     if (typeof id !== 'string' || !(await kampagnen()).has(id)) return nein(reply, 400, 'Diese Kampagne gibt es nicht als Artikel.');
     const registry = await repo.getRegistry();
@@ -375,8 +390,7 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
     await repo.appendEvent(BOARD_EVENT, entity.id, { board: board.id, on: 'create' });
     await repo.appendEvent('entity.written', entity.id, { interfaces: entity.interfaces, cards: ['Identity'], layer: ebeneId });
     if (request.body?.lead === true) {
-      const ich = await repo.getUser(user.id);
-      if (ich) await repo.putUser({ ...ich, roles: { ...(ich.roles ?? {}), [entity.id]: 'gm' } });
+      await repo.setRole(user.id, entity.id, 'gm');
       await repo.appendEvent('member.role', user.id, { campaign: entity.id, role: 'gm', by: user.id });
     }
     return reply.code(201).send({ id: entity.id, name });
@@ -996,7 +1010,7 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
     /* „View as" nur in der laufenden Kampagne (REQ-241): gerechnet wird mit
        ihrem Stapel, und eine andere zu zeigen hiesse, etwas anderes zu
        zeigen, als der Spieler sieht. Der Server sagt es je Mitglied. */
-    const laufend = currentCampaign(alle, (await repo.getRegistry()).settings ?? null)?.id ?? null;
+    const laufend = kontoKampagne(alle, (await repo.getRegistry()).settings ?? null)?.id ?? null;
     const members = (await repo.listUsers())
       .filter((u) => isTableRole(u.roles?.[c]))
       .map((u) => ({
@@ -1078,7 +1092,8 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
         return nein(reply, 403, 'Die eigene Rolle ändert die Verwaltung.');
       }
       const c = request.params.c;
-      await repo.putUser({ ...ziel, roles: { ...(ziel.roles ?? {}), [c]: role } });
+      /* Eine Zeile je Kampagne (T-452), nicht das ganze Konto zurück. */
+      await repo.setRole(ziel.id, c, role);
       await repo.appendEvent('member.role', ziel.id, { campaign: c, role, by: ok.user.id });
       /* Wer mitspielt, bekommt seine Spielerebene (T-164). */
       if (role === 'player') await sorgeSpielerEbene(repo, ziel.id, c, ok.user.id);
@@ -1094,7 +1109,7 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
       const role = request.body?.role;
       if (!isTableRole(role)) return nein(reply, 400, 'Rolle: gm, co-gm, player oder spectator.');
       const c = request.params.c;
-      await repo.putUser({ ...ok.ziel, roles: { ...(ok.ziel.roles ?? {}), [c]: role } });
+      await repo.setRole(ok.ziel.id, c, role);
       await repo.appendEvent('member.role', ok.ziel.id, { campaign: c, role, by: ok.user.id });
       if (role === 'player') await sorgeSpielerEbene(repo, ok.ziel.id, c, ok.user.id);
       return { id: ok.ziel.id, role };
@@ -1110,9 +1125,7 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
       if (!ok?.ziel) return reply;
       const c = request.params.c;
       if (!ok.ziel.roles?.[c]) return nein(reply, 404, 'Nicht in dieser Kampagne.');
-      const roles = { ...ok.ziel.roles };
-      delete roles[c];
-      await repo.putUser({ ...ok.ziel, roles });
+      await repo.setRole(ok.ziel.id, c, null);
       await repo.appendEvent('member.role', ok.ziel.id, { campaign: c, role: null, by: ok.user.id });
       return { ok: true };
     },

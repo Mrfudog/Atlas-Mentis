@@ -1,12 +1,204 @@
 {
   "entries": [
     {
-      "id": "2026-10-29-campaign-two-devices",
-      "date": "2026-10-29",
+      "id": "2026-11-29-campaign-two-devices",
+      "date": "2026-11-29",
       "title": "Two devices on one campaign keep both changes",
       "text": "When you change the campaign on a laptop and a phone at the same time — a layer, a rule, a release, a priority or a visibility rule — both changes now stay. If you send a whole order that someone changed in the meantime, the Layers tab says so and shows the latest state instead of overwriting it.",
       "area": "Campaign",
       "link": "/campaign?tab=layers"
+    },
+    {
+      "id": "2026-11-27-campaign-per-account",
+      "date": "2026-11-27",
+      "title": "Your own campaign and your own view",
+      "text": "Choose your running campaign in the popup under the mark — it changes for you only, and the others at the table stay in theirs. Campaign view hides layers for you without changing the campaign (Reset brings them back); My view shows any layers you can read, with saved selections.",
+      "area": "Campaign",
+      "link": "/compendium"
+    },
+    {
+      "id": "2026-11-27-followers-villains-minions",
+      "date": "2026-11-27",
+      "title": "Retainers, companions, villain actions and minions",
+      "text": "A creature can follow a character with a level: its statblock then uses the leader’s or its own proficiency bonus, adds it where the book says “+ PB”, gains hit points per level and unlocks actions by level. Villain actions list in their round, minions roll one initiative and drop at any damage, with Overkill as a rule option. Arcs, scenes and encounters now carry a source.",
+      "area": "Articles",
+      "link": "/compendium?type=Statblock"
+    },
+    {
+      "id": "2026-11-05-creature-forms",
+      "date": "2026-11-05",
+      "title": "Roleplay and Fight forms for creatures",
+      "text": "New article for a creature asks which form: Roleplay (appearance, roleplaying cues, background, key info, agenda, secrets — after The Alexandrian’s Universal Roleplaying Template) or Fight (the statblock, hit points now, tactics, loot). A statblock opens in Fight. Both write the same fields; switch at any time above the fields, and focus a field for its help.",
+      "area": "Articles",
+      "link": "/compendium?type=Creature"
+    },
+    {
+      "id": "2026-11-05-icons",
+      "date": "2026-11-05",
+      "title": "Icons for types, fields and articles",
+      "text": "Every type can carry an icon in the registry — a place shows a pin, a creature a figure, a quest a scroll — and subtypes inherit it. A field may carry one too, and an article can choose its own under Identity › Icon. The icon stands before the name in lists, quick views, titles, edges and on board cards; the picker searches the set by name and tag.",
+      "area": "Registry",
+      "link": "/registry"
+    },
+    {
+      "id": "2026-11-05-gm-reads-whole",
+      "date": "2026-11-05",
+      "title": "GMs read their campaign whole",
+      "text": "A GM or co-GM without a character of their own used to miss the secrets, tactics, solutions and hints of their own campaign, and the enemies of an encounter before the fight. Now whoever runs the campaign reads its articles whole, and saving an encounter from its page no longer drops hidden combatants. Players still see what they know; a GM of another campaign reads like a player.",
+      "area": "Play",
+      "link": "/handbook"
+    },
+    {
+      "id": "2026-11-04-collection-two-edges",
+      "date": "2026-11-04",
+      "title": "A collection can follow two edges in one step",
+      "text": "In the view designer, “Also via” lets the last step of a collection follow a second edge kind — people from the scenes and from the fights in one list, and whoever is in both stands once.",
+      "area": "Views",
+      "link": "/registry?tab=views"
+    },
+    {
+      "id": "2026-11-04-inventory-boxes-everywhere",
+      "date": "2026-11-04",
+      "title": "Container boxes on every inventory page",
+      "text": "The party’s inventory and the page of an inventory or container now show each container inside as its own foldable box, as Gear does — side by side on a desktop, stacked on a phone.",
+      "area": "Characters",
+      "link": "/world"
+    },
+    {
+      "id": "2026-11-04-gear-body-draw",
+      "date": "2026-11-04",
+      "title": "Gear: body places, draw times with reasons, containers side by side",
+      "text": "Gear lists body places — armor, legs, rings per hand, necklaces — with an attunement counter. Each item says how long it takes to draw and why, also inside containers (Bag of Holding +1). The grid explains its size (Small 4×4 + extra 2×2, STR 14 → +2) with a zone legend. Containers get their own foldable boxes; GMs edit zones under Rules & options.",
+      "area": "Characters",
+      "link": "/world"
+    },
+    {
+      "id": "2026-11-04-map-labels-stamps",
+      "date": "2026-11-04",
+      "title": "Labels and stamps on the map",
+      "text": "Draw now also places text labels and stamps such as a skull, a warning sign or a flag on a drawing layer, in three sizes.",
+      "area": "Maps",
+      "link": "/handbook"
+    },
+    {
+      "id": "2026-11-04-hex-walls",
+      "date": "2026-11-04",
+      "title": "Walls snap to hex corners",
+      "text": "On hex maps, wall points now snap to the corners of the hexes, as they snap to grid corners on square maps.",
+      "area": "Maps",
+      "link": "/handbook"
+    },
+    {
+      "id": "2026-11-04-zone-light",
+      "date": "2026-11-04",
+      "title": "Magical darkness and lit halls",
+      "text": "A zone kind that sets its light now counts where it lies: who stands in magical darkness stays hidden from players even on a bright map, and a lit hall in a dark map shows who stands in it.",
+      "area": "Maps",
+      "link": "/handbook"
+    },
+    {
+      "id": "2026-10-29-faster-pages",
+      "date": "2026-10-29",
+      "title": "Character sheets and boards load faster",
+      "text": "A statblock asks for all its proficiencies at once, and a board fetches all its cards in one go — a character page used to wait for a hundred small requests. The help behind “?” now loads when you open it.",
+      "area": "Navigation",
+      "link": "/compendium"
+    },
+    {
+      "id": "2026-10-29-reveal-sight",
+      "date": "2026-10-29",
+      "title": "Reveal what a token sees",
+      "text": "Under Fog, Reveal sight lifts the fog from what a token sees where it stands — up to the walls, and in the dark only as far as its darkvision and the lights it sees.",
+      "area": "Maps",
+      "link": "/handbook"
+    },
+    {
+      "id": "2026-10-29-free-action",
+      "date": "2026-10-29",
+      "title": "A free action with a note in the turn plan",
+      "text": "When the rules here have no tile for what you want to do, “Other action” (and bonus action, reaction, free action) takes a note of what happens. It uses its slot and shows up in the result as manual — a missing rule no longer blocks the turn.",
+      "area": "Play",
+      "link": "/handbook"
+    },
+    {
+      "id": "2026-10-29-draw-on-maps",
+      "date": "2026-10-29",
+      "title": "Draw on the map",
+      "text": "The tool group Draw (D) sketches on the map with pen, line, rectangle and ellipse, on drawing layers of their own. A layer can be kept for the GM only; players see the others at once.",
+      "area": "Maps",
+      "link": "/handbook"
+    },
+    {
+      "id": "2026-10-29-weapons-attack",
+      "date": "2026-10-29",
+      "title": "Weapons in hand are attacks in the turn plan",
+      "text": "A character holding a weapon now finds it in the turn plan as an attack, with to-hit and damage worked out from the statblock, the weapon’s own bonus and effects. With two light weapons an off-hand attack is offered as a bonus action.",
+      "area": "Play",
+      "link": "/handbook"
+    },
+    {
+      "id": "2026-10-29-travel-and-noticing",
+      "date": "2026-10-29",
+      "title": "Noticing on the way, draw times and travel",
+      "text": "A character moving on the map now notices hidden creatures and hidden traps its passive Perception beats, and entering a zone that does something says so. Items in a container draw one step slower than the container, and the hands name what stowing and dropping cost. A party shows day, watch and when rations and light are due, with “Wait a watch” and “Next node”.",
+      "area": "Play",
+      "link": "/handbook"
+    },
+    {
+      "id": "2026-10-29-prepare-on-map",
+      "date": "2026-10-29",
+      "title": "Prepare an encounter on its map from the encounter",
+      "text": "Before an encounter starts, its initiative tracker has Prepare on map: the map opens with the combatants already set, hidden from the players until you press Start.",
+      "area": "Play",
+      "link": "/handbook"
+    },
+    {
+      "id": "2026-10-29-dark-tokens",
+      "date": "2026-10-29",
+      "title": "What waits in the dark stays hidden",
+      "text": "On a dark map, players now get only the tokens their characters can see, with darkvision or in light. A creature in the dark no longer reaches their browser at all; it appears when a light or darkvision reaches it, without reloading.",
+      "area": "Maps",
+      "link": "/handbook"
+    },
+    {
+      "id": "2026-10-29-encounter-prepared",
+      "date": "2026-10-29",
+      "title": "An encounter shows its place, map and loot, and adds several foes at once",
+      "text": "An encounter can now happen at a place, like a scene, and its page shows Place, Map and Loot (with quantity and chance) as groups you can move in the view designer. In the initiative tracker, Add a combatant takes a number — four goblins become Goblin 1 to 4, each with its own row — and offers Create “…” as … for a creature or statblock that does not exist yet.",
+      "area": "Play",
+      "link": "/handbook"
+    },
+    {
+      "id": "2026-10-29-draw-zones",
+      "date": "2026-10-29",
+      "title": "Draw zones and territories on the map",
+      "text": "The new tool group Zones (Z) draws a zone kind or a faction’s territory on the map as a rectangle, ellipse or polygon, on the floor you are on. Found reveals a hidden trap to the players at that spot; Remove takes an area off the map.",
+      "area": "Maps",
+      "link": "/handbook"
+    },
+    {
+      "id": "2026-10-29-campaign-decisions",
+      "date": "2026-10-29",
+      "title": "Every campaign decision in one list",
+      "text": "The Overview of the campaign page lists what the campaign has decided — layers, compare layers, members and every rule — each with its state and what a change does. Change opens the place where just that decision is made again.",
+      "area": "Campaign",
+      "link": "/campaign"
+    },
+    {
+      "id": "2026-10-29-map-level-lock",
+      "date": "2026-10-29",
+      "title": "Lock the map level while zooming",
+      "text": "A lock next to Fit keeps zooming on the map you are on: no more slipping into a sub-map or out to the map above while you look closer. Breadcrumbs and frames still take you there when you click them.",
+      "area": "Maps",
+      "link": "/handbook"
+    },
+    {
+      "id": "2026-10-29-map-areas",
+      "date": "2026-10-29",
+      "title": "Zones and territories on the map",
+      "text": "Zones such as difficult terrain or magical darkness and the territories of factions now lie on the map as coloured squares on the grid, on their own floor. Players see them as far as they may and as far as the fog is lifted; a hidden trap appears for them once the GM marks it found. Areas above the map hides them.",
+      "area": "Maps",
+      "link": "/handbook"
     },
     {
       "id": "2026-10-29-discard-sell",

@@ -37,16 +37,18 @@ import {
   primaryInterface,
   snapTo,
   isContribution,
-  isDesignedView,
+  createPlaceOf, isDesignedView,
   viewKeys,
   viewsFor,
   withAnchors,
 } from '@nw/model';
 import type { BackgroundFit, BoardAnchor, BoardBackground, BoardPlacement, BoardShape, BoardShapeKind, Entity, IncomingEdge, Relation, VarScopes } from '@nw/model';
+import { iconOf } from '@nw/model';
 import { Bestand } from '../kern/bestand';
 import { Session } from '../kern/session';
 import { Brett, chainAbove, isBoard, storyOf, type Mangel } from './brett';
 import { Kachel } from './kachel';
+import { Icon } from '../muster/icon';
 import { Abfrage } from './abfrage';
 import { StrukturKachel } from './struktur-kachel';
 import { BoardSuche } from './suche';
@@ -195,7 +197,7 @@ interface Bzug {
  */
 @Component({
   selector: 'nw-board',
-  imports: [RouterLink, Kachel, Abfrage, StrukturKachel, BoardSuche, BildWahl, Text, Blatt, KartenAnsicht],
+  imports: [RouterLink, Kachel, Abfrage, StrukturKachel, BoardSuche, BildWahl, Text, Blatt, KartenAnsicht, Icon],
   templateUrl: './board.html',
   styleUrls: ['./board.scss', './werkzeuge.scss'],
   /* Was aus der Suche neu angelegt wird, folgt der Ebene des Boards (T-131). */
@@ -229,7 +231,9 @@ export class Board implements SchnellKontext {
     effect(() => {
       /* Mit den Rückbezügen: „hat einen Shop" ist eine Kante, die auf die
          Kreatur zeigt, und gestaltete Ansichten fragen danach (T-268). */
-      for (const k of this.kanten()) void this.bestand.oeffnen(k.to, false, true);
+      /* Alle Karten in einer Anfrage (T-398) — je Karte eine waren zwei. */
+      const ids = this.kanten().map((k) => k.to);
+      untracked(() => void this.bestand.oeffnenViele(ids, true));
     });
     /* Was die Seitenspalte nennt (verbundene Artikel) und der Pfad über dem
        Board (die Geschichte) kommen aus der Liste am Server (W7) — Namen und
@@ -632,6 +636,12 @@ export class Board implements SchnellKontext {
     const stand = (e.components?.['Status'] as { status?: string } | undefined)?.status;
     return stand ? `${label} · ${stand}` : label;
   }
+  /** Das Icon der Karte (T-461): das eigene des Artikels, sonst das seiner Art. */
+  protected iconVon(e: Entity | undefined): string | undefined {
+    const r = this.bestand.registry();
+    return r && e ? iconOf(r, e) : undefined;
+  }
+
   protected name(e: Entity | undefined): string {
     return e ? entityName(e) : '';
   }
@@ -657,7 +667,8 @@ export class Board implements SchnellKontext {
     if (!r || !e) return this.ansichten();
     const rueck = (this.bestand.rueckbezuege().get(e.id) ?? []).map((b) => ({ type: b.relation.type, from: b.from.id }));
     const gestaltete = viewsFor(e, r, { incoming: rueck })
-      .filter((v) => isDesignedView(r.views[v.key]))
+      /* Ohne die Erfassungsmasken (T-462): eine Kachel liest, sie fragt nicht. */
+      .filter((v) => isDesignedView(r.views[v.key]) && !createPlaceOf(r, v.key))
       .map((v) => v.key);
     return [...gestaltete, ...this.ansichten()];
   }

@@ -121,6 +121,15 @@ export const EDGE_READERS: readonly EdgeReader[] = [
     },
   },
   {
+    key: 'mechanicSelection',
+    label: 'Modules: which system applies',
+    area: 'stack',
+    does: 'works out, per module (rule system), which rule mechanics apply in the campaign: an extension only with its base, an excluded or unconnected one gives way to the higher one in the stack (E-100, E-091, E-094)',
+    uses: {
+      [M + 'mechanics.ts']: ['compatibleWith', 'extendsMechanic', 'excludesMechanic', 'partOf'],
+    },
+  },
+  {
     key: 'itemShapes',
     label: 'Item shapes overview',
     area: 'stack',
@@ -426,6 +435,8 @@ export const EDGE_READERS: readonly EdgeReader[] = [
     does: 'draws and changes what a character, a party or a container holds — grid, rotation, zones, weight or slots by the campaign’s rules — and moves stacks between them, except those reserved for something',
     uses: {
       [M + 'inventory.ts']: ['carries', 'holds'],
+      /* Einstimmung zählen und Plätze am Körper (T-365). */
+      [M + 'gear.ts']: ['holds'],
       [W + 'artikel/inventar.ts']: ['carries', 'holds'],
       /* Die Gruppen der Kampagne mit ihren Figuren und Inventaren (T-127),
          und wer das Gruppeninventar schreibt. */
@@ -463,14 +474,24 @@ export const EDGE_READERS: readonly EdgeReader[] = [
     },
   },
   {
+    key: 'followers',
+    label: 'Followers',
+    area: 'play',
+    does: 'reads whom a retainer, companion or mount follows and at which level, so its statblock unlocks actions by level and adds its leader’s proficiency bonus where the book says “+ PB” (T-497)',
+    uses: {
+      [M + 'follower.ts']: ['follows'],
+    },
+  },
+  {
     key: 'initiative',
     label: 'Initiative',
     area: 'play',
     does: 'orders the combatants of an encounter, with the party’s members and each creature’s statblock; the tracker moves turns, counts effects down, takes damage with its type after resistances and mirrors a player character’s hit points to the character, and lists the statblock’s actions and spells (T-022, T-334, T-355)',
     uses: {
-      [M + 'initiative.ts']: ['belongsTo', 'memberOfParty', 'participates'],
-      /* Der Tracker (T-022): Züge und Effekte an den Teilnehmern, die Aktionen vom Statblock, aufgeklappt auch die Zauber (T-334). */
-      [M + 'tracker.ts']: ['casts', 'composedOf', 'participates'],
+      /* Minions derselben Vorlage würfeln gemeinsam (T-497). */
+      [M + 'initiative.ts']: ['belongsTo', 'instanceOf', 'memberOfParty', 'participates'],
+      /* Der Tracker (T-022): Züge und Effekte an den Teilnehmern, die Aktionen vom Statblock, aufgeklappt auch die Zauber (T-334); für die Leitung die Karte, auf der vorplatziert wird (T-333). */
+      [M + 'tracker.ts']: ['casts', 'composedOf', 'onMap', 'participates'],
       /* Die Route siebt die Zauber eines Teilnehmers für Spielende (T-334) und spiegelt den Stand einer Spielerfigur (T-355). */
       [S + 'initiative.ts']: ['casts', 'participates'],
     },
@@ -543,13 +564,29 @@ export const EDGE_READERS: readonly EdgeReader[] = [
     },
   },
   {
+    key: 'mapAreas',
+    label: 'Zones and territories',
+    area: 'play',
+    does: 'draws zones and territories on the map as squares on the grid, on their own floor, coloured by the rule of the zone or the territory’s own colour — and keeps from players those on unseen articles, hidden zones not yet found and what lies under the fog (T-219, REQ-193)',
+    uses: {
+      [M + 'areas.ts']: ['territory', 'zone'],
+      [M + 'map.ts']: ['territory', 'zone'],
+      [M + 'floors.ts']: ['territory', 'zone'],
+      [W + 'karten/karte.ts']: ['territory', 'zone'],
+    },
+  },
+  {
     key: 'turnplan',
     label: 'Turn planner',
     area: 'play',
-    does: 'builds the action bar of a creature on the map from the actions of its statblock, moves its token when the GM confirms a planned turn, and asks for an opportunity attack when the path leaves the reach of a creature on the other side (party members and allies of the encounter against the rest) (T-198); a path may pass through allies but not end on them, and difficult terrain from the zones of the map costs double — the server counts the feet again (T-349)',
+    does: 'builds the action bar of a creature on the map from the actions of its statblock, moves its token when the GM confirms a planned turn, and asks for an opportunity attack when the path leaves the reach of a creature on the other side (party members and allies of the encounter against the rest) (T-198); a path may pass through allies but not end on them, and difficult terrain from the zones of the map costs double — the server counts the feet again (T-349); on the way a player character notices hidden markers and hidden zones its passive Perception beats, and entering a zone that does something says so (T-350); a weapon in hand is an attack tile, with to-hit and damage from the statblock, its own +1 and a bonus-action off-hand attack with two light weapons (T-354)',
     uses: {
       [M + 'zugplan.ts']: ['zone'],
-      [S + 'zugplan.ts']: ['belongsTo', 'composedOf', 'memberOfParty', 'participates'],
+      /* Unterwegs bemerken (T-350): versteckte Marker und Zonen, Zonen betreten. */
+      [M + 'spotting.ts']: ['marker', 'zone'],
+      /* Waffen in der Hand sind Angriffe (T-354): Inventar, Hand, Eigenschaften der Waffe. */
+      [M + 'weapons.ts']: ['carries', 'hasProperty', 'holds'],
+      [S + 'zugplan.ts']: ['belongsTo', 'composedOf', 'memberOfParty', 'participates', 'zone'],
     },
   },
   {
@@ -684,6 +721,10 @@ export const EDGE_READERS: readonly EdgeReader[] = [
  */
 export const NOT_EDGE_WORDS: Readonly<Record<string, readonly string[]>> = {
   [M + 'types.ts']: ['crafting', 'knowledge'],
+  /* Suchwörter des Icon-Katalogs (T-461): „knowledge" am Hirn, „marker" am Pin — Tags, keine Kanten. */
+  [M + 'icons.ts']: ['knowledge', 'marker'],
+  /* `extendsMechanic.props.mode: 'overrides'` — ein Modus, nicht die Kante `overrides` (E-100). */
+  [M + 'mechanics.ts']: ['overrides'],
   [M + 'validate.ts']: ['crafting', 'knowledge'],
   [W + 'register/typ.ts']: ['carries', 'holds'],
   [W + 'register/arbeit.ts']: ['carries'],

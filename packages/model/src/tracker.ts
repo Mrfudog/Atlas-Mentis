@@ -81,6 +81,8 @@ export interface InitiativeRules extends Required<PlayerViewRules> {
   enemyActions: 'hidden' | 'shown';
   columns: TrackerColumn[];
   quickActions: QuickAction[];
+  /** Overkill (T-497): Schaden über den Stand eines Minions hinaus nennt der Tracker als Rest. */
+  overkill: 'on' | 'off';
 }
 
 export const DEFAULT_INITIATIVE_RULES: InitiativeRules = {
@@ -92,6 +94,7 @@ export const DEFAULT_INITIATIVE_RULES: InitiativeRules = {
   enemyActions: 'hidden',
   columns: ['init', 'ac', 'hp', 'effects'],
   quickActions: ['damage', 'heal', 'effect', 'remove'],
+  overkill: 'off',
 };
 
 /** Das System einer Einstellung — `null`, wenn der Tracker aus ist. */
@@ -121,6 +124,7 @@ export function initiativeRulesOf(campaign: Entity | null | undefined): Initiati
     enemyActions: eines(c['initActions'], ['hidden', 'shown'], d.enemyActions),
     columns: liste(c['initColumns'], TRACKER_COLUMNS, d.columns),
     quickActions: knoepfe,
+    overkill: eines(c['overkill'], ['on', 'off'], d.overkill),
   };
 }
 
@@ -285,8 +289,13 @@ export type TrackerOp =
   | { op: 'effect'; edge: string; entry: TimedEntry }
   | { op: 'removeEffect'; edge: string; index: number }
   | { op: 'flags'; edge: string; revealed?: boolean; identified?: boolean; ally?: boolean }
-  | { op: 'add'; to: EntityId; init?: number; ally?: boolean; label?: string }
+  /* `count` (T-333): so viele Kämpfer auf einmal — je einer eine eigene
+     Kante, denn Trefferpunkte und Zustände stehen an der Kante. */
+  | { op: 'add'; to: EntityId; init?: number; ally?: boolean; label?: string; count?: number }
   | { op: 'remove'; edge: string };
+
+/** Wie viele Kämpfer „Add" höchstens auf einmal anlegt (T-333). */
+export const MAX_ADD = 20;
 
 export interface TrackerDeps {
   /** 1 bis 20. */
@@ -323,6 +332,7 @@ export function trackerDamage(
   entities: Lookup,
   encounter: Entity,
   op: { edge: string; amount: unknown; type?: unknown },
+  options: { overkill?: boolean } = {},
 ): { encounter: Entity; creature: Entity | null; damage: TableDamage; name: string } | { error: string } {
   const rel = encounter.relations ?? [];
   const kante = rel.find((r) => r.id === op.edge && r.type === PARTICIPATES);
@@ -335,7 +345,9 @@ export function trackerDamage(
   const stats = creatureStats(ziel, entities, { conditions: entryConditions(p.conditions), actions: entryActions(p.conditions) });
   const vitals = (ziel.components?.['Vitals'] ?? {}) as Record<string, unknown>;
   const art = typeof op.type === 'string' ? op.type.trim().slice(0, 40) : '';
-  const damage = damageAtTable({ stats, vitals, edge: p, pc: primaryInterface(ziel) === 'PlayerCharacter', rolled: Math.trunc(betrag), type: art });
+  /* Ein Minion fällt an jedem Schaden (T-497); was er ist, sagt sein Statblock. */
+  const minion = stats.statblock?.components?.['Statblock']?.['minion'] === true ? { overkill: !!options.overkill } : null;
+  const damage = damageAtTable({ stats, vitals, edge: p, pc: primaryInterface(ziel) === 'PlayerCharacter', rolled: Math.trunc(betrag), type: art, minion });
   const relations = damage.edgeHp === null ? rel : rel.map((r) => (r === kante ? { ...r, props: { ...p, hp: damage.edgeHp! } as Relation['props'] } : r));
   const creature = damage.vitals ? { ...ziel, components: { ...ziel.components, Vitals: damage.vitals } } : null;
   return { encounter: mitKampf(encounter, relations, {}), creature, damage, name: p.label || entityName(ziel) };
@@ -408,13 +420,24 @@ export function applyTrackerOp(
     }
     case 'add': {
       if (!entities.get(op.to)) return { error: 'No such creature.' };
-      const props: ParticipantProps = {};
+      const anzahl = op.count == null ? 1 : Number(op.count);
+      if (!Number.isInteger(anzahl) || anzahl < 1 || anzahl > MAX_ADD) return { error: `Add between 1 and ${MAX_ADD} at once.` };
       const init = Number(op.init);
-      props.init = op.init != null && Number.isFinite(init) ? init : deps.d20() + initiativeMod(entities, op.to);
-      if (op.ally) props.ally = true;
-      if (op.label?.trim()) props.label = op.label.trim();
-      const neu = { id: deps.newId(), type: PARTICIPATES, to: op.to, props } as Relation;
-      return { encounter: behalteZug(entities, encounter, [...rel, neu]) };
+      const name = op.label?.trim() || entityName(entities.get(op.to));
+      /* Durchgezählt wird nach dem höchsten „Name n“, der schon dasteht —
+         zwei Wölfe und noch zwei sind Wolf 1 bis 4, nicht zweimal Wolf 1. */
+      const muster = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} (\\d+)$`);
+      const schon = Math.max(0, ...rel.filter((r) => r.type === PARTICIPATES).map((r) => Number(muster.exec(String(propsVon(r).label ?? ''))?.[1] ?? 0)));
+      const neu: Relation[] = [];
+      for (let i = 1; i <= anzahl; i++) {
+        const props: ParticipantProps = {};
+        props.init = op.init != null && Number.isFinite(init) ? init : deps.d20() + initiativeMod(entities, op.to);
+        if (op.ally) props.ally = true;
+        if (anzahl > 1) props.label = `${name} ${schon + i}`;
+        else if (op.label?.trim()) props.label = op.label.trim();
+        neu.push({ id: deps.newId(), type: PARTICIPATES, to: op.to, props } as Relation);
+      }
+      return { encounter: behalteZug(entities, encounter, [...rel, ...neu]) };
     }
     case 'remove': {
       /* Einträge, die an seinem Zug zählten, verlieren ihren Anker: sie zählen dann am eigenen Zug. */
@@ -496,6 +519,8 @@ export interface TrackerView {
   gm: boolean;
   rules: InitiativeRules;
   rows: TrackerRow[];
+  /** Die Karte, auf der gekämpft wird (`onMap`) — nur für die Leitung, für „Prepare on map“ (T-333). */
+  map?: EntityId;
 }
 
 /** Die Namen der Regeln am Statblock eines Teilnehmers — gelesen aus dem, was der Betrachter sieht. */
@@ -600,6 +625,7 @@ export function trackerView(
     }
     return row;
   });
+  const karte = (encounter.relations ?? []).find((r) => r.type === 'onMap')?.to;
   return {
     id: encounter.id,
     name: entityName(encounter),
@@ -609,6 +635,7 @@ export function trackerView(
     gm,
     rules,
     rows,
+    ...(gm && karte ? { map: karte } : {}),
   };
 }
 

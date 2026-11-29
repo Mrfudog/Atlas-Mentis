@@ -40,6 +40,16 @@ export interface AppTerm {
 /** Die Wörter, mit denen die App über sich selbst spricht. */
 const APP: AppTerm[] = [
   {
+    term: 'Follower',
+    sort: 'app',
+    aliases: ['Retainer', 'Companion', 'Mount'],
+    definition: 'A creature that follows a character — a retainer, companion or mount — through the relation “follows”, which carries its level.',
+    effect: 'Its statblock can take its proficiency bonus from the leader or from its level, add it where the book says “+ PB”, gain hit points per level and unlock actions by level; the sheet works the numbers out when read.',
+    example: 'A squire follows Rook at level 5: its signature strike uses DEX and +3, and its level-7 action is dimmed.',
+    translations: { de: 'Gefolge' },
+    see: '/handbook#workflows',
+  },
+  {
     term: 'Section bar',
     aliases: ['Expand all', 'Collapse all', 'Next section'],
     sort: 'app',
@@ -81,6 +91,16 @@ const APP: AppTerm[] = [
     see: '/registry',
   },
   {
+    term: 'Icon',
+    aliases: ['Icon set', 'Icon picker'],
+    sort: 'app',
+    definition: 'A small symbol from the icon set, shown before a name: a type carries one in the registry (its subtypes inherit it), a field may carry one, and an article may choose its own under Identity › Icon.',
+    effect: 'The same icon appears wherever the article or type is named — lists, quick views, the title, edges and board cards — so a place, a creature or a quest is told apart at a glance. The icon picker searches the set by name and tag. Where no name stands beside it, the icon says what it shows for screen readers.',
+    example: 'Place carries map-pin; a harbour town chooses ship, and every list shows the ship before its name.',
+    translations: { de: 'Icon' },
+    see: '/registry',
+  },
+  {
     term: 'Steps',
     aliases: ['Guided flow', 'Step'],
     sort: 'app',
@@ -98,6 +118,26 @@ const APP: AppTerm[] = [
     effect: 'The fields a type’s form names are asked in that order; required fields are asked anyway. A type without a form keeps the old behaviour.',
     example: 'A shop form that asks keeper, buy rate and wares first, so a new shop is usable at once.',
     translations: { de: 'Erfassungsmaske' },
+    see: '/registry',
+  },
+  {
+    term: 'Roleplay form',
+    aliases: ['Roleplay', 'Universal Roleplaying Template'],
+    sort: 'app',
+    definition: 'A create form for creatures that asks what you need to play them: appearance, two or three roleplaying cues, background, key info, agenda, secrets and relationships — after the Universal Roleplaying Template by The Alexandrian.',
+    effect: 'Offered under Form when you create or edit a creature; the default in World and Story. Each field shows its help when you focus it. The same fields as the Fight form, in another order — switching loses nothing.',
+    example: 'A new innkeeper: a scar and a limp, speaks in questions, hides who paid for the inn.',
+    translations: { de: 'Maske „Roleplay“' },
+    see: '/registry',
+  },
+  {
+    term: 'Fight form',
+    aliases: ['Fight'],
+    sort: 'app',
+    definition: 'A create form for creatures and statblocks with the statblock in the middle — size and token, AC, hit points, abilities, senses, resistances, legendary actions — and what the fight needs: hit points now, tactics, loot, the encounters it stands in.',
+    effect: 'Offered under Form when you create or edit a creature or a statblock; the default in Play and Rules, and the only form of a statblock. At a creature the numbers stay on its statblock; the form links there.',
+    example: 'A statblock for a cult guard, created straight from the Rules area with AC, HP and its two attacks.',
+    translations: { de: 'Maske „Fight“' },
     see: '/registry',
   },
   {
@@ -518,7 +558,7 @@ const APP: AppTerm[] = [
     aliases: ['Stack'],
     sort: 'app',
     definition: 'The layers a campaign has switched on, in order. A more specific layer may override or remove what a general one brings.',
-    effect: 'Changing the stack changes what everyone at the table can find — set it in the layers popup of the header.',
+    effect: 'Changing the stack changes what everyone at the table can find — GMs set it in the layers popup of the header (Campaign view › Turn layers on or off for the whole campaign). Each account may still narrow it for itself, or use My view.',
     translations: { de: 'Stapel' },
   },
   {
@@ -552,6 +592,28 @@ const APP: AppTerm[] = [
     sort: 'app',
     definition: 'A list filter on an article’s links and fields: has a relation or none, at least or at most so many, or one to a chosen article; with a type also has a field. Only links to articles you may see count.',
     translations: { de: 'Beziehungsfilter' },
+  },
+  {
+    term: 'Running campaign',
+    sort: 'app',
+    definition:
+      'The campaign an account is in right now (T-496). Each account chooses it in the popup under the mark, among the campaigns it has a role in; without a choice the default of the installation applies.',
+    translations: { de: 'Laufende Kampagne' },
+  },
+  {
+    term: 'Campaign view',
+    sort: 'app',
+    definition:
+      'The tab of the layers popup that shows the campaign’s layers. Unticking one hides it for this account only; the campaign does not change, and Reset brings back all of them.',
+    translations: { de: 'Kampagnensicht' },
+  },
+  {
+    term: 'My view',
+    aliases: ['Own view'],
+    sort: 'app',
+    definition:
+      'The tab of the layers popup where an account picks any layers it can read instead of the campaign’s, with saved selections. Visibility, writing and the write layer stay with the campaign.',
+    translations: { de: 'Eigene Sicht' },
   },
   {
     term: 'Write layer',
@@ -873,7 +935,7 @@ const TYPES: AppTerm[] = [
   { term: 'Story', aliases: ['Adventure'], sort: 'type', types: ['Story'], definition: 'The story of the game: an adventure, a prologue — with arcs, scenes and quests below it.', translations: { de: 'Geschichte' } },
   { term: 'Arc', aliases: ['Chapter of an adventure'], sort: 'type', types: ['Arc'], definition: 'A part of a story with stages, a hook and an outcome. A chapter of an adventure is an arc.', translations: { de: 'Handlungsbogen' } },
   { term: 'Scene', sort: 'type', types: ['Scene'], definition: 'A scene of a story; a map always belongs to one.', translations: { de: 'Szene' } },
-  { term: 'Encounter', sort: 'type', types: ['Encounter'], definition: 'A meeting with combat, conversation, a puzzle or a hazard, with its participants and their initiative.', translations: { de: 'Begegnung' } },
+  { term: 'Encounter', sort: 'type', types: ['Encounter'], definition: 'A meeting with combat, conversation, a puzzle or a hazard, with its participants and their initiative, the place it happens at, its map and its loot. Four goblins are four participants, each with its own row.', translations: { de: 'Begegnung' } },
   { term: 'Session', sort: 'type', types: ['Session'], definition: 'One evening of play: who sits at the table, which map, encounter and scene are running.', translations: { de: 'Sitzung' } },
   { term: 'Quest', sort: 'type', types: ['Quest'], definition: 'A task the party pursues, with its progress.', translations: { de: 'Auftrag' } },
   { term: 'Information', sort: 'type', types: ['Information'], definition: 'Some fields of one article — or of every article in a group, like all orcs — that someone knows; given to a character, party, faction, or to everyone with an ancestry, background, class or feat.', translations: { de: 'Information' } },
@@ -970,11 +1032,14 @@ export const GAME_TERMS: readonly string[] = [
   'Hit points',
   'Initiative',
   'Inspiration',
+  'Minion',
   'Opportunity attack',
+  'Overkill',
   'Proficiency bonus',
   'Ritual',
   'Saving throw',
   'Speed',
   'Spell slot',
   'Temporary hit points',
+  'Villain action',
 ];

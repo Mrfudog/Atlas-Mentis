@@ -205,7 +205,7 @@ export const RULE_OPTIONS: readonly RuleOptionDef[] = [
     sort: 'inventory',
     label: "Basil's sheet: grid, zones and body slots",
     does: 'The carry blocks — grids with zones for a size, a strength or any other statblock field, joined into one grid —, the draw time per body slot, what dropping and stowing cost, and the container templates.',
-    source: { settings: ['carrySheet', 'carrySquares', 'carryZones', 'slotDraw', 'handActions', 'inventoryCols', 'inventoryRows', 'container:*'] },
+    source: { settings: ['carrySheet', 'carrySquares', 'carryZones', 'slotDraw', 'handActions', 'attunementLimit', 'inventoryCols', 'inventoryRows', 'container:*'] },
     rules: ['Grid Inventory'],
     when: { field: 'inventory', is: ['grid'] },
   },
@@ -612,6 +612,20 @@ export const RULE_OPTIONS: readonly RuleOptionDef[] = [
     variants: [
       { key: 'hidden', label: 'Only the GM', does: 'The GM sees every combatant’s actions; players only their own.' },
       { key: 'shown', label: 'Players too', does: 'Players see the action names of every foe that has shown up in the order.' },
+    ],
+    when: { field: 'combat', is: ['on'] },
+  },
+  {
+    /* Overkill (T-497, Flee, Mortals!), gelesen über `initiativeRulesOf`. */
+    key: 'overkill',
+    sort: 'combat',
+    label: 'Overkill',
+    does: 'What happens to damage beyond what a minion had left. Minions are marked on their statblock and drop to 0 hit points from any damage the GM enters.',
+    source: { field: 'overkill' },
+    glossary: 'Overkill',
+    variants: [
+      { key: 'off', label: 'Off', does: 'Damage beyond a minion’s hit points is lost.' },
+      { key: 'on', label: 'On', does: 'The tracker names the damage left over, for the GM to deal to another minion within reach of the attack.' },
     ],
     when: { field: 'combat', is: ['on'] },
   },

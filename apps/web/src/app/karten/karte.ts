@@ -13,7 +13,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   addMarker,
   noteName,
@@ -163,6 +163,27 @@ import {
   confirmPlacement,
   keepOnMap,
   type PlacementSuggestion,
+  areaCells,
+  areaColor,
+  cellCorners,
+  mapAreas,
+  zoneRuleText,
+  addArea,
+  areaAt,
+  removeArea,
+  setAreaFound,
+  type NewAreaShape,
+  addDrawingSheet,
+  addStroke,
+  mapSheets,
+  removeStroke,
+  setSheetGmOnly,
+  strokeAt,
+  strokePath,
+  type MapStroke,
+  zoneLightShapes,
+  revealView,
+  redactDark,
 } from '@nw/model';
 import type { Passage, PassageKind } from '@nw/model';
 import type { MarkerView } from '@nw/model';
@@ -226,6 +247,47 @@ const RAD_PAUSE = 90;
 /** Ein Finger ist breiter als ein Mauszeiger: kleiner wird ein Marker nicht. */
 const MARKER_MIN = 26;
 
+/** Ob Zonen und Gebiete gezeigt werden (T-219) — eine Bequemlichkeit je Browser, kein Stand der Karte. */
+const FLAECHEN_SCHLUESSEL = 'nw.karte.flaechen';
+/** Ob das Zoomen auf der Karte bleibt (REQ-132). */
+const FEST_SCHLUESSEL = 'nw.karte.fest';
+function lies(k: string): string | null {
+  try {
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+}
+function schreib(k: string, v: string): void {
+  try {
+    localStorage.setItem(k, v);
+  } catch {
+    /* Ohne Speicher gilt es bis zum Neuladen. */
+  }
+}
+/** Ein geschlossener Pfad durch Punkte in Anteilen. */
+const punktePfad = (pts: readonly Pt[]): string => `M${pts.map((p) => `${r5(p.x)} ${r5(p.y)}`).join(' L')} Z`;
+const r5 = (v: number): number => Math.round(v * 100000) / 100000;
+/** Die Ecken einer Form (T-219), ein Kreis als Vieleck — für die Ausschnitte der Dunkelheit. */
+function formPunkte(s: RevealShape): Array<[number, number]> {
+  if (s.kind === 'rect') return [[s.x, s.y], [s.x + s.w, s.y], [s.x + s.w, s.y + s.h], [s.x, s.y + s.h]];
+  if (s.kind === 'circle') return Array.from({ length: 32 }, (_, i) => [s.x + s.r * Math.cos((i / 32) * 2 * Math.PI), s.y + (s.r / s.ar) * Math.sin((i / 32) * 2 * Math.PI)] as [number, number]);
+  return s.pts;
+}
+/** Eine Form ohne Gitter als Pfad (T-219): Rechteck, Ellipse, Vieleck, Strich als Linie. */
+function formPfad(s: RevealShape): string {
+  if (s.kind === 'rect') return punktePfad([{ x: s.x, y: s.y }, { x: s.x + s.w, y: s.y }, { x: s.x + s.w, y: s.y + s.h }, { x: s.x, y: s.y + s.h }]);
+  if (s.kind === 'circle') {
+    const pts: Pt[] = [];
+    for (let i = 0; i < 32; i++) {
+      const w = (i / 32) * 2 * Math.PI;
+      pts.push({ x: s.x + s.r * Math.cos(w), y: s.y + (s.r / s.ar) * Math.sin(w) });
+    }
+    return punktePfad(pts);
+  }
+  return punktePfad(s.pts.map(([x, y]) => ({ x, y })));
+}
+
 type Werkzeug =
   | 'keins'
   | 'messen'
@@ -250,10 +312,22 @@ type Werkzeug =
   | 'rahmen'
   | 'rahmenWeg'
   | 'vieleck'
+  | 'flaecheRechteck'
+  | 'flaecheEllipse'
+  | 'flaecheWeg'
+  | 'flaecheGefunden'
+  | 'stift'
+  | 'stiftLinie'
+  | 'stiftRechteck'
+  | 'stiftEllipse'
+  | 'radierer'
+  | 'sichtAufdecken'
+  | 'beschriften'
+  | 'stempel'
   | 'platzieren'
   | 'notiz';
 /** Die Werkzeuge, die mit dem Finger eine Form ziehen statt die Karte zu schieben. */
-const ZIEHT_FORM: ReadonlySet<Werkzeug> = new Set(['aufdecken', 'pinsel', 'zudecken', 'rahmen']);
+const ZIEHT_FORM: ReadonlySet<Werkzeug> = new Set(['aufdecken', 'pinsel', 'zudecken', 'rahmen', 'flaecheRechteck', 'flaecheEllipse', 'stift', 'stiftLinie', 'stiftRechteck', 'stiftEllipse']);
 /** Der Hinweis nach einem Zugvorschlag (T-204). */
 const VORSCHLAG_GESENDET = 'Sent — waiting for the GM to confirm the move.';
 /** So nah (Bildschirmpunkte) muss ein Antippen an einer Sperre liegen, um sie zu treffen. */
@@ -271,7 +345,7 @@ const r4 = (v: number): number => Math.round(Math.min(1, Math.max(0, v)) * 10000
 const PINSEL = [1, 2, 4, 8] as const;
 
 /** Die Gruppen der Werkzeugleiste (T-203). */
-type Gruppe = 'auswahl' | 'zug' | 'tokens' | 'messen' | 'ebenen' | 'nebel' | 'licht' | 'waende' | 'gitter' | 'unterkarten' | 'notizen' | 'zeichnen';
+type Gruppe = 'auswahl' | 'zug' | 'tokens' | 'messen' | 'ebenen' | 'nebel' | 'licht' | 'waende' | 'gitter' | 'unterkarten' | 'flaechen' | 'notizen' | 'zeichnen';
 interface GruppenDef {
   key: Gruppe;
   label: string;
@@ -311,9 +385,12 @@ const GRUPPEN: readonly GruppenDef[] = [
   { key: 'gitter', label: 'Grid', title: 'Set the grid on the map: origin, square size, shape', sym: '#', taste: 'G', leitung: true, braucht: ['grid'] },
   /* **Unterkarten** (T-320): einen Rahmen ziehen, die Karte wählen, in die man dort hineinzoomt. */
   { key: 'unterkarten', label: 'Sub-maps', title: 'Link a map to a frame on this one, to zoom into it', sym: '⊡', taste: 'K', leitung: true, braucht: ['frames'] },
+  /* **Zonen und Gebiete ziehen** (T-219, REQ-193): Rechteck, Ellipse oder Vieleck, auf eine Zonenart oder eine Fraktion. Da, wo Wände, Unterkarten oder Marker sind — auf Kampf- wie auf Landkarten. */
+  { key: 'flaechen', label: 'Zones', title: 'Zones (difficult terrain, darkness, traps) and territories of factions: draw them on the map', sym: '▦', taste: 'Z', leitung: true, braucht: ['walls', 'frames', 'markers'] },
   /* **Notizen** (T-214, E-070 a): eine Notiz ist ein Artikel `Note`, auf der Karte ein Marker auf sie. */
   { key: 'notizen', label: 'Notes', title: 'Notes on the map: tap where one goes, for the GM or the players', sym: '✎', taste: 'N', leitung: true, braucht: ['markers'] },
-  { key: 'zeichnen', label: 'Draw', title: 'Draw on the map', sym: '✐', taste: 'D', leitung: true, spaeter: '—' },
+  /* **Zeichnen** (T-219, REQ-142): Striche auf einer eigenen Zeichenebene (ein Blatt ohne Bild). */
+  { key: 'zeichnen', label: 'Draw', title: 'Draw on the map: pen, line, rectangle, ellipse — on a drawing layer of its own', sym: '✐', taste: 'D', leitung: true, braucht: ['walls', 'frames', 'markers'] },
 ];
 
 interface Zeiger {
@@ -362,9 +439,19 @@ interface Zeiger {
             <span aria-live="polite">{{ prozent() }}%</span>
             <button type="button" (click)="stufe(1)" aria-label="Zoom in" title="Zoom in — a sub-map that fills the view is entered">+</button>
             <button type="button" (click)="einpassen()" title="Fit the whole map">Fit</button>
+            <!-- **Kartenebene festhalten** (REQ-132): zoomen ohne in eine Unterkarte oder zur Karte darüber zu wechseln. -->
+            @if (kontext()?.children?.length || kontext()?.parents?.length) {
+              <button type="button" class="fest" [class.an]="ebeneFest()" [attr.aria-pressed]="ebeneFest()" (click)="ebeneFestUm()" aria-label="Lock map level" [title]="ebeneFest() ? 'Map level locked: zooming stays on this map. Click to zoom into sub-maps and out to the map above again.' : 'Lock the map level: zoom without entering a sub-map or leaving for the map above'">
+                <span aria-hidden="true">{{ ebeneFest() ? '🔒' : '🔓' }}</span>
+              </button>
+            }
           </span>
           @if (blaetter().length > 1) {
             <button type="button" [attr.aria-expanded]="blaetterOffen()" (click)="blaetterOffen.set(!blaetterOffen())">Layers</button>
+          }
+          @if (flaechen().length) {
+            <!-- Zonen und Gebiete ein- und ausblenden (T-219) — eine Sache der Sicht, gemerkt im Browser. -->
+            <button type="button" class="flaechen-knopf" [class.an]="flaechenAn()" [attr.aria-pressed]="flaechenAn()" (click)="flaechenUm()" [title]="flaechenAn() ? 'Hide zones and territories: ' + flaechenText() : 'Show zones and territories: ' + flaechenText()">Areas</button>
           }
           <!-- Am Telefon stehen Sicht und Freigabe in einem Menü (T-320): die Karte braucht den Platz. -->
           <!-- Ohne Schreibrecht steht darin nichts (seit T-325 ist Party ein Panel der Leiste). -->
@@ -528,6 +615,98 @@ interface Zeiger {
                 <p class="fehler" role="alert">{{ f }}</p>
               }
               <p class="hint">For every {{ kartenArt() }} map of this campaign; the map's kind is set in its fields. Fog that is on and a map that is not bright keep their tools. All kinds at once under <a [routerLink]="['/artikel', kontext()!.campaign]">Rules &amp; options</a> › Map tools.</p>
+            </div>
+          }
+          @if (aktiv() === 'zeichnen' && darfSchreiben()) {
+            <!-- **Zeichnen** (T-219, REQ-142): auf eine Zeichenebene — ohne Wahl legt der erste Strich eine an. -->
+            <div class="unterleiste" role="toolbar" aria-label="Draw">
+              <label>
+                Layer
+                <select (change)="zeichenBlatt.set($any($event.target).value || null)" aria-label="Drawing layer">
+                  <option value="" [selected]="!zeichenBlattJetzt()">new drawing layer</option>
+                  @for (b of zeichenBlaetter(); track b.id) {
+                    <option [value]="b.id" [selected]="zeichenBlattJetzt() === b.id">{{ b.name }}{{ b.gmOnly ? ' (GM)' : '' }}</option>
+                  }
+                </select>
+              </label>
+              @for (z of STIFTE; track z.key) {
+                <button type="button" [class.an]="werkzeug() === z.key" [attr.aria-pressed]="werkzeug() === z.key" (click)="waehle(z.key)" [title]="z.title">{{ z.label }}</button>
+              }
+              <label title="Colour of the next stroke">
+                <input type="color" [value]="stiftFarbe()" (input)="stiftFarbe.set($any($event.target).value)" aria-label="Pen colour" />
+              </label>
+              <label>
+                Width
+                <select (change)="stiftBreite.set(+$any($event.target).value)" aria-label="Pen width">
+                  @for (b of STIFT_BREITEN; track b.wert) {
+                    <option [value]="b.wert" [selected]="stiftBreite() === b.wert">{{ b.label }}</option>
+                  }
+                </select>
+              </label>
+              <button type="button" [class.an]="werkzeug() === 'beschriften'" [attr.aria-pressed]="werkzeug() === 'beschriften'" (click)="waehle('beschriften')" title="Type a label, then tap where it goes">Text</button>
+              <button type="button" [class.an]="werkzeug() === 'stempel'" [attr.aria-pressed]="werkzeug() === 'stempel'" (click)="waehle('stempel')" title="Pick a stamp, then tap where it goes">Stamp</button>
+              @if (werkzeug() === 'beschriften') {
+                <label>
+                  <input type="text" maxlength="200" [value]="beschriftung()" (input)="beschriftung.set($any($event.target).value)" aria-label="Label text" placeholder="Label" />
+                </label>
+              }
+              @if (werkzeug() === 'stempel') {
+                <span role="group" aria-label="Stamps" class="stempel-wahl">
+                  @for (z of STEMPEL; track z.zeichen) {
+                    <button type="button" class="klein" [class.an]="stempelZeichen() === z.zeichen" [attr.aria-pressed]="stempelZeichen() === z.zeichen" (click)="stempelZeichen.set(z.zeichen)" [attr.aria-label]="z.name" [title]="z.name">{{ z.zeichen }}</button>
+                  }
+                </span>
+              }
+              @if (werkzeug() === 'beschriften' || werkzeug() === 'stempel') {
+                <label>
+                  Size
+                  <select (change)="textGroesse.set(+$any($event.target).value)" aria-label="Text size">
+                    @for (g of TEXT_GROESSEN; track g.wert) {
+                      <option [value]="g.wert" [selected]="textGroesse() === g.wert">{{ g.label }}</option>
+                    }
+                  </select>
+                </label>
+              }
+              <button type="button" [class.an]="werkzeug() === 'radierer'" [attr.aria-pressed]="werkzeug() === 'radierer'" (click)="waehle('radierer')" title="Tap a stroke, label or stamp to erase it">Erase</button>
+              @if (zeichenBlattJetzt(); as bid) {
+                <label title="Only the GM sees this layer; players never get it">
+                  <input type="checkbox" [checked]="zeichenBlattLeitung()" (change)="zeichenBlattLeitungSetzen(bid, $any($event.target).checked)" />
+                  GM only
+                </label>
+              }
+            </div>
+          }
+          @if (aktiv() === 'flaechen' && darfSchreiben()) {
+            <!-- **Zonen und Gebiete ziehen** (T-219): erst wählen, wofür die Fläche steht, dann die Form. -->
+            <div class="unterleiste" role="toolbar" aria-label="Zones">
+              <label>
+                For
+                <select (change)="flaecheZiel.set($any($event.target).value || null)" aria-label="What the area stands for">
+                  <option value="" [selected]="!flaecheZiel()">choose a zone kind or faction…</option>
+                  @if (flaecheWahl().zonen.length) {
+                    <optgroup label="Zone kinds">
+                      @for (z of flaecheWahl().zonen; track z.id) {
+                        <option [value]="'zone:' + z.id" [selected]="flaecheZiel() === 'zone:' + z.id">{{ z.name }}</option>
+                      }
+                    </optgroup>
+                  }
+                  @if (flaecheWahl().gebiete.length) {
+                    <optgroup label="Territory of">
+                      @for (z of flaecheWahl().gebiete; track z.id) {
+                        <option [value]="'territory:' + z.id" [selected]="flaecheZiel() === 'territory:' + z.id">{{ z.name }}</option>
+                      }
+                    </optgroup>
+                  }
+                </select>
+              </label>
+              <button type="button" [disabled]="!flaecheZiel()" [class.an]="werkzeug() === 'flaecheRechteck'" [attr.aria-pressed]="werkzeug() === 'flaecheRechteck'" (click)="waehle('flaecheRechteck')" title="Drag a rectangle">Rectangle</button>
+              <button type="button" [disabled]="!flaecheZiel()" [class.an]="werkzeug() === 'flaecheEllipse'" [attr.aria-pressed]="werkzeug() === 'flaecheEllipse'" (click)="waehle('flaecheEllipse')" title="Drag the box of an ellipse or circle">Ellipse</button>
+              <button type="button" [disabled]="!flaecheZiel()" [class.an]="werkzeug() === 'vieleck' && vieleckFuer()?.art === 'flaeche'" [attr.aria-pressed]="werkzeug() === 'vieleck' && vieleckFuer()?.art === 'flaeche'" (click)="vieleckBeginnen({ art: 'flaeche' })" title="Tap the corners of the area">Polygon</button>
+              <button type="button" [class.an]="werkzeug() === 'flaecheGefunden'" [attr.aria-pressed]="werkzeug() === 'flaecheGefunden'" (click)="waehle('flaecheGefunden')" title="Tap a hidden zone to mark it found — players see it there from then on; tap again to hide it">Found</button>
+              <button type="button" [class.an]="werkzeug() === 'flaecheWeg'" [attr.aria-pressed]="werkzeug() === 'flaecheWeg'" (click)="waehle('flaecheWeg')" title="Tap a zone or territory to remove it; the zone kind or faction stays">Remove</button>
+              @if (flaecheFehler(); as f) {
+                <span class="fehler" role="alert">{{ f }}</span>
+              }
             </div>
           }
           @if (aktiv() === 'unterkarten' && darfSchreiben()) {
@@ -756,6 +935,8 @@ interface Zeiger {
                 </select>
               </label>
               <button type="button" [class.an]="werkzeug() === 'zudecken'" [attr.aria-pressed]="werkzeug() === 'zudecken'" (click)="waehle('zudecken')" title="Drag a rectangle: what lies in it is covered again">Hide</button>
+              <!-- **Sicht aufdecken** (T-219): was ein Token von seinem Platz aus sieht — Wände, Licht und Dunkelsicht gerechnet wie beim Zug. -->
+              <button type="button" [class.an]="werkzeug() === 'sichtAufdecken'" [attr.aria-pressed]="werkzeug() === 'sichtAufdecken'" (click)="waehle('sichtAufdecken')" title="Tap a token: reveal what it sees from where it stands — up to walls, in the dark only its darkvision and the lights it sees">Reveal sight</button>
               <label title="Moving a token on a fogged map reveals the way it went. The campaign sets the default (Rules &amp; options); this map may say otherwise.">
                 Reveal along moves
                 <select (change)="pfadAufdeckenSetzen($any($event.target).value)" aria-label="Reveal along moves on this map">
@@ -1149,18 +1330,41 @@ interface Zeiger {
                       (error)="bildFehlt.set(true)"
                     />
                   } @else {
-                    <img
-                      class="blatt"
-                      [src]="adresse(s.image)"
-                      alt=""
-                      [style.opacity]="s.opacity"
-                      draggable="false"
-                      (load)="ohneGrund() && geladen($event)"
-                    />
+                    @if (s.image) {
+                      <img
+                        class="blatt"
+                        [src]="adresse(s.image)"
+                        alt=""
+                        [style.opacity]="s.opacity"
+                        draggable="false"
+                        (load)="ohneGrund() && geladen($event)"
+                      />
+                    }
+                    @if (s.strokes.length) {
+                      <!-- **Die Zeichenebene** (T-219, REQ-142): gleiche Achsen, damit ein Strich rund bleibt. -->
+                      <svg class="striche" [attr.viewBox]="'0 0 1 ' + seitenverhaeltnis()" preserveAspectRatio="none" aria-hidden="true" [style.opacity]="s.opacity" [attr.data-sheet]="s.id">
+                        @for (st of s.strokes; track st.id) {
+                          @if (st.kind === 'text') {
+                            <!-- Text und Stempel (T-219): als Textknoten, nie als HTML. -->
+                            <text class="beschriftung" [attr.x]="st.pts[0]![0]" [attr.y]="st.pts[0]![1] * seitenverhaeltnis()" [attr.font-size]="st.width" [style.fill]="st.color">{{ st.text }}</text>
+                          } @else {
+                            <path class="strich" [attr.d]="strichPfad(st)" [style.stroke]="st.color" [style.stroke-width]="st.width" />
+                          }
+                        }
+                      </svg>
+                    }
                   }
                 }
                 @if (gitter(); as g) {
                   <div class="gitter" aria-hidden="true" [style.background-image]="g.bild" [style.background-size]="g.groesse" [style.background-position]="g.lage"></div>
+                }
+                @if (flaechenGezeigt().length) {
+                  <!-- **Zonen und Gebiete** (T-219, REQ-193): aufs Gitter gerastert, über dem Bild und unter den Markern. -->
+                  <svg class="flaechen" viewBox="0 0 1 1" preserveAspectRatio="none" role="img" [attr.aria-label]="flaechenText()">
+                    @for (f of flaechenGezeigt(); track f.id) {
+                      <path class="flaeche" [class.gebiet]="f.type === 'territory'" [class.versteckt]="f.versteckt" [class.finster]="f.finster" [attr.data-name]="f.name" [attr.d]="f.d" [style.fill]="f.farbe" [style.fill-opacity]="f.deckkraft" [style.stroke]="f.farbe" vector-effect="non-scaling-stroke" />
+                    }
+                  </svg>
                 }
                 @for (k of rahmen(); track k.id) {
                   @if (k.raster; as r) {
@@ -1321,6 +1525,11 @@ interface Zeiger {
                     (pointerdown)="$event.stopPropagation()"
                     (click)="tuerKlick(t)"
                   ></button>
+                }
+                @if (stiftVorschau(); as sv) {
+                  <svg class="striche vorschau-strich" [attr.viewBox]="'0 0 1 ' + seitenverhaeltnis()" preserveAspectRatio="none" aria-hidden="true">
+                    <path class="strich" [attr.d]="sv.d" [style.stroke]="sv.color" [style.stroke-width]="sv.width" />
+                  </svg>
                 }
                 @if (vorschau(); as v) {
                   <div class="vorschau" [class.zu]="v.zu" [style.left.%]="v.x * 100" [style.top.%]="v.y * 100" [style.width.%]="v.w * 100" [style.height.%]="v.h * 100"></div>
@@ -1572,7 +1781,7 @@ interface Zeiger {
                     [title]="m.groesse ? m.titel + ' — ' + m.groesse : m.titel"
                     [attr.aria-label]="m.titel"
                     (pointerdown)="greifen($event, m)"
-                    (click)="werkzeug() === 'licht' ? lichtGeben(m.rel.id) : werkzeug() === 'lichtSchalter' ? lichtSchalten(m.rel.id) : werkzeug() === 'tokenWeg' ? tokenWeg(m.rel.id) : werkzeug() === 'tokenGroesse' ? groesseGeben(m.rel.id) : werkzeug() === 'asset' ? assetWaehlen(m) : kurzansicht($event, m.to, m.rel.id)"
+                    (click)="werkzeug() === 'sichtAufdecken' ? sichtAufdecken(m.rel.id) : werkzeug() === 'licht' ? lichtGeben(m.rel.id) : werkzeug() === 'lichtSchalter' ? lichtSchalten(m.rel.id) : werkzeug() === 'tokenWeg' ? tokenWeg(m.rel.id) : werkzeug() === 'tokenGroesse' ? groesseGeben(m.rel.id) : werkzeug() === 'asset' ? assetWaehlen(m) : kurzansicht($event, m.to, m.rel.id)"
                   >
                     @if (m.kind === 'light') {
                       <span aria-hidden="true">☀</span>
@@ -1664,6 +1873,8 @@ interface Zeiger {
             (setzen)="einenSetzen($event)"
             (alleSetzen)="blockSetzen($event)"
             (vorbereiten)="blockSetzen($event.ids, $event.encounter)"
+            [vorbereitenFuer]="karte() && nat() ? vorbereitenFuer() : null"
+            (vorbereitet)="vorbereitetFertig()"
           />
         }
       </div>
@@ -1762,6 +1973,22 @@ interface Zeiger {
           Token size — tap a token: it covers {{ groesseWahl() === null ? 'the squares its statblock size needs' : groesseWahl() + ' × ' + groesseWahl() + ' squares' }}.
         } @else if (werkzeug() === 'asset') {
           {{ gewaehltesAsset() ? 'Set the asset above; tap another to switch.' : 'Tap an asset to set it up. Drag one to move it.' }}
+        } @else if (werkzeug() === 'flaecheRechteck' || werkzeug() === 'flaecheEllipse') {
+          {{ werkzeug() === 'flaecheRechteck' ? 'Rectangle' : 'Ellipse' }} — drag over the map; the squares whose centre lies inside belong to {{ flaecheZielName() }}.
+        } @else if (werkzeug() === 'stift' || werkzeug() === 'stiftLinie' || werkzeug() === 'stiftRechteck' || werkzeug() === 'stiftEllipse') {
+          {{ werkzeug() === 'stift' ? 'Pen — draw with the mouse or a finger.' : 'Drag from one corner to the other.' }} Strokes go on {{ zeichenBlattName() }}.
+        } @else if (werkzeug() === 'beschriften') {
+          {{ beschriftung().trim() ? 'Tap where “' + beschriftung().trim() + '” goes.' : 'Type the label above, then tap where it goes.' }}
+        } @else if (werkzeug() === 'stempel') {
+          Tap where the stamp {{ stempelZeichen() }} goes.
+        } @else if (werkzeug() === 'radierer') {
+          Tap a stroke, label or stamp to erase it.
+        } @else if (werkzeug() === 'sichtAufdecken') {
+          Reveal sight — tap a token: what it sees from where it stands is revealed{{ jeFigur() ? ' for that character' : '' }}.
+        } @else if (werkzeug() === 'flaecheWeg') {
+          Tap a zone or territory to remove it.
+        } @else if (werkzeug() === 'flaecheGefunden') {
+          Tap a hidden zone (dashed) to mark it found — or found again to hide it.
         } @else if (werkzeug() === 'rahmen') {
           Link map — drag a frame over the part of this map, then pick the map you zoom into there.
         } @else if (werkzeug() === 'rahmenWeg') {
@@ -1801,7 +2028,7 @@ interface Zeiger {
       </p>
     </div>
   `,
-  styleUrls: ['./karte.scss', './sperren.scss', './editor.scss', './spiel.scss', './ebenen.scss', './werkzeuge.scss', './verknuepfung.scss', './markeransicht.scss', './notizen.scss'],
+  styleUrls: ['./karte.scss', './sperren.scss', './editor.scss', './spiel.scss', './ebenen.scss', './werkzeuge.scss', './verknuepfung.scss', './markeransicht.scss', './notizen.scss', './flaechen.scss', './zeichnen.scss'],
 })
 export class Karte {
   readonly id = input.required<string>();
@@ -2030,7 +2257,24 @@ export class Karte {
     /* Nebel je Figur (T-204): die Sicht der gewählten Figur, ohne Wahl nur
        das für alle Aufgedeckte. */
     const fuer = this.nebelFuer();
-    return redactMap(e, { gm: false, sees: () => true, fog: this.regeln().fog, own: (id) => id === fuer });
+    const gesiebt = redactMap(e, { gm: false, sees: () => true, fog: this.regeln().fog, own: (id) => id === fuer });
+    /* **Im Dunkeln dasselbe wie der Server** (T-219, `redactDark`): als eine
+       Figur nur, was sie sieht; als alle Spielenden, was irgendeine
+       Spielerfigur (oder die Gruppe) sieht. Gerechnet mit der Bildgrösse
+       der gezeigten Ebene — gezeichnet wird nur sie. */
+    const ziele = this.kontext()?.targets ?? {};
+    const augen = (id: string): boolean => (fuer ? id === fuer : ziele[id]?.type === 'PlayerCharacter' || ziele[id]?.type === 'Party');
+    const info = this.kontext()?.areas ?? {};
+    const art = (id: string): Entity | undefined =>
+      info[id]?.rule?.light ? ({ id, name: '', interfaces: ['ZoneKind'], components: { ZoneKind: { light: info[id]!.rule!.light } } } as Entity) : undefined;
+    return redactDark(gesiebt, {
+      nat: () => this.nat(),
+      eyes: augen,
+      darkvision: (id) => this.kontext()?.darkvision?.[id] ?? 0,
+      carried: () => this.getragen(),
+      keep: augen,
+      zones: (v) => zoneLightShapes(v, art),
+    });
   });
   protected readonly angezeigt = computed(() => {
     const e = this.angezeigtGanz();
@@ -2145,6 +2389,61 @@ export class Karte {
     const s = this.einst();
     return s ? gridGeometry(s, this.nat()) : null;
   });
+  /**
+   * **Zonen und Gebiete** (T-219, REQ-193) dieser Ebene, wie sie gezeichnet
+   * werden: mit Gitter die Felder, deren Mitte in der Form liegt
+   * (`areaCells`, dieselbe Regel wie das Gelände im Zugplan), ohne Gitter
+   * die Form selbst. Was hier ankommt, hat der Server gesiebt (`redactMap`);
+   * in „View as“ rechnet `angezeigt` dasselbe als Vorschau. Name und Regel
+   * kommen aus dem Kontext (`areas`) — neu, wenn die Karte über den
+   * Live-Kanal neu kommt (T-399).
+   */
+  protected readonly flaechen = computed(() => {
+    const e = this.angezeigt();
+    if (!e) return [];
+    const geo = this.geoJetzt();
+    const info = this.kontext()?.areas ?? {};
+    const leitung = !this.spielersicht() && this.darfSchreiben();
+    return mapAreas(e).map((a) => {
+      const i = info[a.to];
+      const rule = i?.rule ?? {};
+      const zellen = geo ? areaCells(geo, a.shape) : null;
+      const d = zellen ? zellen.map((c) => punktePfad(cellCorners(geo!, c))).join(' ') : formPfad(a.shape);
+      const regel = a.type === 'zone' ? zoneRuleText(rule) : '';
+      const name = i?.name ?? (a.type === 'zone' ? 'Zone' : 'Territory');
+      /* **Magische Dunkelheit** (T-219): Spielende sehen hinein so wenig wie in die dunkle Karte — die Leitung sieht durch. */
+      const finster = rule.light === 'dark' && !this.alsLeitung();
+      return {
+        id: a.id,
+        type: a.type,
+        name: regel ? `${name} (${regel})` : name,
+        d,
+        farbe: finster ? DUNKEL_FARBE : areaColor(a, rule),
+        deckkraft: finster ? 0.94 : a.opacity,
+        finster,
+        /* Eine versteckte Zone, die noch niemand fand — nur die Leitung hat sie. */
+        versteckt: leitung && !!rule.hidden && !a.found,
+      };
+    });
+  });
+  protected readonly flaechenText = computed(() => this.flaechen().map((f) => f.name).join(', '));
+  /** Was gezeichnet wird: ausgeblendet bleibt die Dunkelheit stehen — sie ist Sicht, keine Beschriftung. */
+  protected readonly flaechenGezeigt = computed(() => (this.flaechenAn() ? this.flaechen() : this.flaechen().filter((f) => f.finster)));
+  /** Das Licht der Zonen dieser Ebene (T-219), aus der Regel ihrer Art im Kontext. */
+  private readonly zonenLicht = computed(() => {
+    const e = this.angezeigt();
+    const info = this.kontext()?.areas ?? {};
+    return e ? zoneLightShapes(e, (id) => (info[id]?.rule?.light ? ({ id, name: '', interfaces: ['ZoneKind'], components: { ZoneKind: { light: info[id]!.rule!.light } } } as Entity) : undefined)) : [];
+  });
+  private readonly flaechenWahl = signal<boolean>(lies(FLAECHEN_SCHLUESSEL) !== 'off');
+  /* Beim Ziehen stehen sie immer da — sonst zöge man ins Leere. */
+  protected readonly flaechenAn = computed(() => this.flaechenWahl() || this.aktiv() === 'flaechen');
+  protected flaechenUm(): void {
+    const an = !this.flaechenWahl();
+    this.flaechenWahl.set(an);
+    schreib(FLAECHEN_SCHLUESSEL, an ? 'on' : 'off');
+  }
+
   /** Die Flächen der Übergänge auf dieser Ebene, als Punkte für das SVG. Ohne eigene Fläche nur, solange die Karte offen ist. */
   protected readonly uebergangFlaechen = computed(() => {
     const geo = this.geoJetzt();
@@ -2693,6 +2992,18 @@ export class Karte {
     this.zoom.set(neu);
   }
 
+  /**
+   * **Die Kartenebene festhalten** (REQ-132, T-219): Rad, Tasten und
+   * Kneifen zoomen nur, Brotkrumen und Rahmen zum Anklicken bleiben. Eine
+   * Bequemlichkeit je Browser wie „Areas“, kein Stand der Karte.
+   */
+  protected readonly ebeneFest = signal<boolean>(lies(FEST_SCHLUESSEL) === 'on');
+  protected ebeneFestUm(): void {
+    const an = !this.ebeneFest();
+    this.ebeneFest.set(an);
+    schreib(FEST_SCHLUESSEL, an ? 'on' : 'off');
+  }
+
   /** Ein Zoomschritt — hinein in eine Unterkarte, hinaus zur Karte darüber, oder näher. */
   protected stufe(richtung: 1 | -1, fx?: number, fy?: number): void {
     const e = this.karte();
@@ -2709,6 +3020,7 @@ export class Karte {
       nat: this.nat(),
       viewport: this.fenster(),
       ...(visible ? { visible } : {}),
+      locked: this.ebeneFest(),
     });
     if (s.kind === 'zoom') this.zoomenAuf(s.zoom, fx, fy);
     else this.gehe(s.id);
@@ -2803,7 +3115,8 @@ export class Karte {
         {
           ...k,
           show,
-          nah: frameNear(k.frame, nat, zoom, f, k.near ?? MAP_NEAR),
+          /* Festgehalten (REQ-132) sagt kein Rahmen „zoom in to enter“ an — er wird nicht betreten. */
+          nah: !this.ebeneFest() && frameNear(k.frame, nat, zoom, f, k.near ?? MAP_NEAR),
           punkte: form ? form.map(([x, y]) => `${x},${y}`).join(' ') : null,
           mitte: linkCentre({ frame: k.frame, area: k.area ?? null }),
           raster: bearbeiten ? this.unterRaster(k) : null,
@@ -3305,14 +3618,15 @@ export class Karte {
     if (st && st.pointer === ev.pointerId) {
       const pt = this.punkt(ev);
       if (!pt) return;
-      if (this.werkzeug() !== 'pinsel') {
+      if (this.werkzeug() !== 'pinsel' && this.werkzeug() !== 'stift') {
         this.strich.set({ ...st, pts: [st.pts[0]!, pt] });
         return;
       }
       /* Ein Punkt je halbem Halbmesser: genug für eine runde Spur, und
-         ein langer Strich bleibt eine kurze Liste. */
+         ein langer Strich bleibt eine kurze Liste. Der Stift (T-219) nimmt
+         dichter auf — eine Schrift ist feiner als ein Nebelpinsel. */
       const letzter = st.pts.at(-1)!;
-      const r = this.pinselRadius();
+      const r = this.werkzeug() === 'stift' ? Math.max(this.stiftBreite(), 0.003) : this.pinselRadius();
       if (Math.hypot(pt.x - letzter.x, (pt.y - letzter.y) * this.seitenverhaeltnis()) >= r / 2) {
         this.strich.set({ ...st, pts: [...st.pts, pt] });
       }
@@ -3455,7 +3769,8 @@ export class Karte {
     const k = this.kneifen;
     this.kneifen = null;
     this.zeiger.clear();
-    if (!k) return;
+    /* Festgehalten (REQ-132): Kneifen zoomt nur. */
+    if (!k || this.ebeneFest()) return;
     if (this.kneifenZiel > k.z0) {
       const visible = this.sichtbar();
       const focus = this.fokus();
@@ -3641,6 +3956,7 @@ export class Karte {
     this.aktiv.set(neu);
     this.waehle('keins');
     this.werkzeug.set(neu === 'messen' ? 'messen' : neu === 'notizen' ? 'notiz' : 'keins');
+    if (neu === 'flaechen') void this.flaecheLaden();
   }
 
   protected readonly werkzeug = signal<Werkzeug>('keins');
@@ -3744,6 +4060,24 @@ export class Karte {
     } else if (this.werkzeug() === 'vieleck') {
       /* Einrasten wie an den Wänden, dazu an die Ecken der übrigen Formen. */
       this.vieleckTippen(this.einrasten(pt, ev.altKey, ev.pointerType !== 'mouse', undefined, this.vieleckFang()).pt);
+    } else if (this.werkzeug() === 'beschriften' || this.werkzeug() === 'stempel') {
+      const text = this.werkzeug() === 'stempel' ? this.stempelZeichen() : this.beschriftung().trim();
+      if (!text) {
+        this.hinweis.set('Type the label first.');
+        return;
+      }
+      this.textAnlegen(pt, text);
+    } else if (this.werkzeug() === 'radierer') {
+      const e = this.karte();
+      const tol = SPERRE_TREFFER / Math.max(1, this.breite());
+      const s = e ? strokeAt(e, pt, this.seitenverhaeltnis(), tol) : null;
+      if (e && s) void this.schreiben(removeStroke(e, s.sheet, s.stroke));
+    } else if (this.werkzeug() === 'flaecheWeg' || this.werkzeug() === 'flaecheGefunden') {
+      const e = this.karte();
+      const a = e ? areaAt(e, pt) : null;
+      if (!e || !a) return;
+      if (this.werkzeug() === 'flaecheWeg') void this.schreiben(removeArea(e, a.id));
+      else if (a.type === 'zone') void this.schreiben(setAreaFound(e, a.id, !a.found));
     } else if (this.werkzeug() === 'schloss') {
       const t = this.tueren().find((x) => x.id === this.sperreBei(pt, isDoor)?.id);
       if (t) void this.tuerKlick(t);
@@ -4135,7 +4469,21 @@ export class Karte {
    * Panel klappt aus der Leiste auf.
    */
   private readonly seiteWahl = signal<boolean | null>(null);
-  protected readonly seiteOffen = computed(() => this.seiteWahl() ?? false);
+  /**
+   * **„Prepare on map“ vom Tracker** (T-333): `?prepare=<Begegnung>` öffnet
+   * die Seitenleiste, und die setzt die Beteiligten einmal verborgen
+   * (`blockSetzen` mit Begegnung, wie „Prepare n“). Danach fällt der
+   * Parameter weg — ein Neuladen setzt nicht ein zweites Mal.
+   */
+  protected readonly vorbereitenFuer = signal<string | null>(inject(ActivatedRoute).snapshot.queryParamMap.get('prepare'));
+  protected vorbereitetFertig(): void {
+    if (!this.vorbereitenFuer()) return;
+    /* Die Leiste bleibt offen: dort steht jetzt „n of n on this map“. */
+    if (this.seiteWahl() === null) this.seiteWahl.set(true);
+    this.vorbereitenFuer.set(null);
+    void this.router.navigate([], { queryParams: { prepare: null }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+  protected readonly seiteOffen = computed(() => this.seiteWahl() ?? !!this.vorbereitenFuer());
   protected seiteUm(): void {
     this.seiteWahl.set(!this.seiteOffen());
   }
@@ -4538,7 +4886,7 @@ export class Karte {
   private readonly strich = signal<{ pointer: number; pts: Pt[] } | null>(null);
 
   /** Höhe durch Breite des Kartenbildes; ohne Mass 1. */
-  private readonly seitenverhaeltnis = computed(() => {
+  protected readonly seitenverhaeltnis = computed(() => {
     const n = this.nat();
     return n && n.w > 0 ? n.h / n.w : 1;
   });
@@ -4573,7 +4921,7 @@ export class Karte {
   protected readonly vorschau = computed(() => {
     const st = this.strich();
     const w = this.werkzeug();
-    if (!st || st.pts.length < 2 || w === 'pinsel') return null;
+    if (!st || st.pts.length < 2 || w === 'pinsel' || w.startsWith('stift')) return null;
     return { ...this.kasten(st.pts[0]!, st.pts[1]!), zu: w === 'zudecken' };
   });
 
@@ -4585,11 +4933,24 @@ export class Karte {
       void this.schreiben(revealArea(e, this.strichForm(pts, this.fuerWen())));
       return;
     }
+    if (w === 'stift' || w === 'stiftLinie' || w === 'stiftRechteck' || w === 'stiftEllipse') {
+      this.strichAnlegen(w, pts);
+      return;
+    }
     if (pts.length < 2) return;
     const k = this.kasten(pts[0]!, pts[1]!);
     /* Ein Antippen ist kein Rechteck. */
     if (k.w < 0.005 && k.h < 0.005) return;
     const fuer = this.fuerWen();
+    if (w === 'flaecheRechteck') {
+      this.flaecheAnlegen({ kind: 'rect', ...k });
+      return;
+    }
+    if (w === 'flaecheEllipse') {
+      const umriss = shapeOutline('ellipse', [pts[0]!, pts[1]!]).pts;
+      this.flaecheAnlegen({ kind: 'poly', pts: umriss.map((p) => [p.x, p.y] as [number, number]) });
+      return;
+    }
     if (w === 'rahmen') {
       this.rahmenNeu.set(k);
       this.rahmenZiel.set(null);
@@ -4598,6 +4959,145 @@ export class Karte {
     }
     if (w === 'aufdecken') void this.schreiben(revealArea(e, { id: `s-${crypto.randomUUID()}`, kind: 'rect', ...k, ...(fuer ? { for: fuer } : {}) }));
     else if (w === 'zudecken') void this.schreiben(coverArea(e, k));
+  }
+
+  // ---------------------------------------------------- Zeichnen (T-219)
+
+  protected readonly STIFTE: readonly { key: Werkzeug; label: string; title: string }[] = [
+    { key: 'stift', label: 'Pen', title: 'Draw freehand' },
+    { key: 'stiftLinie', label: 'Line', title: 'Drag a straight line' },
+    { key: 'stiftRechteck', label: 'Rectangle', title: 'Drag a rectangle' },
+    { key: 'stiftEllipse', label: 'Ellipse', title: 'Drag the box of an ellipse or circle' },
+  ];
+  /** Breiten in Anteilen der Kartenbreite — sie wachsen beim Zoomen mit wie das Bild. */
+  protected readonly STIFT_BREITEN = [
+    { label: 'Thin', wert: 0.002 },
+    { label: 'Medium', wert: 0.004 },
+    { label: 'Thick', wert: 0.009 },
+  ];
+  protected readonly stiftFarbe = signal('#8b1a1a');
+  protected readonly stiftBreite = signal(0.004);
+  /** Die gewählte Zeichenebene; `null` heisst: der nächste Strich legt eine an. */
+  protected readonly zeichenBlatt = signal<string | null>(null);
+  /** Die Blätter ohne Bild — darauf wird gezeichnet. Eines mit Bild ist ein Bild und keine Zeichnung. */
+  protected readonly zeichenBlaetter = computed(() => {
+    const e = this.karte();
+    return e ? mapSheets(e).filter((s) => !s.base && !s.image) : [];
+  });
+  protected readonly zeichenBlattJetzt = computed(() => {
+    const w = this.zeichenBlatt();
+    const alle = this.zeichenBlaetter();
+    return alle.some((b) => b.id === w) ? w : (alle.at(-1)?.id ?? null);
+  });
+  protected readonly zeichenBlattName = computed(() => this.zeichenBlaetter().find((b) => b.id === this.zeichenBlattJetzt())?.name ?? 'a new drawing layer');
+  protected readonly zeichenBlattLeitung = computed(() => this.zeichenBlaetter().find((b) => b.id === this.zeichenBlattJetzt())?.gmOnly ?? false);
+  protected zeichenBlattLeitungSetzen(id: string, an: boolean): void {
+    const e = this.karte();
+    if (e) void this.schreiben(setSheetGmOnly(e, id, an));
+  }
+  protected strichPfad(s: MapStroke): string {
+    return strokePath(s, this.seitenverhaeltnis());
+  }
+  /** Was der Stift gerade zieht. */
+  protected readonly stiftVorschau = computed(() => {
+    const st = this.strich();
+    const w = this.werkzeug();
+    if (!st || st.pts.length < 2 || !(w === 'stift' || w === 'stiftLinie' || w === 'stiftRechteck' || w === 'stiftEllipse')) return null;
+    const kind = w === 'stift' ? 'path' : w === 'stiftLinie' ? 'line' : w === 'stiftRechteck' ? 'rect' : 'ellipse';
+    const pts = st.pts.map((p) => [p.x, p.y] as [number, number]);
+    return { d: strokePath({ id: '', kind, pts, color: '', width: 0 }, this.seitenverhaeltnis()), color: this.stiftFarbe(), width: this.stiftBreite() };
+  });
+  /** Text und Stempel (T-219): ein Wort oder ein Zeichen auf der Zeichenebene, in Anteilen der Breite gross. */
+  protected readonly STEMPEL = [
+    { zeichen: '☠', name: 'Danger' },
+    { zeichen: '⚠', name: 'Warning' },
+    { zeichen: '✕', name: 'Mark' },
+    { zeichen: '★', name: 'Star' },
+    { zeichen: '⚑', name: 'Flag' },
+    { zeichen: '⚔', name: 'Battle' },
+    { zeichen: '⌂', name: 'House' },
+    { zeichen: '?', name: 'Unknown' },
+  ];
+  protected readonly TEXT_GROESSEN = [
+    { label: 'Small', wert: 0.015 },
+    { label: 'Medium', wert: 0.025 },
+    { label: 'Large', wert: 0.045 },
+  ];
+  protected readonly beschriftung = signal('');
+  protected readonly stempelZeichen = signal('☠');
+  protected readonly textGroesse = signal(0.025);
+  private textAnlegen(pt: Pt, text: string): void {
+    let e = this.karte();
+    if (!e) return;
+    let blatt = this.zeichenBlattJetzt();
+    if (!blatt) {
+      const neu = addDrawingSheet(e, `Drawing ${this.zeichenBlaetter().length + 1}`, `sheet-${crypto.randomUUID().slice(0, 8)}`);
+      e = neu.map;
+      blatt = neu.id;
+      this.zeichenBlatt.set(blatt);
+    }
+    void this.schreiben(addStroke(e, blatt, { id: `tx-${crypto.randomUUID().slice(0, 8)}`, kind: 'text', pts: [[pt.x, pt.y]], color: this.stiftFarbe(), width: this.textGroesse(), text }));
+  }
+  private strichAnlegen(w: Werkzeug, pts: Pt[]): void {
+    let e = this.karte();
+    if (!e || !pts.length) return;
+    const kind = w === 'stift' ? 'path' : w === 'stiftLinie' ? 'line' : w === 'stiftRechteck' ? 'rect' : 'ellipse';
+    if (kind !== 'path') {
+      if (pts.length < 2) return;
+      const [a, b] = pts as [Pt, Pt];
+      /* Ein Antippen ist keine Form. */
+      if (Math.abs(a.x - b.x) < 0.003 && Math.abs(a.y - b.y) < 0.003) return;
+    }
+    let blatt = this.zeichenBlattJetzt();
+    if (!blatt) {
+      const neu = addDrawingSheet(e, `Drawing ${this.zeichenBlaetter().length + 1}`, `sheet-${crypto.randomUUID().slice(0, 8)}`);
+      e = neu.map;
+      blatt = neu.id;
+      this.zeichenBlatt.set(blatt);
+    }
+    const roh = kind === 'path' ? pts : [pts[0]!, pts.at(-1)!];
+    void this.schreiben(
+      addStroke(e, blatt, { id: `st-${crypto.randomUUID().slice(0, 8)}`, kind, pts: roh.map((p) => [p.x, p.y] as [number, number]), color: this.stiftFarbe(), width: this.stiftBreite() }),
+    );
+  }
+
+  // ------------------------------------------------- Zonen und Gebiete (T-219)
+
+  /** Wofür die nächste Fläche steht: `zone:<id>` oder `territory:<id>`. */
+  protected readonly flaecheZiel = signal<string | null>(null);
+  protected readonly flaecheFehler = signal<string | null>(null);
+  /** Die Zonenarten und Fraktionen, die die Leitung sieht — geholt, sobald die Gruppe aufgeht. */
+  protected readonly flaecheWahl = signal<{ zonen: { id: string; name: string }[]; gebiete: { id: string; name: string }[] }>({ zonen: [], gebiete: [] });
+  private flaecheGeladen = false;
+  protected readonly flaecheZielName = computed(() => {
+    const z = this.flaecheZiel();
+    if (!z) return '';
+    const id = z.slice(z.indexOf(':') + 1);
+    const w = this.flaecheWahl();
+    return [...w.zonen, ...w.gebiete].find((x) => x.id === id)?.name ?? '';
+  });
+  private async flaecheLaden(): Promise<void> {
+    if (this.flaecheGeladen) return;
+    this.flaecheGeladen = true;
+    try {
+      const [z, g] = await Promise.all([
+        this.api.list({ type: 'ZoneKind', limit: 500, sort: 'name' }),
+        this.api.list({ type: 'Faction', limit: 500, sort: 'name' }),
+      ]);
+      this.flaecheWahl.set({ zonen: z.rows.map((r) => ({ id: r.id, name: r.name })), gebiete: g.rows.map((r) => ({ id: r.id, name: r.name })) });
+    } catch {
+      this.flaecheGeladen = false;
+      this.flaecheFehler.set('The zone kinds and factions could not be loaded.');
+    }
+  }
+  /** Eine Fläche an die gezeigte Ebene — `schreiben` gibt ihr die Ebene (`withFloorView`). */
+  private flaecheAnlegen(shape: NewAreaShape): void {
+    const e = this.karte();
+    const z = this.flaecheZiel();
+    if (!e || !z) return;
+    const i = z.indexOf(':');
+    const type = z.slice(0, i) as 'zone' | 'territory';
+    void this.schreiben(addArea(e, { id: `${this.id()}~${type}-${Date.now().toString(36)}`, type, to: z.slice(i + 1), shape }));
   }
 
   // ------------------------------------------------------- Unterkarten (T-320)
@@ -4717,7 +5217,7 @@ export class Karte {
    */
   protected readonly vieleckPunkte = signal<Pt[]>([]);
   protected readonly vieleckFuer = signal<
-    { art: 'neu' } | { art: 'link'; id: string } | { art: 'uebergang'; relId: string; seite: 'area' | 'toArea' } | null
+    { art: 'neu' } | { art: 'link'; id: string } | { art: 'uebergang'; relId: string; seite: 'area' | 'toArea' } | { art: 'flaeche' } | null
   >(null);
   protected vieleckBeginnen(f: NonNullable<ReturnType<typeof this.vieleckFuer>>): void {
     if (this.werkzeug() === 'vieleck') this.werkzeug.set('keins');
@@ -4775,6 +5275,9 @@ export class Karte {
       this.rahmenNeu.set({ ...b, area: poly });
       this.rahmenZiel.set(null);
       void this.kartenLaden();
+    } else if (f.art === 'flaeche') {
+      this.aktiv.set('flaechen');
+      this.flaecheAnlegen({ kind: 'poly', pts: poly });
     } else if (f.art === 'link') {
       const l = this.verknuepfungen().find((k) => k.id === f.id);
       if (l) void this.linkSetzen({ vorlage: l.template ?? l.id }, { area: poly });
@@ -4894,6 +5397,28 @@ export class Karte {
    * Token tippt, setzt eine Lichtquelle ohne Artikel (`addLight`) — vorher
    * tat das nichts, und ein Licht gab es nur an einem Marker.
    */
+  /**
+   * **Sicht aufdecken** (T-219, Rest von T-216): die Leitung tippt ein
+   * Token und deckt auf, was es von seinem Platz aus sieht (`revealView`,
+   * dieselbe Rechnung wie ein Zug mit „Reveal along moves“). Gilt der
+   * Nebel je Figur, für diese Figur.
+   */
+  protected sichtAufdecken(relId: string): void {
+    const e = this.karte();
+    const n = this.nat();
+    const m = e ? markersOf(e).find((x) => x.rel.id === relId) : undefined;
+    if (!e || !n || !m) {
+      this.hinweis.set(!n ? 'The map image has no size yet — try again when it has loaded.' : 'That token is not on this floor.');
+      return;
+    }
+    const dv = this.kontext()?.darkvision?.[m.to] ?? 0;
+    const neu = revealView(e, m, n, () => `s-${crypto.randomUUID()}`, this.jeFigur() ? m.to : null, dv, this.getragen());
+    if (neu === e) {
+      this.hinweis.set('It sees nothing new from there.');
+      return;
+    }
+    void this.schreiben(neu);
+  }
   private lichtSetzen(pt: Pt): void {
     const e = this.karte();
     const hell = Math.max(0, this.lichtHell());
@@ -4981,9 +5506,10 @@ export class Karte {
       ar,
       farbe: DUNKEL_FARBE,
       deckt: stufe === 'dark' ? (lt ? 0.42 : 0.94) : lt ? 0.2 : 0.5,
+      /* Ein erleuchteter Saal (T-219, `ZoneKind.light`) schneidet die Dunkelheit aus wie ein Licht. */
       schnitte: [
-        { formen: [...licht.map((l) => auf(l.dim)), ...dunkelsicht.map(auf)], staerke: 0.5 },
-        { formen: licht.map((l) => auf(l.bright)), staerke: 1 },
+        { formen: [...licht.map((l) => auf(l.dim)), ...dunkelsicht.map(auf), ...this.zonenLicht().filter((z) => z.light === 'dim').map((z) => auf(formPunkte(z.shape)))], staerke: 0.5 },
+        { formen: [...licht.map((l) => auf(l.bright)), ...this.zonenLicht().filter((z) => z.light === 'bright').map((z) => auf(formPunkte(z.shape)))], staerke: 1 },
       ],
     };
   });
@@ -5071,6 +5597,8 @@ export class Karte {
     try {
       const r = await this.api.moveToken(this.id(), { rel, to, ...(nat ? { nat } : {}) });
       if (r.proposal) this.hinweis.set(VORSCHLAG_GESENDET);
+      /* Was die Figur unterwegs bemerkt und betritt (T-350). */
+      else if (r.seen?.length) this.hinweis.set(r.seen.join(' '));
       await this.bestand.oeffnen(this.id(), true, false);
       await this.kontextHolen(this.id());
     } catch (err) {

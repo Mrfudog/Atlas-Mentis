@@ -11,7 +11,7 @@
  */
 
 import { Injectable, signal } from '@angular/core';
-import type { AbilityMethod, DefaultShape, ShapeGroup, ShapeItem, Audience, AudienceSource, TransformStep, VisibilityRule, AssetMeta, Entity, EquipmentMethod, GlossaryEntry, GoldRoll, HitPointRule, AlignIssue, ChildGrid, LiftedGroup, PlacementSuggestion, MapLink, MapLinkDefaults, MapLinkShow, MapRules, MapToolGroup, MarkerView, PassageRules, Purchase, Registry, RegistryUsage, Relation, RollEntry, PlanStep, PlanTerrain, PlanTile, RolledScores, RuleSortState, StructureGraph, TokenLook, TrackerOp, TrackerView, TurnPlan, TurnPlanner } from '@nw/model';
+import type { AbilityMethod, FollowerContext, DefaultShape, ShapeGroup, ShapeItem, Audience, AudienceSource, TransformStep, VisibilityRule, AssetMeta, Entity, EquipmentMethod, GlossaryEntry, GoldRoll, HitPointRule, AlignIssue, ChildGrid, LiftedGroup, PlacementSuggestion, MapLink, MapLinkDefaults, MapLinkShow, MapRules, MapToolGroup, MarkerView, PassageRules, Purchase, Registry, RegistryUsage, Relation, RollEntry, PlanStep, PlanTerrain, PlanTile, RolledScores, RuleSortState, StructureGraph, TokenLook, TrackerOp, TrackerView, TurnPlan, TurnPlanner, ZoneRuleSummary } from '@nw/model';
 
 export class ApiError extends Error {
   constructor(
@@ -303,6 +303,8 @@ export interface Bezuege {
   shop?: Ladenwaren;
   /** An einer Begegnung (T-215): Haltungen der Beteiligten, freigegebene Hinweise. */
   encounter?: Begegnungsbezug;
+  /** Wem die Kreatur (oder die Kreatur dieses Statblocks) folgt (T-497): Stufe und Übungsbonus des Anführers. */
+  follower?: FollowerContext;
   /** Das Bild des Artikels, wie der Server es rechnet (`articleImage`, T-211): an einer Kreatur ohne eigenes das ihres Statblocks (`from`). */
   image?: { id: string; version?: string; from?: string };
   /** Die Version jeder Bilddatei, die der Artikel nennt (T-211) — mit ihr darf der Browser das Bild behalten. */
@@ -1001,6 +1003,8 @@ export interface ListenFrage {
   status?: string[] | undefined;
   /** Nur diese Artikel. */
   ids?: string[] | undefined;
+  /** **Genau diese Namen** (T-398): Name, Alias oder Nummer, ganz — eine Frage für viele, statt einer Suche je Name. */
+  name?: string[] | undefined;
   /** Diese Kantenarten je Zeile mitschicken. */
   rel?: string[] | undefined;
   q?: string | undefined;
@@ -1161,6 +1165,8 @@ export interface Heim {
 /** Wo der Tab sich merkt, wessen Sicht er einnimmt: über Seitenwechsel und
  *  Neuladen, nicht über das Schliessen des Tabs (REQ-241). */
 const SICHT_SCHLUESSEL = 'atlas.viewAs';
+/** Wie lange eine Antwort von `/api/me/prefs` gilt (T-398): ein Seitenaufbau, nicht mehr. */
+const PREFS_GILT = 10_000;
 function leseSicht(): string | null {
   try {
     return globalThis.sessionStorage?.getItem(SICHT_SCHLUESSEL) || null;
@@ -1196,12 +1202,43 @@ export interface LaufendeKampagne {
   compare?: number;
   /** Die Ebene der Kampagne (T-251) — Listen nennen nur andere. */
   campaignLayer?: { id: string; name: string } | null;
+  /** Die eigene Sicht (T-496, REQ-396): ganz, enger oder eigene Ebenen. */
+  view?: 'campaign' | 'narrowed' | 'mine';
+}
+/** Eine Kampagne zur Wahl (T-496, REQ-395): mit Rolle, für die Verwaltung jede. */
+export interface KampagneZurWahl {
+  id: string;
+  name: string;
+  role: TableRole | null;
 }
 export interface Kampagnen {
   campaigns: KampagneKurz[];
   canCreate: boolean;
   isAdmin: boolean;
   current?: LaufendeKampagne | null;
+  /** Die Kampagnen, unter denen dieses Konto wählt (T-496). */
+  choices?: KampagneZurWahl[];
+  /** Die Vorgabe der Installation — wer nichts wählt, ist dort. */
+  default?: string | null;
+}
+/** Eine Ebene zur Wahl in der eigenen Sicht (T-496, REQ-396). */
+export interface EigeneSichtEbene {
+  id: string;
+  name: string;
+  group: boolean;
+  /** Schaltet die Kampagne sie auf? */
+  inCampaign: boolean;
+}
+/** Die eigene Sicht auf den Stapel (`/api/me/view`). */
+export interface Sichtstand {
+  campaign: { id: string; name: string } | null;
+  mode: 'campaign' | 'mine';
+  hide: string[];
+  mine: string[];
+  /** Die Ebenen der Kampagne, von unten nach oben — zum Enger-Filtern. */
+  stack: EigeneSichtEbene[];
+  /** Jede lesbare Ebene — für „My view". */
+  layers: EigeneSichtEbene[];
 }
 export interface Mitglied {
   id: string;
@@ -1471,6 +1508,8 @@ export class Api {
   readonly viewAs = signal<string | null>(leseSicht());
   setViewAs(id: string | null): void {
     this.viewAs.set(id);
+    /* Andere Augen, andere Prefs. */
+    this.prefsVergessen();
     try {
       if (id) globalThis.sessionStorage?.setItem(SICHT_SCHLUESSEL, id);
       else globalThis.sessionStorage?.removeItem(SICHT_SCHLUESSEL);
@@ -1487,6 +1526,16 @@ export class Api {
    *  „Retry" zu warten: die Sitzung muss sich auch ohne Server festlegen,
    *  sonst bliebe die Seite ohne Kopfleiste stehen. */
   private async call<T>(path: string, init: RequestInit = {}, halten = true): Promise<T> {
+    /* Jedes Schreiben kann Prefs ändern (T-398) — vorher und nachher vergessen. */
+    const schreibt = (init.method ?? 'GET') !== 'GET';
+    if (schreibt) this.prefsVergessen();
+    try {
+      return await this.callRoh<T>(path, init, halten);
+    } finally {
+      if (schreibt) this.prefsVergessen();
+    }
+  }
+  private async callRoh<T>(path: string, init: RequestInit, halten: boolean): Promise<T> {
     const was = wasLaedt(path);
     this.laufend.update((l) => [...l, was]);
     try {
@@ -1615,7 +1664,8 @@ export class Api {
         continue;
       }
       if (v === undefined || v === '' || v === false || (Array.isArray(v) && !v.length)) continue;
-      if (k === 'f') for (const f of v as string[]) p.append('f', f);
+      /* `f` und `name` je Wert einzeln: ein Name darf ein Komma tragen. */
+      if (k === 'f' || k === 'name') for (const f of v as string[]) p.append(k, f);
       else p.set(k, Array.isArray(v) ? v.join(',') : v === true ? '1' : String(v));
     }
     return this.call<Liste>(`/api/list?${p.toString()}`, init);
@@ -1852,7 +1902,7 @@ export class Api {
   moveToken(
     map: string,
     body: { rel: string; to?: { x: number; y: number }; via?: string; nat?: { w: number; h: number }; path?: { x: number; y: number }[]; feet?: number },
-  ): Promise<{ moved?: string; proposal?: TurnPlan; floor?: string; map?: string }> {
+  ): Promise<{ moved?: string; proposal?: TurnPlan; floor?: string; map?: string; seen?: string[] }> {
     return this.call(`/api/maps/${encodeURIComponent(map)}/move`, { method: 'POST', body: JSON.stringify(body) });
   }
   /**
@@ -1906,6 +1956,15 @@ export class Api {
   /** Sitzungen, Szenen und Kämpfe, in denen eine Karte vorkommt (T-202). */
   mapUses(id: string): Promise<{ uses: KartenVerwendung[] }> {
     return this.call(`/api/maps/${encodeURIComponent(id)}/uses`);
+  }
+  /** Viele Artikel ganz, je gefragter Id, auf Wunsch mit ihren Rückbezügen (T-398). Höchstens 200. */
+  entitiesBatch(
+    ids: readonly string[],
+    backlinks = false,
+  ): Promise<{ entities: Record<string, Entity & { refs?: Bezuege }>; missing: string[]; backlinks?: Record<string, Rueckbezug[]> }> {
+    const p = new URLSearchParams({ ids: ids.join(',') });
+    if (backlinks) p.set('backlinks', '1');
+    return this.call(`/api/entities/batch?${p.toString()}`);
   }
   backlinks(id: string): Promise<Rueckbezug[]> {
     return this.call<Rueckbezug[]>(`/api/entities/${encodeURIComponent(id)}/backlinks`);
@@ -2119,9 +2178,41 @@ export class Api {
   }
   /** Was sich das Konto merkt (T-092). */
   prefs(): Promise<Record<string, unknown>> {
-    return this.call<Record<string, unknown>>('/api/me/prefs', {}, false);
+    /* Wer gleichzeitig fragt, bekommt dieselbe Antwort (T-398): beim Start
+       fragten Klappstand, Neues, Spalten und Kapitel je für sich. Und kurz
+       danach noch einmal: auf dev kam `/api/me/prefs` beim Öffnen eines
+       Artikels dreimal nacheinander. Die Antwort gilt darum `PREFS_GILT`
+       lang — nicht länger, denn ein anderes Gerät kann geschrieben haben —
+       und fällt bei jedem Schreiben weg (`call`), auch dem, das nicht
+       `setPref` heisst: die Schreibebene und die Ebenenauswahlen stehen
+       am Server ebenfalls in den Prefs. */
+    const da = this.prefsDa;
+    if (da && Date.now() - da.at < PREFS_GILT) return Promise.resolve(da.wert);
+    if (!this.prefsLauf) {
+      const lauf = this.call<Record<string, unknown>>('/api/me/prefs', {}, false);
+      this.prefsLauf = lauf;
+      void lauf.then(
+        (wert) => {
+          /* Nur, wenn seither nichts geschrieben wurde. */
+          if (this.prefsLauf === lauf) this.prefsDa = { at: Date.now(), wert };
+        },
+        () => undefined,
+      ).finally(() => {
+        if (this.prefsLauf === lauf) this.prefsLauf = null;
+      });
+    }
+    return this.prefsLauf;
+  }
+  private prefsLauf: Promise<Record<string, unknown>> | null = null;
+  private prefsDa: { at: number; wert: Record<string, unknown> } | null = null;
+  /** Gemerkte und laufende Prefs vergessen — nach jedem Schreiben und beim Wechsel der Sicht. */
+  private prefsVergessen(): void {
+    this.prefsLauf = null;
+    this.prefsDa = null;
   }
   setPref(key: string, value: unknown): Promise<{ ok: true }> {
+    /* Was danach gefragt wird, soll den neuen Wert sehen. */
+    this.prefsVergessen();
     return this.call(`/api/me/prefs/${encodeURIComponent(key)}`, {
       method: 'PUT',
       body: JSON.stringify({ value }),
@@ -2451,9 +2542,23 @@ export class Api {
       method: on ? 'PUT' : 'DELETE',
     });
   }
-  /** Die laufende Kampagne wechseln — nur die Verwaltung (T-143). */
+  /** Die Vorgabe der Installation setzen — nur die Verwaltung (T-143, seit T-496 nur Vorgabe). */
   setCurrentCampaign(id: string): Promise<{ ok: true; current: string }> {
     return this.call('/api/campaigns/current', { method: 'PUT', body: JSON.stringify({ id }) });
+  }
+  /** Die eigene Kampagne wählen (T-496, REQ-395); `null` folgt der Vorgabe. */
+  setMyCampaign(id: string | null): Promise<{ ok: true; current: string | null }> {
+    return this.call('/api/me/campaign', { method: 'PUT', body: JSON.stringify({ id }) });
+  }
+  /** Die eigene Sicht auf den Stapel (T-496, REQ-396). */
+  myView(): Promise<Sichtstand> {
+    return this.call<Sichtstand>('/api/me/view', {}, false);
+  }
+  setMyView(view: { mode: 'campaign' | 'mine'; hide?: string[]; mine?: string[] }): Promise<Sichtstand> {
+    return this.call<Sichtstand>('/api/me/view', { method: 'PUT', body: JSON.stringify(view) });
+  }
+  resetMyView(): Promise<{ ok: true }> {
+    return this.call('/api/me/view', { method: 'DELETE' });
   }
   /** Eine ganze Gruppe an oder aus, mit allem darin (T-185). */
   switchGroup(campaign: string, group: string, on: boolean): Promise<{ ok: true; layers: string[]; state?: KampagnenEbenen | null }> {
@@ -2569,6 +2674,8 @@ export interface KartenKontext {
   /** `look`: wie das Bild als Token gezeigt wird (T-297); `version`: mit ihr darf der Browser es behalten (T-211). */
   /** `size`: die Grösse des Statblocks (T-317), für den Platz des Tokens. */
   /** `view`: wie Artikel dieser Art als Marker stehen (T-214, `InterfaceDef.markerView`). */
+  /** Wem die Zonen und Gebiete gelten (T-219): Name, Art und bei einer Zonenart ihre Regel. Fehlt bei einem älteren Server. */
+  areas?: Record<string, { name: string; type: string; rule?: ZoneRuleSummary }>;
   targets: Record<string, { name: string; type: string; image?: string; version?: string; look?: TokenLook; size?: string; baseSize?: string; sizeFrom?: 'statblock' | 'effects'; sizeVia?: string[]; sizePassed?: string[]; sizeChoice?: SizeChoice; view?: MarkerView }>;
   party: { id: string; name: string; x: number; y: number; mapId: string; mapName: string; direct: boolean } | null;
   /** Der laufende Kampf auf dieser Karte (REQ-144): wessen Token dran ist und wessen danach. */
