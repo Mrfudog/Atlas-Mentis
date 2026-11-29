@@ -301,6 +301,10 @@ export interface Bezuege {
   craft?: Fertigungswerte;
   /** Was ein Laden führt, und zu welchem Preis (T-129). */
   shop?: Ladenwaren;
+  /** Ausbau eines Gebäudes (T-479): Stufe, Bonus, nächster Ausbau, Optionen, Vorschlag, was dieses Konto darf. */
+  development?: Ausbau;
+  /** An einer Karte (T-479): das Abzeichen je Marker-Ziel („Stage 2", „Lot"). */
+  stages?: Record<string, string>;
   /** An einer Begegnung (T-215): Haltungen der Beteiligten, freigegebene Hinweise. */
   encounter?: Begegnungsbezug;
   /** Wem die Kreatur (oder die Kreatur dieses Statblocks) folgt (T-497): Stufe und Übungsbonus des Anführers. */
@@ -374,6 +378,29 @@ export interface Verkaeuflich {
   /** `notBought`: der Laden kauft es nicht (er nennt, was er kauft). */
   refused?: 'notBought';
 }
+/** Eine Stufe eines Gebäudes (T-479, `BuildingStage`). */
+export interface Ausbaustufe {
+  level: number;
+  rule: string;
+  name: string;
+  bonus?: string;
+  cost?: string;
+  yield?: string;
+}
+
+/** Der Ausbau eines Gebäudes, wie der Server ihn rechnet (`refs.development`, T-479). */
+export interface Ausbau {
+  stage: number;
+  business?: { id: string; name: string };
+  stages: Ausbaustufe[];
+  current?: Ausbaustufe;
+  next?: Ausbaustufe;
+  options: { rule: string; name: string; bonus?: string; cost?: string }[];
+  open: boolean;
+  proposal?: { option: string; name: string; by: string; at: string };
+  may: { decide: boolean; propose: boolean };
+}
+
 export interface Ladenwaren {
   table: Ware[];
   /** Je eigener Figur: ihre Preise, ihr Geld und was sie verkaufen kann (T-133) — ohne Inventar fehlt beides. */
@@ -1924,6 +1951,21 @@ export class Api {
   /** Welche Karte auf dem Tisch liegt (`SessionState.activeMap`, T-115). */
   /** Eine Karte oder Begegnung in die Sitzung nehmen (T-289): als Instanz, die Sitzung zeigt danach darauf. */
   /** Was sich an dieses Stück hängen liesse, und ob man darf (T-300). */
+  /** Die Gruppe schlägt vor, was ein Bauplatz wird (T-479). */
+  proposeBuilding(place: string, option: string): Promise<{ proposal: { option: string; name: string; by: string } }> {
+    return this.call(`/api/places/${encodeURIComponent(place)}/development/propose`, { method: 'POST', body: JSON.stringify({ option }) });
+  }
+
+  /** Die Leitung bestätigt, was ein Bauplatz wird — danach Stufe 1 (T-479). */
+  chooseBuilding(place: string, option: string): Promise<Entity> {
+    return this.call(`/api/places/${encodeURIComponent(place)}/development/choose`, { method: 'POST', body: JSON.stringify({ option }) });
+  }
+
+  /** Die Leitung baut ein Gebäude auf seine nächste Stufe aus (T-479). */
+  upgradeBuilding(place: string): Promise<Entity> {
+    return this.call(`/api/places/${encodeURIComponent(place)}/development/upgrade`, { method: 'POST' });
+  }
+
   enhancements(piece: string): Promise<{ may: boolean; piece: boolean; options: { id: string; name: string; fits: boolean; surcharge?: string }[] }> {
     return this.call(`/api/entities/${encodeURIComponent(piece)}/enhancements`);
   }

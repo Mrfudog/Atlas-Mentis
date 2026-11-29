@@ -90,6 +90,8 @@ export interface Stueck {
     | 'kanten'
     | 'handwerk'
     | 'laden'
+    /** Ausbau eines Gebäudes (T-479): Stufe, Bonus, nächster Ausbau, Optionen. */
+    | 'ausbau'
     | 'wissen'
     /** Der Initiative-Tracker einer Begegnung (T-022). */
     | 'initiative'
@@ -391,6 +393,10 @@ export function anordnen(
       /* Die Waren eines Ladens (T-129): gerechnet am Server (`refs.shop`). */
       case 'wares':
         out.push({ id: el.id, art: 'laden' });
+        break;
+      /* Der Ausbau eines Gebäudes (T-479): gerechnet am Server (`refs.development`). */
+      case 'development':
+        out.push({ id: el.id, art: 'ausbau' });
         break;
       /* Der Initiative-Tracker (T-022): die Reihe fragt der Tracker selbst,
          gesiebt am Server. */

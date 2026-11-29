@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-11-30-street-map-buildings",
+      "date": "2026-11-30",
+      "title": "Buildings on a street map: stages, lots and upgrades",
+      "text": "A place can now have a stage and stages with bonus, cost and yield; its marker on a map shows the stage as a badge, and tapping it shows the next upgrade. On an empty lot players propose what it becomes and the GM confirms — then it runs at stage 1, and the GM develops it from there.",
+      "area": "Play",
+      "link": "/play"
+    },
+    {
       "id": "2026-11-29-campaign-two-devices",
       "date": "2026-11-29",
       "title": "Two devices on one campaign keep both changes",

@@ -40,6 +40,16 @@ export interface AppTerm {
 /** Die Wörter, mit denen die App über sich selbst spricht. */
 const APP: AppTerm[] = [
   {
+    term: 'Building stage',
+    sort: 'app',
+    aliases: ['Stage', 'Development', 'Empty lot', 'Build option'],
+    definition: 'How far a building (a place) is developed. Its stages are rule elements on “has stage” edges, each with its number, cost and yield; an empty lot names what it can become with “can become”.',
+    effect: 'A map shows each building’s stage as a badge on its marker; the quick view says what the stage brings, the next stage and its cost. On an empty lot the group proposes an option and the GM confirms it — the building is then run at stage 1; the GM develops it stage by stage. Players see all of it and set nothing.',
+    example: 'An empty warehouse can become a smithy or a general store; the group proposes the smithy, the GM confirms, and the marker reads “Stage 1”.',
+    translations: { de: 'Ausbaustufe' },
+    see: '/handbook#workflows',
+  },
+  {
     term: 'Follower',
     sort: 'app',
     aliases: ['Retainer', 'Companion', 'Mount'],

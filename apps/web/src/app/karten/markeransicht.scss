@@ -71,3 +71,29 @@
   font-size: 1rem;
   line-height: 1.2;
 }
+
+/* **Stufe eines Gebäudes** (T-479): das Abzeichen oben rechts am Marker —
+   unten steht schon das Etikett des Zugplans oder der Name. */
+.marker .stufe-abzeichen {
+  position: absolute;
+  right: -0.4rem;
+  top: -0.55rem;
+  padding: 0 0.3rem;
+  border-radius: 0.6rem;
+  background: var(--ink, #2b2118);
+  color: var(--surface, #f4ecd8);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.marker .stufe-abzeichen.platz {
+  font-style: italic;
+  background: var(--surface, #f4ecd8);
+  color: var(--ink, #2b2118);
+  border: 1px dashed currentColor;
+}
+.marker:has(.stufe-abzeichen) {
+  overflow: visible;
+}

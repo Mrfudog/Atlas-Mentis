@@ -1760,6 +1760,41 @@ flowchart LR
   P -- memberOfParty --> G
 ```
 
+### 9.6a Ausbau eines Gebäudes (T-479, REQ-397, D102)
+
+- **Ein Gebäude ist ein Ort.** `Place.stage` (0–10) sagt, wie weit es
+  ausgebaut ist; `Place.business` (Verweis auf eine Regel) sagt, als was
+  ein Bauplatz betrieben wird, nachdem die Leitung die Wahl bestätigt hat.
+  Beides sind Felder des Orts, keine neue Art — ein Laden (`Shop`) erbt
+  sie.
+- **Eine Stufe ist eine Regel** (`Rule.kind: upgrade`), ihr Text der
+  Bonus. Die Kante `hasStage` (von `Place` oder `Rule` zu `Rule`) trägt
+  Nummer (`level`), Kosten (`cost`) und Ertrag (`yield`, das Gasthaus) als
+  Text — wie die Stufe an `grants`. **Die Stufen des Orts gehen vor**; hat
+  er keine, gelten die seines Betriebs: „Smithy" bringt seine Stufen auf
+  jeden Platz mit, der Schmiede wird.
+- **Ein Bauplatz nennt seine Optionen** mit `buildOption` (zu einer Regel,
+  `Rule.kind: facility`, mit `cost`). Er ist offen, solange `business`
+  leer und die Stufe 0 ist.
+- **Gerechnet beim Lesen** (`developmentOf`, D8): erreichte Stufe (die
+  höchste ≤ `stage`), nächster Ausbau, Optionen — nur aus dem, was der
+  Betrachter sieht. Am Ort als `refs.development`, an einer Karte je
+  Marker das Abzeichen als `refs.stages` (ein Sieb für alle Marker, P1).
+- **Wer setzt:** die Gruppe schlägt vor — ein Ereignis
+  `development.proposed`, nichts am Ort —, die Leitung bestätigt
+  (`chooseBusiness`: `business`, Stufe 1) und baut aus (`upgradeBuilding`:
+  auf die nächste Stufe, die es gibt). Kosten und Ertrag werden nicht
+  abgebucht und nicht gerechnet.
+
+```mermaid
+flowchart LR
+  L[Place: Bauplatz] -- buildOption --> F[Rule: Smithy]
+  F -- "hasStage · 1" --> S1[Rule: Smithy I]
+  F -- "hasStage · 2 · 725 gp" --> S2[Rule: Smithy II]
+  M[Map] -- marker --> L
+  L -. "business, stage 1" .-> F
+```
+
 ### 9.7 Geld: Betrag, Sorten, Kurs (T-357, Teil 1)
 
 Geld ist **eine ganze Zahl in der kleinsten Sorte** einer Währung und wird

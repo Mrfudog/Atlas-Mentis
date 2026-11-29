@@ -23,7 +23,7 @@ import { entityName } from '@nw/model';
 import type { Entity, FollowerContext, Registry } from '@nw/model';
 import { Live, type ArtikelEreignis } from './live';
 import { BildStand } from '../artikel/bild';
-import { Api, ApiError, type Begegnungsbezug, type Bezuege, type Fertigungswerte, type Ladenwaren, type LeseZiel, type ListenFrage, type Liste, type ListenZeile, type RegisterTeil, type Rueckbezug } from './api';
+import { Api, ApiError, type Ausbau, type Begegnungsbezug, type Bezuege, type Fertigungswerte, type Ladenwaren, type LeseZiel, type ListenFrage, type Liste, type ListenZeile, type RegisterTeil, type Rueckbezug } from './api';
 
 @Injectable({ providedIn: 'root' })
 export class Bestand {
@@ -61,6 +61,12 @@ export class Bestand {
   /** Was ein Laden führt, und zu welchem Preis (`refs.shop`, T-129). */
   private readonly _laden = signal<ReadonlyMap<string, Ladenwaren>>(new Map());
   readonly laden = this._laden.asReadonly();
+  /** Ausbau je geöffnetem Gebäude (`refs.development`, T-479). */
+  private readonly _ausbau = signal<ReadonlyMap<string, Ausbau>>(new Map());
+  readonly ausbau = this._ausbau.asReadonly();
+  /** Abzeichen der Marker je geöffneter Karte (`refs.stages`, T-479). */
+  private readonly _kartenstufen = signal<ReadonlyMap<string, Readonly<Record<string, string>>>>(new Map());
+  readonly kartenstufen = this._kartenstufen.asReadonly();
   /** Was eine Begegnung über ihre Beteiligten weiss (`refs.encounter`, T-215). */
   private readonly _begegnung = signal<ReadonlyMap<string, Begegnungsbezug>>(new Map());
   readonly begegnung = this._begegnung.asReadonly();
@@ -415,6 +421,20 @@ export class Bestand {
     this._laden.update((m) => {
       const n = new Map(m);
       if (refs?.shop) n.set(id, refs.shop);
+      else n.delete(id);
+      return n;
+    });
+    this._ausbau.update((m) => {
+      if (!refs?.development && !m.has(id)) return m;
+      const n = new Map(m);
+      if (refs?.development) n.set(id, refs.development);
+      else n.delete(id);
+      return n;
+    });
+    this._kartenstufen.update((m) => {
+      if (!refs?.stages && !m.has(id)) return m;
+      const n = new Map(m);
+      if (refs?.stages) n.set(id, refs.stages);
       else n.delete(id);
       return n;
     });

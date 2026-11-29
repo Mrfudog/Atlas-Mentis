@@ -28,6 +28,7 @@ import { Bild, bildDes } from './bild';
 import { ansichtWeg } from '../klassen/ansicht-weg';
 import { Kennzahlen } from './kennzahlen';
 import { TokenBild } from './token-bild';
+import { AusbauTeil } from './ausbau';
 import { Ansichtsbaum } from '../ansichten/baum';
 import { Icon } from '../muster/icon';
 
@@ -35,7 +36,7 @@ import { Icon } from '../muster/icon';
 const SCHON_ANDERSWO = ['Identity', 'Visibility', 'Source', 'Status', 'Tags'];
 
 interface Stueck {
-  kind: 'text' | 'felder' | 'prosa' | 'teile' | 'bild' | 'kennzahlen' | 'token' | 'baum' | 'skizze';
+  kind: 'text' | 'felder' | 'prosa' | 'teile' | 'bild' | 'kennzahlen' | 'token' | 'baum' | 'skizze' | 'ausbau';
   skizze?: BoardSketch;
   /** Das Design des Elements (T-425, E-170). */
   stil?: ElementStyle;
@@ -67,7 +68,7 @@ interface Stueck {
 @Component({
   selector: 'nw-vorschau',
   /* Der Baum zeichnet Kurzansichten (Collection, T-425), die Kurzansicht den Baum: `forwardRef` in beiden Richtungen. */
-  imports: [RouterLink, Stil, Text, QuelleText, KurzLink, Bild, Kennzahlen, TokenBild, Icon, forwardRef(() => Ansichtsbaum)],
+  imports: [RouterLink, Stil, Text, QuelleText, KurzLink, Bild, Kennzahlen, TokenBild, Icon, AusbauTeil, forwardRef(() => Ansichtsbaum)],
   template: `
     <aside class="vorschau" [class.eingebettet]="eingebettet()" aria-label="Preview">
       @if (!eingebettet()) {
@@ -102,6 +103,10 @@ interface Stueck {
             }
             @case ('token') {
               <nw-token [artikel]="e" />
+            }
+            @case ('ausbau') {
+              <!-- Ausbau eines Gebäudes (T-479): was ein Klick auf den Marker der Strassenkarte zeigt. -->
+              <nw-ausbau [id]="e.id" [kompakt]="true" />
             }
             @case ('baum') {
               <nw-ansichtsbaum [artikel]="e" [layout]="s.baum!" [rueck]="rueckKanten()" />
@@ -446,6 +451,8 @@ export class Vorschau {
         raus.push({ kind: 'kennzahlen', key: el.id, stil: el.style });
       } else if (el.el === 'token') {
         raus.push({ kind: 'token', key: el.id, stil: el.style });
+      } else if (el.el === 'development') {
+        if (this.bestand.ausbau().has(e.id)) raus.push({ kind: 'ausbau', key: el.id, stil: el.style });
       } else if (el.el === 'description') {
         const d = (e.components?.['Description'] as { description?: string } | undefined)?.description;
         if (d) raus.push({ kind: 'text', key: el.id, stil: el.style, text: d });

@@ -15,13 +15,14 @@ Epic: [[EP-06 Welt & Lore]]
 ## Stories
 
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
-3 Stories · 7 Punkte · 1 steht · 1 teils · 1 offen
+4 Stories · 12 Punkte · 1 steht · 2 teils · 1 offen
 
 | Story | Rolle | Prio | Stand |
 |---|---|---|---|
 | [[REQ-185]] Andere Währungen und Tausch | Spielleitung | 5 | offen |
 | [[REQ-284]] Läden mit Waren und Preisen | Spielleitung | 2 | steht |
 | [[REQ-285]] Fraktionspreise | Spielleitung | 3 | teils |
+| [[REQ-397]] Strassenkarte: Gebäude mit Stufe wählen und ausbauen | Spieler | 1 | teils |
 <!-- stories:ende -->
 
 ## Stand: Laden nach Kategorien (T-425, REQ-439, E-175)

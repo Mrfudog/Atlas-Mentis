@@ -35,11 +35,13 @@ select 'buildOption', 'can become', 'possible at', '{Place}'::text[], '{Rule}'::
  where exists (select 1 from relation_def)
 on conflict (type) do nothing;
 
--- Die Kurzansicht des Orts: das Element oben, wenn sie noch nichts Eigenes sagt.
+-- Die Kurzansicht des Orts: das Element oben, als Zusatz zu dem, was sie schon sagt.
 update interface_def
-   set views = jsonb_set(coalesce(views::jsonb, '{}'::jsonb), '{quick}', '{"adjust":{"extra":[{"id":"oq-dev","el":"development","pos":5}]}}'::jsonb)
+   set views = jsonb_set(views::jsonb, '{quick,adjust,extra}',
+         coalesce(views::jsonb #> '{quick,adjust,extra}', '[]'::jsonb) || '[{"id":"oq-dev","el":"development","pos":5}]'::jsonb)
  where name = 'Place'
-   and not (coalesce(views::jsonb, '{}'::jsonb) ? 'quick');
+   and jsonb_typeof(views::jsonb #> '{quick,adjust}') = 'object'
+   and not exists (select 1 from jsonb_array_elements(coalesce(views::jsonb #> '{quick,adjust,extra}', '[]'::jsonb)) e where e ->> 'id' = 'oq-dev');
 
 -- Die Seite des Orts: das Element nach der Feldtabelle, Stufe und Betrieb nicht doppelt.
 update interface_def d
