@@ -193,7 +193,7 @@ const NOCH_NICHT = new Set<Stueck['art']>([]);
   selector: 'nw-artikel',
   /* Schnell anlegen aus einer Auswahl (T-131): der Artikel schlägt Ebene
      und Sichtbarkeit vor und sichert vor „Open" seinen Entwurf. */
-  /* Kartentisch, Gebäudezeilen und Abend der Taverne für den Baum (REQ-399): er importiert sie nicht selbst. */
+  /* Kartentisch, Gebäudezeilen und Abend der Taverne für den Baum (REQ-400): er importiert sie nicht selbst. */
   providers: [{ provide: SCHNELL_KONTEXT, useExisting: forwardRef(() => Artikel) }, WurfZiel, { provide: BAUM_TEILE, useValue: { karte: Karte, besitz: BesitzTeil, taverne: TaverneTeil } }],
   imports: [
     Icon,

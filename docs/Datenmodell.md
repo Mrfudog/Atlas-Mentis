@@ -1795,7 +1795,7 @@ flowchart LR
   L -. "business, stage 1" .-> F
 ```
 
-### 9.6b Besitzübersicht, Ausbaustufen als Artikel, Abend der Taverne (REQ-399, D103)
+### 9.6b Besitzübersicht, Ausbaustufen als Artikel, Abend der Taverne (REQ-400, D104)
 
 Der Rahmen für **Taverne und Allee**, **Siedlungsbau** und
 **Strassenschlacht**: Gebäude, Stufen und Besitz sind Artikel und Kanten,

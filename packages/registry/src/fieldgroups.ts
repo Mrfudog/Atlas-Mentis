@@ -3168,7 +3168,7 @@ export const fieldGroups = {
   },
 
   /**
-   * **Eine Ausbaustufe als eigener Artikel** (REQ-399, D103; Grundlage
+   * **Eine Ausbaustufe als eigener Artikel** (REQ-400, D104; Grundlage
    * T-479): was die Stufe bringt (`bonus`), was sie in Gold kostet
    * (`gold`) und was vorher gelten muss (`requirements`, als Satz). Die
    * Materialien hängen mit `needs` an (Menge an der Kante, wie am Rezept),
@@ -3202,7 +3202,7 @@ export const fieldGroups = {
   },
 
   /**
-   * **Die Werte einer Taverne** (REQ-399, D103; nach „Akt 3 - Taverne“):
+   * **Die Werte einer Taverne** (REQ-400, D104; nach „Akt 3 - Taverne“):
    * die Eingaben, aus denen der Server Ansehen, Verpflegung, Unterhaltung
    * und den Erfolg eines Abends rechnet (`tavernAccount`, D8 — nichts davon
    * wird gespeichert). `alley` bleibt leer, solange die Strasse ihn rechnen

@@ -155,7 +155,7 @@ export const relations: Record<string, RelationDef> = {
   },
 
   /**
-   * **Was vor einer Ausbaustufe erreicht sein muss** (REQ-399, D103): eine
+   * **Was vor einer Ausbaustufe erreicht sein muss** (REQ-400, D104): eine
    * andere Stufe, irgendwo in derselben Strasse, Siedlung oder demselben
    * Distrikt — „Pflasterung erst mit Steinmetz Stufe 1". Geprüft beim
    * Lesen (`requirementsMet`); Sätze ohne Prüfung stehen in
@@ -177,7 +177,7 @@ export const relations: Record<string, RelationDef> = {
   },
 
   /**
-   * **Wem ein Gebäude gehört** (REQ-399, D103): einer Figur, der Gruppe
+   * **Wem ein Gebäude gehört** (REQ-400, D104): einer Figur, der Gruppe
    * oder einer Fraktion — gespeichert am Gebäude, die Gegenrichtung
    * („owns") ist eine Abfrage. Wer den Laden *führt*, sagt weiter
    * `shopkeeper`; wer das Viertel *hält*, `controls`. Für den
@@ -1343,7 +1343,7 @@ export const relations: Record<string, RelationDef> = {
     label: 'needs',
     inverseLabel: 'used in',
     means: 'A recipe or a building stage needs an item — or any piece of a material group — in a quantity; the item lists the recipes and stages that use it.',
-    /* `BuildingStage` (REQ-399): die Ressourcen eines Ausbaus — dieselbe
+    /* `BuildingStage` (REQ-400): die Ressourcen eines Ausbaus — dieselbe
        Frage wie beim Rezept, also dieselbe Kante. */
     from: ['Recipe', 'BuildingStage'],
     /* Eine Materialgruppe (T-197) steht für „irgendein Reagenz ab

@@ -305,7 +305,7 @@ export interface Bezuege {
   development?: Ausbau;
   /** An einer Karte (T-479): das Abzeichen je Marker-Ziel („Stage 2", „Lot"). */
   stages?: Record<string, string>;
-  /** An einer Taverne (REQ-399): der Abend, am Server gerechnet. */
+  /** An einer Taverne (REQ-400): der Abend, am Server gerechnet. */
   tavern?: TavernAccount;
   /** An einer Begegnung (T-215): Haltungen der Beteiligten, freigegebene Hinweise. */
   encounter?: Begegnungsbezug;
@@ -390,7 +390,7 @@ export interface Ausbaustufe {
   yield?: string;
 }
 
-/** Die Besitzübersicht eines Orts, wie der Server sie rechnet (`GET /api/places/:id/holdings`, REQ-399). */
+/** Die Besitzübersicht eines Orts, wie der Server sie rechnet (`GET /api/places/:id/holdings`, REQ-400). */
 export interface Besitzuebersicht {
   place: { id: string; name: string };
   map?: { id: string; name: string };
@@ -1961,7 +1961,7 @@ export class Api {
   /** Welche Karte auf dem Tisch liegt (`SessionState.activeMap`, T-115). */
   /** Eine Karte oder Begegnung in die Sitzung nehmen (T-289): als Instanz, die Sitzung zeigt danach darauf. */
   /** Was sich an dieses Stück hängen liesse, und ob man darf (T-300). */
-  /** Die Besitzübersicht eines Orts (REQ-399): Karte, Gasse und je Gebäude eine Zeile, gesiebt. */
+  /** Die Besitzübersicht eines Orts (REQ-400): Karte, Gasse und je Gebäude eine Zeile, gesiebt. */
   holdings(place: string): Promise<Besitzuebersicht> {
     return this.call(`/api/places/${encodeURIComponent(place)}/holdings`);
   }

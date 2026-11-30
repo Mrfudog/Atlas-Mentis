@@ -1,5 +1,5 @@
 -- Besitzübersicht, Ausbaustufen als Artikel und der Abend der Taverne
--- (REQ-399, D103; baut auf T-479/172 auf).
+-- (REQ-400, D104; baut auf T-479/172 auf).
 --
 -- 1. Neue Arten: `BuildingStage` (unter Rule: Bonus, Goldpreis,
 --    Voraussetzungen) und `Tavern` (unter Place: Koch, Küche, Getränke,
@@ -14,7 +14,7 @@
 -- Dieselben Zeilen wie in `packages/registry`, nur wo schon ein Register
 -- steht und die Zeile noch fehlt; was jemand geändert hat, bleibt. Kein
 -- Artikel wird geändert, nichts entfernt. Nummer auf origin/preprod und in
--- den offenen Zweigen nachgesehen (171 belegt #450, 172 T-479).
+-- den offenen Zweigen nachgesehen (171 belegt #450, 172 T-479, 173 #486, 174 #488).
 
 insert into interface_def (name, label, abstract, extends, schema, area, views, icon)
 select 'BuildingStage', 'Building stage', false, array['Rule']::text[], '{"type":"object","properties":{"bonus":{"type":"string","title":"Bonus","description":"What a building at this stage brings, in one line — a workshop bonus, a discount, a new service. Without it the description of the stage is the bonus."},"gold":{"type":"number","min":0,"title":"Gold (gp)","description":"What developing to this stage costs in gold pieces. Paying with materials instead: the resources on its needs edges."},"requirements":{"type":"string","format":"long","title":"Requirements","description":"What must hold before this stage can be built, as a sentence (a mason in the street, the group’s standing with the owner). A stage that must be reached first is a requires edge — that one is checked."}}}'::jsonb, 'rules', '{"overview":[{"id":"bst-ov","el":"fields","fields":["BuildingStage.bonus","BuildingStage.gold"]}]}'::jsonb, 'hammer'

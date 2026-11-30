@@ -44,7 +44,7 @@ import { Vorschau } from '../artikel/vorschau';
  * am Ende stünde der halbe Bestand auf einer Seite.
  */
 /**
- * **Was der Baum zeichnet, aber nicht selbst lädt** (REQ-399): der
+ * **Was der Baum zeichnet, aber nicht selbst lädt** (REQ-400): der
  * Kartentisch, die Gebäudezeilen und der Abend einer Taverne — gegeben
  * von der Seite, die sie ohnehin lädt (die Artikelseite, ein eigenes
  * Paket). Der Baum steht im Startpaket (die Kurzansicht der Suche zeichnet
@@ -60,7 +60,7 @@ export interface BaumTeile {
 export const BAUM_TEILE = new InjectionToken<BaumTeile>('BaumTeile');
 
 /**
- * Setzt eine gegebene Komponente mit ihren Eingaben ein (REQ-399) — wie
+ * Setzt eine gegebene Komponente mit ihren Eingaben ein (REQ-400) — wie
  * `NgComponentOutlet`, aber ohne dessen Teil von `@angular/common` im
  * Startpaket (gemessen: +2 kB übertragen).
  */
@@ -378,7 +378,7 @@ const NICHT_ALS_WERT = ['Identity', 'Visibility', 'Source'];
           }
         }
         @case ('map') {
-          <!-- Die Karte eines Orts (REQ-399): über den Pfad (mapOf, eingehend), an einer Karte sie selbst. In der Mitte, so breit wie die Seite. -->
+          <!-- Die Karte eines Orts (REQ-400): über den Pfad (mapOf, eingehend), an einer Karte sie selbst. In der Mitte, so breit wie die Seite. -->
           @if (karteVon(el); as k) {
             <section class="kartenmitte" [attr.data-el]="el.id" [attr.aria-label]="el.text || name(k)">
               @if (el.text) {
@@ -394,13 +394,13 @@ const NICHT_ALS_WERT = ['Identity', 'Visibility', 'Source'];
           }
         }
         @case ('buildings') {
-          <!-- Die Gebäudezeilen (REQ-399): ein Abruf, gesiebt am Server; erst geholt, wenn sie zu sehen sind. -->
+          <!-- Die Gebäudezeilen (REQ-400): ein Abruf, gesiebt am Server; erst geholt, wenn sie zu sehen sind. -->
           @if (tiefe === 0 && teile?.besitz; as komp) {
             <div [attr.data-el]="el.id"><ng-container [nwEinsetzen]="komp" [werte]="{ ort: artikel().id }" /></div>
           }
         }
         @case ('tavern') {
-          <!-- Der Abend einer Taverne (REQ-399): gerechnet am Server (refs.tavern), nachgeladen; in einer Kachel kurz. -->
+          <!-- Der Abend einer Taverne (REQ-400): gerechnet am Server (refs.tavern), nachgeladen; in einer Kachel kurz. -->
           @if (teile?.taverne; as komp) {
             <div [attr.data-el]="el.id"><ng-container [nwEinsetzen]="komp" [werte]="{ id: artikel().id, kompakt: tiefe > 0 }" /></div>
           }
@@ -669,7 +669,7 @@ export class Ansichtsbaum {
   }
 
   /** Das Ziel eines „Linked article" mit Pfad: das erste, das der Betrachter bekommt (eine Stufe wie die Collection). */
-  /** Die Karte, die das Element zeigt (REQ-399): der Artikel selbst, wenn er eine ist, sonst das erste Ziel des Pfads. */
+  /** Die Karte, die das Element zeigt (REQ-400): der Artikel selbst, wenn er eine ist, sonst das erste Ziel des Pfads. */
   protected karteVon(el: LayoutElement): Entity | null {
     const r = this.reg();
     const a = this.artikel();
@@ -677,7 +677,7 @@ export class Ansichtsbaum {
     return !el.path?.length ? (typeChain(r, primaryInterface(a)).includes('Map') ? a : null) : this.verknuepft(el);
   }
 
-  /** Kartentisch, Gebäudezeilen, Abend der Taverne — wenn die Seite sie gibt (REQ-399). */
+  /** Kartentisch, Gebäudezeilen, Abend der Taverne — wenn die Seite sie gibt (REQ-400). */
   protected readonly teile = inject(BAUM_TEILE, { optional: true });
 
   protected verknuepft(el: LayoutElement): Entity | null {

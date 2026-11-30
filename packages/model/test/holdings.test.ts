@@ -12,7 +12,7 @@ import {
   type Entity,
 } from '../src/index.js';
 
-/* REQ-399: Besitzübersicht, Ausbaustufen als Artikel, Abend der Taverne. */
+/* REQ-400: Besitzübersicht, Ausbaustufen als Artikel, Abend der Taverne. */
 
 const stufe = (id: string, name: string, card: Record<string, unknown> = {}, relations: Entity['relations'] = []): Entity => ({
   id,

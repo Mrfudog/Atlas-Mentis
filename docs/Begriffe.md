@@ -3544,7 +3544,7 @@ neben dem Ort, die Leitung sieht ihn und bestätigt — erst dann ändert
 sich der Artikel.
 
 
-### Ausbaustufen sind Artikel, Besitz ist eine Kante, die Taverne rechnet (REQ-399, D103)
+### Ausbaustufen sind Artikel, Besitz ist eine Kante, die Taverne rechnet (REQ-400, D104)
 
 **Warum die Stufe jetzt eine eigene Art hat:** an der Regel (D102) war der
 Bonus ihr Text und die Kosten ein Satz an der Kante. Die Besitzübersicht

@@ -346,7 +346,7 @@ export const views: Record<string, ViewDef> = {
   },
 
   /**
-   * **Die Besitzübersicht** (REQ-399, D103): eine Strasse, ein Distrikt,
+   * **Die Besitzübersicht** (REQ-400, D104): eine Strasse, ein Distrikt,
    * eine Siedlung auf einen Blick — die Karte in der Mitte (über `mapOf`,
    * die Karte zeigt auf den Ort), darunter je Gebäude eine Zeile mit
    * Stufe, Bonus, Besitzer und dem nächsten Ausbau samt Voraussetzungen

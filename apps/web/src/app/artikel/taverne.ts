@@ -11,7 +11,7 @@ export function zahl(n: number | null | undefined): string {
 }
 
 /**
- * **Der Abend einer Taverne** (REQ-399): Ansehen, Verpflegung,
+ * **Der Abend einer Taverne** (REQ-400): Ansehen, Verpflegung,
  * Unterhaltung und der Erfolg in Gold, wie der Server sie aus den Feldern
  * und der Gasse rechnet (`refs.tavern`, D8). Hier wird nur gezeigt — wer
  * ein Feld ändert, ändert den Abend.

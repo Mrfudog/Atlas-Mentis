@@ -3830,7 +3830,7 @@ export function buildApp({
     const follower = await gefolgeVon(request, einer, stand.map);
     /* Ausbau eines Gebäudes, an einer Karte die Abzeichen ihrer Marker (T-479). */
     const development = await ausbauBezug({ repo, viewerOf, sieve }, request, einer, stand.map);
-    /* Der Abend einer Taverne (REQ-399): gerechnet beim Lesen, mit der Gasse ihrer Strasse. */
+    /* Der Abend einer Taverne (REQ-400): gerechnet beim Lesen, mit der Gasse ihrer Strasse. */
     const tavern = await tavernBezug({ repo, roh, sieve }, request, einer, stand.map);
     const refs = {
       audience,
@@ -4349,7 +4349,7 @@ export function buildApp({
   registerSpielinstanz(app, spielDeps);
   /* Ausbau eines Gebäudes (T-479): Vorschlag der Gruppe, Bestätigung und Ausbau durch die Leitung. */
   registerAusbau(app, { repo, viewerOf, roh, sieve, schreibeGeprueft: (e) => schreibeGeprueft(e) });
-  /* Besitzübersicht einer Strasse (REQ-399): Gebäudezeilen und Karte, gesiebt. */
+  /* Besitzübersicht einer Strasse (REQ-400): Gebäudezeilen und Karte, gesiebt. */
   registerBesitz(app, { repo, viewerOf, roh, sieve });
   /* Enhancements an einem Stück (T-300): +1, versilbert … */
   registerAufwertung(app, {

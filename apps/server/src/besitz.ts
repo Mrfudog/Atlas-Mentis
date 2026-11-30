@@ -1,5 +1,5 @@
 /**
- * **Besitzübersicht und Abend der Taverne** (REQ-399, D103).
+ * **Besitzübersicht und Abend der Taverne** (REQ-400, D104).
  *
  * - `GET /api/places/:id/holdings` — die Gebäude eines Orts (Strasse,
  *   Distrikt, Siedlung; über `partOf`), je eine Zeile mit Stufe, Bonus,
@@ -141,7 +141,7 @@ export async function besitzuebersicht(deps: Omit<BesitzDeps, 'viewerOf'>, reque
 }
 
 /**
- * `refs.tavern` an einer Taverne (REQ-399): der Abend, mit der Gasse der
+ * `refs.tavern` an einer Taverne (REQ-400): der Abend, mit der Gasse der
  * Strasse, in der sie liegt (die Gebäude ihres `partOf`-Orts). Leer, wo
  * der Artikel keine Taverne ist.
  */

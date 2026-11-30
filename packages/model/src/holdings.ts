@@ -1,5 +1,5 @@
 /**
- * **Die Besitzübersicht** (REQ-399, D103): die Gebäude einer Strasse,
+ * **Die Besitzübersicht** (REQ-400, D104): die Gebäude einer Strasse,
  * eines Distrikts, einer Siedlung — je eine Zeile mit Stufe, Bonus,
  * Besitzer und dem nächsten Ausbau samt Voraussetzungen und Ressourcen.
  * Und der Abend einer Taverne (`tavernAccount`) nach „Akt 3 - Taverne“.
@@ -102,7 +102,7 @@ export function tavernInputs(e: Entity): TavernInputs | null {
 }
 
 /**
- * **Der Abend einer Taverne** (REQ-399, nach „Akt 3 - Taverne“):
+ * **Der Abend einer Taverne** (REQ-400, nach „Akt 3 - Taverne“):
  * Ansehen = Gasse/10 + Aussehen/100 + Reputation/10,
  * Verpflegung = Koch × Küchenbonus + Getränke,
  * Unterhaltung = Aussehen/100 + Zufriedenheit,
@@ -191,7 +191,7 @@ export function ownersOf(
 }
 
 /**
- * **Die Zeilen der Besitzübersicht** (REQ-399): je Gebäude, das etwas mit
+ * **Die Zeilen der Besitzübersicht** (REQ-400): je Gebäude, das etwas mit
  * Ausbau zu tun hat oder einen Besitzer nennt, eine Zeile — sortiert nach
  * `partOf.rank` der Strasse, dann nach Name. `controllers` nennt je
  * Gebäude die Fraktionen, die es halten (eine Rückfrage, die der Aufrufer

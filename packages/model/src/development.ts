@@ -22,7 +22,7 @@ export const STAGE_RELATION = 'hasStage';
 export const BUILD_OPTION_RELATION = 'buildOption';
 /** Wie weit ein Gebäude ausgebaut werden kann — dieselbe Grenze wie das Feld. */
 export const MAX_STAGE = 10;
-/** Die Karte einer Ausbaustufe als eigener Artikel (REQ-399, D103). */
+/** Die Karte einer Ausbaustufe als eigener Artikel (REQ-400, D104). */
 export const BUILDING_STAGE_CARD = 'BuildingStage';
 /** Was eine Stufe braucht — dieselbe Kante wie am Rezept. */
 export const NEEDS_RELATION = 'needs';
@@ -40,7 +40,7 @@ export interface BuildingStage {
   cost?: string;
   /** Was das Gebäude auf dieser Stufe einbringt (das Gasthaus), als Text. */
   yield?: string;
-  /** Der Goldpreis der Stufe (`BuildingStage.gold`, REQ-399). */
+  /** Der Goldpreis der Stufe (`BuildingStage.gold`, REQ-400). */
   gold?: number;
   /** Was vorher gelten muss, als Satz (`BuildingStage.requirements`). */
   requirements?: string;
@@ -50,14 +50,14 @@ export interface BuildingStage {
   requires: StageRequirement[];
 }
 
-/** Ein Material, das eine Ausbaustufe braucht (REQ-399). */
+/** Ein Material, das eine Ausbaustufe braucht (REQ-400). */
 export interface StageResource {
   id: string;
   name: string;
   qty: number;
 }
 
-/** Eine Stufe, die vorher erreicht sein muss (REQ-399); ob sie es ist, sagt `requirementsMet`. */
+/** Eine Stufe, die vorher erreicht sein muss (REQ-400); ob sie es ist, sagt `requirementsMet`. */
 export interface StageRequirement {
   id: string;
   name: string;
@@ -118,7 +118,7 @@ function descriptionOf(e: Entity | undefined): string | undefined {
 }
 
 /**
- * Die Materialien einer Ausbaustufe (`needs`, REQ-399), in der Reihenfolge
+ * Die Materialien einer Ausbaustufe (`needs`, REQ-400), in der Reihenfolge
  * der Kanten; dasselbe Material zweimal wird zusammengezählt. Was man nicht
  * sieht, steht nicht da — `get` liefert nur Sichtbares.
  */
@@ -137,7 +137,7 @@ export function resourcesOf(stufe: Entity, get: (id: string) => Entity | undefin
   return [...raus.values()];
 }
 
-/** Die Stufen, die vor dieser erreicht sein müssen (`requires`, REQ-399). */
+/** Die Stufen, die vor dieser erreicht sein müssen (`requires`, REQ-400). */
 export function requiresOf(stufe: Entity, get: (id: string) => Entity | undefined, name: (e: Entity) => string): StageRequirement[] {
   const raus: StageRequirement[] = [];
   for (const r of stufe.relations ?? []) {

@@ -428,7 +428,7 @@ export const interfaces: Record<string, InterfaceDef> = {
   },
 
   /**
-   * **Eine Taverne ist ein Ort mit Rechnung** (REQ-399, D103): ihre
+   * **Eine Taverne ist ein Ort mit Rechnung** (REQ-400, D104): ihre
    * Eingaben (Koch, Küche, Getränke, Aussehen, Reputation, Zufriedenheit)
    * stehen als Felder da, Ansehen, Verpflegung, Unterhaltung und der
    * Erfolg eines Abends rechnet der Server beim Lesen (`refs.tavern`,
@@ -1427,7 +1427,7 @@ export const interfaces: Record<string, InterfaceDef> = {
      nimmt Stücke nach Materialart und Seltenheit, und von Hand dazu kommt,
      was über `inCollection` hineinzeigt. Die Karte `MaterialGroup` bleibt. */
   /**
-   * **Eine Ausbaustufe** (REQ-399, D103): ein eigener Artikel unter
+   * **Eine Ausbaustufe** (REQ-400, D104): ein eigener Artikel unter
    * `Rule`, den `hasStage` an ein Gebäude (einen Ort) oder an das hängt,
    * als was es betrieben wird. Bonus, Goldpreis und Voraussetzungen stehen
    * an ihr, die Materialien an `needs`, eine vorher nötige Stufe an

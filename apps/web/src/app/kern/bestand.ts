@@ -61,7 +61,7 @@ export class Bestand {
   /** Was ein Laden führt, und zu welchem Preis (`refs.shop`, T-129). */
   private readonly _laden = signal<ReadonlyMap<string, Ladenwaren>>(new Map());
   readonly laden = this._laden.asReadonly();
-  /** Der Abend je geöffneter Taverne (`refs.tavern`, REQ-399). */
+  /** Der Abend je geöffneter Taverne (`refs.tavern`, REQ-400). */
   private readonly _taverne = signal<ReadonlyMap<string, TavernAccount>>(new Map());
   readonly taverne = this._taverne.asReadonly();
   /** Ausbau je geöffnetem Gebäude (`refs.development`, T-479). */

@@ -1,5 +1,5 @@
 /**
- * **Besitzübersicht und Abend der Taverne** (REQ-399): Leitung und
+ * **Besitzübersicht und Abend der Taverne** (REQ-400): Leitung und
  * Spielerin bekommen dieselbe Übersicht, die Spielerin mit weniger darin
  * (verborgene Stufe, Material, Besitzer); der Erfolg der Taverne wird am
  * Server aus ihren Feldern und der Gasse der Strasse gerechnet.
@@ -80,7 +80,7 @@ interface Uebersicht {
   rows: BuildingRow[];
 }
 
-describe('Besitzübersicht (REQ-399)', () => {
+describe('Besitzübersicht (REQ-400)', () => {
   it('die Leitung: Karte, Gebäude in der Reihenfolge der Strasse, Gasse, alle Besitzer', async () => {
     const t = await aufbau();
     const u = await t.json<Uebersicht>('Mira', 'GET', '/api/places/p_alley/holdings');
@@ -138,7 +138,7 @@ describe('Besitzübersicht (REQ-399)', () => {
   });
 });
 
-describe('Abend der Taverne (REQ-399)', () => {
+describe('Abend der Taverne (REQ-400)', () => {
   it('der Erfolg kommt am Artikel mit, gerechnet aus den Feldern und der Gasse der Strasse', async () => {
     const t = await aufbau();
     const leitung = await t.json<{ refs: { tavern?: TavernAccount } }>('Mira', 'GET', '/api/entities/p_tavern');

@@ -539,9 +539,9 @@ export type LayoutElementKind =
   | 'wares'
   /** Stufe, Bonus, nächster Ausbau und Optionen eines Gebäudes (T-479). */
   | 'development'
-  /** Die Gebäudezeilen einer Strasse (REQ-399): Stufe, Bonus, Besitzer, nächster Ausbau — vom Server gerechnet. */
+  /** Die Gebäudezeilen einer Strasse (REQ-400): Stufe, Bonus, Besitzer, nächster Ausbau — vom Server gerechnet. */
   | 'buildings'
-  /** Der Abend einer Taverne (REQ-399): Ansehen, Verpflegung, Unterhaltung, Erfolg — vom Server gerechnet. */
+  /** Der Abend einer Taverne (REQ-400): Ansehen, Verpflegung, Unterhaltung, Erfolg — vom Server gerechnet. */
   | 'tavern'
   /** Was ein Wissen vereint, ausgeschrieben und gesiebt (T-287). */
   | 'knowledgeContents'

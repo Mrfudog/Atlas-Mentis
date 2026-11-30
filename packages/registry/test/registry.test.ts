@@ -124,7 +124,7 @@ describe('seed registry', () => {
      Typ**: was für eine Artikelart eigen ist, steht bei ihr. */
   it('keeps the views to how much, and the arrangement at the type', () => {
     /* Die, nach denen ein Ort fragt (seit T-110 mit dem Druck, seit T-425
-       mit den Erfassungsmasken, E-169), der Handzettel als erste eigene und die Besitzübersicht (REQ-399). */
+       mit den Erfassungsmasken, E-169), der Handzettel als erste eigene und die Besitzübersicht (REQ-400). */
     expect(Object.keys(seedRegistry.views).sort()).toEqual(['create', 'createFull', 'fight', 'full', 'handout', 'holdings', 'overview', 'print', 'quick', 'roleplay']);
     for (const v of PLACE_VIEWS) expect(seedRegistry.views[v]).toBeDefined();
     const mitEigener = Object.keys(seedRegistry.interfaces).filter((n) => {

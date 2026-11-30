@@ -640,7 +640,7 @@ export function drawnByTree(el: Pick<LayoutElement, 'el'> & Partial<Pick<LayoutE
   /* „Linked article" mit Pfad (T-425, E-172): ein Ziel in einer Ansicht — das zeichnet der Baum;
      ohne Pfad bleibt es die bearbeitbare `asField`-Seite. */
   if (el.el === 'linked') return !!el.path?.length;
-  /* Die Karte eines Orts über einen Pfad (REQ-399); ohne Pfad zeichnet die Karte sich selbst (T-115). */
+  /* Die Karte eines Orts über einen Pfad (REQ-400); ohne Pfad zeichnet die Karte sich selbst (T-115). */
   if (el.el === 'map') return !!el.path?.length;
   return TREE_ELEMENTS.includes(el.el);
 }

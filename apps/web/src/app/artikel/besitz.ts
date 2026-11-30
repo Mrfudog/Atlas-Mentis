@@ -6,7 +6,7 @@ import { KurzLink } from '../kern/kurzansicht';
 import { TaverneTeil, zahl } from './taverne';
 
 /**
- * **Die Gebäudezeilen einer Strasse** (REQ-399, Element `buildings`): je
+ * **Die Gebäudezeilen einer Strasse** (REQ-400, Element `buildings`): je
  * Gebäude Stufe, Bonus, Besitzer und der nächste Ausbau mit Gold,
  * Ressourcen und Voraussetzungen — ein Abruf für die ganze Übersicht
  * (`GET /api/places/:id/holdings`, gesiebt am Server). Am Telefon werden

@@ -1,5 +1,5 @@
 /**
- * **Die Besitzübersicht einer Strasse** (REQ-399): die Leitung legt eine
+ * **Die Besitzübersicht einer Strasse** (REQ-400): die Leitung legt eine
  * Strasse mit Karte, eine Taverne und zwei Gebäude mit Ausbaustufen als
  * eigenen Artikeln an. Die Spielerin wählt an der Strasse die Ansicht
  * „Holdings": die Karte in der Mitte, darunter je Gebäude Stufe, Bonus,
