@@ -6,6 +6,7 @@ import { WurfZiel } from '../kern/wurfziel';
 import { Initiative } from './initiative';
 import { Karte } from './karte';
 import { Zugplaner } from './zugplaner';
+import { PlayLeiste } from './play-leiste';
 
 /**
  * **Play › Map** (T-115, CLAUDE.md „Play ist ein Schirm"): die Karte, die
@@ -25,11 +26,13 @@ import { Zugplaner } from './zugplaner';
  */
 @Component({
   selector: 'nw-play',
-  imports: [RouterLink, Initiative, Karte, Zugplaner],
+  imports: [PlayLeiste, RouterLink, Initiative, Karte, Zugplaner],
   /* Würfe auf diesem Schirm gehören zur Sitzung am Tisch (T-172). */
   providers: [WurfZiel],
   template: `
     <div class="seite vollbild-ziel">
+      <!-- Play als Sammlung der Dashboards der aufgeschalteten Ebenen (D106). -->
+      <nw-play-leiste />
       <header class="kopf">
         <h1>Play</h1>
         @if (tisch(); as t) {

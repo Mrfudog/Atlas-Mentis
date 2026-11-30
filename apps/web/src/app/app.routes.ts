@@ -78,6 +78,14 @@ export const routes: Routes = [
     loadComponent: () => import('./karten/play').then((m) => m.Play),
     title: 'Play · Atlas Mentis',
   },
+  /* Play › Holdings (D106): die Besitzübersicht als Dashboard, wenn eine
+     aufgeschaltete Ebene sie bringt (`Layer.play`). */
+  {
+    path: 'play/holdings',
+    canActivate: [wache],
+    loadComponent: () => import('./karten/besitz-dashboard').then((m) => m.BesitzDashboard),
+    title: 'Holdings · Atlas Mentis',
+  },
   /* Play › Maps (T-202): der feste Ort für Karten — Liste mit Vorschau,
      Unterkarten eingerückt, „New map“ aus einem Bild. */
   {

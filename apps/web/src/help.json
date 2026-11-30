@@ -7,6 +7,13 @@
       "title": "Play — the table map",
       "sections": [
         {
+          "heading": "Dashboards",
+          "text": [
+            "The bar at the top of Play is the table and the dashboards the layers of your campaign bring: Story, Maps, Boards, Crafting, Holdings. Which ones stand there says each layer on its page under In Play — turn a layer on for the campaign and its dashboards appear; turn it off and they go. Hover a tab to see which layer brings it.",
+            "Every campaign has two part layers just below its own: Structure (arcs, chapters, sessions, scenes; brings Story and Maps) and Boards. New sessions and scenes land in Structure, new boards in Boards, unless you name or choose another layer."
+          ]
+        },
+        {
           "heading": "Which map you see",
           "text": [
             "Play shows the map the session has as “Map on the table”. Switch the session at the top; “All maps” opens any other map without changing what the table sees.",
@@ -171,6 +178,20 @@
     },
     {
       "routes": [
+        "play/holdings"
+      ],
+      "title": "Play › Holdings",
+      "sections": [
+        {
+          "text": [
+            "The buildings of a street, district or settlement as a dashboard in Play: stage, bonus, owner and the next development with gold, resources and requirements, and what the party carries of it. It stands in Play when a layer of the campaign brings holdings (In Play on the layer).",
+            "With several places, choose one at the top; Open with map shows the place in its Holdings view with the map. Only places whose buildings have a stage or an owner are offered. If none is there, hang buildings on a place with “part of” and give them stages (“has stage”) or owners (“owned by”)."
+          ]
+        }
+      ]
+    },
+    {
+      "routes": [
         "maps"
       ],
       "title": "Maps",
@@ -212,7 +233,7 @@
           "text": [
             "The assistant walks through a character step by step: ancestry, class, background, ability scores, each open choice, then the name. A step you are unsure of can be left with “Decide later”. Its steps and options come from the articles in play — what the campaign's layers bring. A long step (a class with its choices, the equipment) has ‹ and › to go from one choice to the next (Alt+↑/↓).",
             "An Ability Score Improvement asks again at each level that grants it: +2 to one score, +1 to two, or a feat where the campaign allows feats.",
-    "With a group pool every character of the party assigns the same scores — rolled once in the assistant, or the scores your table rolled together, which the GM entered on the method. If the method has adjustments per character (such as +1 for the best rolls), pick yours under the table and the ability it goes to; your sheet adds it and says where it comes from.",
+            "With a group pool every character of the party assigns the same scores — rolled once in the assistant, or the scores your table rolled together, which the GM entered on the method. If the method has adjustments per character (such as +1 for the best rolls), pick yours under the table and the ability it goes to; your sheet adds it and says where it comes from.",
             "Started under New article? “Use the character builder” there takes along what you entered — the name, the layer and required fields — so the assistant does not ask again. A character created there first opens in the assistant with what it already has: class, ancestry and scores count as earlier choices.",
             "“Edit” on a character opens the same assistant with every step. To level up, raise a class in the class step with + — or add another class (multiclass), which by the rules needs the minimum scores of every class you have and of the new one. What the new level asks for, and its hit points, follow as steps “Full edit” on the article is the plain field form.",
             "A spellcaster chooses its cantrips and spells as steps — from the spell list of its class, up to the highest level it casts; level up adds the new ones. A spell you already have from another source is locked.",
@@ -719,6 +740,7 @@
       "sections": [
         {
           "text": [
+            "Crafting stands in the bar of Play when a layer of the campaign brings it (In Play on the layer, such as a crafting book).",
             "Everything about crafting in the running campaign on one page. Trades are tiles, drawn from the Trade articles — open one for its page with tools, recipes and materials. + New trade creates a Trade article; there is no list in the code, so a new trade is just a new article.",
             "Crafting orders lists the running orders with their progress (checks or days) and who is crafting; “waiting for the GM” means a check needs confirming on the order. Finished or ended orders are folded away below.",
             "Recipes searches by text, trade, material, result, rarity and source (the publication or the layer a recipe comes from). Players see the recipes their character knows under the campaign’s rule for learning blueprints. + New recipe creates one from the item it makes or from another recipe as template (Use as template on a row) and opens it for editing, in your write layer.",

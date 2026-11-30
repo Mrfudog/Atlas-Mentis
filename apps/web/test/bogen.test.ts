@@ -388,7 +388,9 @@ describe('nw-figur-kampagne (T-247)', () => {
     expect(el.querySelector('.zeilen')?.textContent).toContain('q1');
     /* REQ-346: jede Frage nennt Figur, Gruppe und Kampagnenebene — „People you met" ohne die Ebene. */
     const fragen = list.mock.calls.map((c) => c[0] as { type: string; shared?: string[]; f?: string[] });
-    expect(fragen.find((f) => f.type === 'Quest')?.shared).toEqual(['pc', 'band', 'ly_camp']);
+    /* D106: dazu die Teilebenen der Kampagne — Sitzungen liegen im Aufbau. */
+    expect(fragen.find((f) => f.type === 'Quest')?.shared).toEqual(['pc', 'band', 'ly_camp', 'ly_camp_structure', 'ly_camp_boards']);
+    expect(fragen.find((f) => f.type === 'Session')?.shared).toContain('ly_camp_structure');
     const leute = fragen.find((f) => f.type === 'Creature')!;
     expect(leute.shared).toEqual(['pc', 'band']);
     expect(leute.f).toBeUndefined();

@@ -3837,6 +3837,32 @@ export const fieldGroups = {
         levels: { type: 'string', title: 'Levels' },
         storyline: { type: 'string', title: 'Storyline', suggest: true },
         groupBy: { type: 'string', title: 'Groups by', enum: ['category', 'publisher'] },
+        /* **Was die Ebene in Play bringt** (D106, REQ-409 vorgeschlagen):
+           ihr Manifest für den Spielschirm. Play zeigt die Dashboards der
+           Ebenen, die die laufende Kampagne aufschaltet — das Handwerk aus
+           einem Handwerksbuch, die Besitzübersicht aus einem Regelwerk für
+           Strassen und Siedlungen, die Boards aus der Board-Ebene. Ein
+           Wert ist ein Dashboard, das die Seite kennt; das Brett zeichnet
+           Code, ob es da ist, sagt die Ebene. */
+        play: {
+          type: 'array',
+          items: { type: 'string' },
+          enum: ['story', 'maps', 'boards', 'crafting', 'holdings'],
+          title: 'In Play',
+          description: 'The dashboards this layer brings to Play while a campaign has it in play: story (arcs, sessions, scenes), boards, maps, crafting, holdings. Empty: it brings none.',
+          facet: false,
+        },
+        /* **Was hier angelegt wird** (D106): Arten, die ohne genannte
+           und ohne gewählte Schreibebene in diese Ebene kommen — eine
+           Sitzung in den Aufbau der Kampagne, ein Board in ihre Boards.
+           Gilt die `extends`-Kette hoch. */
+        takes: {
+          type: 'array',
+          items: { type: 'string' },
+          title: 'New articles of',
+          description: 'Kinds of article that are created in this layer when nobody names or chooses another — a session in the campaign’s structure, a board in its boards. Subtypes count.',
+          facet: false,
+        },
         /* **Die Vorgabe der Ebene für ihre Artikel** (T-252, E-098) — nicht
            zu verwechseln mit `Visibility.audience` der Ebene selbst (wer die
            Ebene sieht). Gilt überall, wo die Kampagne nichts sagt; liegt
