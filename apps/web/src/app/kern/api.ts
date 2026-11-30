@@ -11,7 +11,7 @@
  */
 
 import { Injectable, signal } from '@angular/core';
-import type { AbilityMethod, FollowerContext, DefaultShape, ShapeGroup, ShapeItem, Audience, AudienceSource, TransformStep, VisibilityRule, AssetMeta, Entity, EquipmentMethod, GlossaryEntry, GoldRoll, HitPointRule, AlignIssue, ChildGrid, LiftedGroup, PlacementSuggestion, MapLink, MapLinkDefaults, MapLinkShow, MapRules, MapToolGroup, MarkerView, PassageRules, Purchase, Registry, RegistryUsage, Relation, RollEntry, PlanStep, PlanTerrain, PlanTile, RolledScores, RuleSortState, StructureGraph, TokenLook, TrackerOp, TrackerView, TurnPlan, TurnPlanner, ZoneRuleSummary } from '@nw/model';
+import type { AbilityMethod, BuildingRow, StockEntry, TavernAccount, FollowerContext, DefaultShape, ShapeGroup, ShapeItem, Audience, AudienceSource, TransformStep, VisibilityRule, AssetMeta, Entity, EquipmentMethod, GlossaryEntry, GoldRoll, HitPointRule, AlignIssue, ChildGrid, LiftedGroup, PlacementSuggestion, MapLink, MapLinkDefaults, MapLinkShow, MapRules, MapToolGroup, MarkerView, PassageRules, Purchase, Registry, RegistryUsage, Relation, RollEntry, PlanStep, PlanTerrain, PlanTile, RolledScores, RuleSortState, StructureGraph, TokenLook, TrackerOp, TrackerView, TurnPlan, TurnPlanner, ZoneRuleSummary } from '@nw/model';
 
 export class ApiError extends Error {
   constructor(
@@ -305,6 +305,8 @@ export interface Bezuege {
   development?: Ausbau;
   /** An einer Karte (T-479): das Abzeichen je Marker-Ziel („Stage 2", „Lot"). */
   stages?: Record<string, string>;
+  /** An einer Taverne (REQ-400): der Abend, am Server gerechnet. */
+  tavern?: TavernAccount;
   /** An einer Begegnung (T-215): Haltungen der Beteiligten, freigegebene Hinweise. */
   encounter?: Begegnungsbezug;
   /** Wem die Kreatur (oder die Kreatur dieses Statblocks) folgt (T-497): Stufe und Übungsbonus des Anführers. */
@@ -386,6 +388,16 @@ export interface Ausbaustufe {
   bonus?: string;
   cost?: string;
   yield?: string;
+}
+
+/** Die Besitzübersicht eines Orts, wie der Server sie rechnet (`GET /api/places/:id/holdings`, REQ-400). */
+export interface Besitzuebersicht {
+  place: { id: string; name: string };
+  map?: { id: string; name: string };
+  alley: number | null;
+  rows: BuildingRow[];
+  /** Der Vorrat der Gruppe: ihr Inventar (Absprung) und je Grundartikel die Menge. */
+  party?: { id: string; name: string; inventory?: string; stock: StockEntry[] };
 }
 
 /** Der Ausbau eines Gebäudes, wie der Server ihn rechnet (`refs.development`, T-479). */
@@ -1955,6 +1967,11 @@ export class Api {
   /** Welche Karte auf dem Tisch liegt (`SessionState.activeMap`, T-115). */
   /** Eine Karte oder Begegnung in die Sitzung nehmen (T-289): als Instanz, die Sitzung zeigt danach darauf. */
   /** Was sich an dieses Stück hängen liesse, und ob man darf (T-300). */
+  /** Die Besitzübersicht eines Orts (REQ-400): Karte, Gasse und je Gebäude eine Zeile, gesiebt. */
+  holdings(place: string): Promise<Besitzuebersicht> {
+    return this.call(`/api/places/${encodeURIComponent(place)}/holdings`);
+  }
+
   /** Die Gruppe schlägt vor, was ein Bauplatz wird (T-479). */
   proposeBuilding(place: string, option: string): Promise<{ proposal: { option: string; name: string; by: string } }> {
     return this.call(`/api/places/${encodeURIComponent(place)}/development/propose`, { method: 'POST', body: JSON.stringify({ option }) });

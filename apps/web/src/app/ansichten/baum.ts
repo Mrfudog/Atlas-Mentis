@@ -43,6 +43,51 @@ import { Vorschau } from '../artikel/vorschau';
  * Szenen, die Szenen ihre Begegnungen, die Begegnungen ihre Kreaturen, und
  * am Ende stünde der halbe Bestand auf einer Seite.
  */
+/**
+ * **Was der Baum zeichnet, aber nicht selbst lädt** (REQ-400): der
+ * Kartentisch, die Gebäudezeilen und der Abend einer Taverne — gegeben
+ * von der Seite, die sie ohnehin lädt (die Artikelseite, ein eigenes
+ * Paket). Der Baum steht im Startpaket (die Kurzansicht der Suche zeichnet
+ * mit ihm); ein Import hier machte es grösser, und der Kartentisch führt
+ * über die Kurzansicht zurück zu ihm (ein Kreis). Wo niemand sie gibt,
+ * zeichnet `map` einen Link und `buildings`/`tavern` nichts.
+ */
+export interface BaumTeile {
+  karte: Type<unknown>;
+  besitz: Type<unknown>;
+  taverne: Type<unknown>;
+}
+export const BAUM_TEILE = new InjectionToken<BaumTeile>('BaumTeile');
+
+/**
+ * Setzt eine gegebene Komponente mit ihren Eingaben ein (REQ-400) — wie
+ * `NgComponentOutlet`, aber ohne dessen Teil von `@angular/common` im
+ * Startpaket (gemessen: +2 kB übertragen).
+ */
+@Directive({ selector: '[nwEinsetzen]' })
+export class Einsetzen {
+  readonly nwEinsetzen = input.required<Type<unknown>>();
+  readonly werte = input<Record<string, unknown>>({});
+  private readonly vcr = inject(ViewContainerRef);
+  private ref: ComponentRef<unknown> | null = null;
+  private art: Type<unknown> | null = null;
+
+  constructor() {
+    effect(() => {
+      const art = this.nwEinsetzen();
+      const werte = this.werte();
+      untracked(() => {
+        if (art !== this.art) {
+          this.vcr.clear();
+          this.ref = this.vcr.createComponent(art);
+          this.art = art;
+        }
+        for (const [k, v] of Object.entries(werte)) this.ref!.setInput(k, v);
+      });
+    });
+  }
+}
+
 export const SAMMLUNGSTIEFE = new InjectionToken<number>('Sammlungstiefe', { providedIn: 'root', factory: () => 0 });
 
 /** Ein Fach einer Sammlung: was darin steht, ist eine Stufe tiefer. */
@@ -120,7 +165,7 @@ const NICHT_ALS_WERT = ['Identity', 'Visibility', 'Source'];
 @Component({
   selector: 'nw-ansichtsbaum',
   /* Die Kurzansicht kennt den Baum und der Baum die Kurzansicht (Collection, T-425): `forwardRef` löst den Kreis. */
-  imports: [NgTemplateOutlet, RouterLink, Stil, Text, Statblock, Zauber, Gegenstand, Kennzahlen, TokenBild, Form, Lesen, Tabellenzeilen, Bild, Struktur, Sammelfach, BlattStelle, forwardRef(() => Vorschau)],
+  imports: [NgTemplateOutlet, RouterLink, Stil, Text, Statblock, Zauber, Gegenstand, Kennzahlen, TokenBild, Form, Lesen, Tabellenzeilen, Bild, Struktur, Sammelfach, BlattStelle, Einsetzen, forwardRef(() => Vorschau)],
   template: `
     <ng-template #knoten let-el>
       <!-- Das Design des Elements (T-425, E-170): Tokens an Kopf, Fläche, Rahmen, Text. -->
@@ -391,6 +436,34 @@ const NICHT_ALS_WERT = ['Identity', 'Visibility', 'Source'];
             </section>
           }
         }
+        @case ('map') {
+          <!-- Die Karte eines Orts (REQ-400): über den Pfad (mapOf, eingehend), an einer Karte sie selbst. In der Mitte, so breit wie die Seite. -->
+          @if (karteVon(el); as k) {
+            <section class="kartenmitte" [attr.data-el]="el.id" [attr.aria-label]="el.text || name(k)">
+              @if (el.text) {
+                <h3>{{ el.text }}</h3>
+              }
+              <!-- Der Kartentisch kommt von der Seite (BAUM_TEILE), nicht aus einem Import dieses Baums. -->
+              @if (teile?.karte; as komp) {
+                <ng-container [nwEinsetzen]="komp" [werte]="{ id: k.id }" />
+              } @else {
+                <p><a [routerLink]="['/artikel', k.id]">{{ name(k) }}</a></p>
+              }
+            </section>
+          }
+        }
+        @case ('buildings') {
+          <!-- Die Gebäudezeilen (REQ-400): ein Abruf, gesiebt am Server; erst geholt, wenn sie zu sehen sind. -->
+          @if (tiefe === 0 && teile?.besitz; as komp) {
+            <div [attr.data-el]="el.id"><ng-container [nwEinsetzen]="komp" [werte]="{ ort: artikel().id }" /></div>
+          }
+        }
+        @case ('tavern') {
+          <!-- Der Abend einer Taverne (REQ-400): gerechnet am Server (refs.tavern), nachgeladen; in einer Kachel kurz. -->
+          @if (teile?.taverne; as komp) {
+            <div [attr.data-el]="el.id"><ng-container [nwEinsetzen]="komp" [werte]="{ id: artikel().id, kompakt: tiefe > 0 }" /></div>
+          }
+        }
         @case ('structure') {
           <!-- Die Struktur (T-341): vom Artikel aus, gesiebt am Server; erst geladen, wenn sie zu sehen ist (T-348). -->
           @defer (on viewport) {
@@ -481,7 +554,7 @@ export class Ansichtsbaum {
 
   private readonly bestand = inject(Bestand);
   /** In einer Kachel einer Collection: dort zeichnet eine weitere Collection nichts (eine Stufe, T-425). */
-  private readonly tiefe = inject(SAMMLUNGSTIEFE);
+  protected readonly tiefe = inject(SAMMLUNGSTIEFE);
   private readonly reg = computed(() => this.register() ?? this.bestand.registry());
   private readonly folien = signal<Record<string, number>>({});
 
@@ -655,6 +728,17 @@ export class Ansichtsbaum {
   }
 
   /** Das Ziel eines „Linked article" mit Pfad: das erste, das der Betrachter bekommt (eine Stufe wie die Collection). */
+  /** Die Karte, die das Element zeigt (REQ-400): der Artikel selbst, wenn er eine ist, sonst das erste Ziel des Pfads. */
+  protected karteVon(el: LayoutElement): Entity | null {
+    const r = this.reg();
+    const a = this.artikel();
+    if (!r || this.tiefe > 0) return null;
+    return !el.path?.length ? (typeChain(r, primaryInterface(a)).includes('Map') ? a : null) : this.verknuepft(el);
+  }
+
+  /** Kartentisch, Gebäudezeilen, Abend der Taverne — wenn die Seite sie gibt (REQ-400). */
+  protected readonly teile = inject(BAUM_TEILE, { optional: true });
+
   protected verknuepft(el: LayoutElement): Entity | null {
     const r = this.reg();
     if (!r || this.tiefe > 0 || !el.path?.length) return null;

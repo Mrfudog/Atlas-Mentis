@@ -20,7 +20,7 @@
 
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { entityName } from '@nw/model';
-import type { Entity, FollowerContext, Registry } from '@nw/model';
+import type { Entity, FollowerContext, Registry, TavernAccount } from '@nw/model';
 import { Live, type ArtikelEreignis } from './live';
 import { BildStand } from '../artikel/bild';
 import { Api, ApiError, type Ausbau, type Begegnungsbezug, type Bezuege, type Fertigungswerte, type Ladenwaren, type LeseZiel, type ListenFrage, type Liste, type ListenZeile, type RegisterTeil, type Rueckbezug } from './api';
@@ -61,6 +61,9 @@ export class Bestand {
   /** Was ein Laden führt, und zu welchem Preis (`refs.shop`, T-129). */
   private readonly _laden = signal<ReadonlyMap<string, Ladenwaren>>(new Map());
   readonly laden = this._laden.asReadonly();
+  /** Der Abend je geöffneter Taverne (`refs.tavern`, REQ-400). */
+  private readonly _taverne = signal<ReadonlyMap<string, TavernAccount>>(new Map());
+  readonly taverne = this._taverne.asReadonly();
   /** Ausbau je geöffnetem Gebäude (`refs.development`, T-479). */
   private readonly _ausbau = signal<ReadonlyMap<string, Ausbau>>(new Map());
   readonly ausbau = this._ausbau.asReadonly();
@@ -428,6 +431,13 @@ export class Bestand {
       if (!refs?.development && !m.has(id)) return m;
       const n = new Map(m);
       if (refs?.development) n.set(id, refs.development);
+      else n.delete(id);
+      return n;
+    });
+    this._taverne.update((m) => {
+      if (!refs?.tavern && !m.has(id)) return m;
+      const n = new Map(m);
+      if (refs?.tavern) n.set(id, refs.tavern);
       else n.delete(id);
       return n;
     });
