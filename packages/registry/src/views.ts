@@ -346,6 +346,33 @@ export const views: Record<string, ViewDef> = {
   },
 
   /**
+   * **Die Besitzübersicht** (REQ-399, D103): eine Strasse, ein Distrikt,
+   * eine Siedlung auf einen Blick — die Karte in der Mitte (über `mapOf`,
+   * die Karte zeigt auf den Ort), darunter je Gebäude eine Zeile mit
+   * Stufe, Bonus, Besitzer und dem nächsten Ausbau samt Voraussetzungen
+   * und Ressourcen (Element `buildings`, gerechnet am Server). Gilt für
+   * jeden Ort, zu dem eine Karte gehört; gewählt in der Leiste „Views".
+   * Spielende sehen dieselbe Ansicht mit weniger darin.
+   */
+  holdings: {
+    label: 'Holdings',
+    order: 6,
+    group: 'holdings',
+    applies: { types: ['Place'], where: [{ incoming: 'mapOf' }] },
+    fields: 'none',
+    description: true,
+    composed: false,
+    relations: false,
+    bindings: false,
+    image: false,
+    layout: [
+      { id: 'hold-desc', el: 'description' },
+      { id: 'hold-map', el: 'map', path: [{ relation: 'mapOf', dir: 'in' }] },
+      { id: 'hold-buildings', el: 'buildings' },
+    ],
+  },
+
+  /**
    * **Ein Handzettel** (T-110 Schritt 7) — die erste eigene Ansicht: was man
    * den Spielenden über einen Ort, eine Szene, eine Figur in die Hand gibt.
    * Beschreibung, Absatz und Vorlesetext, keine Werte und keine Geheimnisse.

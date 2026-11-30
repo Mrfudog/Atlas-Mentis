@@ -1,0 +1,220 @@
+import { describe, expect, it } from 'vitest';
+import {
+  alleyOf,
+  buildingRows,
+  developmentOf,
+  entityName,
+  ownersOf,
+  reachedStages,
+  requirementsMet,
+  resourcesOf,
+  tavernAccount,
+  type Entity,
+} from '../src/index.js';
+
+/* REQ-399: Besitzübersicht, Ausbaustufen als Artikel, Abend der Taverne. */
+
+const stufe = (id: string, name: string, card: Record<string, unknown> = {}, relations: Entity['relations'] = []): Entity => ({
+  id,
+  interfaces: ['BuildingStage'],
+  name,
+  components: { BuildingStage: card, Description: { description: `${name} text` } },
+  relations,
+});
+
+const holz: Entity = { id: 'i-wood', interfaces: ['Item'], name: 'Unit of Lumber', components: {}, relations: [] };
+const stein: Entity = { id: 'i-stone', interfaces: ['Item'], name: 'Unit of Stone', components: {}, relations: [] };
+const geheim: Entity = { id: 'i-secret', interfaces: ['Item'], name: 'Hidden ore', components: {}, relations: [] };
+
+const s1 = stufe('st-1', 'Smithy I', { bonus: 'Metal +1' });
+const s2 = stufe('st-2', 'Smithy II', { bonus: 'Metal +2', gold: 725, requirements: 'Standing friendly with the owners.' }, [
+  { id: 'n1', type: 'needs', to: 'i-wood', props: { qty: 10 } },
+  { id: 'n2', type: 'needs', to: 'i-stone', props: { qty: 5 } },
+  { id: 'n3', type: 'needs', to: 'i-wood', props: { qty: 2 } },
+  { id: 'n4', type: 'needs', to: 'i-secret', props: { qty: 1 } },
+  { id: 'q1', type: 'requires', to: 'st-mason', props: { note: 'a mason in the street' } },
+]);
+const mason1 = stufe('st-mason', 'Mason I', { bonus: 'Stone +1' });
+const pflaster = stufe('st-pave', 'Paving', { gold: 600 }, [{ id: 'q2', type: 'requires', to: 'st-mason', props: {} }]);
+
+const allee: Entity = { id: 'p-alley', interfaces: ['Place'], name: 'Alley', components: {}, relations: [] };
+const schmiede: Entity = {
+  id: 'p-smithy',
+  interfaces: ['Shop'],
+  name: 'Steam and Steel',
+  components: { Place: { stage: 1 } },
+  relations: [
+    { id: 'a1', type: 'partOf', to: 'p-alley', props: { rank: 3 } },
+    { id: 'a2', type: 'hasStage', to: 'st-1', props: { level: 1 } },
+    { id: 'a3', type: 'hasStage', to: 'st-2', props: { level: 2 } },
+    { id: 'a4', type: 'shopkeeper', to: 'c-embric', props: {} },
+  ],
+};
+const schreiner: Entity = {
+  id: 'p-carp',
+  interfaces: ['Shop'],
+  name: 'Bent Nail',
+  components: { Place: { stage: 3 } },
+  relations: [
+    { id: 'b1', type: 'partOf', to: 'p-alley', props: { rank: 2 } },
+    { id: 'b2', type: 'hasStage', to: 'st-1', props: { level: 1 } },
+    { id: 'b3', type: 'ownedBy', to: 'c-renaer', props: { share: 'the building' } },
+    { id: 'b4', type: 'shopkeeper', to: 'c-tally', props: {} },
+  ],
+};
+const taverne: Entity = {
+  id: 'p-tavern',
+  interfaces: ['Tavern'],
+  name: 'Trollskull',
+  components: { Place: { stage: 0 }, Tavern: { cook: 0, drinks: 1, appeal: 20, reputation: 1 } },
+  relations: [
+    { id: 't1', type: 'partOf', to: 'p-alley', props: { rank: 1 } },
+    { id: 't2', type: 'ownedBy', to: 'party', props: {} },
+  ],
+};
+const kanal: Entity = { id: 'p-sewer', interfaces: ['Place'], name: 'Sewer access', components: {}, relations: [{ id: 'k1', type: 'partOf', to: 'p-alley', props: { rank: 7 } }] };
+const leute: Entity[] = ['c-embric', 'c-renaer', 'c-tally'].map((id) => ({ id, interfaces: ['Creature'], name: id.slice(2), components: {}, relations: [] }));
+const gruppe: Entity = { id: 'party', interfaces: ['Party'], name: 'The party', components: {}, relations: [] };
+const zhent: Entity = { id: 'f-zhent', interfaces: ['Faction'], name: 'Zhentarim', components: {}, relations: [] };
+
+const alle = new Map([s1, s2, mason1, pflaster, holz, stein, geheim, allee, schmiede, schreiner, taverne, kanal, gruppe, zhent, ...leute].map((e) => [e.id, e]));
+const get = (id: string) => alle.get(id);
+const sichtbar = (id: string) => (id === 'i-secret' ? undefined : alle.get(id));
+
+describe('tavernAccount (Akt 3 - Taverne)', () => {
+  it('rechnet den ersten Abend wie im Rechenbeispiel von TSA-1', () => {
+    const a = tavernAccount({ cook: 0, kitchen: 1, drinks: 1, appeal: 20, reputation: 1 }, 1);
+    expect(a.standing).toBe(0.4);
+    expect(a.fare).toBe(1);
+    expect(a.entertainment).toBe(0.2);
+    expect(a.success).toBe(0.6);
+    expect(a.week).toBe(4.2);
+    expect(a.alleyFrom).toBe('street');
+  });
+
+  it('rechnet die voll ausgebaute Taverne', () => {
+    const a = tavernAccount({ cook: 4, kitchen: 2, drinks: 3, appeal: 500, reputation: 8, contentment: 3, seats: 40 }, 4);
+    expect(a.standing).toBe(6.2);
+    expect(a.fare).toBe(11);
+    expect(a.entertainment).toBe(8);
+    expect(a.success).toBe(76.2);
+    expect(a.seats).toBe(40);
+  });
+
+  it('die Gasse von Hand schlägt die der Strasse', () => {
+    const a = tavernAccount({ alley: 2 }, 4);
+    expect(a.alley).toBe(2);
+    expect(a.alleyFrom).toBe('hand');
+  });
+
+  it('leer: alles 0, Küchenbonus 1, ohne Gasse', () => {
+    const a = tavernAccount({}, null);
+    expect(a).toMatchObject({ alley: 0, alleyFrom: 'none', standing: 0, fare: 0, entertainment: 0, success: 0, week: 0 });
+    expect(tavernAccount({ cook: 2 }).fare).toBe(2);
+  });
+
+  it('nimmt keine Zahl, die keine ist', () => {
+    const a = tavernAccount({ cook: Number.NaN, appeal: 'viel' as unknown as number, reputation: Infinity }, Number.NaN);
+    expect(a.success).toBe(0);
+    expect(a.alleyFrom).toBe('none');
+  });
+});
+
+describe('Ausbaustufen als Artikel', () => {
+  it('liest Bonus, Gold, Voraussetzungen und Ressourcen der Stufe', () => {
+    const i = developmentOf(schmiede, sichtbar, entityName)!;
+    expect(i.current?.bonus).toBe('Metal +1');
+    expect(i.next).toMatchObject({ level: 2, gold: 725, requirements: 'Standing friendly with the owners.', bonus: 'Metal +2' });
+    expect(i.next?.resources).toEqual([
+      { id: 'i-wood', name: 'Unit of Lumber', qty: 12 },
+      { id: 'i-stone', name: 'Unit of Stone', qty: 5 },
+    ]);
+    /* Wer das verborgene Erz sieht, sieht es auch als Ressource. */
+    expect(developmentOf(schmiede, get, entityName)!.next?.resources.map((r) => r.name)).toContain('Hidden ore');
+    expect(i.next?.requires).toEqual([{ id: 'st-mason', name: 'Mason I', note: 'a mason in the street' }]);
+  });
+
+  it('ohne Bonusfeld ist der Text der Bonus (T-479)', () => {
+    const ohne = stufe('st-x', 'Plain');
+    const ort: Entity = { id: 'p-x', interfaces: ['Place'], name: 'X', components: { Place: { stage: 1 } }, relations: [{ id: 'x', type: 'hasStage', to: 'st-x', props: { level: 1 } }] };
+    const i = developmentOf(ort, (id) => (id === 'st-x' ? ohne : undefined), entityName)!;
+    expect(i.current?.bonus).toBe('Plain text');
+  });
+
+  it('Ressourcen: unsichtbare fehlen, Menge fehlt oder ist Unsinn → 1', () => {
+    const st = stufe('st-r', 'R', {}, [
+      { id: 'r1', type: 'needs', to: 'i-wood', props: {} },
+      { id: 'r2', type: 'needs', to: 'i-stone', props: { qty: -3 } },
+      { id: 'r3', type: 'needs', to: 'i-secret', props: { qty: 4 } },
+    ]);
+    expect(resourcesOf(st, sichtbar, entityName)).toEqual([
+      { id: 'i-wood', name: 'Unit of Lumber', qty: 1 },
+      { id: 'i-stone', name: 'Unit of Stone', qty: 1 },
+    ]);
+  });
+
+  it('eine Voraussetzung gilt, wenn ein Gebäude der Strasse die Stufe erreicht hat', () => {
+    const steinmetz: Entity = { id: 'p-mason', interfaces: ['Place'], name: 'Mason', components: { Place: { stage: 1 } }, relations: [{ id: 'm', type: 'hasStage', to: 'st-mason', props: { level: 1 } }] };
+    const ohne = reachedStages([developmentOf(schmiede, get, entityName)]);
+    const mit = reachedStages([developmentOf(schmiede, get, entityName), developmentOf(steinmetz, get, entityName)]);
+    const naechste = developmentOf(schmiede, get, entityName)!.next!;
+    expect(requirementsMet(naechste, ohne)).toBe(false);
+    expect(naechste.requires[0]!.met).toBe(false);
+    expect(requirementsMet(naechste, mit)).toBe(true);
+    expect(naechste.requires[0]!.met).toBe(true);
+    /* Keine Voraussetzung: immer bereit. */
+    expect(requirementsMet({ ...naechste, requires: [] }, ohne)).toBe(true);
+  });
+
+  it('ein betriebener Bauplatz zählt als erreicht (als was er betrieben wird)', () => {
+    const r = reachedStages([{ stage: 1, business: { id: 'r-smithy', name: 'Smithy' }, stages: [], options: [], open: false }, null]);
+    expect(r.has('r-smithy')).toBe(true);
+    expect(reachedStages([{ stage: 0, business: { id: 'r-smithy', name: 'Smithy' }, stages: [], options: [], open: false }]).has('r-smithy')).toBe(false);
+  });
+});
+
+describe('Besitzer', () => {
+  it('ownedBy vor shopkeeper, dazu wer es hält', () => {
+    expect(ownersOf(schreiner, get, entityName).map((o) => [o.name, o.via, o.share])).toEqual([['renaer', 'owner', 'the building']]);
+    expect(ownersOf(schmiede, get, entityName, [zhent]).map((o) => [o.name, o.via])).toEqual([
+      ['embric', 'keeper'],
+      ['Zhentarim', 'control'],
+    ]);
+  });
+
+  it('unsichtbare Besitzer fehlen, doppelte stehen einmal', () => {
+    const e: Entity = { ...schreiner, relations: [{ id: 'z', type: 'ownedBy', to: 'c-nobody', props: {} }, { id: 'y', type: 'ownedBy', to: 'party', props: {} }, { id: 'w', type: 'ownedBy', to: 'party', props: {} }] };
+    expect(ownersOf(e, get, entityName).map((o) => o.id)).toEqual(['party']);
+  });
+});
+
+describe('buildingRows', () => {
+  const { rows, alley } = buildingRows(allee, [schmiede, schreiner, taverne, kanal], get, entityName, new Map([['p-smithy', [zhent]]]));
+
+  it('eine Zeile je Gebäude mit Ausbau, Besitzer oder Taverne — in der Reihenfolge der Strasse', () => {
+    expect(rows.map((r) => r.name)).toEqual(['Trollskull', 'Bent Nail', 'Steam and Steel']);
+  });
+
+  it('Gasse: Mittel der betriebenen Gebäude, die Taverne rechnet ohne sich', () => {
+    expect(alley).toBe(2);
+    const t = rows.find((r) => r.id === 'p-tavern')!.tavern!;
+    expect(t.alley).toBe(2);
+    expect(t.standing).toBe(0.5);
+    expect(t.success).toBe(0.7);
+  });
+
+  it('der nächste Ausbau sagt, ob er bereit ist', () => {
+    const s = rows.find((r) => r.id === 'p-smithy')!;
+    expect(s.bonus).toBe('Metal +1');
+    expect(s.next?.ready).toBe(false);
+    expect(s.next?.requires[0]?.met).toBe(false);
+    expect(s.owners.map((o) => o.via)).toEqual(['keeper', 'control']);
+    /* Das Original bleibt unberührt. */
+    expect(developmentOf(schmiede, get, entityName)!.next!.requires[0]!.met).toBeUndefined();
+  });
+
+  it('ohne Gebäude: keine Zeilen, keine Gasse', () => {
+    expect(buildingRows(allee, [], get, entityName)).toEqual({ rows: [], alley: null });
+    expect(alleyOf([{ id: 'x', info: null }])).toBeNull();
+  });
+});

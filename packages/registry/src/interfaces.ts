@@ -427,6 +427,25 @@ export const interfaces: Record<string, InterfaceDef> = {
     },
   },
 
+  /**
+   * **Eine Taverne ist ein Ort mit Rechnung** (REQ-399, D103): ihre
+   * Eingaben (Koch, Küche, Getränke, Aussehen, Reputation, Zufriedenheit)
+   * stehen als Felder da, Ansehen, Verpflegung, Unterhaltung und der
+   * Erfolg eines Abends rechnet der Server beim Lesen (`refs.tavern`,
+   * `tavernAccount`) — und die Gasse aus der Strasse, in der sie liegt.
+   */
+  Tavern: {
+    name: 'Tavern',
+    icon: 'coins',
+    area: 'world',
+    label: 'Tavern',
+    extends: ['Place'],
+    schema: merge(g.TavernInfo),
+    views: {
+      full: { adjust: { extra: [{ id: 'tav-evening', el: 'tavern', pos: 25 }] } },
+    },
+  },
+
   Faction: {
     name: 'Faction',
     icon: 'flag',
@@ -1407,6 +1426,24 @@ export const interfaces: Record<string, InterfaceDef> = {
   /* Eine Materialgruppe ist eine Collection mit eigener Regel (E-174): sie
      nimmt Stücke nach Materialart und Seltenheit, und von Hand dazu kommt,
      was über `inCollection` hineinzeigt. Die Karte `MaterialGroup` bleibt. */
+  /**
+   * **Eine Ausbaustufe** (REQ-399, D103): ein eigener Artikel unter
+   * `Rule`, den `hasStage` an ein Gebäude (einen Ort) oder an das hängt,
+   * als was es betrieben wird. Bonus, Goldpreis und Voraussetzungen stehen
+   * an ihr, die Materialien an `needs`, eine vorher nötige Stufe an
+   * `requires`. Dieselbe Stufe gilt für jede Siedlung, jeden Distrikt und
+   * jede Fraktion, deren Gebäude sie nennt.
+   */
+  BuildingStage: {
+    name: 'BuildingStage',
+    icon: 'hammer',
+    area: 'rules',
+    label: 'Building stage',
+    extends: ['Rule'],
+    schema: merge(g.BuildingStageInfo),
+    views: { overview: [{ id: 'bst-ov', el: 'fields', fields: ['BuildingStage.bonus', 'BuildingStage.gold'] }] },
+  },
+
   MaterialGroup: {
     name: 'MaterialGroup',
     area: 'rules',

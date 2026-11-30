@@ -203,6 +203,7 @@ import { leitetTisch, registerWuerfe, tischSitzung, wurfEintragen } from './wuer
 import { freigegebeneHinweise, haltungen, istBegegnung, type BegegnungsBezug } from './begegnung.js';
 import { registerAufwertung } from './aufwertung.js';
 import { ausbauBezug, registerAusbau } from './ausbau.js';
+import { registerBesitz, tavernBezug } from './besitz.js';
 import { registerFiltergruppen } from './filtergruppen.js';
 import { registerSpaltenwahl } from './spaltenwahl.js';
 import { LAYER_SETS_PREF, registerEbenensets } from './ebenensets.js';
@@ -3829,6 +3830,8 @@ export function buildApp({
     const follower = await gefolgeVon(request, einer, stand.map);
     /* Ausbau eines Gebäudes, an einer Karte die Abzeichen ihrer Marker (T-479). */
     const development = await ausbauBezug({ repo, viewerOf, sieve }, request, einer, stand.map);
+    /* Der Abend einer Taverne (REQ-399): gerechnet beim Lesen, mit der Gasse ihrer Strasse. */
+    const tavern = await tavernBezug({ repo, roh, sieve }, request, einer, stand.map);
     const refs = {
       audience,
       ...(Object.keys(supplied).length ? { supplied } : {}),
@@ -3843,6 +3846,7 @@ export function buildApp({
       ...(encounter ? { encounter } : {}),
       ...(follower ? { follower } : {}),
       ...development,
+      ...tavern,
     };
     /* Ob „Adapt" angeboten wird (E-018, T-082) und in welche Ebenen
        (`adaptTo`, T-098): dieselbe Frage wie die Route, damit die Seite
@@ -4345,6 +4349,8 @@ export function buildApp({
   registerSpielinstanz(app, spielDeps);
   /* Ausbau eines Gebäudes (T-479): Vorschlag der Gruppe, Bestätigung und Ausbau durch die Leitung. */
   registerAusbau(app, { repo, viewerOf, roh, sieve, schreibeGeprueft: (e) => schreibeGeprueft(e) });
+  /* Besitzübersicht einer Strasse (REQ-399): Gebäudezeilen und Karte, gesiebt. */
+  registerBesitz(app, { repo, viewerOf, roh, sieve });
   /* Enhancements an einem Stück (T-300): +1, versilbert … */
   registerAufwertung(app, {
     repo,

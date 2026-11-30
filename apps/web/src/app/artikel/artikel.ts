@@ -120,7 +120,9 @@ import { Regeloptionen } from './regeloptionen';
 import { antwortenJeEintrag, antwortText, EINTRAG_KANTEN } from './klasseneintrag';
 import { Wuerfe } from './wuerfe';
 import { WurfZiel } from '../kern/wurfziel';
-import { Ansichtsbaum } from '../ansichten/baum';
+import { Ansichtsbaum, BAUM_TEILE } from '../ansichten/baum';
+import { BesitzTeil } from './besitz';
+import { TaverneTeil } from './taverne';
 import { Ansichtswahl } from '../ansichten/wahl';
 import { Ansichtsdesigner, type AnsichtsEntwurf } from '../ansichten/designer';
 import { Kapitel, Kapitelteil } from '../muster/kapitel';
@@ -191,7 +193,8 @@ const NOCH_NICHT = new Set<Stueck['art']>([]);
   selector: 'nw-artikel',
   /* Schnell anlegen aus einer Auswahl (T-131): der Artikel schlägt Ebene
      und Sichtbarkeit vor und sichert vor „Open" seinen Entwurf. */
-  providers: [{ provide: SCHNELL_KONTEXT, useExisting: forwardRef(() => Artikel) }, WurfZiel],
+  /* Kartentisch, Gebäudezeilen und Abend der Taverne für den Baum (REQ-399): er importiert sie nicht selbst. */
+  providers: [{ provide: SCHNELL_KONTEXT, useExisting: forwardRef(() => Artikel) }, WurfZiel, { provide: BAUM_TEILE, useValue: { karte: Karte, besitz: BesitzTeil, taverne: TaverneTeil } }],
   imports: [
     Icon,
     IconWahl,

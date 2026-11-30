@@ -57,7 +57,11 @@ const mitShop: Registry = { ...seedRegistry, views: { ...seedRegistry.views, sho
 describe('viewsFor (T-268)', () => {
   it('lässt die heutigen Ansichten unverändert stehen', () => {
     const heute = viewsFor(varo, seedRegistry).map((v) => v.key);
-    expect(new Set(heute)).toEqual(new Set(Object.keys(seedRegistry.views)));
+    /* Die Besitzübersicht (REQ-399) gilt nur für einen Ort mit Karte — an einer Kreatur steht sie nicht. */
+    expect(new Set(heute)).toEqual(new Set(Object.keys(seedRegistry.views).filter((k) => k !== 'holdings')));
+    const allee: Entity = { id: 'p1', interfaces: ['Place'], name: 'Alley', components: {}, relations: [] };
+    expect(viewsFor(allee, seedRegistry, { incoming: [{ type: 'mapOf' }] }).map((v) => v.key)).toContain('holdings');
+    expect(viewsFor(allee, seedRegistry).map((v) => v.key)).not.toContain('holdings');
     /* Kreatur sagt für `full` etwas Eigenes: Typ, nicht global. */
     expect(viewsFor(varo, seedRegistry).find((v) => v.key === 'full')?.scope).toBe('type');
   });

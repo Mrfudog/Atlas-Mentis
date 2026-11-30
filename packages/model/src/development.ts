@@ -22,6 +22,11 @@ export const STAGE_RELATION = 'hasStage';
 export const BUILD_OPTION_RELATION = 'buildOption';
 /** Wie weit ein Gebäude ausgebaut werden kann — dieselbe Grenze wie das Feld. */
 export const MAX_STAGE = 10;
+/** Die Karte einer Ausbaustufe als eigener Artikel (REQ-399, D103). */
+export const BUILDING_STAGE_CARD = 'BuildingStage';
+/** Was eine Stufe braucht — dieselbe Kante wie am Rezept. */
+export const NEEDS_RELATION = 'needs';
+export const REQUIRES_RELATION = 'requires';
 
 export interface BuildingStage {
   /** Die Nummer der Stufe, 1 … 10. */
@@ -35,6 +40,30 @@ export interface BuildingStage {
   cost?: string;
   /** Was das Gebäude auf dieser Stufe einbringt (das Gasthaus), als Text. */
   yield?: string;
+  /** Der Goldpreis der Stufe (`BuildingStage.gold`, REQ-399). */
+  gold?: number;
+  /** Was vorher gelten muss, als Satz (`BuildingStage.requirements`). */
+  requirements?: string;
+  /** Die Materialien (`needs` an der Stufe, Menge an der Kante). */
+  resources: StageResource[];
+  /** Die Stufen, die vorher erreicht sein müssen (`requires`). */
+  requires: StageRequirement[];
+}
+
+/** Ein Material, das eine Ausbaustufe braucht (REQ-399). */
+export interface StageResource {
+  id: string;
+  name: string;
+  qty: number;
+}
+
+/** Eine Stufe, die vorher erreicht sein muss (REQ-399); ob sie es ist, sagt `requirementsMet`. */
+export interface StageRequirement {
+  id: string;
+  name: string;
+  note?: string;
+  /** Gesetzt von `requirementsMet`: in der Strasse erreicht. */
+  met?: boolean;
 }
 
 export interface BuildOption {
@@ -89,6 +118,39 @@ function descriptionOf(e: Entity | undefined): string | undefined {
 }
 
 /**
+ * Die Materialien einer Ausbaustufe (`needs`, REQ-399), in der Reihenfolge
+ * der Kanten; dasselbe Material zweimal wird zusammengezählt. Was man nicht
+ * sieht, steht nicht da — `get` liefert nur Sichtbares.
+ */
+export function resourcesOf(stufe: Entity, get: (id: string) => Entity | undefined, name: (e: Entity) => string): StageResource[] {
+  const raus = new Map<string, StageResource>();
+  for (const r of stufe.relations ?? []) {
+    if (r.type !== NEEDS_RELATION) continue;
+    const ziel = get(r.to);
+    if (!ziel) continue;
+    const roh = Number((r.props as { qty?: unknown } | undefined)?.qty ?? 1);
+    const qty = Number.isFinite(roh) && roh > 0 ? roh : 1;
+    const da = raus.get(ziel.id);
+    if (da) da.qty += qty;
+    else raus.set(ziel.id, { id: ziel.id, name: name(ziel), qty });
+  }
+  return [...raus.values()];
+}
+
+/** Die Stufen, die vor dieser erreicht sein müssen (`requires`, REQ-399). */
+export function requiresOf(stufe: Entity, get: (id: string) => Entity | undefined, name: (e: Entity) => string): StageRequirement[] {
+  const raus: StageRequirement[] = [];
+  for (const r of stufe.relations ?? []) {
+    if (r.type !== REQUIRES_RELATION || raus.some((x) => x.id === r.to)) continue;
+    const ziel = get(r.to);
+    if (!ziel) continue;
+    const note = textOf((r.props as { note?: unknown } | undefined)?.note);
+    raus.push({ id: ziel.id, name: name(ziel), ...(note ? { note } : {}) });
+  }
+  return raus;
+}
+
+/**
  * Die Stufen, die an einem Artikel hängen, aufsteigend. Eine Kante ohne
  * gültige Nummer zählt nicht — eine Stufe „irgendwann" lässt sich nicht
  * ausbauen. Zwei Kanten auf dieselbe Nummer: die erste gilt.
@@ -104,9 +166,13 @@ function stagesAt(e: Entity | undefined, get: (id: string) => Entity | undefined
        entschieden, `get` liefert nur Sichtbares). */
     if (!ziel) continue;
     const p = (r.props ?? {}) as { cost?: unknown; yield?: unknown };
-    const bonus = descriptionOf(ziel);
+    const karte = (ziel.components?.[BUILDING_STAGE_CARD] ?? {}) as { bonus?: unknown; gold?: unknown; requirements?: unknown };
+    /* Der Bonus: das Feld der Ausbaustufe, sonst ihr Text (T-479). */
+    const bonus = textOf(karte.bonus) ?? descriptionOf(ziel);
     const cost = textOf(p.cost);
     const ertrag = textOf(p.yield);
+    const gold = typeof karte.gold === 'number' && Number.isFinite(karte.gold) && karte.gold >= 0 ? karte.gold : undefined;
+    const requirements = textOf(karte.requirements);
     raus.set(level, {
       level,
       rule: ziel.id,
@@ -114,6 +180,10 @@ function stagesAt(e: Entity | undefined, get: (id: string) => Entity | undefined
       ...(bonus ? { bonus } : {}),
       ...(cost ? { cost } : {}),
       ...(ertrag ? { yield: ertrag } : {}),
+      ...(gold !== undefined ? { gold } : {}),
+      ...(requirements ? { requirements } : {}),
+      resources: resourcesOf(ziel, get, name),
+      requires: requiresOf(ziel, get, name),
     });
   }
   return [...raus.values()].sort((a, b) => a.level - b.level);

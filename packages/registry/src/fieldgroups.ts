@@ -3167,6 +3167,111 @@ export const fieldGroups = {
     },
   },
 
+  /**
+   * **Eine Ausbaustufe als eigener Artikel** (REQ-399, D103; Grundlage
+   * T-479): was die Stufe bringt (`bonus`), was sie in Gold kostet
+   * (`gold`) und was vorher gelten muss (`requirements`, als Satz). Die
+   * Materialien hängen mit `needs` an (Menge an der Kante, wie am Rezept),
+   * eine Stufe, die erreicht sein muss, mit `requires`. Nummer, Kosten im
+   * Einzelfall und Ertrag bleiben an `hasStage`: dieselbe Stufe darf an
+   * zwei Gebäuden verschieden stehen.
+   */
+  BuildingStageInfo: {
+    schema: {
+      type: 'object',
+      properties: {
+        bonus: {
+          type: 'string',
+          title: 'Bonus',
+          description: 'What a building at this stage brings, in one line — a workshop bonus, a discount, a new service. Without it the description of the stage is the bonus.',
+        },
+        gold: {
+          type: 'number',
+          min: 0,
+          title: 'Gold (gp)',
+          description: 'What developing to this stage costs in gold pieces. Paying with materials instead: the resources on its needs edges.',
+        },
+        requirements: {
+          type: 'string',
+          format: 'long',
+          title: 'Requirements',
+          description: 'What must hold before this stage can be built, as a sentence (a mason in the street, the group’s standing with the owner). A stage that must be reached first is a requires edge — that one is checked.',
+        },
+      },
+    },
+  },
+
+  /**
+   * **Die Werte einer Taverne** (REQ-399, D103; nach „Akt 3 - Taverne“):
+   * die Eingaben, aus denen der Server Ansehen, Verpflegung, Unterhaltung
+   * und den Erfolg eines Abends rechnet (`tavernAccount`, D8 — nichts davon
+   * wird gespeichert). `alley` bleibt leer, solange die Strasse ihn rechnen
+   * soll: die mittlere Stufe der betriebenen Gebäude daneben.
+   */
+  TavernInfo: {
+    schema: {
+      type: 'object',
+      properties: {
+        cook: {
+          type: 'number',
+          min: 0,
+          max: 5,
+          title: 'Cook (recipe level)',
+          description: 'The recipe level the cooks work at, 0 to 5 — 0 while nobody cooks. Fare is cook × kitchen bonus + drinks.',
+        },
+        kitchen: {
+          type: 'number',
+          min: 0,
+          max: 3,
+          default: 1,
+          title: 'Kitchen bonus',
+          description: 'What the kitchen adds to the cooking, 1 to 2: pots, utensils, a butcher’s block. Multiplies the recipe level.',
+        },
+        drinks: {
+          type: 'number',
+          min: 0,
+          max: 5,
+          title: 'Drinks',
+          description: 'What the drinks add to the fare, 0 to 3: standard ale 1, sourced wine and beer more.',
+        },
+        appeal: {
+          type: 'number',
+          min: 0,
+          max: 1000,
+          title: 'Appeal',
+          description: 'How the tavern looks, 0 to 1000 points from its furnishings and displays. Adds appeal ÷ 100 to both standing and entertainment.',
+        },
+        reputation: {
+          type: 'number',
+          min: 0,
+          max: 10,
+          title: 'Reputation',
+          description: 'The tavern’s reputation in the city, 0 to 10, set by the GM. Adds reputation ÷ 10 to its standing.',
+        },
+        contentment: {
+          type: 'number',
+          min: -5,
+          max: 10,
+          title: 'Contentment bonus',
+          description: 'Performances, exhibitions and how content the guests were last week. Added to the entertainment.',
+        },
+        alley: {
+          type: 'number',
+          min: 0,
+          max: 10,
+          title: 'Alley (by hand)',
+          description: 'Leave empty: the street computes it — the average stage of the buildings run beside the tavern. Set it only to override that. Adds alley ÷ 10 to the standing.',
+        },
+        seats: {
+          type: 'number',
+          min: 0,
+          title: 'Seats',
+          description: 'How many guests the tavern seats. Shown with the evening; not yet part of the reckoning.',
+        },
+      },
+    },
+  },
+
   Explored: {
     schema: {
       type: 'object',
