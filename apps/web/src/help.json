@@ -212,6 +212,7 @@
           "text": [
             "The assistant walks through a character step by step: ancestry, class, background, ability scores, each open choice, then the name. A step you are unsure of can be left with “Decide later”. Its steps and options come from the articles in play — what the campaign's layers bring. A long step (a class with its choices, the equipment) has ‹ and › to go from one choice to the next (Alt+↑/↓).",
             "An Ability Score Improvement asks again at each level that grants it: +2 to one score, +1 to two, or a feat where the campaign allows feats.",
+    "With a group pool every character of the party assigns the same scores — rolled once in the assistant, or the scores your table rolled together, which the GM entered on the method. If the method has adjustments per character (such as +1 for the best rolls), pick yours under the table and the ability it goes to; your sheet adds it and says where it comes from.",
             "Started under New article? “Use the character builder” there takes along what you entered — the name, the layer and required fields — so the assistant does not ask again. A character created there first opens in the assistant with what it already has: class, ancestry and scores count as earlier choices.",
             "“Edit” on a character opens the same assistant with every step. To level up, raise a class in the class step with + — or add another class (multiclass), which by the rules needs the minimum scores of every class you have and of the new one. What the new level asks for, and its hit points, follow as steps “Full edit” on the article is the plain field form.",
             "A spellcaster chooses its cantrips and spells as steps — from the spell list of its class, up to the highest level it casts; level up adds the new ones. A spell you already have from another source is locked.",
@@ -304,7 +305,8 @@
         {
           "heading": "Sessions",
           "text": [
-            "A session article holds what is happening at the table: the map on the table, the running encounter and the scene. What the GM sets here reaches every screen at once — Play follows it."
+            "A session article holds what is happening at the table: the map on the table, the running encounter and the scene. What the GM sets here reaches every screen at once — Play follows it.",
+          "Right below that, the session shows what matters tonight: its scenes and encounters, the people in those scenes, who fights in the encounters, the places they happen at and the maps they are fought on. Link a scene or encounter to the session with part of, and its people, place and map appear here; a click opens the article. Players see only what they may see."
           ]
         },
         {
