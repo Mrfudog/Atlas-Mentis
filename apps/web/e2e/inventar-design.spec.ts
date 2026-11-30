@@ -30,8 +30,9 @@ const bereiche = async (seite: Page, name: string, projekt: string) => {
   if (!ordner) return;
   /* Klebende Leisten (Kopf der Figur, Tischleiste) lägen sonst über dem Ausschnitt. */
   await seite.evaluate(() => {
-    for (const e of document.querySelectorAll<HTMLElement>('body *'))
+    document.querySelectorAll<HTMLElement>('body *').forEach((e) => {
       if (['sticky', 'fixed'].includes(getComputedStyle(e).position)) e.style.position = 'static';
+    });
   });
   await seite.locator('.bereiche.an').first().screenshot({ path: `${ordner}/${projekt}-${name}-bereiche.png` });
 };
