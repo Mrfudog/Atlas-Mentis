@@ -277,7 +277,8 @@ export class Board implements SchnellKontext {
     });
     effect(() => {
       const b = this.board();
-      if (!b || !storyOf(b) || this.geschichteGeholt) return;
+      /* Eingebettet (REQ-401) steht kein Pfad über dem Board — die zwei Listenfragen dafür wären umsonst (P2). */
+      if (!b || !storyOf(b) || this.geschichteGeholt || this.eingebettet()) return;
       this.geschichteGeholt = true;
       untracked(() => {
         void Promise.all([
