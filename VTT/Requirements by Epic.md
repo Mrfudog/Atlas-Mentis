@@ -435,7 +435,7 @@ Körperplan des Inventarmoduls, tragende Ausrüstung als Behälter mit eigenem k
 
 ## EP-05 Kampagne & Sitzungen
 
-35 Stories · 125 Punkte · 19 steht · 4 teils · 12 offen — [[EP-05 Kampagne & Sitzungen]]
+35 Stories · 125 Punkte · 19 steht · 5 teils · 11 offen — [[EP-05 Kampagne & Sitzungen]]
 
 ### F-029 Kampagne
 
@@ -470,7 +470,7 @@ Sitzungen, Vorbereitungsseite, Unfertiges und Todos, Schnellerfassung, Sitzungsa
 | [[REQ-077]] | Sitzungen mit Geplantem und Geschehenem | Spielleitung | 2 | 3 | steht |
 | [[REQ-078]] | Vorbereitungsseite | Spielleitung | 2 | 5 | steht |
 | [[REQ-079]] | Schnelle Aktionen in der Sitzung | Spielleitung | 2 | 3 | teils |
-| [[REQ-282]] | Sitzungsansicht für das Spiel | Spielleitung | 2 | 3 | offen |
+| [[REQ-282]] | Sitzungsansicht für das Spiel | Spielleitung | 2 | 3 | teils |
 | [[REQ-399]] | Sitzung zeigt Board und Kapitel, Board lädt sichtbar und schnell | Spielleitung | 2 | 3 | steht |
 | [[REQ-084]] | Ideen und Unfertiges | Spielleitung | 3 | 3 | steht |
 | [[REQ-188]] | Übersicht über alles Unfertige | Spielleitung | 3 | 2 | steht |
