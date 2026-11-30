@@ -156,6 +156,15 @@
           ]
         },
         {
+          "heading": "Bringing a dashboard to Play",
+          "text": [
+            "1. Open the layer that should bring it — a crafting book, the rules for your street or settlement, or the campaign’s own Structure or Boards layer — and press Edit.",
+            "2. Under In Play (if it is empty: + Add field › In Play) tick what it brings: Story, Maps, Boards, Crafting or Holdings. Under New articles of you may name kinds of article that should be created in this layer (only in a layer you write).",
+            "3. Make sure the campaign has the layer turned on (layers popup in the header, or Campaign › Layers). Its dashboards now stand in the bar of Play; hover a tab to see which layer brings it.",
+            "4. To take a dashboard out of Play, untick it on the layer or turn the layer off for the campaign. Players get the same bar, without what a hidden layer brings."
+          ]
+        },
+        {
           "heading": "A version, a variant or a copy",
           "text": [
             "When you cannot save an article — it comes from a rulebook several campaigns share — or want your own take on one, open it and press Copy….",

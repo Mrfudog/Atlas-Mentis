@@ -28,7 +28,7 @@ Epic: [[EP-07 Regeln & Nachschlagen]]
 
 ## Handwerks-Dashboard (`/crafting`)
 
-Stand 30.11.2026, im Pull Request zur Abnahme (Story vorgeschlagen als REQ-401). Eine Seite je laufender Kampagne, in der Kopfleiste unter **Crafting**:
+Stand 30.11.2026, im Pull Request zur Abnahme (Story vorgeschlagen als REQ-401). Eine Seite je laufender Kampagne, seit D106 in Play unter **Crafting**, wenn eine aufgeschaltete Ebene es bringt (`Layer.play`; vorher in der Kopfleiste):
 
 - **Trades** — die `Trade`-Artikel als Kacheln (Werkzeuge, Beschreibung, Zahl der Rezepte); ein Klick öffnet die Seite des Berufs mit der Handwerksübersicht. „+ New trade" legt einen Artikel an — kein Code.
 - **Crafting orders** — laufende Aufträge mit Fortschritt (Proben oder Tage), wartende Proben; beendete zugeklappt.

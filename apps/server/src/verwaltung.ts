@@ -25,6 +25,9 @@ import {
   CAMPAIGN_TYPE,
   CAMPAIGN_SETTING,
   LAYER_COMPONENT,
+  LAYER_OF_RELATION,
+  CAMPAIGN_PART_LAYERS,
+  partLayerId,
   LAYER_RELATION,
   activeStack,
   campaignsActivating,
@@ -365,6 +368,28 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
         { id: `${id}~inLayer-1`, type: 'inLayer', to: ebeneId, props: {} },
       ],
     };
+    /* **Und ihre Teilebenen** (D106): Aufbau und Boards, je eine Ebene
+       mit `layerOf` auf die Kampagne, aufgeschaltet dicht unter ihrer
+       Ebene. Was sie in Play bringen und welche Arten dort angelegt
+       werden, steht an ihnen (`Layer.play`, `Layer.takes`). */
+    const teile: Entity[] = [];
+    for (const t of CAMPAIGN_PART_LAYERS) {
+      const tid = partLayerId(id, t.part);
+      const tname = `${name} · ${t.label}`;
+      teile.push({
+        id: tid,
+        interfaces: [LAYER_COMPONENT],
+        name: tname,
+        components: {
+          Identity: { name: tname, id: nextId([...alle, ebene, ...teile], LAYER_COMPONENT), aliases: [] },
+          Status: { status: 'ready' },
+          Description: { description: t.text },
+          Layer: { kind: 'campaign', order: 100 - t.below, play: [...t.play], takes: [...t.takes] },
+        },
+        relations: [{ id: `${tid}~layerOf-${id}`, type: LAYER_OF_RELATION, to: id, props: {} }],
+      });
+      entity.relations!.push({ id: `${id}~activates-${tid}`, type: 'activates', to: tid, props: { order: 100 - t.below } });
+    }
     const gruppe = neueGruppe(alle, entity, ebeneId);
     /* **Und ihr Board** (T-342): der Startpunkt für Spielende, aus der
        Vorlage im Modell; bestehende bekommen es beim ersten Öffnen. */
@@ -373,17 +398,20 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
     const known = new Map([
       ...alle.map((e) => [e.id, e.interfaces?.[0] ?? ''] as const),
       [ebeneId, LAYER_COMPONENT] as const,
+      ...teile.map((t) => [t.id, LAYER_COMPONENT] as const),
       [id, CAMPAIGN_TYPE] as const,
       [board.id, BOARD_TYPE] as const,
     ]);
     const issues = [
       ...validateEntity(registry, ebene, {}),
+      ...teile.flatMap((t) => validateEntity(registry, t, { knownTypes: known })),
       ...validateEntity(registry, entity, { knownTypes: known }),
       ...validateEntity(registry, gruppe, { knownTypes: known }),
       ...validateEntity(registry, board, { knownTypes: known }),
     ];
     if (issues.length) return reply.code(422).send({ error: 'Validierung fehlgeschlagen', issues });
     await repo.putEntity(ebene);
+    for (const t of teile) await repo.putEntity(t);
     await repo.putEntity(entity);
     await repo.putEntity(gruppe);
     await repo.putEntity(board);

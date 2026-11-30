@@ -1815,6 +1815,25 @@ export const relations: Record<string, RelationDef> = {
   },
 
   /**
+   * **Eine Teilebene der Kampagne** (D106, REQ-409 vorgeschlagen): der
+   * Aufbau einer Runde (Arcs, Kapitel, Sitzungen, Szenen) und ihre Boards
+   * liegen je in einer eigenen Ebene, die zu genau einer Kampagne gehört.
+   * Die Kante steht an der Ebene, vorwärts; die Kampagne findet ihre
+   * Teilebenen über die Rückfrage. `gm` und `co-gm` schreiben darin wie in
+   * der Ebene der Kampagne, und angelegt wird dort, was ihre Art nimmt
+   * (`Layer.takes`).
+   */
+  layerOf: {
+    type: 'layerOf',
+    label: 'Part of campaign',
+    inverseLabel: 'Part layers',
+    means: 'A layer belongs to one campaign as a part of it — its structure (arcs, sessions, scenes) or its boards; the campaign lists its part layers. Its GM and co-GMs write in it.',
+    from: ['Layer'],
+    to: ['Campaign'],
+    cardinality: 'one',
+  },
+
+  /**
    * **Typ-Regel über viele Quellen** (T-187): was jede Ebene einer Gruppe
    * bringt, wo sie im Spiel ist und selbst nichts sagt — „aus allen
    * Abenteuern nur Regeln, Gegenstände und Zauber", einmal gesetzt statt je

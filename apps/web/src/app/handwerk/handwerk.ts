@@ -4,6 +4,7 @@ import { entityName, recipeMatches, type RecipeQuery } from '@nw/model';
 import { Api, ApiError, type HandwerkDashboard } from '../kern/api';
 import { KurzLink } from '../kern/kurzansicht';
 import { Wahl } from '../artikel/wahl';
+import { PlayLeiste } from '../karten/play-leiste';
 
 type Rezept = HandwerkDashboard['recipes'][number];
 
@@ -25,9 +26,11 @@ type Rezept = HandwerkDashboard['recipes'][number];
  */
 @Component({
   selector: 'nw-handwerk',
-  imports: [RouterLink, KurzLink, Wahl],
+  imports: [PlayLeiste, RouterLink, KurzLink, Wahl],
   template: `
     <div class="wrap">
+      <!-- Play als Sammlung der Dashboards der aufgeschalteten Ebenen (D106). -->
+      <nw-play-leiste />
       <header class="kopf">
         <h1>Crafting</h1>
         <span class="sub">

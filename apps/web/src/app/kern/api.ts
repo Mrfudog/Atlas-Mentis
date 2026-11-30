@@ -554,6 +554,15 @@ export type HandwerkUebersicht =
       orders?: { id: string; name: string; recipe: { id: string; name: string } | null; progress: number; needed: number; outcome: string }[];
     };
 
+/** Ein Dashboard, das Play zeigt, und die Ebenen, die es bringen (D106, `GET /api/play/dashboards`). */
+export type PlayDashboardKey = 'story' | 'maps' | 'boards' | 'crafting' | 'holdings';
+export interface PlayDashboards {
+  campaign: { id: string; name: string } | null;
+  dashboards: { key: PlayDashboardKey; layers: { id: string; name: string }[] }[];
+  /** Nur, wenn eine Ebene die Besitzübersicht bringt: die Orte mit Gebäuden. */
+  holdings?: { id: string; name: string; buildings: number }[];
+}
+
 /** `GET /api/crafting/overview` — das Handwerks-Dashboard (REQ-401, vorgeschlagen). */
 export interface HandwerkDashboard {
   campaign: { id: string; name: string } | null;
@@ -2009,6 +2018,11 @@ export class Api {
   /** Eine Karte oder Begegnung in die Sitzung nehmen (T-289): als Instanz, die Sitzung zeigt danach darauf. */
   /** Was sich an dieses Stück hängen liesse, und ob man darf (T-300). */
   /** Die Besitzübersicht eines Orts (REQ-400): Karte, Gasse und je Gebäude eine Zeile, gesiebt. */
+  /** Was Play zeigt: die Dashboards der aufgeschalteten Ebenen (D106). */
+  playDashboards(): Promise<PlayDashboards> {
+    return this.call('/api/play/dashboards');
+  }
+
   holdings(place: string): Promise<Besitzuebersicht> {
     return this.call(`/api/places/${encodeURIComponent(place)}/holdings`);
   }

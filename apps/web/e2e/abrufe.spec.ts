@@ -243,3 +243,30 @@ test('a session page with its board and scenes asks once per thing (REQ-401, REQ
   expect(l.length, l.join('\n')).toBeLessThanOrEqual(30);
   console.log(`Abrufe Sitzungsseite: ${l.length}\n${l.join('\n')}`);
 });
+
+/**
+ * **Die Leiste von Play fragt einmal** (D106): `GET /api/play/dashboards`
+ * je Seitenaufbau einmal, und ein Wechsel zwischen den Reitern (Play →
+ * Boards → Play) fragt nicht neu — die Leiste steht auf jeder dieser Seiten.
+ */
+test('the Play bar asks once for the dashboards and not again between its tabs (D106)', async ({ leitung }) => {
+  const l = await abrufe(leitung, '/play');
+  await expect(leitung.getByRole('navigation', { name: 'Play dashboards' }).getByRole('link', { name: 'Boards', exact: true })).toBeVisible();
+  /* Nur die eigene Frage: `GET /api/play` holt der Tisch neu, wenn der
+     Live-Kanal geschriebene Artikel meldet — parallele Specs schreiben. */
+  expect(l.filter((x) => x === 'GET /api/play/dashboards'), l.join('\n')).toHaveLength(1);
+
+  const danach: string[] = [];
+  const mit = (r: Request) => {
+    const u = new URL(r.url());
+    if (u.pathname === '/api/play/dashboards') danach.push(u.pathname);
+  };
+  leitung.on('request', mit);
+  await leitung.getByRole('navigation', { name: 'Play dashboards' }).getByRole('link', { name: 'Boards', exact: true }).click();
+  await expect(leitung.getByRole('heading', { name: 'Boards', level: 1 })).toBeVisible();
+  await leitung.getByRole('navigation', { name: 'Play dashboards' }).getByRole('link', { name: 'Table', exact: true }).click();
+  await expect(leitung.getByRole('heading', { name: 'Play', level: 1 })).toBeVisible();
+  await leitung.waitForLoadState('networkidle');
+  leitung.off('request', mit);
+  expect(danach).toEqual([]);
+});
