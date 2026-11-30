@@ -21,6 +21,7 @@ import { Werkzeugleiste } from '../src/app/muster/werkzeugleiste';
 import { Api } from '../src/app/kern/api';
 import { Bestand } from '../src/app/kern/bestand';
 import { Session } from '../src/app/kern/session';
+import { Stapel } from '../src/app/kern/stapel';
 import { Glossar } from '../src/app/kern/glossar';
 
 @Directive({ selector: '[nwQuick]' })
@@ -365,7 +366,12 @@ describe('nw-figur-kampagne (T-247)', () => {
     }));
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: Api, useValue: { list } }, { provide: Session, useValue: { leitung: signal(false) } }],
+      providers: [
+        provideRouter([]),
+        { provide: Api, useValue: { list } },
+        { provide: Session, useValue: { leitung: signal(false) } },
+        { provide: Stapel, useValue: { laufend: signal({ id: 'camp', campaignLayer: { id: 'ly_camp', name: 'Camp' } }) } },
+      ],
     });
     TestBed.overrideComponent(FigurKampagne, { set: { styles: [], imports: [RouterLink, QuickAttrappe] } });
     const fixture = TestBed.createComponent(FigurKampagne);
@@ -380,6 +386,12 @@ describe('nw-figur-kampagne (T-247)', () => {
     ([...el.querySelectorAll('.abschnitte button')].find((b) => b.textContent?.includes('Quests')) as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(el.querySelector('.zeilen')?.textContent).toContain('q1');
+    /* REQ-346: jede Frage nennt Figur, Gruppe und Kampagnenebene — „People you met" ohne die Ebene. */
+    const fragen = list.mock.calls.map((c) => c[0] as { type: string; shared?: string[]; f?: string[] });
+    expect(fragen.find((f) => f.type === 'Quest')?.shared).toEqual(['pc', 'band', 'ly_camp']);
+    const leute = fragen.find((f) => f.type === 'Creature')!;
+    expect(leute.shared).toEqual(['pc', 'band']);
+    expect(leute.f).toBeUndefined();
   });
 });
 

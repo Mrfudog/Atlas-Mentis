@@ -3,6 +3,7 @@ import type { Entity } from '../src/types.js';
 import {
   assignNumbers,
   compareThree,
+  isDevOnly,
   mergeTransfer,
   registryItem,
   transferItem,
@@ -129,5 +130,26 @@ describe('registryItem', () => {
     expect(registryItem('interfaces:Spell', { a: 1 }, { a: 2 }, { a: 1 }).status).toBe('changed');
     expect(registryItem('interfaces:Spell', undefined, { a: 2 }, undefined).status).toBe('new');
     expect(registryItem('views:quick', { a: 1 }, { a: 2 }, { a: 3 }).status).toBe('conflict');
+  });
+});
+
+describe('isDevOnly (REQ-155)', () => {
+  const ebene = (id: string, tags: string[] = []): Entity => ({ id, interfaces: ['Layer'], name: id, components: { Identity: { name: id, id }, ...(tags.length ? { Tags: { tags } } : {}) }, relations: [] });
+  const imLayer = (id: string, ly: string, tags: string[] = []): Entity => ({
+    ...npc(id, id),
+    components: { ...npc(id, id).components, ...(tags.length ? { Tags: { tags } } : {}) },
+    relations: [{ id: `${id}~l`, type: 'inLayer', to: ly, props: {} }],
+  });
+  const alle = new Map<string, Entity>([
+    ['ly_test', ebene('ly_test', ['dev-only'])],
+    ['ly_camp', ebene('ly_camp')],
+  ]);
+  it('marks an article by its own tag or by a tagged layer, nothing else', () => {
+    expect(isDevOnly(imLayer('a', 'ly_camp', ['dev-only']), alle)).toBe(true);
+    expect(isDevOnly(imLayer('b', 'ly_test'), alle)).toBe(true);
+    expect(isDevOnly(alle.get('ly_test'), alle)).toBe(true);
+    expect(isDevOnly(imLayer('c', 'ly_camp', ['other']), alle)).toBe(false);
+    expect(isDevOnly(imLayer('d', 'ly_unknown'), alle)).toBe(false);
+    expect(isDevOnly(undefined, alle)).toBe(false);
   });
 });

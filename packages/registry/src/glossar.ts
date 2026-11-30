@@ -965,6 +965,7 @@ const TYPES: AppTerm[] = [
   { term: 'Creature', aliases: ['NPC', 'Monster'], sort: 'type', types: ['Creature'], definition: 'A being in the world: a non-player character, a monster, a companion, a pet. Its numbers live on its statblock.', translations: { de: 'Kreatur' } },
   { term: 'Player character', aliases: ['PC', 'Character'], sort: 'type', types: ['PlayerCharacter'], definition: 'A creature a player plays. The player manages it fully, including statblock and inventory.', translations: { de: 'Spielercharakter' } },
   { term: 'Statblock', sort: 'type', types: ['Statblock'], definition: 'The numbers of a creature: armor class, hit points, speed, abilities, proficiencies. A creature has one; many can come from one template.', translations: { de: 'Werteblock' } },
+  { term: 'Dev-only', aliases: ['dev-only'], sort: 'app', definition: 'A tag on an article or a layer: it stays on the test installation and never goes from dev to prod — such as the test character a GM uses to check what players see.', translations: { de: 'Nur dev' } },
   { term: 'Party', sort: 'type', types: ['Party'], definition: 'The characters of one campaign’s table. Each campaign has one.', translations: { de: 'Gruppe' } },
   { term: 'Faction', sort: 'type', types: ['Faction'], definition: 'An organisation with ranks; its members know what it knows, from the rank given.', translations: { de: 'Fraktion' } },
   { term: 'Deity', sort: 'type', types: ['Deity'], definition: 'A god or power that creatures worship.', translations: { de: 'Gottheit' } },
