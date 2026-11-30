@@ -256,6 +256,16 @@ export const EDGE_READERS: readonly EdgeReader[] = [
     },
   },
   {
+    key: 'craftingDashboard',
+    label: 'Crafting dashboard',
+    area: 'character',
+    does: 'gathers the crafting of the running campaign on one page (REQ-401): trades with their recipes, the recipes a player’s character knows, the running orders, the party’s workshops with a bonus that names a trade (buildings it owns), and for the GM the free materials of the party and its characters against what the recipes need; a new recipe copies the needs and yields of a template or yields the chosen item',
+    uses: {
+      [S + 'handwerk.ts']: ['ownedBy'],
+      [W + 'handwerk/handwerk.ts']: ['needs', 'yields'],
+    },
+  },
+  {
     key: 'craftMaterials',
     label: 'Crafting materials',
     area: 'character',
@@ -750,6 +760,8 @@ export const NOT_EDGE_WORDS: Readonly<Record<string, readonly string[]>> = {
   [M + 'ruleOptions.ts']: ['crafting'],
   /* Die Herkunft eines Preisschritts heisst wie die Kante, aus der er kommt (T-129). */
   [W + 'kern/api.ts']: ['discount'],
+  /* Die Route `/crafting` (REQ-401) heisst wie die Kante `crafting`. */
+  [W + 'app.routes.ts']: ['crafting'],
 };
 
 /** Die Auswerter, die diese Kantenart lesen. */
