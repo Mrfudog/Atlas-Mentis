@@ -44,8 +44,13 @@ describe('Glossar der App (T-242)', () => {
   });
 
   it('verweist nur auf Abschnitte des Handbuchs, die es gibt', () => {
-    const handbuch = JSON.parse(readFileSync(resolve(wurzel, 'apps/web/src/handbook.json'), 'utf8')) as { chapters: { id: string }[] };
-    const kapitel = new Set(handbuch.chapters.map((k) => k.id));
+    const handbuch = JSON.parse(readFileSync(resolve(wurzel, 'apps/web/src/handbook.json'), 'utf8')) as {
+      chapters: { id: string; sections?: { heading?: string }[] }[];
+    };
+    /* Kapitel und, seit den Ankern je Überschrift (Handwerk 2), ihre
+       Abschnitte — dieselbe Rechnung wie `ueberschriftAnker` im Web. */
+    const slug = (h: string) => h.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const kapitel = new Set(handbuch.chapters.flatMap((k) => [k.id, ...(k.sections ?? []).filter((x) => x.heading).map((x) => `${k.id}--${slug(x.heading!)}`)]));
     const kaputt = APP_TERMS.filter((t) => t.see?.startsWith('/handbook#') && !kapitel.has(t.see.slice('/handbook#'.length))).map((t) => t.term);
     expect(kaputt).toEqual([]);
   });

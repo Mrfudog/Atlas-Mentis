@@ -88,6 +88,13 @@ import {
   type RollResult,
   type validateEntity,
   developmentOf,
+  craftRulesFor,
+  recipeInformations,
+  recipeLearningApplies,
+  tradesOfRecipe,
+  infoApplies,
+  INFO_COMPONENT,
+  KNOWN_BY_RELATION,
   LAYER_RELATION,
   materialBalance,
   partiesOf as gruppenDerKampagne,
@@ -238,8 +245,8 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
   }
 
   /** Die Kampagne, an der die Regeln stehen — für den Link „Campaign rules". */
-  function regelSicht(kampagne: Entity | null) {
-    const rules = craftRulesOf(kampagne);
+  function regelSicht(kampagne: Entity | null, map: Map<string, Entity>) {
+    const rules = craftRulesFor(map, kampagne);
     return { ...rules, sentences: craftRuleSentences(rules), campaign: kampagne ? { id: kampagne.id, name: entityName(kampagne) } : null };
   }
 
@@ -343,7 +350,7 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
     const [e] = roh1 ? await sieve(request, [roh1], stand.map) : [];
     if (!e || !roh1) return reply.code(404).send({ error: 'Nicht gefunden' });
     const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
-    const rules = regelSicht(kampagne);
+    const rules = regelSicht(kampagne, stand.map);
     const leitung = leitet(user, kampagne);
     if (await istAuftrag(roh1)) {
       return { kind: 'order', rules, leitet: leitung, order: auftragsSicht(roh1, stand, user, kampagne) };
@@ -469,6 +476,8 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
           name: entityName(r),
           trade: recipeTrade(r),
           ...(beruf ? { tradeId: beruf.id } : {}),
+          /* Alle Berufe des Rezepts (Handwerk 2): der genannte und die mit seinem Werkzeug. */
+          tradeIds: tradesOfRecipe(berufe, r).map((t) => t.id),
           tools: recipeTools(r, berufe),
           ability: typeof karte['ability'] === 'string' ? karte['ability'] : '',
           dc: zahlOder(karte['dc']),
@@ -546,7 +555,8 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
    * Übungen werden einmal je Figur gerechnet, nicht je Rezept.
    */
   function kenntnis(figur: Entity, stand: Stand, registry: Registry, kampagne: Entity | null, berufe: Entity[]): (rezept: Entity) => boolean {
-    const rules = craftRulesOf(kampagne);
+    /* Die Ebene „Recipe learning" (Handwerk 2) lernt nach Seltenheit, sonst die Kampagnenregel. */
+    const rules = craftRulesFor(stand.map, kampagne);
     const reihe = registry.interfaces['Item']?.schema?.properties?.['rarity']?.enum;
     const order = Array.isArray(reihe) ? reihe.map(String) : undefined;
     const block = stand.alle.find((e) => (e.relations ?? []).some((r) => r.type === 'belongsTo' && r.to === figur.id));
@@ -653,7 +663,7 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
     const registry = await repo.getRegistry();
     const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
     const leitung = leitet(user, kampagne);
-    const rules = craftRulesOf(kampagne);
+    const rules = craftRulesFor(stand.map, kampagne);
     const { rezepte, berufe } = handwerksArtikel(stand, registry);
     const sichtbareBerufe = await sieve(request, berufe, stand.map);
     const gesiebt = await sieve(request, rezepte, stand.map);
@@ -684,7 +694,18 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
       return l ? entityName(ebenen.get(l.to)) : '';
     };
     const nachId = new Map(bekannt.map((r) => [r.id, r]));
-    const recipes = (await rezeptZeilen(request, bekannt, sichtbareBerufe, stand)).map((z) => ({ ...z, source: quelle(nachId.get(z.id)!) }));
+    /* Wer welches Rezept kennt (Handwerk 2) — nur für die Leitung, je Figur am Tisch einmal gerechnet. */
+    const kennerDerLeitung = leitung && rules.learning !== 'all'
+      ? [...figuren].map((id) => ({ id, k: kenntnis(stand.map.get(id)!, stand, registry, kampagne, berufe) }))
+      : [];
+    const recipes = (await rezeptZeilen(request, bekannt, sichtbareBerufe, stand)).map((z) => {
+      const roh_ = stand.map.get(z.id) ?? nachId.get(z.id)!;
+      return {
+        ...z,
+        source: quelle(nachId.get(z.id)!),
+        ...(leitung && rules.learning !== 'all' ? { knownBy: kennerDerLeitung.filter((x) => x.k(roh_)).map((x) => x.id) } : {}),
+      };
+    });
 
     const beschreibung = (e: Entity): string => {
       const d = e.components?.['Description']?.['description'];
@@ -697,7 +718,7 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
         name: entityName(b),
         tools: tradeTools(b),
         description: beschreibung(b),
-        recipes: recipes.filter((r) => r.tradeId === b.id).length,
+        recipes: recipes.filter((r) => r.tradeIds.includes(b.id)).length,
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
 
@@ -788,17 +809,126 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
       materials = { rows: bilanz.rows, missing, groups };
     }
 
+    /* **Die Materialien** (Handwerk 2): jedes Material im Stapel und alles,
+       was ein sichtbares Rezept braucht — mit Seltenheit, Materialart, den
+       Rezepten, die es brauchen, und deren Berufen. Für jeden, gesiebt; wie
+       viel davon da ist, sieht weiter nur die Leitung (oben). */
+    const stoffIds = new Set<string>();
+    for (const r of recipes) for (const n of r.needs) stoffIds.add(n.item);
+    for (const e of stand.alle) if (typeChain(registry, primaryInterface(e)).includes('Material') && !(e.relations ?? []).some((k) => k.type === 'instanceOf')) stoffIds.add(e.id);
+    const stoffe = await sieve(request, [...stoffIds].map((i) => stand.map.get(i)).filter((x): x is Entity => !!x), stand.map);
+    const brauchen = new Map<string, { recipes: string[]; trades: Set<string> }>();
+    for (const r of recipes) {
+      for (const n of r.needs) {
+        const x = brauchen.get(n.item) ?? { recipes: [], trades: new Set<string>() };
+        if (!x.recipes.includes(r.id)) x.recipes.push(r.id);
+        for (const t of r.tradeIds) x.trades.add(t);
+        brauchen.set(n.item, x);
+      }
+    }
+    const berufNachName = new Map(trades.map((t) => [t.name.toLowerCase(), t.id]));
+    const catalog = stoffe
+      .map((e) => {
+        const item = (e.components?.['Item'] ?? {}) as Record<string, unknown>;
+        const mat = (e.components?.['Material'] ?? {}) as Record<string, unknown>;
+        const x = brauchen.get(e.id);
+        const genannt = Array.isArray(mat['trades']) ? mat['trades'].map((t) => berufNachName.get(String(t).toLowerCase())).filter((t): t is string => !!t) : [];
+        return {
+          item: e.id,
+          name: entityName(e),
+          ...(typeof item['rarity'] === 'string' && item['rarity'] ? { rarity: item['rarity'] } : {}),
+          ...(typeof mat['materialType'] === 'string' && mat['materialType'] ? { kind: mat['materialType'] } : {}),
+          recipes: x?.recipes ?? [],
+          trades: [...new Set([...(x?.trades ?? []), ...genannt])],
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+
     return {
       campaign: kampagne ? { id: kampagne.id, name: entityName(kampagne) } : null,
       leitet: leitung,
       learning: rules.learning,
+      /** Gilt die Ebene „Recipe learning"? (Handwerk 2) */
+      learningLayer: recipeLearningApplies(stand.map, kampagne),
+      catalog,
       actors: [...eigene].map((id) => ({ id, name: entityName(stand.map.get(id)) })),
+      /** Die Figuren am Tisch — wem die Leitung ein Rezept beibringen kann. */
+      ...(leitung ? { table: [...figuren].map((id) => ({ id, name: entityName(stand.map.get(id)) })).sort((a, b) => a.name.localeCompare(b.name)) } : {}),
       trades,
       recipes,
       orders,
       workshops,
       ...(materials ? { materials } : {}),
     };
+  });
+
+  /**
+   * **Ein Rezept beibringen oder wieder nehmen** (Handwerk 2):
+   * `POST /api/crafting/:id/teach` mit `{ actor, learned }`. Die Leitung
+   * teilt der Figur eine Information zu, die das ganze Rezept meint
+   * (`fields: ['Recipe']`, `applies.article`) — liegt sie schon da, nur
+   * die Zuteilung `knownBy`; `learned: false` nimmt die Zuteilung weg. Die
+   * Information liegt in der Ebene der Kampagne; das Rezept, oft in einem
+   * fremden Regelwerk, bleibt unverändert. Wer es dann kennt, rechnet
+   * `kenntnis` wie immer — beigebracht schlägt jede Lernregel.
+   */
+  app.post<{ Params: { id: string }; Body: { actor?: unknown; learned?: unknown } | null }>('/api/crafting/:id/teach', async (request, reply) => {
+    const user = await viewerOf(request);
+    if (!user) return reply.code(401).send({ error: 'Nicht angemeldet' });
+    const stand = await roh();
+    const registry = await repo.getRegistry();
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
+    if (!leitet(user, kampagne)) return reply.code(403).send({ error: 'Recipes are taught by the GM. Ask your GM to teach this recipe to your character.' });
+    const rezept = stand.map.get(request.params.id);
+    const [sichtbar] = rezept ? await sieve(request, [rezept], stand.map) : [];
+    if (!rezept || !sichtbar || !typeChain(registry, primaryInterface(rezept)).includes(RECIPE_COMPONENT) || (await istAuftrag(rezept))) {
+      return reply.code(404).send({ error: 'No such recipe — reload the page.' });
+    }
+    const actor = stand.map.get(String(request.body?.actor ?? ''));
+    if (!actor || !typeChain(registry, primaryInterface(actor)).includes('Creature')) {
+      return reply.code(400).send({ error: 'Choose a character to teach the recipe to.' });
+    }
+    const lernen = request.body?.learned !== false;
+    const ganz = (i: Entity) => {
+      const f = i.components?.[INFO_COMPONENT]?.['fields'];
+      return !Array.isArray(f) || f.length === 0 || f.includes(RECIPE_COMPONENT);
+    };
+    const vorhanden = recipeInformations(stand.map, rezept).filter((i) => ganz(i) && infoApplies(i)?.article === rezept.id);
+    if (!lernen) {
+      for (const i of vorhanden) {
+        const ohne = (i.relations ?? []).filter((r) => !(r.type === KNOWN_BY_RELATION && r.to === actor.id));
+        if (ohne.length === (i.relations ?? []).length) continue;
+        const f = await schreib({ ...i, relations: ohne });
+        if (f) return reply.code(422).send({ error: f });
+      }
+      return { recipe: rezept.id, actor: actor.id, learned: false };
+    }
+    if (vorhanden.some((i) => (i.relations ?? []).some((r) => r.type === KNOWN_BY_RELATION && r.to === actor.id))) {
+      return { recipe: rezept.id, actor: actor.id, learned: true };
+    }
+    let info = vorhanden[0];
+    if (!info) {
+      const ebene = await kampagnenEbene(stand.map, kampagne);
+      const id = `e_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
+      const name = `${entityName(rezept)}: recipe`;
+      info = {
+        id,
+        interfaces: [INFO_COMPONENT],
+        name,
+        components: {
+          Identity: { name, id: nextId(stand.alle, INFO_COMPONENT) },
+          [INFO_COMPONENT]: { fields: [RECIPE_COMPONENT], tier: 'secret', applies: { article: rezept.id } },
+          Status: { status: 'ready' },
+        },
+        relations: ebene ? [{ id: `${id}~inLayer`, type: 'inLayer', to: ebene.id, props: {} }] : [],
+      };
+    }
+    const f = await schreib({
+      ...info,
+      relations: [...(info.relations ?? []), { id: `${info.id}~knownBy-${randomUUID().slice(0, 8)}`, type: KNOWN_BY_RELATION, to: actor.id, props: {} }],
+    });
+    if (f) return reply.code(422).send({ error: f });
+    return { recipe: rezept.id, actor: actor.id, learned: true };
   });
 
   /** Schreiben, oder mit den Gründen abweisen. */

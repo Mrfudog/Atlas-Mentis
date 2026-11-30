@@ -38,6 +38,7 @@ const ebene = (
 });
 
 const INV = 'ly_rs_inventory';
+const CRAFT = 'ly_rs_crafting';
 
 export const RULE_SYSTEM_LAYERS: readonly Entity[] = [
   ebene(INV, 'RuleSystem', 'Inventory', { kind: 'group', order: 5 }, { sort: 'inventory' },
@@ -52,4 +53,17 @@ export const RULE_SYSTEM_LAYERS: readonly Entity[] = [
   ebene('ly_rm_shapes', 'RuleMechanic', 'Default shapes', { kind: 'pack', order: 6 }, { method: 'shapes' },
     'Shapes and stack sizes for items, from groups and reference items, worked out when an item is read.',
     [{ type: 'partOf', to: INV }, { type: 'extendsMechanic', to: 'ly_rm_grid' }, { type: 'extendsMechanic', to: 'ly_rm_slots' }]),
+  /* **Handwerk** (Leitung 30.11., „Handwerk 2"): die Grundlage — Rezepte,
+     Aufträge, Material, die Regeln an der Kampagne — und „Recipe learning",
+     das sie erweitert und nur mit ihr gilt: gewöhnliche Rezepte kennt jede
+     Figur von Beginn an, alles Weitere bringt die Leitung bei
+     (`craftRulesFor`). Ohne die Ebene lernt man wie bisher nach der
+     Kampagnenregel. */
+  ebene(CRAFT, 'RuleSystem', 'Crafting', { kind: 'group', order: 5 }, { sort: 'crafting' },
+    'How a table makes things: trades, recipes, crafting orders and materials. Turned on in a campaign it brings its mechanics; single mechanics can be taken out or moved up.'),
+  ebene('ly_rm_crafting', 'RuleMechanic', 'Crafting', { kind: 'pack', order: 5 }, { method: 'crafting' },
+    'Crafting with recipes: a recipe names its trade, tool, check and materials; an order reserves the materials and counts the checks.', [{ type: 'partOf', to: CRAFT }]),
+  ebene('ly_rm_recipe_learning', 'RuleMechanic', 'Recipe learning', { kind: 'pack', order: 6 }, { method: 'recipeLearning' },
+    'Characters know every common recipe of a tool they are proficient with from the start; other recipes are learned when the GM teaches them.',
+    [{ type: 'partOf', to: CRAFT }, { type: 'extendsMechanic', to: 'ly_rm_crafting' }]),
 ];
