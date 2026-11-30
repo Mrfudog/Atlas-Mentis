@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-11-30-crafting-dashboard",
+      "date": "2026-11-30",
+      "title": "Crafting: trades, recipe search, orders and materials on one page",
+      "text": "Crafting in the header shows the trades as tiles, the running crafting orders with their progress, a recipe search by trade, material, result, rarity and source, and creates a new recipe from an item or another recipe. GMs also see the materials the party carries against what the recipes need, with what is missing.",
+      "area": "Rules",
+      "link": "/crafting"
+    },
+    {
       "id": "2026-11-30-holdings-of-a-street",
       "date": "2026-11-30",
       "title": "Holdings: a street with its map, buildings, owners and the tavern’s evening",

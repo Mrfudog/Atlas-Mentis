@@ -449,6 +449,16 @@
           ]
         },
         {
+          "heading": "Crafting from the dashboard",
+          "text": [
+            "Open Crafting in the header. The tiles are the trades of the campaign; open one to see its tools, recipes and materials.",
+            "To find a recipe, type in the search or narrow by trade, material, result, rarity or source. A GM clicks recipes beside a material to see every recipe that needs it.",
+            "To make a new recipe, press + New recipe: choose the item it makes (or a recipe as template with Use as template), pick the trade, and Create and edit. Fill in check, time and materials on the recipe page.",
+            "To craft, open the recipe and press Start crafting; the order appears under Crafting orders with its progress until it is finished.",
+            "As GM, look at Materials before a downtime: short rows and Missing to craft once say what the party still has to buy or find; a holder’s name opens the inventory where it lies."
+          ]
+        },
+        {
           "heading": "More to come",
           "text": [
             "Further workflows are being written; until then each page’s help in the chapter Pages describes its steps."

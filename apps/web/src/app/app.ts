@@ -122,6 +122,8 @@ import { Basisleiste } from './start/basisleiste';
             }
           }
           <a routerLink="/classes" routerLinkActive="an" ariaCurrentWhenActive="page">Classes</a>
+          <!-- Das Handwerks-Dashboard (REQ-401): für jedes Konto, der Server siebt. -->
+          <a routerLink="/crafting" routerLinkActive="an" ariaCurrentWhenActive="page">Crafting</a>
           <a routerLink="/compendium" routerLinkActive="an" ariaCurrentWhenActive="page"
             >Compendium</a
           >

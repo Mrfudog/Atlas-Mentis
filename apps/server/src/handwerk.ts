@@ -87,6 +87,12 @@ import {
   type RollPayload,
   type RollResult,
   type validateEntity,
+  developmentOf,
+  LAYER_RELATION,
+  materialBalance,
+  partiesOf as gruppenDerKampagne,
+  workshopTrades,
+  type BoardHolding,
 } from '@nw/model';
 import type { User } from './auth.js';
 import type { Repository } from './repo.js';
@@ -625,6 +631,175 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
     }
     return { actor: { id: figur.id, name: entityName(figur) }, statblock: !!gesiebterBlock, tools, recipes: alle, stock, orders };
   }
+
+  /**
+   * **Das Handwerks-Dashboard** (REQ-401, vorgeschlagen; F-047):
+   * `GET /api/crafting/overview` — ein Abruf für die ganze Seite „Crafting"
+   * (P1). Berufe als Kacheln, die Rezepte zur Suche, die laufenden
+   * Aufträge, die Werkstätten der Allee mit Bonus (REQ-400) und — nur für
+   * die Leitung — Material: Bestand von Gruppe und Figuren gegen den Bedarf
+   * der Rezepte (`materialBalance`).
+   *
+   * **Gesiebt wie jede Route:** Berufe, Rezepte, Material, Aufträge und
+   * Gebäude gehen durch `sieve`. Spielende sehen dazu nur Rezepte, die
+   * eine ihrer Figuren kennt (`kenntnis`, nach der Regel der Kampagne),
+   * und nur Aufträge ihrer Figuren; fremdes Material zählt niemand für sie
+   * (wie der Reiter Crafting, T-247). Gerechnet beim Lesen (D8).
+   */
+  app.get('/api/crafting/overview', async (request, reply) => {
+    const user = await viewerOf(request);
+    if (!user) return reply.code(401).send({ error: 'Nicht angemeldet' });
+    const stand = await roh();
+    const registry = await repo.getRegistry();
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
+    const leitung = leitet(user, kampagne);
+    const rules = craftRulesOf(kampagne);
+    const { rezepte, berufe } = handwerksArtikel(stand, registry);
+    const sichtbareBerufe = await sieve(request, berufe, stand.map);
+    const gesiebt = await sieve(request, rezepte, stand.map);
+
+    /* Die Figuren am Tisch: die eigenen; die Leitung dazu jede in einer Gruppe der Kampagne. */
+    const gruppen = kampagne ? gruppenDerKampagne(stand.map, kampagne.id) : [];
+    const gruppenIds = new Set(gruppen.map((g) => g.id));
+    const eigene = new Set((user.actorIds ?? []).filter((id) => stand.map.has(id)));
+    const figuren = new Set(eigene);
+    if (leitung) for (const f of stand.alle) if (partiesOf(f).some((p) => gruppenIds.has(p))) figuren.add(f.id);
+
+    /* Spielende: nur, was eine eigene Figur kennt (REQ-218, T-280). */
+    const kenner = leitung
+      ? null
+      : [...eigene].map((id) => kenntnis(stand.map.get(id)!, stand, registry, kampagne, berufe));
+    const bekannt = kenner ? gesiebt.filter((r) => kenner.some((k) => k(stand.map.get(r.id) ?? r))) : gesiebt;
+
+    /* Die Quelle eines Rezepts: die Veröffentlichung, sonst der Name seiner (sichtbaren) Ebene. */
+    const ebenenIds = new Set<string>();
+    for (const r of bekannt) for (const k of r.relations ?? []) if (k.type === LAYER_RELATION) ebenenIds.add(k.to);
+    const ebenen = new Map(
+      (await sieve(request, [...ebenenIds].map((i) => stand.map.get(i)).filter((x): x is Entity => !!x), stand.map)).map((e) => [e.id, e]),
+    );
+    const quelle = (r: Entity): string => {
+      const pub = r.components?.['Source']?.['publication'];
+      if (typeof pub === 'string' && pub.trim()) return pub.trim();
+      const l = (r.relations ?? []).find((k) => k.type === LAYER_RELATION && ebenen.has(k.to));
+      return l ? entityName(ebenen.get(l.to)) : '';
+    };
+    const nachId = new Map(bekannt.map((r) => [r.id, r]));
+    const recipes = (await rezeptZeilen(request, bekannt, sichtbareBerufe, stand)).map((z) => ({ ...z, source: quelle(nachId.get(z.id)!) }));
+
+    const beschreibung = (e: Entity): string => {
+      const d = e.components?.['Description']?.['description'];
+      const t = typeof d === 'string' ? d.replace(/\s+/g, ' ').trim() : '';
+      return t.length > 160 ? `${t.slice(0, 157)}…` : t;
+    };
+    const trades = sichtbareBerufe
+      .map((b) => ({
+        id: b.id,
+        name: entityName(b),
+        tools: tradeTools(b),
+        description: beschreibung(b),
+        recipes: recipes.filter((r) => r.tradeId === b.id).length,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    /* Die Aufträge: der Leitung die der Figuren am Tisch, Spielenden die ihrer Figuren. */
+    const fertigt = new Map<string, Entity>();
+    for (const f of figuren) {
+      const fig = stand.map.get(f);
+      for (const r of fig?.relations ?? []) if (r.type === CRAFTING_RELATION) fertigt.set(r.to, fig!);
+    }
+    const auftraege = stand.alle.filter((o) => primaryInterface(o) === ORDER_TYPE && fertigt.has(o.id));
+    const orders = (await sieve(request, auftraege, stand.map))
+      .map((o) => {
+        const a = auftrag(stand.map.get(o.id) ?? o, stand.map);
+        const { need, tally } = zaehlen(a, rules);
+        return {
+          id: o.id,
+          name: entityName(o),
+          actor: a.actor ? { id: a.actor.id, name: entityName(a.actor) } : null,
+          recipe: a.rezept ? { id: a.rezept.id, name: entityName(a.rezept) } : null,
+          progress: tally.progress,
+          needed: need.needed,
+          unit: need.unit,
+          outcome: a.outcome,
+          waiting: tally.waiting,
+          started: a.started,
+        };
+      })
+      .sort((x, y) => Number(x.outcome !== 'open') - Number(y.outcome !== 'open') || y.started.localeCompare(x.started) || x.name.localeCompare(y.name));
+
+    /* Werkstätten der Allee (REQ-400): Gebäude mit Stufe und Bonus, die der Gruppe oder einer Figur am Tisch gehören. */
+    const traeger = new Set<string>([...figuren, ...gruppenIds]);
+    for (const f of eigene) for (const p of partiesOf(stand.map.get(f)!)) traeger.add(p);
+    const gebaeude = stand.alle.filter((e) => (e.relations ?? []).some((r) => r.type === 'ownedBy' && traeger.has(r.to)));
+    const ziele = new Set<string>();
+    for (const g of gebaeude) for (const r of g.relations ?? []) ziele.add(r.to);
+    for (const z of [...ziele]) for (const r of stand.map.get(z)?.relations ?? []) ziele.add(r.to);
+    const sichtbar = new Map(
+      (await sieve(request, [...gebaeude, ...[...ziele].map((i) => stand.map.get(i)).filter((x): x is Entity => !!x)], stand.map)).map((e) => [e.id, e]),
+    );
+    const berufWoerter = trades.map((t) => ({ id: t.id, name: t.name, tools: t.tools }));
+    const workshops = gebaeude
+      .filter((g) => sichtbar.has(g.id))
+      .flatMap((g) => {
+        const info = developmentOf(sichtbar.get(g.id)!, (id) => sichtbar.get(id), entityName);
+        const bonus = info?.current?.bonus;
+        if (!info || !bonus) return [];
+        const w = { id: g.id, name: entityName(g), stage: info.stage, bonus, ...(info.business?.name ? { business: info.business.name } : {}) };
+        return [{ ...w, trades: workshopTrades(w, berufWoerter) }];
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    /* Material — nur die Leitung (Auftrag der Leitung, 30.11.2026). */
+    let materials: ReturnType<typeof materialBalance> & { groups: string[] } | undefined;
+    if (leitung) {
+      const inventare = new Set<string>();
+      for (const f of figuren) for (const i of inventareVon(stand.map.get(f)!, stand.map)) inventare.add(i);
+      for (const g of gruppen) {
+        const inv = carriesOf(g);
+        if (!inv) continue;
+        inventare.add(inv);
+        for (const h of stand.map.get(inv)?.relations ?? []) if (h.type === 'holds') for (const i of insideOf(h.to, stand.map)) inventare.add(i);
+      }
+      const bedarfe = gesiebt.map((r) => ({ id: r.id, name: entityName(r), needs: bedarf(stand.map.get(r.id) ?? r, stand.map) }));
+      const gebraucht = new Set(bedarfe.flatMap((b) => b.needs.map((n) => n.item)));
+      const sichtbareStoffe = new Set(
+        (await sieve(request, [...gebraucht].map((i) => stand.map.get(i)).filter((x): x is Entity => !!x), stand.map)).map((e) => e.id),
+      );
+      const namen = besitzer(stand.map);
+      const holdings: BoardHolding[] = [];
+      for (const inv of inventare) {
+        const wer = namen.get(inv);
+        if (!wer) continue;
+        for (const r of stand.map.get(inv)?.relations ?? []) {
+          if (r.type !== 'holds' || r.props?.['reservedFor']) continue;
+          const item = baseArticle(stand.map, r.to);
+          if (!sichtbareStoffe.has(item)) continue;
+          holdings.push({ item, owner: wer, qty: Math.max(1, Number(r.props?.['qty']) || 1), inventory: inv });
+        }
+      }
+      const rec = bedarfe.map((b) => ({ ...b, needs: b.needs.filter((n) => sichtbareStoffe.has(n.item)) }));
+      const bilanz = materialBalance(rec, holdings);
+      /* Eine Materialgruppe (T-197) erfüllt jedes passende Stück — ob es reicht, sagt erst die Wahl beim Start. */
+      const groups = [...new Set(rec.flatMap((b) => b.needs.filter((n) => n.group).map((n) => n.item)))];
+      for (const z of bilanz.rows) if (groups.includes(z.item)) z.short = false;
+      const missing = bilanz.missing
+        .map((m) => ({ ...m, lacks: m.lacks.filter((l) => !groups.includes(l.item)) }))
+        .filter((m) => m.lacks.length);
+      materials = { rows: bilanz.rows, missing, groups };
+    }
+
+    return {
+      campaign: kampagne ? { id: kampagne.id, name: entityName(kampagne) } : null,
+      leitet: leitung,
+      learning: rules.learning,
+      actors: [...eigene].map((id) => ({ id, name: entityName(stand.map.get(id)) })),
+      trades,
+      recipes,
+      orders,
+      workshops,
+      ...(materials ? { materials } : {}),
+    };
+  });
 
   /** Schreiben, oder mit den Gründen abweisen. */
   async function schreib(e: Entity): Promise<string | null> {
