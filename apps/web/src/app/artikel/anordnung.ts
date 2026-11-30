@@ -113,8 +113,17 @@ export interface Stueck {
     /** Die Reise einer Gruppe (T-350): Tag, Wache, Zehrung. */
     | 'reise'
     /** Was nur der Baum zeichnet (T-310): Behälter, Tabellenzeilen, Werte des Designers. */
-    | 'baum';
+    | 'baum'
+    /** Das Board selbst (REQ-401): `nw-board` eingebettet, lesen mit der Hand, „Edit" an Ort und Stelle. */
+    | 'board'
+    /** Die Notizen (`Notes.note`, REQ-402): lesen und schreiben an Ort und Stelle. */
+    | 'notizen';
   text?: string;
+  /**
+   * **Einklappbar** (REQ-402, `fold` am Element): der Titel des Bereichs
+   * und sein Schlüssel für den Stand je Konto (`Typ/element`).
+   */
+  falten?: { titel: string; schluessel: string };
   /** Der Reiter, in dem das Stück steht (T-247); ohne steht es über allen. */
   reiter?: string;
   /** Das Bild (`Image.image` oder das Asset selbst, T-114) mit Unterschrift und Alternativtext. */
@@ -127,6 +136,19 @@ export interface Stueck {
   /** `baum`: das Element, das `nw-ansichtsbaum` zeichnet. */
   layout?: LayoutElement[];
 }
+
+/** Der Titel eines einklappbaren Bereichs ohne eigenen Text (REQ-402). */
+const FALT_TITEL: Record<string, string> = {
+  board: 'Board',
+  notes: 'Notes',
+  prep: 'Preparation',
+  description: 'Description',
+  fields: 'Fields',
+  prose: 'Text',
+  live: 'At the table',
+  relations: 'Edges',
+  collection: 'Articles',
+};
 
 /** Reiter gibt es auf einem Blatt nicht: ihre Gruppen stehen nacheinander. */
 export function flach(layout: readonly LayoutElement[]): LayoutElement[] {
@@ -311,6 +333,8 @@ export function anordnen(
     rest: boolean;
     /** Das Bild des Artikels (`bildDes`, T-114) — fürs Element `image`. */
     bild?: { wert: string; caption: string; alt: string; version?: string } | null;
+    /** Die Art des Artikels — der Schlüssel eines einklappbaren Bereichs (REQ-402). */
+    typ?: string;
   },
 ): Stueck[] {
   const felderDa = new Set<string>();
@@ -389,6 +413,16 @@ export function anordnen(
          Karte stehen in den Feldern, bis Play sie übernimmt. */
       case 'live':
         out.push({ id: el.id, art: 'liegen' });
+        break;
+      /* Das Board auf seiner Artikelseite (REQ-401). Am Blatt (Druck) bleibt es aus — eine Leinwand druckt man nicht. */
+      case 'board':
+        felderDa.add('Board.background');
+        out.push({ id: el.id, art: 'board' });
+        break;
+      /* Die Notizen (REQ-402): sie stehen dann nicht noch einmal als Prosa im Rest. */
+      case 'notes':
+        prosa.filter((b) => b.type === 'Notes' && b.key === 'note').forEach((b) => prosaDa.add(b.ref));
+        out.push({ id: el.id, art: 'notizen', ...(el.text ? { text: el.text } : {}) });
         break;
       /* Die Waren eines Ladens (T-129): gerechnet am Server (`refs.shop`). */
       case 'wares':
@@ -517,6 +551,10 @@ export function anordnen(
         break;
     }
     if (reiter) for (let i = vorher; i < out.length; i++) out[i]!.reiter = reiter;
+    if (el.fold) {
+      const titel = el.text || FALT_TITEL[el.el] || el.el;
+      for (let i = vorher; i < out.length; i++) out[i]!.falten = { titel, schluessel: `${opt.typ ?? ''}/${el.id}` };
+    }
   }
 
   if (opt.rest) {

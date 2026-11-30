@@ -1,5 +1,26 @@
 @if (board(); as b) {
   <div class="seite">
+    @if (eingebettet()) {
+      <!-- Eingebettet (REQ-401): lesen mit der Hand; „Edit" schaltet die Werkzeuge an Ort und Stelle frei. -->
+      <header class="kopf eingebettet-kopf">
+        <span class="modus" role="status">{{ bearbeiten() ? 'Editing' : 'Reading — drag to look around' }}</span>
+        <div class="werkzeuge">
+          <span class="zoom" role="group" aria-label="Zoom">
+            <button type="button" (click)="zoomen(-0.1)" aria-label="Zoom out">−</button>
+            <span>{{ (zoom() * 100).toFixed(0) }}%</span>
+            <button type="button" (click)="zoomen(0.1)" aria-label="Zoom in">+</button>
+            <button type="button" (click)="allesZeigen()" title="Fit everything on the board into view">Fit all</button>
+          </span>
+          @if (schreibRecht()) {
+            <button type="button" class="knopf bearbeiten-knopf" [class.an]="bearbeiten()" [attr.aria-pressed]="bearbeiten()" (click)="bearbeitenUmschalten()"
+                    [title]="bearbeiten() ? 'Back to reading' : 'Edit the board here, with every tool'">
+              {{ bearbeiten() ? 'Done' : 'Edit' }}
+            </button>
+          }
+          <a class="knopf" [routerLink]="['/boards', b.id]" title="Open the board on its own page">Open board</a>
+        </div>
+      </header>
+    } @else {
     <header class="kopf">
       <div class="titel">
         <nav aria-label="Breadcrumb" class="brot">
@@ -21,6 +42,8 @@
         <a class="knopf" [routerLink]="['/artikel', b.id]">Article</a>
       </div>
     </header>
+
+    }
 
     <p class="stand" role="status">
       @if (speichert()) {
@@ -72,6 +95,7 @@
       }
       <div class="arbeit" [class.zu]="leisteZu()">
       <!-- **Die Werkzeugleiste** (T-339, Muster der Karte T-325): links am Desktop, unten fest am Telefon. -->
+      @if (!eingebettet() || bearbeiten()) {
       <div class="werkzeugleiste" role="toolbar" aria-label="Board tools" aria-orientation="vertical">
         @for (w of werkzeuge(); track w.key) {
           <button type="button" [class.an]="werkzeug() === w.key" [attr.aria-pressed]="werkzeug() === w.key" [attr.aria-label]="w.label" [title]="w.title" (click)="werkzeugWaehlen(w.key)">
@@ -88,6 +112,8 @@
           <span aria-hidden="true">{{ leisteZu() ? '»' : '«' }}</span>
         </button>
       </div>
+
+      }
 
       <div class="spalte">
       @if (darfSchreiben()) {
@@ -546,6 +572,7 @@
       </div>
       </div>
 
+      @if (!eingebettet()) {
       <aside class="rand" aria-label="Around the board">
         <section class="kasten">
           <h2>Linked, not on the board</h2>
@@ -576,6 +603,7 @@
           </section>
         }
       </aside>
+      }
     </div>
   </div>
 } @else if (keinBoard()) {

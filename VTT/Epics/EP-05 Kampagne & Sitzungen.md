@@ -21,7 +21,7 @@ Kampagnenmanager, Bereich Story (Arcs, Quests, Szenen), Sitzungen und Vorbereitu
 |---|---|---|---|
 | [[F-029 Kampagne]] — Die Kampagne als Wurzel: Einstellungen, Kampagnenwerte, Anlegen mit Dialog, Bereiche als Seiten. | 6 | 15 | 4 steht · 1 teils · 1 offen |
 | [[F-030 Bereich Story]] — Arcs, Kapitel, Quests, Szenen, Fäden — die Geschichte der Kampagne. | 4 | 11 | 2 steht · 2 offen |
-| [[F-031 Sitzungen & Vorbereitung]] — Sitzungen, Vorbereitungsseite, Unfertiges und Todos, Schnellerfassung, Sitzungsansicht. | 10 | 28 | 7 steht · 2 teils · 1 offen |
+| [[F-031 Sitzungen & Vorbereitung]] — Sitzungen, Vorbereitungsseite, Unfertiges und Todos, Schnellerfassung, Sitzungsansicht. | 11 | 33 | 8 steht · 2 teils · 1 offen |
 | [[F-032 Begegnungen]] — Begegnungen bauen und vorbereiten, Begegnungstabellen, Weltzustand zwischen Sitzungen. | 4 | 12 | 2 steht · 2 offen |
 | [[F-033 Abenteuer übernehmen]] — Vorgefertigte Abenteuer als Ebene, Kapitel und Szenen in die eigene Geschichte holen. | 2 | 18 | 2 steht |
 | [[F-034 Party]] — Die Figurengruppe einer Kampagne mit ihrer Übersicht. | 3 | 7 | 2 steht · 1 teils |

@@ -23,7 +23,7 @@ Erzeugt von `packages/registry/scripts/anforderungen.mjs`; der Stand ist ein Urt
 | **ersetzt** | anders gelöst als gefordert, mit Absicht — die Anmerkung sagt wie |
 | **verworfen** | entschieden gegen die Anforderung |
 
-Zusammen: 193 steht · 68 teils · 123 offen · 10 ersetzt · 6 verworfen — 400 Stories in 84 Features und 12 Epics.
+Zusammen: 196 steht · 68 teils · 123 offen · 10 ersetzt · 6 verworfen — 403 Stories in 84 Features und 12 Epics.
 
 | Epic | Stories | Stand |
 |---|---|---|
@@ -31,13 +31,13 @@ Zusammen: 193 steht · 68 teils · 123 offen · 10 ersetzt · 6 verworfen — 40
 | [EP-02 Zugang & Betrieb](#ep-02-zugang--betrieb) | 51 | 28 steht · 8 teils · 12 offen · 1 ersetzt · 2 verworfen |
 | [EP-03 Kreaturen & Figuren](#ep-03-kreaturen--figuren) | 30 | 19 steht · 2 teils · 8 offen · 1 ersetzt |
 | [EP-04 Spielererlebnis](#ep-04-spielererlebnis) | 44 | 7 steht · 14 teils · 23 offen |
-| [EP-05 Kampagne & Sitzungen](#ep-05-kampagne--sitzungen) | 35 | 19 steht · 5 teils · 11 offen |
+| [EP-05 Kampagne & Sitzungen](#ep-05-kampagne--sitzungen) | 36 | 20 steht · 5 teils · 11 offen |
 | [EP-06 Welt & Lore](#ep-06-welt--lore) | 19 | 8 steht · 3 teils · 6 offen · 2 ersetzt |
 | [EP-07 Regeln & Nachschlagen](#ep-07-regeln--nachschlagen) | 29 | 13 steht · 3 teils · 13 offen |
 | [EP-08 Live-Spiel](#ep-08-live-spiel) | 33 | 14 steht · 6 teils · 12 offen · 1 ersetzt |
 | [EP-09 Karten](#ep-09-karten) | 29 | 20 steht · 6 teils · 3 offen |
 | [EP-10 Medien & Assets](#ep-10-medien--assets) | 23 | 4 steht · 3 teils · 16 offen |
-| [EP-11 Oberfläche & Navigation](#ep-11-oberfläche--navigation) | 40 | 23 steht · 6 teils · 10 offen · 1 ersetzt |
+| [EP-11 Oberfläche & Navigation](#ep-11-oberfläche--navigation) | 42 | 25 steht · 6 teils · 10 offen · 1 ersetzt |
 | [EP-12 Import & Inhalte](#ep-12-import--inhalte) | 11 | 5 steht · 2 teils · 2 offen · 2 verworfen |
 
 ## EP-01 Inhaltsgerüst
@@ -379,7 +379,7 @@ Was Spielende sehen und tun: Spieleransicht und Telefon, eigene Figur und eigene
 | [[REQ-074]] | Schnellzugriffe | 3 | **teils** | Bereich Play und die Leiste |
 | [[REQ-194]] | Untere Leiste am Telefon wählen | 4 | **offen** |  |
 | [[REQ-311]] | Spieleransicht mit der eigenen Figur im Fokus | 2 | **teils** | Entwurf Player/PlayerPhone |
-| [[REQ-346]] | Was die Kampagne meiner Figur gezeigt hat | 1 | **teils** | Reiter Campaign an der Spielerfigur (T-247); „als Spieler sehen“ für die Leitung offen |
+| [[REQ-346]] | Was die Kampagne meiner Figur gezeigt hat | 1 | **teils** | Reiter Campaign an der Spielerfigur (T-247), seit 30.11.2026 nur, was an den Tisch kam (`shared`); „View as“ der Leitung steht (REQ-241) |
 
 ### F-026 Inventar
 
@@ -495,6 +495,7 @@ Kampagnenmanager, Bereich Story (Arcs, Quests, Szenen), Sitzungen und Vorbereitu
 | [[REQ-280]] | Umschalter Vorbereitung und Spiel | 4 | **offen** | ob nötig, ist offen |
 | [[REQ-282]] | Sitzungsansicht für das Spiel | 2 | **teils** | Die Session zeigt auf einen Blick Szenen, Begegnungen, NSC, Orte und Karten (T-151); NSC aus Szene und Kampf noch in zwei Sammlungen, das Zusammenlegen ist T-464 (der Pfadschritt über mehrere Kanten steht seit T-454) |
 | [[REQ-399]] | Sitzung zeigt Board und Kapitel, Board lädt sichtbar und schnell | 2 | **steht** | Sitzung (30.11.2026): `se-boards` und `se-chapters` ganz oben in `Session.full` (Migration 174); Element `collection` mit `show: 'expand'` (aufgeklappt `nw-blatt`, nachgeladen); Board-Kacheln zeigen beim Laden Titel und Ladeanzeige (`apps/web/src/app/boards/board.ts`, `laedt`), Kurzfassung über `/api/list` zuerst; Sammelabruf am Server ohne Durchlauf je Karte (`anpassZiele`, `uebernahmeZiele`, `bilderVon`, Registerstempel je Anfrage). E2E `apps/web/e2e/sitzung-board-kapitel.spec.ts`. |
+| [[REQ-402]] | Ablauf einer Sitzung: Szenen ordnen und gruppieren, Notizen, einklappbare Bereiche | 2 | **steht** | Sitzung (30.11.2026): `se-contains` mit `show: 'flow'`, `sort: rank`, `groupBy: 'group'` (`packages/model/src/collection.ts`: `edgeGroups`, `flowProps`, `withFlowProps`); Kante `partOf` mit `group` und `optional`; `PUT /api/entities/:id/flow` (`apps/server/src/szenenfolge.ts`); Ablauf `apps/web/src/app/ansichten/ablauf.ts` (ziehen, ▲▼, Gruppe, optional, Szenennotizen); Element `notes` (`artikel/notizen.ts`); `fold` je Element, Stand je Konto in `/api/me/prefs` (`fold`). Migration 177. E2E `apps/web/e2e/sitzung-ablauf.spec.ts`. |
 
 ### F-032 Begegnungen
 
@@ -936,6 +937,7 @@ Boards, Suche, Filter und Filtergruppen, Navigation und Kurzansicht, Bearbeiten 
 | [[REQ-358]] | Kampagnenboard als Startpunkt für Spielende | 2 | **steht** | Je Kampagne ein Board (beim Anlegen, bestehende beim ersten Öffnen), Abfrage-Kacheln mit laufenden Quellen (Szene, Arc, Sitzung, nächste Sitzung, Gruppe, offene Aufträge), Gerüchte zum Ziehen; Spielende landen darauf (Campaign.playerStart), Basis-Leiste Board · My character · Maps · Search · Knowledge (T-342). |
 | [[REQ-360]] | Struktur einer Fraktion als Organigramm oder Netz | 2 | **steht** | Kachel „Structure“ auf dem Board und Element `structure` im Ansichtsdesigner (an der Vollansicht der Fraktion): Baum mit Auf- und Zuklappen oder Netz, Knoten mit Kurzansicht, „+“ für mehr, Linien mit Marken oder Rang; gerechnet am Server über den gesiebten Bestand (GET /api/structure/:id). Unterfraktionen über partOf. Gebiete über controls; territory folgt, wenn die Karte die Formen zeichnet (T-341). |
 | [[REQ-398]] | Hand: Board und Karte ansehen, ohne etwas zu ändern | 2 | **steht** | Board-Hand (30.11.2026): Werkzeug „Hand“ (✋, H) in der Leiste jedes Boards und jeder Karte; Leertaste hält es vorübergehend. Rechnung in `packages/model/src/viewpan.ts`, Board `apps/web/src/app/boards/board.ts` (`buehneGreifen`), Karte `apps/web/src/app/karten/karte.ts` (Gruppe `hand`). E2E `apps/web/e2e/board-hand.spec.ts`. |
+| [[REQ-401]] | Das Board selbst in Sitzung und Artikelseite, lesen und bearbeiten an Ort und Stelle | 2 | **steht** | Sitzung und Board (30.11.2026): `collection` mit `show: 'board'` (`se-boards`) und Element `board` an der Artikelseite des Boards zeichnen `nw-board` eingebettet (`eingebettet`, nachgeladen): Hand zum Lesen, „Edit“ schaltet die ganze Werkzeugleiste frei, „Done“ zurück, „Open board“. `apps/web/src/app/boards/board.ts`, `ansichten/baum.ts`, `artikel/artikel.ts`; Migration 177. E2E `apps/web/e2e/sitzung-ablauf.spec.ts`. |
 
 ### F-068 Suche
 
@@ -965,6 +967,7 @@ Boards, Suche, Filter und Filtergruppen, Navigation und Kurzansicht, Bearbeiten 
 | [[REQ-342]] | Handbuch: alle Erklärungen an einer Stelle | 1 | **steht** | `/handbook`, `help.json`, `RULE_OPTIONS.does`, `APP_TERMS`, Tests erzwingen das Nachziehen (T-242, T-225, T-205) |
 | [[REQ-345]] | Schwebende Werkzeugleiste für eine Auswahl | 2 | **teils** | Muster `nw-werkzeugleiste` mit Blatt von unten, in „Your turn“ im Einsatz (T-247); Karte folgt |
 | [[REQ-361]] | Lange Seiten: Bereiche klappen und springen | 1 | **teils** | Klappleiste `nw-klappleiste` auf Kampagnenseite (Layers, auch im Ebenen-Popup) und in der Leseansicht (T-220); seit T-359 auch Filter in Kompendium/Bereichen, Artikelseite (Admin/Log gemerkt), Register-Typseite und Assistent; offen: Klappstand von Facetten und Registergruppen am Konto |
+| [[REQ-403]] | Kurzansicht deckt den Inhalt dahinter ganz | 2 | **steht** | Kurzansicht (30.11.2026): der Kasten des Popups trägt selbst das Papier (`apps/web/src/app/artikel/kurzpopup.ts`, `.kurz`), die Karte darin darf nachgeben, ohne dass die Seite durchscheint; auch als Blatt am Telefon. E2E `apps/web/e2e/sitzung-ablauf.spec.ts`. |
 
 ### F-071 Bearbeiten in der Ansicht
 
@@ -1063,7 +1066,7 @@ Offene und teilweise Stories mit Priorität 1 bis 3, nach Priorität:
 - **[[REQ-100]]** (1, teils, Inhaltsgerüst) — Welt als Ebene — *`Layer.kind: world`; keine Mitglieder je Welt*
 - **[[REQ-145]]** (1, teils, Medien & Assets) — Ablage in der Seite — *Assets als Artikel; Ablage im Artefakt*
 - **[[REQ-344]]** (1, teils, Kreaturen & Figuren) — Gesperrte Aktionen bleiben sichtbar, mit Grund — *„Your turn“ und Spells sperren nach den Händen (T-247, T-246); das Ausrüsten selbst wartet auf T-244*
-- **[[REQ-346]]** (1, teils, Spielererlebnis) — Was die Kampagne meiner Figur gezeigt hat — *Reiter Campaign an der Spielerfigur (T-247); „als Spieler sehen“ für die Leitung offen*
+- **[[REQ-346]]** (1, teils, Spielererlebnis) — Was die Kampagne meiner Figur gezeigt hat — *Reiter Campaign an der Spielerfigur (T-247), seit 30.11.2026 nur, was an den Tisch kam (`shared`); „View as“ der Leitung steht (REQ-241)*
 - **[[REQ-361]]** (1, teils, Oberfläche & Navigation) — Lange Seiten: Bereiche klappen und springen — *Klappleiste `nw-klappleiste` auf Kampagnenseite (Layers, auch im Ebenen-Popup) und in der Leseansicht (T-220); seit T-359 auch Filter in Kompendium/Bereichen, Artikelseite (Admin/Log gemerkt), Register-Typseite und Assistent; offen: Klappstand von Facetten und Registergruppen am Konto*
 - **[[REQ-397]]** (1, teils, Welt & Lore) — Strassenkarte: Gebäude mit Stufe wählen und ausbauen — *T-479 (Nacht 29./30.11.): `Place.stage`, `Place.business`, Kanten `hasStage` (Stufe, Kosten, Ertrag) und `buildOption`; Element `development` in Kurzansicht und Seite; Abzeichen je Marker (`refs.stages`); Vorschlag der Gruppe als Ereignis, Bestätigung und Ausbau durch die Leitung (`apps/server/src/ausbau.ts`). Offen: Rabatt und Handwerksbonus aus der Stufe als Wirkung (T-470), Truppen (REQ-469 im Vault mindlab).*
 - **[[REQ-400]]** (1, teils, Welt & Lore) — Besitzübersicht: Strasse mit Karte, Gebäuden, Ausbaustufen und Besitzern — *Ansicht `holdings` (Karte über `mapOf`, Element `buildings`), `GET /api/places/:id/holdings`, Art `BuildingStage` (Bonus, Gold, Voraussetzungen; `needs`, `requires`), Kante `ownedBy`, Art `Tavern` mit `refs.tavern` (Erfolg je Abend, Gasse aus der Strasse), Migration 175. Offen: Abbuchen von Gold und Material beim Ausbau, Ruf je Laden als Wirkung (Rabatt, Werkstatt), Truppen (REQ-469 im Vault mindlab), Plätze als Grenze der Gäste.*

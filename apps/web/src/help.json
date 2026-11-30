@@ -331,7 +331,10 @@
           "text": [
             "A session article holds what is happening at the table: the map on the table, the running encounter and the scene. What the GM sets here reaches every screen at once — Play follows it.",
             "Right below that, the session shows what matters tonight: its scenes and encounters, the people in those scenes, who fights in the encounters, the places they happen at and the maps they are fought on. Link a scene or encounter to the session with part of, and its people, place and map appear here; a click opens the article. Players see only what they may see.",
-            "Above all of it stand the session's board (the card shows a sketch; the name opens it) and the chapter it is part of: open the chapter's row to read it right there, Open goes to its page. Both come from part of — a board that is part of the session, the arc the session is part of."
+            "Above all of it stands the session's board itself — read it with the hand (drag to look around, wheel or two fingers to zoom); Edit opens every board tool right there, Done goes back to reading, Open board opens its own page.",
+            "Below the board: Notes for your first thoughts (Add note, Edit, Delete — without opening the whole form), the Scenes in their running order, and the chapter the session is part of: open its row to read it right there.",
+            "Scenes shows the scenes and encounters that are part of the session in the order you set, each with its scene notes. Drag a row by ⋮⋮ (or use ▲▼) to change the order; type a group name such as Faction scenes to group scenes and tick optional for scenes you may skip. The order lives on the part of edge, so the same scene keeps its place in its chapter.",
+            "Every section of the session folds: click its title. What you fold stays folded for your account, on every device; Expand all and Collapse all at the top open or close them together."
           ]
         },
         {
@@ -472,7 +475,8 @@
         {
           "text": [
             "A board is a canvas for one story article: place articles on it as cards, arrange them, and choose how large each card shows.",
-            "While a card's article is still loading it shows its title and a spinner. “Not here — gone, or not yours to see” only stands where the server says the article does not exist for you."
+            "While a card's article is still loading it shows its title and a spinner. “Not here — gone, or not yours to see” only stands where the server says the article does not exist for you.",
+            "A board also shows on its own article page and on the session it is part of: there it starts for reading with the hand. Edit opens every tool in place (if you may write the board), Done goes back to reading, Open board opens this page."
           ]
         },
         {

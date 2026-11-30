@@ -219,6 +219,31 @@ test('the crafting dashboard asks once for trades, recipes, orders and materials
   expect(doppelt(l), l.join('\n')).toEqual([]);
 });
 
+test('a session page with its board and scenes asks once per thing (REQ-401, REQ-402)', async ({ leitung, api, eindeutig }) => {
+  const fertig = { Status: { status: 'ready' } };
+  const sitzung = await api.anlegen('leitung', 'Session', eindeutig('Session with board'));
+  const szenen: Angelegt[] = [];
+  for (let i = 0; i < 4; i++) {
+    const s = await api.anlegen('leitung', 'Scene', eindeutig(`Scene ${i}`), { relations: [{ type: 'partOf', to: sitzung.id, props: { rank: (i + 1) * 10 } }] });
+    await api.setzen('leitung', s.id, fertig);
+    szenen.push(s);
+  }
+  const brett = await api.anlegen('leitung', 'Board', eindeutig('Running order'), {
+    relations: [{ type: 'partOf', to: sitzung.id }, ...szenen.map((k, i) => ({ type: 'placed', to: k.id, props: { x: 60 + 220 * i, y: 60 } }))],
+  });
+  for (const a of [sitzung, brett]) await api.setzen('leitung', a.id, fertig);
+
+  const l = await abrufe(leitung, `/artikel/${sitzung.id}`);
+  await expect(leitung.getByRole('region', { name: 'Scenes', exact: true }).locator('.schritt')).toHaveCount(4);
+  await expect(leitung.getByLabel(/Board canvas/).getByText(szenen[3]!.name)).toBeVisible();
+  /* Keine Szene einzeln: die Karten des Boards kommen im Sammelabruf. */
+  const einzeln = l.filter((x) => szenen.some((k) => x.startsWith(`GET /api/entities/${k.id}`)));
+  expect(einzeln, l.join('\n')).toEqual([]);
+  expect(doppelt(l), l.join('\n')).toEqual([]);
+  expect(l.length, l.join('\n')).toBeLessThanOrEqual(30);
+  console.log(`Abrufe Sitzungsseite: ${l.length}\n${l.join('\n')}`);
+});
+
 /**
  * **Die Leiste von Play fragt einmal** (D106): `GET /api/play/dashboards`
  * je Seitenaufbau einmal, und ein Wechsel zwischen den Reitern (Play →

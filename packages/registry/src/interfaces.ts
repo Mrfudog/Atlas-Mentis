@@ -1175,14 +1175,37 @@ export const interfaces: Record<string, InterfaceDef> = {
            Leitung am Abend zuerst sucht, ist der Ablauf. Migration 174
            bringt beides nach dev — vorn, damit die Reihenfolge nicht davon
            abhängt, ob T-151 (Migration 171) vorher oder nachher läuft. */
+        /* **Das Board selbst, nicht sein Bild** (REQ-401): die Leinwand
+           zum Lesen (Hand, REQ-398), mit „Edit" alle Werkzeuge an Ort und
+           Stelle. Jeder Bereich der Sitzung ist einklappbar (`fold`,
+           REQ-402), der Stand gilt je Konto. Migration 177 bringt die
+           Anordnung nach dev. */
         {
           id: 'se-boards',
           el: 'collection',
-          text: 'Boards',
+          text: 'Board',
           path: [{ relation: 'partOf', dir: 'in' }],
           types: ['Board'],
-          show: 'tiles',
+          show: 'board',
           sort: { by: 'name' },
+          fold: true,
+        },
+        /* Die ersten Gedanken zum Abend (REQ-402): `Notes.note`, an Ort und Stelle geschrieben. */
+        { id: 'se-notes', el: 'notes', text: 'Notes', fold: true },
+        /* **Der Ablauf** (REQ-402): die Szenen und Begegnungen in der
+           Reihenfolge an der `partOf`-Kante, in Gruppen (Fraktionsszenen,
+           optional), jede mit ihren Notizen; ziehen ordnet um. Ersetzt die
+           Kacheln aus T-422/T-425 an dieser Stelle. */
+        {
+          id: 'se-contains',
+          el: 'collection',
+          text: 'Scenes',
+          path: [{ relation: 'partOf', dir: 'in' }],
+          types: ['Scene', 'Encounter'],
+          show: 'flow',
+          sort: { by: 'rank' },
+          groupBy: 'group',
+          fold: true,
         },
         {
           id: 'se-chapters',
@@ -1192,32 +1215,12 @@ export const interfaces: Record<string, InterfaceDef> = {
           types: ['Arc', 'Chapter'],
           show: 'expand',
           sort: { by: 'name' },
+          fold: true,
         },
         { id: 'se-live', el: 'live' },
-        /* **Die Sitzung auf einen Blick** (T-151, REQ-282): gleich unter
-           dem, was läuft, was an diesem Abend zählt — damit am Tisch
-           niemand suchen geht. Alles Collections (T-425), zwei Schritte
-           vom Abend weg: `← partOf` zu den Szenen und Begegnungen, dann
-           ihre Kante. Gesiebt hat der Server; was eine verborgene Szene
-           nennt, steht für die Spielenden nicht da. Leere fallen weg.
-           Was laufend auf dem Tisch liegt (`activeScene`, `activeMap`),
-           zeigt `live`. Migration 171 bringt dieselbe Ordnung nach dev. */
-        /* Was zur Sitzung gehört (T-422, REQ-427): die Szenen und
-           Begegnungen, die `partOf` auf sie zeigen — nur ihre, nicht das
-           ganze Kapitel. Seit T-425 (REQ-430) eine Collection: jede in
-           ihrer eigenen Kurzansicht, als Kacheln, nach Art gruppiert. Sie
-           ersetzt `parts` (Migration 144), das hier nur „Contains" zeigte. */
-        {
-          id: 'se-contains',
-          el: 'collection',
-          text: 'Scenes and encounters',
-          path: [{ relation: 'partOf', dir: 'in' }],
-          types: ['Scene', 'Encounter'],
-          show: 'tiles',
-          groupBy: 'type',
-        },
-        /* Wer in den Szenen vorkommt (`features`); Fraktionen und
-           Gefahren nicht — die Leute, mit denen der Tisch redet. */
+        /* **Die Sitzung auf einen Blick** (T-151, REQ-282): wer, wo, welche
+           Karten — zwei Schritte vom Abend weg: `← partOf` zu den Szenen und
+           Begegnungen, dann ihre Kante. Gesiebt hat der Server. */
         {
           id: 'se-people',
           el: 'collection',
@@ -1226,10 +1229,9 @@ export const interfaces: Record<string, InterfaceDef> = {
           types: ['Creature'],
           show: 'tiles',
           sort: { by: 'name' },
+          fold: true,
         },
-        /* Wer in den Begegnungen kämpft (`participates`). Noch eine eigene
-           Sammlung; seit T-454 darf ein Schritt mehrere Kanten nennen, und
-           das Zusammenlegen mit `se-people` ist T-464. */
+        /* Wer in den Begegnungen kämpft (`participates`); das Zusammenlegen mit `se-people` ist T-464. */
         {
           id: 'se-fight',
           el: 'collection',
@@ -1238,6 +1240,7 @@ export const interfaces: Record<string, InterfaceDef> = {
           types: ['Creature'],
           show: 'list',
           sort: { by: 'name' },
+          fold: true,
         },
         {
           id: 'se-places',
@@ -1247,6 +1250,7 @@ export const interfaces: Record<string, InterfaceDef> = {
           types: ['Place'],
           show: 'list',
           sort: { by: 'name' },
+          fold: true,
         },
         {
           id: 'se-maps',
@@ -1256,11 +1260,12 @@ export const interfaces: Record<string, InterfaceDef> = {
           types: ['Map'],
           show: 'list',
           sort: { by: 'name' },
+          fold: true,
         },
-        { id: 'se-prep', el: 'prep' },
-        { id: 'se-desc', el: 'description' },
-        { id: 'se-f', el: 'fields', fields: 'all' },
-        { id: 'se-b', el: 'prose', fields: 'all' },
+        { id: 'se-prep', el: 'prep', text: 'Preparation', fold: true },
+        { id: 'se-desc', el: 'description', text: 'Description', fold: true },
+        { id: 'se-f', el: 'fields', fields: 'all', text: 'Fields', fold: true },
+        { id: 'se-b', el: 'prose', fields: 'all', text: 'Text', fold: true },
         { id: 'se-r', el: 'relations' },
       ],
     },
@@ -1620,6 +1625,7 @@ export const interfaces: Record<string, InterfaceDef> = {
        Untertypen erben sie, bis einer etwas Eigenes sagt. */
     views: {
       full: [
+        /* Das Board auf seiner Artikelseite (REQ-401): lesen und bearbeiten an Ort und Stelle. */
         { id: 'b-board', el: 'board' },
         { id: 'b-f', el: 'fields', fields: 'all', except: ['Board.shapes', 'Board.anchors'] },
       ],

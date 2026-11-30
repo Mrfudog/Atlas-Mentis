@@ -1713,6 +1713,10 @@ export class Api {
   boardReset(board: string, rel: string): Promise<{ drawn: string[] }> {
     return this.call(`/api/boards/${encodeURIComponent(board)}/query/${encodeURIComponent(rel)}/reset`, { method: 'POST', body: '{}' });
   }
+  /** Der Ablauf einer Sitzung (REQ-402): die ganze Reihenfolge, je Teil Gruppe und „optional". */
+  flow(id: string, items: readonly { id: string; group?: string; optional?: boolean }[]): Promise<{ ok: true; written: string[] }> {
+    return this.call(`/api/entities/${encodeURIComponent(id)}/flow`, { method: 'PUT', body: JSON.stringify({ items }) });
+  }
   putEntity(entity: Entity): Promise<Entity> {
     return this.call<Entity>(`/api/entities/${encodeURIComponent(entity.id)}`, {
       method: 'PUT',

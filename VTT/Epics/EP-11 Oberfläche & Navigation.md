@@ -19,10 +19,10 @@ Boards, Suche, Filter und Filtergruppen, Navigation und Kurzansicht, Bearbeiten 
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
 | Feature | Stories | Punkte | Stand |
 |---|---|---|---|
-| [[F-067 Boards]] — Leinwände mit Platzierungen, Ankern und Bereichen; Anlegen auf dem Board. | 14 | 63 | 9 steht · 2 teils · 3 offen |
+| [[F-067 Boards]] — Leinwände mit Platzierungen, Ankern und Bereichen; Anlegen auf dem Board. | 15 | 66 | 10 steht · 2 teils · 3 offen |
 | [[F-068 Suche]] — Übergreifende Suche beim Tippen, Volltext. | 2 | 6 | 1 steht · 1 teils |
 | [[F-069 Filter & Filtergruppen]] — Filter einer Seite, gespeicherte Filtergruppen. | 5 | 15 | 4 steht · 1 offen |
-| [[F-070 Navigation & Kurzansicht]] — Kopfleiste, Brotkrumen, Kurzansicht als Popup, Kampagne und Ebene sichtbar. | 7 | 22 | 5 steht · 2 teils |
+| [[F-070 Navigation & Kurzansicht]] — Kopfleiste, Brotkrumen, Kurzansicht als Popup, Kampagne und Ebene sichtbar. | 8 | 23 | 6 steht · 2 teils |
 | [[F-071 Bearbeiten in der Ansicht]] — Felder dort bearbeiten, wo sie stehen; optionale Felder; Löschen mit Rückfrage. | 3 | 6 | 3 steht |
 | [[F-072 Design & Stilkonzept]] — Pergament wie die Bücher, Lesbarkeit, Stilkonzept, Sprache der Oberfläche. | 5 | 18 | 1 steht · 1 teils · 2 offen · 1 ersetzt |
 | [[F-081 Widgets & Kacheln]] — Ein Muster für Ansichten, Board-Kacheln, Play-Schirm und Seiten: Vorlagen mit Bereichen, jeder Bereich hält ein Widget oder Ansichtselemente; der Katalog der Widgets. | 3 | 26 | 3 offen |

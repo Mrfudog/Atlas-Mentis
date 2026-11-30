@@ -122,6 +122,16 @@ const APP: AppTerm[] = [
     see: '/boards',
   },
   {
+    term: 'Running order',
+    aliases: ['Flow', 'Order of a session', 'Scene group'],
+    sort: 'app',
+    definition: 'The order of the scenes and encounters of a session. It stands on their “part of” edge to the session — rank, and if you like a group (“Faction scenes”) and “optional” — so the same scene keeps its own place in its chapter.',
+    effect: 'The session page lists them in this order with their notes; whoever writes the session and its scenes drags them into another order, groups them or marks them optional. Players see only the scenes they may see.',
+    example: 'Session 10: Arrival, then the group Faction scenes (optional) with The guild and The watch, then The messenger.',
+    translations: { de: 'Ablauf' },
+    see: '/handbook',
+  },
+  {
     term: 'Collection',
     aliases: ['Collection element', 'Collection article'],
     sort: 'app',

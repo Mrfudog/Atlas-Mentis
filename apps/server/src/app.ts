@@ -216,6 +216,7 @@ import { darfWaehlen, kontoWahlen, registerKampagnenwahl } from './kampagnenwahl
 import { inventareDerFigur, registerLaden } from './laden.js';
 import { liegenlassen, registerLiegen } from './liegen.js';
 import { registerAbfrage } from './abfrage.js';
+import { registerSzenenfolge } from './szenenfolge.js';
 import { registerStruktur } from './struktur.js';
 import { registerKampagnenboard } from './kampagnenboard.js';
 import { registerGeben, stueckWerkstatt } from './stueck.js';
@@ -1445,6 +1446,8 @@ export function buildApp({
     if (/^\/api\/entities\/[^/]+\/adapt$/.test(url) && request.method === 'POST') return;
     /* Fassung, Variante oder Kopie (T-405): die Route prüft Zielebene und Sichtbarkeit selbst. */
     if (/^\/api\/entities\/[^/]+\/copy$/.test(url) && request.method === 'POST') return;
+    /* Der Ablauf einer Sitzung (REQ-402): die Route prüft Sitzung und jede Szene selbst (`szenenfolge.ts`). */
+    if (/^\/api\/entities\/[^/]+\/flow$/.test(url) && request.method === 'PUT') return;
     /* In die Geschichte holen (E-026): die Route prüft die Ebene der Kampagne selbst (`uebernahmeZiele`). */
     if (/^\/api\/entities\/[^/]+\/take$/.test(url) && request.method === 'POST') return;
     /* Würfeln für die Attribute (E-016 a): die Route prüft die Rolle in
@@ -3732,6 +3735,24 @@ export function buildApp({
       const user = await viewerOf(request);
       return !!user && mayWrite(user, await ownedBy(user), id);
     },
+  });
+  /* Der Ablauf einer Sitzung (REQ-402): Szenen umordnen, gruppieren, optional — eine Anfrage, je Szene geprüft. */
+  registerSzenenfolge(app, {
+    repo,
+    viewerOf,
+    /* Einmal gesiebt für alle Teile (P4), nicht je Szene. */
+    sichtbar: async (request, ids) => {
+      const map = await repo.entityMap();
+      const roh = ids.map((id) => map.get(id)).filter((e): e is Entity => !!e);
+      return new Set((await sieve(request, roh, map)).map((e) => e.id));
+    },
+    darfSchreiben: async (request, ids) => {
+      const user = await viewerOf(request);
+      if (!user) return new Set();
+      const eigen = await ownedBy(user);
+      return new Set(ids.filter((id) => mayWrite(user, eigen, id)));
+    },
+    schreibeGeprueft: (e, erwartet) => schreibeGeprueft(e, undefined, erwartet),
   });
   /* Die Struktur (T-341): Organigramm und Beziehungsnetz, gesiebt je Betrachter. */
   registerStruktur(app, { viewerOf, roh, sieve });
