@@ -710,6 +710,23 @@
     },
     {
       "routes": [
+        "crafting"
+      ],
+      "title": "Crafting",
+      "sections": [
+        {
+          "text": [
+            "Everything about crafting in the running campaign on one page. Trades are tiles, drawn from the Trade articles — open one for its page with tools, recipes and materials. + New trade creates a Trade article; there is no list in the code, so a new trade is just a new article.",
+            "Crafting orders lists the running orders with their progress (checks or days) and who is crafting; “waiting for the GM” means a check needs confirming on the order. Finished or ended orders are folded away below.",
+            "Recipes searches by text, trade, material, result, rarity and source (the publication or the layer a recipe comes from). Players see the recipes their character knows under the campaign’s rule for learning blueprints. + New recipe creates one from the item it makes or from another recipe as template (Use as template on a row) and opens it for editing, in your write layer.",
+            "Materials is for the GM only: every material a recipe names, how much the party and its characters carry free (reserved pieces do not count), who holds it — click to open their inventory — and how much one recipe or all recipes once would need. Short marks what does not suffice even for one; Missing to craft once lists the recipes that lack something.",
+            "A tile shows a workshop of the party’s holdings when its name or bonus names the trade or one of its tools."
+          ]
+        }
+      ]
+    },
+    {
+      "routes": [
         "inventory/shapes"
       ],
       "title": "Item shapes",

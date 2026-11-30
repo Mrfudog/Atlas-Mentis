@@ -1017,6 +1017,7 @@ const TYPES: AppTerm[] = [
   { term: 'Recipe', sort: 'type', types: ['Recipe'], definition: 'What it takes to make an item: tool, check, time and materials.', translations: { de: 'Rezept' } },
   { term: 'Trade', aliases: ['Profession'], sort: 'type', types: ['Trade'], definition: 'A craft with its tools; its page lists what it can make.', translations: { de: 'Beruf' } },
   { term: 'Crafting order', sort: 'type', types: ['CraftingOrder'], definition: 'One run of a recipe: its progress, its checks and the materials it holds reserved.', translations: { de: 'Fertigungsauftrag' } },
+  { term: 'Crafting dashboard', aliases: ['Crafting page'], sort: 'app', definition: 'The page Crafting: the trades as tiles, the running crafting orders, a recipe search and — for the GM — materials carried against what the recipes need.', effect: 'Players see trades, the recipes their character knows and their own orders; the materials only the GM. New recipes start here from an item or a template.', translations: { de: 'Handwerks-Dashboard' }, see: '/crafting' },
   { term: 'Chapter', sort: 'type', types: ['Chapter'], definition: 'A chapter of a book, made of parts in order; read in the reader.', translations: { de: 'Kapitel' } },
   {
     term: 'Book part',

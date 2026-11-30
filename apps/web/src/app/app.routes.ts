@@ -118,6 +118,13 @@ export const routes: Routes = [
     title: 'Deleted · Atlas Mentis',
   },
   /* Was neu ist (T-157): erreichbar über die Kopfleiste, mit Punkt bei Neuem. */
+  /* Das Handwerks-Dashboard (REQ-401, vorgeschlagen): Berufe, Rezepte, Aufträge, Material für die Leitung. */
+  {
+    path: 'crafting',
+    canActivate: [wache],
+    loadComponent: () => import('./handwerk/handwerk').then((m) => m.HandwerkSeite),
+    title: 'Crafting · Atlas Mentis',
+  },
   /* Die Vorgabeformen des Inventars im Überblick (T-394, REQ-333): Rules & options › Inventory › Shapes. */
   {
     path: 'inventory/shapes',

@@ -205,3 +205,16 @@ test('the holdings of a street ask for all buildings in one request', async ({ s
   expect(mit.filter((x) => x.startsWith(`GET /api/places/${strasse.id}/holdings`)), mit.join('\n')).toHaveLength(1);
   expect(doppelt(mit.filter((x) => x.includes('/holdings') || x.startsWith('GET /api/entities'))), mit.join('\n')).toEqual([]);
 });
+
+test('the crafting dashboard asks once for trades, recipes, orders and materials (REQ-401)', async ({ leitung, api, eindeutig }) => {
+  const fertig = { 'Status.status': 'ready' };
+  const beruf = await api.anlegen('leitung', 'Trade', eindeutig('Counted craft'), { fields: fertig });
+  for (let i = 0; i < 4; i++) {
+    await api.anlegen('leitung', 'Recipe', eindeutig(`Counted recipe ${i}`), { fields: { ...fertig, 'Recipe.trade': beruf.name } });
+  }
+  const l = await abrufe(leitung, '/crafting');
+  await expect(leitung.getByRole('link', { name: `Trade ${beruf.name}` })).toContainText('4 recipes');
+  expect(l.filter((x) => x.startsWith('GET /api/crafting')), l.join('\n')).toEqual(['GET /api/crafting/overview']);
+  expect(l.filter((x) => x.startsWith('GET /api/entities')), l.join('\n')).toEqual([]);
+  expect(doppelt(l), l.join('\n')).toEqual([]);
+});

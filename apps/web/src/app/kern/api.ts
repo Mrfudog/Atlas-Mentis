@@ -554,6 +554,37 @@ export type HandwerkUebersicht =
       orders?: { id: string; name: string; recipe: { id: string; name: string } | null; progress: number; needed: number; outcome: string }[];
     };
 
+/** `GET /api/crafting/overview` — das Handwerks-Dashboard (REQ-401, vorgeschlagen). */
+export interface HandwerkDashboard {
+  campaign: { id: string; name: string } | null;
+  leitet: boolean;
+  /** Wie Blaupausen gelernt werden (T-280): `all`, `taught`, `rarity`. */
+  learning: string;
+  /** Die eigenen Figuren — wer fertigen kann. */
+  actors: { id: string; name: string }[];
+  trades: { id: string; name: string; tools: string[]; description: string; recipes: number }[];
+  recipes: (HandwerkRezept & { source: string })[];
+  orders: {
+    id: string;
+    name: string;
+    actor: { id: string; name: string } | null;
+    recipe: { id: string; name: string } | null;
+    progress: number;
+    needed: number;
+    unit: 'checks' | 'days';
+    outcome: string;
+    waiting: number;
+    started: string;
+  }[];
+  workshops: { id: string; name: string; stage: number; bonus: string; business?: string; trades: string[] }[];
+  /** Nur für die Leitung. */
+  materials?: {
+    rows: { item: string; name: string; stock: number; holders: { id: string; name: string; qty: number; inventory?: string }[]; recipes: number; most: number; total: number; short: boolean }[];
+    missing: { recipe: { id: string; name: string }; lacks: { item: string; name: string; need: number; have: number }[] }[];
+    groups: string[];
+  };
+}
+
 /** `GET /api/crafting/:id` — am Rezept oder am Auftrag (T-128), an Beruf, Werkzeug und Figur (T-196). */
 export type Handwerk =
   | HandwerkUebersicht
@@ -1788,6 +1819,10 @@ export class Api {
   /** Regelset und Gruppen der laufenden Kampagne, mit den Inventaren, zwischen denen Sachen wandern (T-127). */
   inventory(): Promise<InventarLage> {
     return this.call('/api/inventory');
+  }
+  /** Das Handwerks-Dashboard (REQ-401): Berufe, Rezepte, Aufträge, Werkstätten, Material für die Leitung — ein Abruf. */
+  craftingOverview(): Promise<HandwerkDashboard> {
+    return this.call('/api/crafting/overview');
   }
   /** Das Handwerk an einem Rezept oder Auftrag (T-128). */
   crafting(id: string): Promise<Handwerk> {
