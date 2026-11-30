@@ -3,7 +3,7 @@
 <!-- Erzeugt aus `packages/registry`. Nicht von Hand ändern:
      `pnpm --filter @nw/registry catalogue` schreibt die Datei neu. -->
 
-Stand 2026-11-29. 94 Schnittstellen, 79 Kantenarten.
+Stand 2026-11-30. 94 Schnittstellen, 79 Kantenarten.
 
 Je Art vier Fragen: **welche Felder sie selbst trägt**, **welche sie
 erbt**, **welche Kanten** sie trägt und **wie sie gezeichnet wird**. Geerbtes
@@ -1220,7 +1220,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - * — `variantOf` → „has variants"
 - * — `overrides` → „replaced by"
 
-**Gezeichnet** (aus `Session`): `live`, `prep`, `description`, `fields`, `prose`, `relations`, `collection`
+**Gezeichnet** (aus `Session`): `collection`, `collection`, `live`, `prep`, `description`, `fields`, `prose`, `relations`, `collection`
 
 ### Story
 
