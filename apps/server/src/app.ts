@@ -54,6 +54,8 @@ import {
   articleVisible,
   backlinks,
   campaignLayer,
+  campaignPartLayers,
+  layerForType,
   campaignOf,
   isReady,
   reachableState,
@@ -206,6 +208,7 @@ import { freigegebeneHinweise, haltungen, istBegegnung, type BegegnungsBezug } f
 import { registerAufwertung } from './aufwertung.js';
 import { ausbauBezug, registerAusbau } from './ausbau.js';
 import { registerBesitz, tavernBezug } from './besitz.js';
+import { registerSpielschirm } from './spielschirm.js';
 import { registerFiltergruppen } from './filtergruppen.js';
 import { registerSpaltenwahl } from './spaltenwahl.js';
 import { LAYER_SETS_PREF, registerEbenensets } from './ebenensets.js';
@@ -755,6 +758,10 @@ export function buildApp({
         if (!k || primaryInterface(k) !== CAMPAIGN_TYPE) continue;
         const l = campaignLayer(map, k, eigene);
         if (l) raus.add(l.id);
+        /* Die Teilebenen der Kampagne (D106): Aufbau und Boards schreibt
+           ihre Leitung wie die Ebene der Kampagne — nur keine, die einem
+           Konto gehört. */
+        for (const t of campaignPartLayers(map, c)) if (!eigene.has(t.id)) raus.add(t.id);
         /* Die Spielerebenen ihrer Runde schreibt die Leitung mit — wie sie
            schreibt, was Spielende angelegt haben (D72, T-164). */
         for (const [id, s] of spieler) if (s.campaign === c && map.has(id)) raus.add(id);
@@ -4253,9 +4260,15 @@ export function buildApp({
            in ein geteiltes Regelwerk. */
         /* Ohne genannte Ebene in die Schreibebene (T-161), wenn sie unter
            den Zielebenen steht. */
-        const wahl = (await schreibEbene(user, stand.map, kampagne)).layer;
+        const schreib = await schreibEbene(user, stand.map, kampagne);
+        const wahl = schreib.layer;
+        /* Ohne eigene Wahl dorthin, wo die Art hingehört (D106): eine
+           Sitzung in den Aufbau der Kampagne, ein Board in ihre Boards —
+           nur in eine Ebene, in der man ohnehin schreibt. */
+        const fuerArt = schreib.chosen ? null : layerForType(kette, ziele);
         let ziel =
           ziele.find((l) => genannt.includes(l.id)) ??
+          fuerArt ??
           ziele.find((l) => l.id === wahl?.id) ??
           (spielt ? null : ((await zielEbenen(user, stand.map, kampagne))[0] ?? null));
         /* Als Spielerin in die Vorgabe: die eigene Spielerebene, sonst die
@@ -4417,6 +4430,8 @@ export function buildApp({
   registerAusbau(app, { repo, viewerOf, roh, sieve, schreibeGeprueft: (e) => schreibeGeprueft(e) });
   /* Besitzübersicht einer Strasse (REQ-400): Gebäudezeilen und Karte, gesiebt. */
   registerBesitz(app, { repo, viewerOf, roh, sieve });
+  /* Was Play zeigt: die Dashboards der aufgeschalteten Ebenen (D106). */
+  registerSpielschirm(app, { repo, viewerOf, roh, sieve });
   /* Enhancements an einem Stück (T-300): +1, versilbert … */
   registerAufwertung(app, {
     repo,
