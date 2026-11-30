@@ -64,11 +64,12 @@ const el = (eid: string): LayoutElement => {
 const treffer = (eid: string, sichtbar?: readonly Entity[]) => collectionHits(seedRegistry, session, el(eid), ctx(sichtbar)).map((h) => h.entity.id);
 
 describe('Sitzungsansicht (T-151, REQ-282)', () => {
-  it('steht oben: nach dem, was läuft, zuerst Szenen, Leute, Orte, Karten', () => {
+  it('steht oben: die Szenen vor dem, was läuft (REQ-471), danach Leute, Orte, Karten', () => {
     const ids = layout.map((x) => x.id);
-    const blick = ['se-contains', 'se-people', 'se-fight', 'se-places', 'se-maps'];
+    expect(ids.indexOf('se-contains')).toBeLessThan(ids.indexOf('se-live'));
+    const blick = ['se-people', 'se-fight', 'se-places', 'se-maps'];
     expect(ids.slice(ids.indexOf('se-live') + 1, ids.indexOf('se-live') + 1 + blick.length)).toEqual(blick);
-    for (const b of blick) expect(el(b).el).toBe('collection');
+    for (const b of [...blick, 'se-contains']) expect(el(b).el).toBe('collection');
   });
 
   it('zeigt die NSC der Szenen, nach Name, ohne Fraktion und ohne die anderer Sitzungen', () => {

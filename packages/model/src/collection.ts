@@ -86,8 +86,9 @@ export function collectionHits(registry: Pick<Registry, 'interfaces'>, entity: E
     const b = y.entity;
     if (by === 'name') return richtung * entityName(a).localeCompare(entityName(b), 'en', { numeric: true }) || nummer(a, b);
     if (by === 'id') return richtung * nummer(a, b);
-    const va = feldWert(a, by);
-    const vb = feldWert(b, by);
+    /* Die Reihenfolge an der Kante (REQ-471): dieselbe Szene steht im Kapitel an dritter Stelle und am Abend an erster. */
+    const va = by === 'rank' ? rangWert(x.props) : feldWert(a, by);
+    const vb = by === 'rank' ? rangWert(y.props) : feldWert(b, by);
     if (va === undefined || vb === undefined) return (va === undefined ? 1 : 0) - (vb === undefined ? 1 : 0) || nummer(a, b);
     const c = typeof va === 'number' && typeof vb === 'number' ? va - vb : String(va).localeCompare(String(vb), 'en', { numeric: true });
     return richtung * c || nummer(a, b);
@@ -209,6 +210,13 @@ function passtZurRegel(registry: Pick<Registry, 'interfaces'>, q: CollectionQuer
   return true;
 }
 
+/** Der Rang an der Kante als Zahl; ohne keiner. */
+function rangWert(props: Record<string, unknown>): number | undefined {
+  const r = props['rank'];
+  const n = typeof r === 'number' ? r : typeof r === 'string' && r.trim() !== '' ? Number(r) : NaN;
+  return Number.isFinite(n) ? n : undefined;
+}
+
 /** Ein Feld `Typ.feld` als Sortierwert; Zahlen bleiben Zahlen, leer ist keiner. */
 function feldWert(e: Entity, ref: string): number | string | undefined {
   const [typ = '', key = ''] = ref.split('.');
@@ -224,6 +232,14 @@ export interface CollectionGroup {
   key: string;
   label: string;
   hits: PathHit[];
+  /** Nach Gruppe (REQ-471): jeder Treffer darin ist an der Kante `optional`. */
+  optional?: boolean;
+}
+
+/** Die Gruppe an der Kante (REQ-471), getrimmt; leer ist keine. */
+export function edgeGroup(props: Record<string, unknown>): string {
+  const g = props['group'];
+  return typeof g === 'string' ? g.trim() : '';
 }
 
 /**
@@ -232,6 +248,7 @@ export interface CollectionGroup {
  * Register. Die Ordnung der Treffer bleibt in jeder Gruppe erhalten.
  */
 export function collectionGroups(registry: Pick<Registry, 'interfaces'>, hits: readonly PathHit[], el: LayoutElement): CollectionGroup[] {
+  if (el.groupBy === 'group') return edgeGroups(hits);
   if (el.groupBy !== 'type') return [{ key: '', label: '', hits: [...hits] }];
   const raus = new Map<string, CollectionGroup>();
   for (const h of hits) {
@@ -256,6 +273,93 @@ export function collectionView(registry: Pick<Registry, 'interfaces'>, el: Layou
       if (v) return v;
     }
   }
-  /* Aufgeklappt steht der Artikel selbst (REQ-399), wie ein Kapitel im Buch. */
-  return el.view || (el.show === 'expand' ? 'full' : el.show === 'list' || el.show === 'table' ? 'overview' : 'quick');
+  /* Aufgeklappt steht der Artikel selbst (REQ-399), wie ein Kapitel im Buch; ein Ablauf (REQ-471) nennt Zeilen. */
+  return el.view || (el.show === 'expand' ? 'full' : el.show === 'list' || el.show === 'table' || el.show === 'flow' ? 'overview' : 'quick');
+}
+
+/**
+ * **Nach der Gruppe an der Kante** (REQ-471, `groupBy: 'group'`): was
+ * keine Gruppe nennt, steht ohne Überschrift; jede Gruppe dort, wo ihr
+ * erster Treffer steht — so bleibt der Ablauf des Abends lesbar, auch
+ * wenn die Fraktionsszenen zwischen zwei festen Szenen kommen. Eine
+ * Gruppe ist `optional`, wenn jeder Treffer darin es an der Kante sagt.
+ */
+export function edgeGroups(hits: readonly PathHit[]): CollectionGroup[] {
+  const raus: CollectionGroup[] = [];
+  let letzte: CollectionGroup | null = null;
+  const benannt = new Map<string, CollectionGroup>();
+  for (const h of hits) {
+    const g = edgeGroup(h.props);
+    if (g) {
+      let gr = benannt.get(g);
+      if (!gr) {
+        gr = { key: `g:${g}`, label: g, hits: [] };
+        benannt.set(g, gr);
+        raus.push(gr);
+      }
+      gr.hits.push(h);
+      letzte = null;
+    } else {
+      /* Ohne Gruppe: zusammenhängende Treffer teilen eine Gruppe ohne Überschrift. */
+      if (!letzte) {
+        letzte = { key: `o:${raus.length}`, label: '', hits: [] };
+        raus.push(letzte);
+      }
+      letzte.hits.push(h);
+    }
+  }
+  for (const gr of raus) if (gr.label) gr.optional = gr.hits.every((h) => h.props['optional'] === true);
+  return raus;
+}
+
+/** Ein Schritt im Ablauf (REQ-471): welcher Artikel, in welcher Gruppe, ob optional. */
+export interface FlowItem {
+  id: string;
+  group?: string;
+  optional?: boolean;
+}
+
+/** Die Abstände der Ränge: Platz zum Einschieben von Hand, ohne alle neu zu zählen. */
+export const FLOW_STEP = 10;
+
+/**
+ * **Die Kanteneigenschaften eines Ablaufs** (REQ-471): je Schritt `rank`
+ * (10, 20, 30 …), dazu `group` und `optional`, wo gesetzt. Was die Kante
+ * sonst trägt, bleibt — `withFlowProps` mischt nur diese drei.
+ */
+export function flowProps(items: readonly FlowItem[]): Map<string, { rank: number; group?: string; optional?: boolean }> {
+  const raus = new Map<string, { rank: number; group?: string; optional?: boolean }>();
+  items.forEach((it, i) => {
+    const g = it.group?.trim();
+    raus.set(it.id, { rank: (i + 1) * FLOW_STEP, ...(g ? { group: g } : {}), ...(it.optional ? { optional: true } : {}) });
+  });
+  return raus;
+}
+
+/**
+ * **Die `partOf`-Kante eines Teils mit neuen Ablaufwerten** (REQ-471):
+ * nur die Kante zu `parentId`, nur `rank`, `group`, `optional`; ohne
+ * solche Kante `null` — der Ablauf hängt nichts an, er ordnet nur.
+ * Gleich wie vorher: ebenfalls `null`, dann wird nichts geschrieben.
+ */
+export function withFlowProps(
+  entity: Entity,
+  parentId: string,
+  werte: { rank: number; group?: string; optional?: boolean },
+  relation = 'partOf',
+): Entity | null {
+  const rels = entity.relations ?? [];
+  const i = rels.findIndex((r) => r.type === relation && r.to === parentId);
+  if (i < 0) return null;
+  const alt = rels[i]!;
+  const props: Record<string, unknown> = { ...(alt.props ?? {}) };
+  delete props['group'];
+  delete props['optional'];
+  props['rank'] = werte.rank;
+  if (werte.group) props['group'] = werte.group;
+  if (werte.optional) props['optional'] = true;
+  if (JSON.stringify(props) === JSON.stringify(alt.props ?? {})) return null;
+  const neu = [...rels];
+  neu[i] = { ...alt, props };
+  return { ...entity, relations: neu };
 }

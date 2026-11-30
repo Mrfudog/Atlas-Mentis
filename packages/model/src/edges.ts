@@ -112,6 +112,16 @@ export const EDGE_READERS: readonly EdgeReader[] = [
     },
   },
   {
+    key: 'sessionFlow',
+    label: 'Order of a session',
+    area: 'display',
+    does: 'orders the scenes and encounters of a session by the rank on their “part of” edge, groups them (e.g. optional faction scenes) and writes a new order after dragging (REQ-471)',
+    uses: {
+      [M + 'collection.ts']: ['partOf'],
+      [S + 'szenenfolge.ts']: ['partOf'],
+    },
+  },
+  {
     key: 'ruleMechanics',
     label: 'Rule mechanics',
     area: 'stack',

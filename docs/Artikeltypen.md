@@ -1288,7 +1288,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - * — `variantOf` → „has variants"
 - * — `overrides` → „replaced by"
 
-**Gezeichnet** (aus `Session`): `collection`, `collection`, `live`, `collection`, `collection`, `collection`, `collection`, `collection`, `prep`, `description`, `fields`, `prose`, `relations`
+**Gezeichnet** (aus `Session`): `collection`, `notes`, `collection`, `collection`, `live`, `collection`, `collection`, `collection`, `collection`, `prep`, `description`, `fields`, `prose`, `relations`
 
 ### Story
 

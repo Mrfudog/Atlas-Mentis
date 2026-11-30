@@ -46,15 +46,14 @@ const element = (elId: string): LayoutElement => {
 };
 
 describe('Session: Board und Kapitel (REQ-399)', () => {
-  it('stehen ganz oben, vor live — unabhängig davon, wie T-151 den Rest ordnet', () => {
-    expect(vollansicht().slice(0, 3).map((e) => e.id)).toEqual(['se-boards', 'se-chapters', 'se-live']);
+  it('stehen oben, vor live: Board, Notizen, Ablauf, Kapitel (REQ-470, REQ-471)', () => {
+    expect(vollansicht().slice(0, 5).map((e) => e.id)).toEqual(['se-boards', 'se-notes', 'se-contains', 'se-chapters', 'se-live']);
   });
 
-  it('das Board der Sitzung als Kachel, nicht das einer anderen', () => {
+  it('das Board der Sitzung als Board (REQ-470), nicht das einer anderen', () => {
     const el = element('se-boards');
-    expect(el.show).toBe('tiles');
+    expect(el.show).toBe('board');
     expect(collectionHits(seedRegistry, sitzung, el, ctx()).map((h) => h.entity.id)).toEqual(['brd_1']);
-    expect(collectionView(seedRegistry, el, 'Board')).toBe('quick');
   });
 
   it('das Kapitel aufklappbar, in full — die Kampagne nicht', () => {
