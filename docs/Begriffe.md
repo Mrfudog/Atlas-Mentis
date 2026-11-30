@@ -3592,3 +3592,36 @@ ist aber dieselbe Sache, genauer gesagt: die Taverne der Kampagne ist der
 Ort aus dem Abenteuer, nur mit ihren Werten. Also darf die Fassung von der
 Art des Originals oder einer darunter sein (`typeChain`), nie umgekehrt
 und nie quer.
+
+### Eine Ebene sagt, was sie in Play bringt (D106, D107)
+
+Play war ein Schirm mit einer Karte. Seit Handwerk, Besitzübersicht und
+bald Strassenschlacht und Siedlungsbau eigene Dashboards haben, wäre jedes
+davon ein weiterer Link in der Kopfleiste — sichtbar für jede Runde, auch
+für eine, die kein Handwerk spielt. Ob eine Runde etwas spielt, sagt aber
+schon ihr **Stapel**: wer ein Handwerksbuch aufschaltet, spielt Handwerk.
+Also trägt die Ebene ein **Manifest** (`Layer.play`): welche Dashboards
+sie mitbringt. Play zeigt die der aufgeschalteten Ebenen; schaltet die
+Leitung das Buch ab, geht auch sein Reiter. Gezeichnet wird ein Dashboard
+weiter von Code — die Ebene sagt nur, *ob* es da ist, nicht *wie* es
+aussieht. Ein Dashboard, das jemand an einer Ebene einträgt und die Seite
+nicht kennt, steht nicht da (`PLAY_DASHBOARDS`).
+
+Der **Tisch** ist kein Beitrag: Karte und Initiative der laufenden Sitzung
+sind Play selbst. Ohne Tisch gäbe es nichts, worauf die Beiträge liegen.
+
+**Aufbau und Boards sind eigene Ebenen der Kampagne** (`layerOf`). Arcs,
+Sitzungen, Szenen und Boards lagen bis dahin mit allem anderen in der
+Kampagnenebene — Orte, Kreaturen, Fraktionen, die Strasse der Taverne. Wer
+die Struktur einer Runde weitergeben, vergleichen oder leeren will, fand
+sie nicht für sich. Jetzt hat jede Kampagne zwei Teilebenen, die ihre
+Leitung schreibt wie die Kampagnenebene, und was sie *nimmt* (`takes`),
+landet ohne Zutun dort. Die Teilebene ist **nie die Kampagnenebene**: eine
+Fassung eines fremden Artikels ist Weltinhalt und gehört dorthin, und die
+Vorgabe zum Schreiben bleibt, wo sie war. Gewählt schlägt gerechnet (T-176):
+wer sich eine Schreibebene gewählt hat, schreibt weiter dorthin.
+
+Die **Vorbelegung** (D107) ist eine einmalige Hilfe beim Umstieg: wer
+Rezepte hält, bringt Handwerk, wer Ausbaustufen hält, die Besitzübersicht.
+Danach gilt das Feld — gerechnet wird es nicht, denn eine Ebene mit drei
+Rezepten aus einem Abenteuer ist noch kein Handwerkssystem.

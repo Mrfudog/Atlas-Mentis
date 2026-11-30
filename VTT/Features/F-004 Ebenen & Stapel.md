@@ -58,3 +58,24 @@ flowchart TD
   U --> WB[Werkbank: Unassigned]
   U -. von Hand aufschalten .-> S[im Stapel einer Kampagne]
 ```
+
+## Stand: Ebenen bringen Dashboards in Play, Aufbau und Boards als Teilebenen (D106, D107)
+
+Stand 30.11.2026, im Pull Request zur Abnahme (Story vorgeschlagen als REQ-409). Auftrag der Leitung: „Ich möchte den Play Bereich mehr zur Sammlung dieser Dashboards nutzen. Jeder Layer soll definieren, was er in Play bringt. Das Kampagnenkonstrukt sollte ein eigener Layer sein, ebenso die Boards.“
+
+- **Manifest an der Ebene:** `Layer.play` (story, maps, boards, crafting, holdings) und `Layer.takes` (Arten, die ohne Wahl in diese Ebene angelegt werden). Play zeigt eine Leiste mit dem Tisch und den Dashboards der aufgeschalteten Ebenen, gesiebt (`GET /api/play/dashboards`).
+- **Teilebenen:** jede Kampagne hat `… · Structure` (Arcs, Kapitel, Sitzungen, Szenen) und `… · Boards`, mit `layerOf` an der Kampagne, dicht unter der Kampagnenebene; die Leitung schreibt darin. Neu angelegte Sitzungen und Boards landen dort.
+- **Crafting** steht nicht mehr in der Kopfleiste, sondern in Play, wenn eine Ebene es bringt; die **Besitzübersicht** steht als Play › Holdings.
+- **Vorbelegt** (Migration 176): Ebenen mit Rezepten bringen crafting, mit Ausbaustufen holdings.
+
+```mermaid
+flowchart LR
+  K[Kampagne] -- activates --> E1[Handwerksbuch<br/>play: crafting]
+  K -- activates --> E2[Regelwerk Strasse<br/>play: holdings]
+  K -- activates --> S[Structure<br/>play: story, maps<br/>takes: Session …]
+  K -- activates --> B[Boards<br/>play: boards<br/>takes: Board]
+  S -- layerOf --> K
+  B -- layerOf --> K
+  E1 & E2 & S & B --> P[Play-Leiste<br/>Table + Dashboards]
+  P -. gesiebt .- V[Betrachter]
+```
