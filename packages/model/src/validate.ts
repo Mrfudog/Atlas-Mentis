@@ -669,11 +669,13 @@ export function validateEntity(
     }
     if (relation.type === 'overrides' && options.knownTypes) {
       const ziel = options.knownTypes.get(relation.to);
-      if (ziel && ziel !== name) {
+      /* D105: dieselbe Art oder ein Untertyp — die Taverne der Kampagne darf
+         den Ort aus dem Buch ersetzen, denn sie ist einer; umgekehrt nicht. */
+      if (ziel && ziel !== name && !typeChain(registry, name).includes(ziel)) {
         issues.push({
           code: 'overrides_other_type',
           relation: relation.type,
-          message: `${name} replaces a ${ziel}; an override stays within one type`,
+          message: `${name} replaces a ${ziel}; an override stays within one type or a subtype of it`,
         });
       }
     }

@@ -3582,3 +3582,13 @@ Zahlen ab. Der Abend braucht die Gasse — die Stufen der Nachbarn — und
 Bruchteile von Gold (0.6 gp am ersten Abend). Also rechnet der Server beim
 Lesen (`tavernAccount`), aus dem, was der Betrachter sieht, und schickt es
 als `refs.tavern` mit.
+
+### Eine Fassung darf genauer sein als das Original (D105)
+
+Eine Fassung (`overrides`) blieb bis dahin in ihrer Art, damit an der Stelle
+des Originals nichts Fremdes auftaucht — ein Zauber, der eine Kreatur
+ersetzt, wäre eine andere Sache und keine andere Fassung. Ein **Untertyp**
+ist aber dieselbe Sache, genauer gesagt: die Taverne der Kampagne ist der
+Ort aus dem Abenteuer, nur mit ihren Werten. Also darf die Fassung von der
+Art des Originals oder einer darunter sein (`typeChain`), nie umgekehrt
+und nie quer.
