@@ -426,3 +426,35 @@ button.klein {
     min-height: 30px;
   }
 }
+
+/* ------------------------------------------------------------- Eingebettet (REQ-470)
+   Das Board auf einer anderen Seite: ohne eigenen Rand, ohne Seitenspalte,
+   die Leinwand so hoch, dass die Seite darunter noch erreichbar bleibt. */
+:host(.eingebettet) {
+  display: block;
+}
+:host(.eingebettet) .seite {
+  padding: 0;
+}
+:host(.eingebettet) .spalten {
+  grid-template-columns: minmax(0, 1fr);
+}
+:host(.eingebettet) .buehne {
+  max-height: 65vh;
+  min-height: 18rem;
+}
+:host(.eingebettet) .stand {
+  font-size: 0.85rem;
+}
+.eingebettet-kopf {
+  align-items: center;
+  margin-bottom: 0.25rem;
+}
+.modus {
+  color: var(--dim);
+  font-size: 0.85rem;
+}
+.bearbeiten-knopf.an {
+  background: var(--accent);
+  color: var(--accent-ink);
+}

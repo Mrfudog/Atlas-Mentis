@@ -1,5 +1,4 @@
-import { Component, computed, effect, forwardRef, inject, input, signal, untracked, viewChild } from '@angular/core';
-import type { ElementRef } from '@angular/core';
+import { Component, computed, effect, ElementRef, forwardRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   anchorAreaOf,
@@ -218,6 +217,8 @@ interface Bzug {
   /* Was aus der Suche neu angelegt wird, folgt der Ebene des Boards (T-131). */
   providers: [{ provide: SCHNELL_KONTEXT, useExisting: forwardRef(() => Board) }],
   host: {
+    '[class.eingebettet]': 'eingebettet()',
+    '[class.bearbeitet]': 'bearbeiten()',
     '(window:pointermove)': 'bewegen($event)',
     '(window:pointerup)': 'loslassen($event)',
     '(window:pointercancel)': 'abbrechen($event)',
@@ -229,12 +230,23 @@ interface Bzug {
 })
 export class Board implements SchnellKontext {
   readonly id = input.required<string>();
+  /**
+   * **Eingebettet** (REQ-470): das Board auf einer anderen Seite — in der
+   * Sitzung, auf seiner Artikelseite. Es fängt mit der Hand an (lesen,
+   * REQ-398); „Edit" schaltet an Ort und Stelle alle Werkzeuge frei, „Done"
+   * zurück. Pfad, Seitenspalte und Knopf „Article" fallen weg: die Seite
+   * drumherum sagt, wo man ist.
+   */
+  readonly eingebettet = input(false);
+  /** Eingebettet: steht die Werkzeugleiste offen? Nur, wer das Board schreibt. */
+  protected readonly bearbeiten = signal(false);
 
   herkunft(): Entity | null {
     return this.board() ?? null;
   }
 
   protected readonly bestand = inject(Bestand);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly session = inject(Session);
   private readonly brett = inject(Brett);
 
@@ -277,6 +289,18 @@ export class Board implements SchnellKontext {
     /* Am Telefon passt eine Leinwand von 2400 px nicht; sie fängt
        verkleinert an, statt dass man zuerst sucht, wo etwas liegt. */
     if (typeof window !== 'undefined' && window.innerWidth < 700) this.zoom.set(0.5);
+    /* Eingebettet (REQ-470): lesen mit der Hand, und alles im Blick, sobald die Karten liegen. */
+    effect(() => {
+      if (!this.eingebettet()) return;
+      untracked(() => {
+        if (!this.bearbeiten()) this.werkzeug.set('hand');
+      });
+    });
+    effect(() => {
+      if (!this.eingebettet() || this.eingepasst || !this.karte() || !this.karten().length) return;
+      this.eingepasst = true;
+      untracked(() => requestAnimationFrame(() => this.allesZeigen()));
+    });
     /* Die Karte im Hintergrund kommt wie jeder Artikel — gesiebt (T-339). */
     effect(() => {
       const id = this.hintergrund().map;
@@ -306,6 +330,7 @@ export class Board implements SchnellKontext {
   }
 
   private zuletztGefragt = '';
+  private eingepasst = false;
   private geschichteGeholt = false;
 
   /** Was die Seite kennt: ganze Artikel, sonst die schmalen aus der Liste. */
@@ -341,7 +366,22 @@ export class Board implements SchnellKontext {
     return this.bestand.fehlt().has(this.id()) || (!!e && !isBoard(e));
   });
 
-  protected readonly darfSchreiben = computed(() => this.session.darfSchreiben()(this.id()));
+  /** Darf dieses Konto das Board schreiben? (`mayWrite` am Server, hier für die Knöpfe) */
+  protected readonly schreibRecht = computed(() => this.session.darfSchreiben()(this.id()));
+  /** Wird gerade geschrieben? Eingebettet erst nach „Edit" (REQ-470) — gelesen wird mit der Hand. */
+  protected readonly darfSchreiben = computed(() => this.schreibRecht() && (!this.eingebettet() || this.bearbeiten()));
+
+  /** „Edit" / „Done" am eingebetteten Board (REQ-470). */
+  protected bearbeitenUmschalten(): void {
+    const an = !this.bearbeiten();
+    this.bearbeiten.set(an);
+    this.werkzeug.set(an ? 'auswahl' : 'hand');
+    if (!an) {
+      this.gewaehlt.set(null);
+      this.formGewaehlt.set(null);
+      this.rahmen.set(null);
+    }
+  }
   protected readonly karte = computed(() => {
     const b = this.board();
     return b ? boardCard(b) : null;
@@ -1173,6 +1213,8 @@ export class Board implements SchnellKontext {
 
   /** Entf löscht die gewählte Form — nicht, solange man in einem Feld tippt. */
   protected taste(ev: KeyboardEvent): void {
+    /* Eingebettet hört das Board nur, wenn der Fokus darin steht — sonst nähme es der Seite die Leertaste. */
+    if (this.eingebettet() && !this.host.nativeElement.contains(ev.target as Node | null)) return;
     if (this.handTaste(ev)) return;
     if (ev.key !== 'Delete' && ev.key !== 'Backspace') return;
     const t = ev.target as HTMLElement | null;
