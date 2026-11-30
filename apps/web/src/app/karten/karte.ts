@@ -184,6 +184,7 @@ import {
   zoneLightShapes,
   revealView,
   redactDark,
+  handKey,
 } from '@nw/model';
 import type { Passage, PassageKind } from '@nw/model';
 import type { MarkerView } from '@nw/model';
@@ -290,6 +291,7 @@ function formPfad(s: RevealShape): string {
 
 type Werkzeug =
   | 'keins'
+  | 'hand'
   | 'messen'
   | 'setzen'
   | 'tokenWeg'
@@ -345,7 +347,7 @@ const r4 = (v: number): number => Math.round(Math.min(1, Math.max(0, v)) * 10000
 const PINSEL = [1, 2, 4, 8] as const;
 
 /** Die Gruppen der Werkzeugleiste (T-203). */
-type Gruppe = 'auswahl' | 'zug' | 'tokens' | 'messen' | 'ebenen' | 'nebel' | 'licht' | 'waende' | 'gitter' | 'unterkarten' | 'flaechen' | 'notizen' | 'zeichnen';
+type Gruppe = 'auswahl' | 'hand' | 'zug' | 'tokens' | 'messen' | 'ebenen' | 'nebel' | 'licht' | 'waende' | 'gitter' | 'unterkarten' | 'flaechen' | 'notizen' | 'zeichnen';
 interface GruppenDef {
   key: Gruppe;
   label: string;
@@ -368,6 +370,10 @@ interface GruppenDef {
  */
 const GRUPPEN: readonly GruppenDef[] = [
   { key: 'auswahl', label: 'Select', title: 'Select and move markers, open their quick view', sym: '↖', taste: 'S' },
+  /* **Die Hand** (REQ-398, die Leitung 30.11.2026): nur ansehen — Ziehen
+     schiebt, Rad und zwei Finger zoomen; kein Token, kein Antippen, kein
+     Schreiben. Die Leertaste hält sie vorübergehend. */
+  { key: 'hand', label: 'Hand', title: 'Look around without changing anything: drag to pan, wheel or two fingers to zoom; hold Space for a moment', sym: '✋', taste: 'H' },
   /* **Der Zugplan als Werkzeug** (T-325, die Leitung 21.10.): in derselben
      Leiste statt einer eigenen darunter; da nur, wenn der Server dem
      Betrachter eine Figur zum Planen gibt (`zugplan`). */
@@ -1265,7 +1271,9 @@ interface Zeiger {
               class="buehne"
               tabindex="0"
               aria-label="Map — drag to move, wheel or two fingers to zoom"
-              [class.werkzeug]="werkzeug() !== 'keins'"
+              [class.werkzeug]="werkzeug() !== 'keins' && !hand()"
+              [class.hand]="hand()"
+              [class.greift]="hand() && handGreift()"
               (wheel)="rad($event)"
               (pointerdown)="runter($event)"
               (pointermove)="bewegen($event)"
@@ -2032,7 +2040,7 @@ interface Zeiger {
       </p>
     </div>
   `,
-  styleUrls: ['./karte.scss', './sperren.scss', './editor.scss', './spiel.scss', './ebenen.scss', './werkzeuge.scss', './verknuepfung.scss', './markeransicht.scss', './notizen.scss', './flaechen.scss', './zeichnen.scss'],
+  styleUrls: ['./karte.scss', './sperren.scss', './editor.scss', './spiel.scss', './ebenen.scss', './werkzeuge.scss', './verknuepfung.scss', './markeransicht.scss', './notizen.scss', './flaechen.scss', './zeichnen.scss', './hand.scss'],
 })
 export class Karte {
   readonly id = input.required<string>();
@@ -3482,6 +3490,8 @@ export class Karte {
   private griff: { id: string; to: string; sx: number; sy: number; zieht: boolean; pointer: number; von: Pt; selbst: boolean; span: number | null } | null = null;
 
   protected greifen(ev: PointerEvent, m: MapMarker): void {
+    /* Mit der Hand ist ein Token Teil der Ansicht: die Geste geht an die Bühne. */
+    if (this.hand()) return;
     ev.stopPropagation();
     this.nachZug = false;
     /* **Ein Token zieht, wen die Kampagne lässt** (T-204, T-290:
@@ -3539,11 +3549,14 @@ export class Karte {
     const b = this.buehne()?.nativeElement;
     if (!b || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
     this.zeiger.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-    this.markerWahl.set(null);
+    const hand = this.hand();
+    if (hand) this.handGreift.set(true);
+    /* Die Hand wählt nichts — auch nicht ab. */
+    else this.markerWahl.set(null);
     b.setPointerCapture?.(ev.pointerId);
     if (this.zeiger.size > 1) this.lupeAus();
     /* **Einen Punkt ziehen** (T-304): unter dem Finger eine Ecke, sonst schiebt es die Karte. */
-    if (this.werkzeug() === 'punkte' && this.zeiger.size === 1) {
+    if (!hand && this.werkzeug() === 'punkte' && this.zeiger.size === 1) {
       const pt = this.punkt(ev);
       const e = this.karte();
       const ar = this.seitenverhaeltnis();
@@ -3561,7 +3574,7 @@ export class Karte {
     /* Mit der Maus keine Lupe: der Zeiger deckt nichts zu, und wer drückt und
        dann erst zieht, bekam die Lupe statt des Verschiebens — nach vielen
        Punkten liess sich die Karte so scheinbar nicht mehr ziehen. */
-    if (LUPE_WERKZEUGE.has(this.werkzeug()) && this.zeiger.size === 1 && ev.pointerType !== 'mouse') {
+    if (!hand && LUPE_WERKZEUGE.has(this.werkzeug()) && this.zeiger.size === 1 && ev.pointerType !== 'mouse') {
       const start = this.punkt(ev);
       const id = ev.pointerId;
       this.lupeAus();
@@ -3574,7 +3587,7 @@ export class Karte {
     }
     /* Ein Formwerkzeug zieht mit einem Finger eine Form; zwei Finger
        zoomen trotzdem. */
-    if (ZIEHT_FORM.has(this.werkzeug()) && this.zeiger.size === 1) {
+    if (!hand && ZIEHT_FORM.has(this.werkzeug()) && this.zeiger.size === 1) {
       const pt = this.punkt(ev);
       if (pt) this.strich.set({ pointer: ev.pointerId, pts: [pt] });
       this.schwenk = null;
@@ -3748,11 +3761,14 @@ export class Karte {
     }
     const s = this.schwenk;
     this.schwenk = null;
-    if (war === 1 && s && !s.bewegt) this.antippen(ev);
+    if (!this.zeiger.size) this.handGreift.set(false);
+    /* Die Hand tippt nichts an: kein Messpunkt, kein Marker, kein Nebel. */
+    if (war === 1 && s && !s.bewegt && !this.hand()) this.antippen(ev);
   }
 
   protected abbrechen(ev: PointerEvent): void {
     this.zeiger.delete(ev.pointerId);
+    if (!this.zeiger.size) this.handGreift.set(false);
     if (this.lupeZeiger?.id === ev.pointerId) this.lupeAus();
     if (this.punktGriff === ev.pointerId) {
       this.punktGriff = null;
@@ -3829,6 +3845,14 @@ export class Karte {
     if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey || tipptGerade(ev.target)) return;
     const gemeint = this.ort() === 'play' || this.vollbild() || this.host.nativeElement.contains(document.activeElement);
     if (!gemeint) return;
+    /* Die Leertaste hält die Hand (REQ-398) — nicht auf einem Knopf, den sie sonst drückt. */
+    const aufKnopf = !!(ev.target as HTMLElement | null)?.closest?.('button, a, select, summary, [role="button"]');
+    const halten = handKey({ type: 'keydown', key: ev.key, repeat: ev.repeat, typing: aufKnopf });
+    if (halten === 'holdStart' || (ev.key === ' ' && ev.repeat && this.handHalten())) {
+      this.handHalten.set(true);
+      ev.preventDefault();
+      return;
+    }
     if (ev.key === 'Escape' && (this.aktiv() !== 'auswahl' || this.ersatzVollbild())) {
       this.zurueck();
       ev.preventDefault();
@@ -3877,6 +3901,26 @@ export class Karte {
     this.gruppeWaehlen(g.key);
     ev.preventDefault();
   }
+
+  @HostListener('document:keyup', ['$event'])
+  protected kuerzelLos(ev: KeyboardEvent): void {
+    if (handKey({ type: 'keyup', key: ev.key }) === 'holdEnd' && this.handHalten()) {
+      this.handHalten.set(false);
+      ev.preventDefault();
+    }
+  }
+
+  @HostListener('window:blur')
+  protected fensterWeg(): void {
+    this.handHalten.set(false);
+  }
+
+  /** Die Leertaste hält die Hand vorübergehend (REQ-398). */
+  protected readonly handHalten = signal(false);
+  /** Ansehen ohne Wirkung: die Gruppe „Hand“ oder die gehaltene Leertaste. */
+  protected readonly hand = computed(() => this.werkzeug() === 'hand' || this.handHalten());
+  /** Für den Zeiger: die Hand greift gerade (grabbing). */
+  protected readonly handGreift = signal(false);
 
   // ------------------------------------------------------------ Werkzeuge
 
@@ -3962,7 +4006,7 @@ export class Karte {
     }
     this.aktiv.set(neu);
     this.waehle('keins');
-    this.werkzeug.set(neu === 'messen' ? 'messen' : neu === 'notizen' ? 'notiz' : 'keins');
+    this.werkzeug.set(neu === 'messen' ? 'messen' : neu === 'notizen' ? 'notiz' : neu === 'hand' ? 'hand' : 'keins');
     if (neu === 'flaechen') void this.flaecheLaden();
   }
 

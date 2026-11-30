@@ -40,6 +40,16 @@ export interface AppTerm {
 /** Die Wörter, mit denen die App über sich selbst spricht. */
 const APP: AppTerm[] = [
   {
+    term: 'Hand tool',
+    aliases: ['Hand', 'Pan tool', 'Move view'],
+    sort: 'app',
+    definition: 'The tool of boards and maps that only looks: dragging moves the view, the wheel or two fingers zoom.',
+    effect: 'Nothing under the hand reacts — no card or token is selected or moved, nothing opens and nothing is saved. H chooses it; holding Space gives it for a moment from any other tool.',
+    example: 'During the fight a player takes the hand and drags across the map to see the far door, without nudging a token.',
+    translations: { de: 'Hand-Werkzeug' },
+    see: '/handbook#workflows',
+  },
+  {
     term: 'Building stage',
     sort: 'app',
     aliases: ['Stage', 'Development', 'Empty lot', 'Build option'],

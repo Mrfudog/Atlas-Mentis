@@ -417,6 +417,15 @@
           ]
         },
         {
+          "heading": "Looking around a board or map without changing it",
+          "text": [
+            "Choose Hand (✋) in the tool bar of the board or the map, or press H. The cursor becomes a hand.",
+            "Drag anywhere — over cards, texts, tokens or the empty canvas — to move the view; on a phone one finger pans. The wheel or two fingers zoom around where you point.",
+            "Nothing under the hand reacts: no card or token is selected or moved, no link opens and nothing is saved. Players can use it as well as the GM.",
+            "Working with another tool, hold Space to get the hand for a moment; let go and your tool is back. Press H again, Esc or Select to leave the hand."
+          ]
+        },
+        {
           "heading": "More to come",
           "text": [
             "Further workflows are being written; until then each page’s help in the chapter Pages describes its steps."

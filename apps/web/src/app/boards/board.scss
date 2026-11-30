@@ -89,6 +89,21 @@ a.knopf {
   border-radius: 6px;
   background: var(--surface);
 }
+/* **Die Hand** (REQ-398): die Bühne nimmt jede Geste selbst — auch den
+   Finger, der sonst die Seite scrollt —, und was darauf liegt, bekommt
+   keinen Zeiger: so lässt sich nichts wählen, ziehen oder anklicken. */
+.buehne.hand {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.buehne.hand.greift {
+  cursor: grabbing;
+}
+.buehne.hand * {
+  pointer-events: none !important;
+}
 .flaeche {
   position: relative;
 }
