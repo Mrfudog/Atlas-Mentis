@@ -187,6 +187,19 @@ describe('Abend der Taverne (REQ-400)', () => {
     expect(JSON.stringify((await t.repo.getEntity('p_tavern'))!.components)).not.toMatch(/success/);
   });
 
+  it('D105: die Taverne darf als Fassung den Ort aus dem Buch ersetzen', async () => {
+    const t = await aufbau();
+    await t.repo.putEntity(art('p_book', 'Place', 'Old manor'));
+    const e = (await t.repo.getEntity('p_tavern'))!;
+    const r = await t.als('Mira', 'PUT', '/api/entities/p_tavern', { payload: { ...e, relations: [...(e.relations ?? []), { id: 'ov1', type: 'overrides', to: 'p_book', props: {} }] } });
+    expect(r.statusCode, r.body).toBe(200);
+    /* Umgekehrt nicht: ein Ort ersetzt keine Taverne. */
+    const o = (await t.repo.getEntity('p_alley'))!;
+    const n = await t.als('Mira', 'PUT', '/api/entities/p_alley', { payload: { ...o, relations: [...(o.relations ?? []), { id: 'ov2', type: 'overrides', to: 'p_tavern', props: {} }] } });
+    expect(n.statusCode).toBe(422);
+    expect(n.json().issues.map((i: { code: string }) => i.code)).toContain('overrides_other_type');
+  });
+
   it('kein refs.tavern an einem Ort, der keine Taverne ist', async () => {
     const t = await aufbau();
     const r = await t.json<{ refs: { tavern?: TavernAccount } }>('Sela', 'GET', '/api/entities/p_smithy');

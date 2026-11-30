@@ -97,7 +97,10 @@ test('the player opens the holdings of a street: map in the middle, one row per 
 });
 
 test('a tavern shows its evening on its own page, worked out from its fields', async ({ spielerin, api, eindeutig }) => {
+  /* D105: die Taverne darf als Fassung einen Ort ersetzen (eine Taverne ist ein Ort). */
+  const ort = await api.anlegen('leitung', 'Place', eindeutig('Old manor'), { fields: { 'Status.status': 'ready' } });
   const taverne = await api.anlegen('leitung', 'Tavern', eindeutig('Lone inn'), {
+    relations: [{ type: 'overrides', to: ort.id, props: {} }],
     fields: { 'Status.status': 'ready', 'Tavern.cook': 4, 'Tavern.kitchen': 2, 'Tavern.drinks': 3, 'Tavern.appeal': 500, 'Tavern.reputation': 8, 'Tavern.contentment': 3, 'Tavern.alley': 4 },
   });
   await spielerin.goto(`/artikel/${taverne.id}`);
