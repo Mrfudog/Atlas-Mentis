@@ -122,7 +122,12 @@ import { Tragraster } from './tragraster';
                     <li [class.gewaehlt]="gewaehlt(o, m.id)">
                       <label class="zeile">
                         <input type="checkbox" [checked]="gewaehlt(o, m.id)" [disabled]="waehlt() !== null" (change)="schalte(o, m.id, $any($event.target).checked)" />
-                        <a class="name" [routerLink]="['/artikel', m.id]" [nwQuick]="m.id">{{ m.name }}</a>
+                        @if (m.generic) {
+                          <span class="name">{{ m.name }}</span>
+                          <span class="marke" title="Ticking it adds this method to the campaign as its own article, where you can set the scores your table rolled.">built-in</span>
+                        } @else {
+                          <a class="name" [routerLink]="['/artikel', m.id]" [nwQuick]="m.id">{{ m.name }}</a>
+                        }
                         @if (waehlt() === o.key + ':' + m.id) {
                           <span class="marke">Saving…</span>
                         }
@@ -426,7 +431,7 @@ export class Regeloptionen {
     return k ? mapToolTable(k) : null;
   });
   /** Was je Kante zur Wahl steht (`choices` vom Server). */
-  protected readonly wahl = signal<Record<string, { id: string; name: string; does: string }[]>>({});
+  protected readonly wahl = signal<Record<string, { id: string; name: string; does: string; generic?: string }[]>>({});
 
   constructor() {
     effect(() => {
@@ -468,6 +473,13 @@ export class Regeloptionen {
     this.waehlt.set(`${o.key}:${id}`);
     this.fehler.set(null);
     try {
+      /* Eine Vorgabe (T-491): der Server legt ihre Instanz an und nennt sie. */
+      const vorgabe = (this.wahl()[o.relation] ?? []).find((m) => m.id === id)?.generic;
+      if (vorgabe) {
+        if (an) await this.api.addAbilityMethod(this.kampagne(), vorgabe);
+        await this.lade(this.kampagne());
+        return;
+      }
       const { refs: _refs, fromTemplate: _ft, ...k } = (await this.api.entity(this.kampagne())) as Entity & { refs?: unknown; fromTemplate?: unknown };
       const alt = (k.relations ?? []) as Relation[];
       const hat = alt.some((r) => r.type === o.relation && r.to === id);

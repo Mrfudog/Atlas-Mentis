@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-11-30-group-pool",
+      "date": "2026-11-30",
+      "title": "A group pool for ability scores in any campaign",
+      "text": "Under Rules & options › Ability score methods, GMs can now tick Group pool: every character of the party assigns the same six scores — rolled once, or the ones your table rolled together. A method can carry adjustments per character, such as +1 for the best rolls; the player picks it in the character assistant and the sheet adds it.",
+      "area": "Campaign",
+      "link": "/handbook"
+    },
+    {
       "id": "2026-11-30-board-hand",
       "date": "2026-11-30",
       "title": "Look around a board or map with the hand",
