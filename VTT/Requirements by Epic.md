@@ -1,7 +1,7 @@
 ---
 tags: [vtt, requirements, view]
 status: derived
-updated: 2026-11-27
+updated: 2026-11-29
 ---
 
 # Requirements by Epic
@@ -536,7 +536,7 @@ Ein Modul, das aus einem Wurf auf eine Quest- oder Encounter-Tabelle Quest, Ques
 
 ## EP-06 Welt & Lore
 
-17 Stories · 63 Punkte · 8 steht · 1 teils · 6 offen · 2 ersetzt — [[EP-06 Welt & Lore]]
+18 Stories · 68 Punkte · 8 steht · 2 teils · 6 offen · 2 ersetzt — [[EP-06 Welt & Lore]]
 
 ### F-037 Bereich World
 
@@ -578,6 +578,7 @@ Läden mit Waren und Preisen, Fraktionspreise, andere Währungen. — [[F-040 L�
 
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
+| [[REQ-397]] | Strassenkarte: Gebäude mit Stufe wählen und ausbauen | Spieler | 1 | 5 | teils |
 | [[REQ-284]] | Läden mit Waren und Preisen | Spielleitung | 2 | 3 | steht |
 | [[REQ-285]] | Fraktionspreise | Spielleitung | 3 | 2 | teils |
 | [[REQ-185]] | Andere Währungen und Tausch | Spielleitung | 5 | 2 | offen |

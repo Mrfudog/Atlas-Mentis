@@ -407,6 +407,16 @@
           ]
         },
         {
+          "heading": "Developing the buildings of a street",
+          "text": [
+            "1. Make each building a place and mark it on the street’s map (Tokens › add a marker for the place).",
+            "2. Give it stages: draw “has stage” edges from the place to rule elements (kind upgrade). On the edge set the stage number, the cost and — for the inn — the yield as text; the rule’s text is the bonus. Set the place’s Stage field to where it stands today.",
+            "3. For an empty lot draw “can become” edges to rule elements (kind facility) such as Smithy or General store, each with what opening it costs. Stages on such a rule apply to every lot that becomes it.",
+            "4. At the table the group decides: a player opens the lot and presses Propose; you see the proposal and press Confirm. The lot is now run as that business at stage 1, and every marker of it shows the new badge.",
+            "5. To develop a building, open it and press Develop to stage … once the cost is paid. Nothing is computed from cost or yield — they are text for the table."
+          ]
+        },
+        {
           "heading": "More to come",
           "text": [
             "Further workflows are being written; until then each page’s help in the chapter Pages describes its steps."

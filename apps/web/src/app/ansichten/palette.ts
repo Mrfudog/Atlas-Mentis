@@ -77,6 +77,7 @@ export const PALETTE: { cat: string; items: PaletteEintrag[] }[] = [
       { el: 'turn', name: 'Your turn', icon: '⏵', tip: 'Every action of the creature by action type, with Used and New turn; what the hands block stays visible with the reason.', seite: true },
       { el: 'spells', name: 'Spells', icon: '✧', tip: 'Spellcasting: ability, attack, save DC, slots; every spell by level with Cast.', seite: true },
       { el: 'wares', name: 'Wares', icon: '🛒', tip: 'On a shop what it sells — single items and every item of a collection it sells — with prices for the chosen character, Buy, and what the shop buys back at which rate. Draws nothing elsewhere.', seite: true },
+      { el: 'development', name: 'Development', icon: '🏗', tip: 'On a building its stage, what the stage brings and yields, the next stage with its cost; on an empty lot its build options — the group proposes, the GM confirms and develops. Draws nothing elsewhere.', seite: true },
       { el: 'inventory', name: 'Inventory', icon: '🎒', tip: 'The inventory it carries and what that holds.', seite: true },
       { el: 'knowledgeContents', name: 'Knowledge contents', icon: '🧠', tip: 'On a knowledge: every information it brings together, written out with the fields the viewer may read. Draws nothing elsewhere.', seite: true },
       { el: 'crafting', name: 'Crafting', icon: '⚒', tip: 'On a recipe the workbench, on a trade its tools and recipes, on a tool or character what it can craft. Draws nothing elsewhere.', seite: true },
@@ -111,7 +112,7 @@ export const LEISTE: { name: string; icon: string; els: readonly string[] }[] = 
   { name: 'Layout', icon: '▥', els: ['section', 'columns', 'tabs', 'carousel', 'collapsible', 'steps'] },
   { name: 'Table', icon: '⊞', els: ['table'] },
   { name: 'Graph', icon: '⌥', els: ['structure'] },
-  { name: 'Game', icon: '⚔', els: ['statblock', 'spell', 'item', 'sheet', 'turn', 'spells', 'inventory', 'knowledgeContents', 'crafting', 'initiative', 'campaign', 'builder'] },
+  { name: 'Game', icon: '⚔', els: ['statblock', 'spell', 'item', 'sheet', 'turn', 'spells', 'inventory', 'knowledgeContents', 'crafting', 'initiative', 'campaign', 'builder', 'development'] },
   { name: 'Pages', icon: '☷', els: ['parts', 'reader', 'contents', 'classOverview', 'originOverview', 'rules'] },
 ];
 

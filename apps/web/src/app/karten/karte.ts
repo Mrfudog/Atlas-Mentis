@@ -1790,6 +1790,10 @@ interface Zeiger {
                     } @else {
                       <span>{{ kuerzel(m.name) }}</span>
                     }
+                    @if (m.stufe) {
+                      <!-- **Stufe eines Gebäudes** (T-479): „Stage 2", „Lot" — antippen öffnet die Kurzansicht mit Bonus und Kosten. -->
+                      <b class="stufe-abzeichen" [class.platz]="m.stufe === 'Lot'">{{ m.stufe }}</b>
+                    }
                     @if (m.etikett) {
                       <b class="etikett">{{ m.etikett }}</b>
                     } @else if (m.ansicht === 'name') {
@@ -3258,6 +3262,8 @@ export class Karte {
     if (!e || !s) return [];
     const ziele = this.kontext()?.targets ?? {};
     const zug = this.kontext()?.turn;
+    /* Die Strassenkarte (T-479): je Gebäude die Stufe als Abzeichen, gerechnet am Server (`refs.stages`). */
+    const stufen = this.bestand.kartenstufen().get(e.id) ?? {};
     const f = this.faktor();
     const z = this.zug();
     const max = this.breite() * 0.3;
@@ -3311,6 +3317,7 @@ export class Karte {
             ? this.planWeite(pr, m) <= plan.range
             : null,
         etikett: plan && plan.rel !== m.rel.id ? (plan.labels[m.to] ?? '') : '',
+        stufe: stufen[m.to] ?? '',
         /* Wer leuchtet, sieht die Leitung am Marker (T-320) — auch auf einer hellen Karte. */
         leuchtet: lt && markerHasLight(m, getragen) && !lightIsOff(m.rel.props as Record<string, unknown> | undefined),
       };

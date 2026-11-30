@@ -75,6 +75,7 @@ import { Form } from './form';
 import { Zauber } from './zauber';
 import { Gegenstand } from './gegenstand';
 import { Laden } from './laden';
+import { AusbauTeil } from './ausbau';
 import { Haltung } from './haltung';
 import { Liegengelassen } from './liegen';
 import { Werkstatt } from './werkstatt';
@@ -212,7 +213,7 @@ const NOCH_NICHT = new Set<Stueck['art']>([]);
     Kennzahlen, TokenBild, Form,
     Zauber,
     Gegenstand,
-    Laden, Liegengelassen, Werkstatt, Haltung,
+    Laden, AusbauTeil, Liegengelassen, Werkstatt, Haltung,
     Abschnitte,
     Fluss,
     FassungsKasten,
@@ -1022,6 +1023,9 @@ const NOCH_NICHT = new Set<Stueck['art']>([]);
                       </section>
                     }
                     <nw-werkstatt [id]="e.id" />
+                  }
+                  @case ('ausbau') {
+                    <nw-ausbau [id]="e.id" />
                   }
                   @case ('laden') {
                     @if (ladenwaren(); as lw) {

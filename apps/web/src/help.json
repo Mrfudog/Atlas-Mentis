@@ -158,6 +158,13 @@
             "A weapon in your character's hand is an attack in the turn plan, with to-hit and damage from the statblock: proficiency counts if the character is trained with it, finesse takes the better of STR and DEX, a +1 on the weapon adds itself. Two light weapons give an off-hand attack as a bonus action.",
             "When no tile fits, take “Other action” (or bonus action, reaction, free action) and say in a note what happens. It uses its slot, checks no rule, and the result shows it as manual."
           ]
+        },
+        {
+          "heading": "Buildings on a street map",
+          "text": [
+            "A marker on a place that has a stage shows it as a badge — “Stage 2”, or “Lot” for an empty lot with build options. Tap it: the quick view says what the stage brings and yields, the next stage and what it costs.",
+            "Open the place to act: on an empty lot players press Propose beside an option and the GM presses Confirm — the building is then run at stage 1. Develop to stage … (GM) takes it one stage up. Players see everything and set nothing."
+          ]
         }
       ]
     },

@@ -107,6 +107,54 @@ export const relations: Record<string, RelationDef> = {
   },
 
   /**
+   * **Die Stufen eines Gebäudes** (T-479, REQ-397): eine Stufe ist eine
+   * Regel (`Rule.kind: upgrade`), ihr Text sagt den Bonus. Die Nummer der
+   * Stufe, was der Ausbau auf sie kostet und — am Gasthaus — was sie
+   * einbringt, stehen an der Kante wie die Stufe an `grants`: dieselbe
+   * Regel „Werkstatt" darf an zwei Betrieben auf verschiedenen Stufen
+   * stehen. Ausgehend vom Ort selbst oder von der Regel, als die ein
+   * Bauplatz betrieben wird (`Place.business`); die des Orts gehen vor.
+   */
+  hasStage: {
+    type: 'hasStage',
+    label: 'has stage',
+    inverseLabel: 'stage of building',
+    means: 'A building, or what a building is run as, has a stage: its text is the bonus, the edge says which stage, what developing to it costs and what it yields; the stage lists the buildings it belongs to.',
+    from: ['Place', 'Rule'],
+    to: ['Rule'],
+    props: {
+      type: 'object',
+      properties: {
+        level: { type: 'number', min: 1, max: 10, title: 'Stage', description: 'Which stage this is: 1 is what the building has once it is run.' },
+        cost: { type: 'string', title: 'Cost', description: 'What developing to this stage costs: coins, materials, a mission — as text, the GM confirms.' },
+        yield: { type: 'string', title: 'Yield', description: 'What the building brings in at this stage, as text (the inn: +2 gp an evening, rumours). Nothing is computed from it.' },
+      },
+    },
+  },
+
+  /**
+   * **Was auf einem Bauplatz entstehen kann** (T-479): die Optionen eines
+   * leeren Gebäudes, je eine Regel (`Rule.kind: facility`, „Smithy"). Die
+   * Gruppe schlägt eine vor, die Leitung bestätigt; danach steht die Wahl
+   * in `Place.business` und das Gebäude auf Stufe 1. Die Kante bleibt —
+   * sie sagt, was hier möglich war.
+   */
+  buildOption: {
+    type: 'buildOption',
+    label: 'can become',
+    inverseLabel: 'possible at',
+    means: 'An empty lot can become a business — the group proposes one of its options, the GM confirms; the business lists the lots it is possible at.',
+    from: ['Place'],
+    to: ['Rule'],
+    props: {
+      type: 'object',
+      properties: {
+        cost: { type: 'string', title: 'Cost', description: 'What opening this business here costs, as text.' },
+      },
+    },
+  },
+
+  /**
    * **Wirkungen zwischen Regeln** (D48): gelähmt *bewirkt* kampfunfähig,
    * kampfunfähig *verbietet* Reaktionen. Gespeichert wird vorwärts; die
    * Gegenfrage („was verbietet mir Reaktionen?") ist eine Abfrage.

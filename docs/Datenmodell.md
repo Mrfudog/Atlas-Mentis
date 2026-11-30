@@ -1760,6 +1760,41 @@ flowchart LR
   P -- memberOfParty --> G
 ```
 
+### 9.6a Ausbau eines Gebäudes (T-479, REQ-397, D102)
+
+- **Ein Gebäude ist ein Ort.** `Place.stage` (0–10) sagt, wie weit es
+  ausgebaut ist; `Place.business` (Verweis auf eine Regel) sagt, als was
+  ein Bauplatz betrieben wird, nachdem die Leitung die Wahl bestätigt hat.
+  Beides sind Felder des Orts, keine neue Art — ein Laden (`Shop`) erbt
+  sie.
+- **Eine Stufe ist eine Regel** (`Rule.kind: upgrade`), ihr Text der
+  Bonus. Die Kante `hasStage` (von `Place` oder `Rule` zu `Rule`) trägt
+  Nummer (`level`), Kosten (`cost`) und Ertrag (`yield`, das Gasthaus) als
+  Text — wie die Stufe an `grants`. **Die Stufen des Orts gehen vor**; hat
+  er keine, gelten die seines Betriebs: „Smithy" bringt seine Stufen auf
+  jeden Platz mit, der Schmiede wird.
+- **Ein Bauplatz nennt seine Optionen** mit `buildOption` (zu einer Regel,
+  `Rule.kind: facility`, mit `cost`). Er ist offen, solange `business`
+  leer und die Stufe 0 ist.
+- **Gerechnet beim Lesen** (`developmentOf`, D8): erreichte Stufe (die
+  höchste ≤ `stage`), nächster Ausbau, Optionen — nur aus dem, was der
+  Betrachter sieht. Am Ort als `refs.development`, an einer Karte je
+  Marker das Abzeichen als `refs.stages` (ein Sieb für alle Marker, P1).
+- **Wer setzt:** die Gruppe schlägt vor — ein Ereignis
+  `development.proposed`, nichts am Ort —, die Leitung bestätigt
+  (`chooseBusiness`: `business`, Stufe 1) und baut aus (`upgradeBuilding`:
+  auf die nächste Stufe, die es gibt). Kosten und Ertrag werden nicht
+  abgebucht und nicht gerechnet.
+
+```mermaid
+flowchart LR
+  L[Place: Bauplatz] -- buildOption --> F[Rule: Smithy]
+  F -- "hasStage · 1" --> S1[Rule: Smithy I]
+  F -- "hasStage · 2 · 725 gp" --> S2[Rule: Smithy II]
+  M[Map] -- marker --> L
+  L -. "business, stage 1" .-> F
+```
+
 ### 9.7 Geld: Betrag, Sorten, Kurs (T-357, Teil 1)
 
 Geld ist **eine ganze Zahl in der kleinsten Sorte** einer Währung und wird
@@ -2800,7 +2835,7 @@ Erzeugt aus `packages/registry` — nicht von Hand ändern:
 [Artikeltypen.md](Artikeltypen.md) neu.
 
 <!-- register:anfang -->
-Stand 2026-11-27: 66 Artikelarten, 28 Grundtypen, 77 Kantenarten, 9 Aufzählungszeilen, 14 Einheiten, 6 Variablen.
+Stand 2026-11-29: 66 Artikelarten, 28 Grundtypen, 79 Kantenarten, 9 Aufzählungszeilen, 14 Einheiten, 6 Variablen.
 
 ### Grundtypen
 
@@ -2855,9 +2890,9 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 | `Item` | `Image` `Source` `Lore` `Secrets` `Facts` `Effects` | `itemType` `rarity` `tier` `attunement` `attunementNote` `charges` `recharge` `rechargeAmount` `bonusWeapon` `bonusAc` `bonusSpellAttack` `bonusSave` `availability` `copperPrice` `priceNote` `stackSize` `weight` `lightBright` `lightDim` `rows` `width*` `height*` `cells*` `inventoryImage` `inventoryFrame` | `casts` `hasProperty` `enchantedWith` `carries` `instanceOf` | `equips` `sells` `buys` `holds` `leftBehind` `needs` `yields` `craftsWith` `loot` `instanceOf` | quick, print, handout, overview, full |
 | `Material` | `Item` | `materialType` `trades` | `casts` `hasProperty` `enchantedWith` `carries` `instanceOf` | `equips` `sells` `buys` `holds` `leftBehind` `needs` `yields` `craftsWith` `loot` `instanceOf` | — |
 | `Party` | `Image` `Lore` | `level` `motto` `day` `watch` `sinceRation` `sinceLight` `actions` | `abilityPool` `partyOf` `carries` `craftsWith` `crafting` `regards` | `discount` `memberOfParty` `knownBy` `participates` `regards` | overview, quick, full |
-| `Place` | `Image` `Lore` `ReadAloud` `Secrets` `Source` | `kind` `environment` `state` `arrival` | `partOf` `tableFor` `route` | `livesIn` `partOf` `controls` `happensAt` `mapOf` `route` | overview, quick, handout, full |
+| `Place` | `Image` `Lore` `ReadAloud` `Secrets` `Source` | `kind` `environment` `state` `arrival` `stage` `business` | `hasStage` `buildOption` `partOf` `tableFor` `route` | `livesIn` `partOf` `controls` `happensAt` `mapOf` `route` | overview, quick, handout, full |
 | `PlayerCharacter` | `Creature` | `backstory` `level*` `proficiency*` | `worships` `casts` `hasClass` `hasAncestry` `hasBackground` `chose` `owes` `memberOf` `livesIn` `discount` `memberOfParty` `carries` `craftsWith` `crafting` `follows` `regards` | `belongsTo` `owes` `discount` `shopkeeper` `questGiver` `features` `knownBy` `participates` `follows` `regards` | create |
-| `Shop` | `Place` | `priceMod` `buyRate` | `partOf` `sells` `buys` `discount` `shopkeeper` `tableFor` `route` | `livesIn` `partOf` `controls` `happensAt` `mapOf` `route` | full |
+| `Shop` | `Place` | `priceMod` `buyRate` | `hasStage` `buildOption` `partOf` `sells` `buys` `discount` `shopkeeper` `tableFor` `route` | `livesIn` `partOf` `controls` `happensAt` `mapOf` `route` | full |
 | `Weapon` | `Item` | `category` `damage` `damage2` `damageType` `range` `ammoType` | `casts` `hasProperty` `enchantedWith` `carries` `instanceOf` | `equips` `sells` `buys` `holds` `leftBehind` `needs` `yields` `craftsWith` `loot` `instanceOf` | quick, handout, overview |
 | `World` | `Image` `Lore` | `calendar` | — | `inWorld` | — |
 
@@ -2876,36 +2911,36 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 
 | Art | erbt | eigene Felder | Kanten von hier | Kanten hierher | Anordnung |
 |---|---|---|---|---|---|
-| `AbilityMethod` | `Rule` | `method` `scores` `budget` `costs` `dice` `count` `scope` | `affects` `casts` `partOf` | `composedOf` `affects` `allowsMethod` `abilityPool` `grants` `partOf` | overview |
-| `Action` | `Rule` | `actionType` `recharge` `uses` `attack` `ability` `toHitBonus` `reach` `range` `target` `damageDice` `damageBonus` `damageType` `extraDamageDice` `extraDamageType` `saveDc` `saveAbility` `round` | `affects` `casts` `partOf` | `composedOf` `affects` `grants` `partOf` | overview |
-| `ActionType` | `Rule` | `per` `count` | `affects` `casts` `partOf` | `composedOf` `affects` `grants` `partOf` | — |
-| `Ancestry` | `Rule` `Proficiencies` `Choices` `Lore` `Image` | `size` `speed` `abilityBonus` `abilityNote` `age` `darkvision` `creatureType` `resistances` | `affects` `casts` `subraceOf` `grants` `partOf` `tableFor` | `composedOf` `affects` `subraceOf` `hasAncestry` `chose` `grants` `partOf` `knownBy` | quick, full, overview |
-| `Background` | `Rule` `Proficiencies` `Choices` `Lore` `Image` | `startingEquipment` | `affects` `casts` `grants` `partOf` `tableFor` | `composedOf` `affects` `hasBackground` `chose` `grants` `partOf` `knownBy` | full |
-| `Class` | `Rule` `Proficiencies` `Choices` `Lore` `Image` | `hitDie` `primaryAbility` `startingEquipment` `startingGold` `multiclassRequirement` `multiclassProficient` `subclassTitle` `casterProgression` `spellAbility` | `affects` `casts` `spellList` `grants` `partOf` `tableFor` | `composedOf` `affects` `subclassOf` `hasClass` `chose` `grants` `partOf` `knownBy` | quick, full, overview |
-| `Collection` | `Rule` | `types` `tags` `fields` | `affects` `casts` `partOf` | `composedOf` `affects` `grants` `inCollection` `partOf` `sells` `buys` | full |
-| `Condition` | `Rule` `Effects` | `kind` `stage` `recovery` | `stageOf` `affects` `casts` `partOf` | `composedOf` `stageOf` `affects` `grants` `partOf` | overview |
-| `Disease` | `Condition` | `kind` `save` `dc` `incubation` `transmission` | `stageOf` `affects` `casts` `partOf` | `composedOf` `stageOf` `affects` `grants` `partOf` | — |
-| `Enhancement` | `ItemFeature` | `rarity` `attunement` `attunementNote` `bonusWeapon` `bonusAc` `bonusSpellAttack` `bonusSave` | `affects` `casts` `partOf` | `composedOf` `affects` `grants` `enchantedWith` `partOf` | overview |
-| `EquipmentMethod` | `Rule` | `method` `gold` `budget` `magic` `itemTypes` | `affects` `casts` `partOf` | `composedOf` `affects` `allowsEquipment` `grants` `partOf` | overview |
-| `Feat` | `Rule` `Choices` `Effects` | `prerequisite` `repeatable` | `affects` `casts` `grants` `partOf` | `composedOf` `affects` `chose` `grants` `partOf` `knownBy` `loot` | quick, overview |
-| `Feature` | `Rule` `Choices` `Effects` | `featureType` | `affects` `casts` `partOf` | `composedOf` `affects` `chose` `grants` `partOf` | overview |
-| `GlossaryTerm` | `Rule` | `sort` `effect` `example` `translations` | `affects` `casts` `explains` `partOf` | `composedOf` `affects` `grants` `partOf` | overview |
+| `AbilityMethod` | `Rule` | `method` `scores` `budget` `costs` `dice` `count` `scope` | `hasStage` `affects` `casts` `partOf` | `composedOf` `hasStage` `buildOption` `affects` `allowsMethod` `abilityPool` `grants` `partOf` | overview |
+| `Action` | `Rule` | `actionType` `recharge` `uses` `attack` `ability` `toHitBonus` `reach` `range` `target` `damageDice` `damageBonus` `damageType` `extraDamageDice` `extraDamageType` `saveDc` `saveAbility` `round` | `hasStage` `affects` `casts` `partOf` | `composedOf` `hasStage` `buildOption` `affects` `grants` `partOf` | overview |
+| `ActionType` | `Rule` | `per` `count` | `hasStage` `affects` `casts` `partOf` | `composedOf` `hasStage` `buildOption` `affects` `grants` `partOf` | — |
+| `Ancestry` | `Rule` `Proficiencies` `Choices` `Lore` `Image` | `size` `speed` `abilityBonus` `abilityNote` `age` `darkvision` `creatureType` `resistances` | `hasStage` `affects` `casts` `subraceOf` `grants` `partOf` `tableFor` | `composedOf` `hasStage` `buildOption` `affects` `subraceOf` `hasAncestry` `chose` `grants` `partOf` `knownBy` | quick, full, overview |
+| `Background` | `Rule` `Proficiencies` `Choices` `Lore` `Image` | `startingEquipment` | `hasStage` `affects` `casts` `grants` `partOf` `tableFor` | `composedOf` `hasStage` `buildOption` `affects` `hasBackground` `chose` `grants` `partOf` `knownBy` | full |
+| `Class` | `Rule` `Proficiencies` `Choices` `Lore` `Image` | `hitDie` `primaryAbility` `startingEquipment` `startingGold` `multiclassRequirement` `multiclassProficient` `subclassTitle` `casterProgression` `spellAbility` | `hasStage` `affects` `casts` `spellList` `grants` `partOf` `tableFor` | `composedOf` `hasStage` `buildOption` `affects` `subclassOf` `hasClass` `chose` `grants` `partOf` `knownBy` | quick, full, overview |
+| `Collection` | `Rule` | `types` `tags` `fields` | `hasStage` `affects` `casts` `partOf` | `composedOf` `hasStage` `buildOption` `affects` `grants` `inCollection` `partOf` `sells` `buys` | full |
+| `Condition` | `Rule` `Effects` | `kind` `stage` `recovery` | `stageOf` `hasStage` `affects` `casts` `partOf` | `composedOf` `stageOf` `hasStage` `buildOption` `affects` `grants` `partOf` | overview |
+| `Disease` | `Condition` | `kind` `save` `dc` `incubation` `transmission` | `stageOf` `hasStage` `affects` `casts` `partOf` | `composedOf` `stageOf` `hasStage` `buildOption` `affects` `grants` `partOf` | — |
+| `Enhancement` | `ItemFeature` | `rarity` `attunement` `attunementNote` `bonusWeapon` `bonusAc` `bonusSpellAttack` `bonusSave` | `hasStage` `affects` `casts` `partOf` | `composedOf` `hasStage` `buildOption` `affects` `grants` `enchantedWith` `partOf` | overview |
+| `EquipmentMethod` | `Rule` | `method` `gold` `budget` `magic` `itemTypes` | `hasStage` `affects` `casts` `partOf` | `composedOf` `hasStage` `buildOption` `affects` `allowsEquipment` `grants` `partOf` | overview |
+| `Feat` | `Rule` `Choices` `Effects` | `prerequisite` `repeatable` | `hasStage` `affects` `casts` `grants` `partOf` | `composedOf` `hasStage` `buildOption` `affects` `chose` `grants` `partOf` `knownBy` `loot` | quick, overview |
+| `Feature` | `Rule` `Choices` `Effects` | `featureType` | `hasStage` `affects` `casts` `partOf` | `composedOf` `hasStage` `buildOption` `affects` `chose` `grants` `partOf` | overview |
+| `GlossaryTerm` | `Rule` | `sort` `effect` `example` `translations` | `hasStage` `affects` `casts` `explains` `partOf` | `composedOf` `hasStage` `buildOption` `affects` `grants` `partOf` | overview |
 | `Information` | `Secrets` `Facts` | `fields` `applies` `tier` | `knownBy` | `knowledge` `includes` `loot` | — |
 | `Inventory` | — | `capacity` `copper` `grid` `zones` | `holds` | `carries` | full |
-| `ItemProperty` | `ItemFeature` | `abbreviation` | `affects` `casts` `partOf` | `composedOf` `affects` `grants` `hasProperty` `partOf` | — |
+| `ItemProperty` | `ItemFeature` | `abbreviation` | `hasStage` `affects` `casts` `partOf` | `composedOf` `hasStage` `buildOption` `affects` `grants` `hasProperty` `partOf` | — |
 | `Knowledge` | — | — | `knownBy` `includes` | — | full |
-| `Language` | `Rule` | `languageType` `script` `typicalSpeakers` | `affects` `casts` `partOf` | `composedOf` `affects` `grants` `partOf` | overview |
-| `MaterialGroup` | `Collection` | `materialTypes` `rarityMin` `rarityMax` `tags` `items` | `affects` `casts` `partOf` | `composedOf` `affects` `grants` `inCollection` `partOf` `sells` `buys` `needs` | — |
+| `Language` | `Rule` | `languageType` `script` `typicalSpeakers` | `hasStage` `affects` `casts` `partOf` | `composedOf` `hasStage` `buildOption` `affects` `grants` `partOf` | overview |
+| `MaterialGroup` | `Collection` | `materialTypes` `rarityMin` `rarityMax` `tags` `items` | `hasStage` `affects` `casts` `partOf` | `composedOf` `hasStage` `buildOption` `affects` `grants` `inCollection` `partOf` `sells` `buys` `needs` | — |
 | `Recipe` | `Source` `Secrets` `Lore` | `trade` `tool` `ability` `dc` `time` `days` `checks` `yieldCount` `onFailure` | `needs` `yields` | `craftsWith` `crafting` | overview, quick, full |
-| `Rule` | `Source` `Vars` | `kind` `autolink` `key` `graph` | `affects` `casts` `partOf` | `composedOf` `affects` `grants` `partOf` | quick, overview |
-| `Skill` | `Rule` | `ability` | `affects` `casts` `partOf` | `composedOf` `affects` `grants` `partOf` `loot` | — |
-| `Spell` | `Rule` | `level` `school` `castingTime` `castingAction` `castingUnit` `castingCondition` `rangeKind` `range` `components` `material` `materialCost` `materialConsumed` `duration` `durationAmount` `durationUnit` `concentration` `ritual` `higherLevels` `save` `attack` `damageTypes` | `affects` `casts` `partOf` | `composedOf` `affects` `casts` `spellList` `grants` `partOf` | quick, print, handout, overview, full |
+| `Rule` | `Source` `Vars` | `kind` `autolink` `key` `graph` | `hasStage` `affects` `casts` `partOf` | `composedOf` `hasStage` `buildOption` `affects` `grants` `partOf` | quick, overview |
+| `Skill` | `Rule` | `ability` | `hasStage` `affects` `casts` `partOf` | `composedOf` `hasStage` `buildOption` `affects` `grants` `partOf` `loot` | — |
+| `Spell` | `Rule` | `level` `school` `castingTime` `castingAction` `castingUnit` `castingCondition` `rangeKind` `range` `components` `material` `materialCost` `materialConsumed` `duration` `durationAmount` `durationUnit` `concentration` `ritual` `higherLevels` `save` `attack` `damageTypes` | `hasStage` `affects` `casts` `partOf` | `composedOf` `hasStage` `buildOption` `affects` `casts` `spellList` `grants` `partOf` | quick, print, handout, overview, full |
 | `Statblock` | `Source` `Abilities` `Proficiencies` `Vars` `Tactics` `Lore` `Image` | `system` `size` `creatureType` `alignment` `ac` `acNote` `hp` `hpFormula` `speed` `cr` `prof` `carryExtra*` `combatRole` `senses` `languageNote` `resistances` `vulnerabilities` `immunities` `conditionImmunities` `legendaryActions` `legendaryActionsLair` `bonuses` `saveProf` `minion` `primaryAbility` `pbFrom` `addPb` `hpPerLevel` `tempHpPerLevel` `token` `spellAbility` `casterLevel` `spellSlots` `spellDc*` `spellAttack*` | `composedOf` `belongsTo` `casts` `equips` `instanceOf` | `features` `participates` `instanceOf` | print, overview, quick, full |
-| `Subclass` | `Rule` `Proficiencies` `Choices` `Lore` `Image` | `shortName` `casterProgression` `spellAbility` | `affects` `casts` `spellList` `subclassOf` `grants` `partOf` `tableFor` | `composedOf` `affects` `chose` `grants` `partOf` `knownBy` | overview |
-| `Substitution` | `Rule` | `replaces` `with` `withTags` `rarity` `ratio` | `affects` `casts` `partOf` | `composedOf` `affects` `allowsSubstitution` `grants` `partOf` | — |
+| `Subclass` | `Rule` `Proficiencies` `Choices` `Lore` `Image` | `shortName` `casterProgression` `spellAbility` | `hasStage` `affects` `casts` `spellList` `subclassOf` `grants` `partOf` `tableFor` | `composedOf` `hasStage` `buildOption` `affects` `chose` `grants` `partOf` `knownBy` | overview |
+| `Substitution` | `Rule` | `replaces` `with` `withTags` `rarity` `ratio` | `hasStage` `affects` `casts` `partOf` | `composedOf` `hasStage` `buildOption` `affects` `allowsSubstitution` `grants` `partOf` | — |
 | `Table` | `Source` `Secrets` | `kind` `die` `columns` `rows` | `entry` | `tableFor` | overview, full |
-| `Trade` | `Rule` | `tools` | `affects` `casts` `partOf` | `composedOf` `affects` `grants` `partOf` | quick, full |
-| `ZoneKind` | `Rule` | `moveCost` `light` `obscured` `hiddenUntil` `damage` `damageType` `save` `saveDC` `condition` `trigger` | `affects` `casts` `partOf` | `composedOf` `affects` `grants` `partOf` `zone` | — |
+| `Trade` | `Rule` | `tools` | `hasStage` `affects` `casts` `partOf` | `composedOf` `hasStage` `buildOption` `affects` `grants` `partOf` | quick, full |
+| `ZoneKind` | `Rule` | `moveCost` `light` `obscured` `hiddenUntil` `damage` `damageType` `save` `saveDC` `condition` `trigger` | `hasStage` `affects` `casts` `partOf` | `composedOf` `hasStage` `buildOption` `affects` `grants` `partOf` `zone` | — |
 
 **Play**
 
@@ -2943,6 +2978,7 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 | `allowsMethod` | Campaign → AbilityMethod |  | — | — |
 | `allowsSubstitution` | Campaign → Substitution |  | — | — |
 | `belongsTo` | Statblock → Creature | ja | Feld am `to`-Ende | — |
+| `buildOption` | Place → Rule |  | — | `cost` |
 | `buys` | Shop → Item \| Collection |  | — | `rate` `mod` |
 | `carries` | Creature \| Party \| Item → Inventory | ja | Feld am `from`-Ende | — |
 | `casts` | Statblock \| PlayerCharacter \| Item \| Subclass \| Ancestry \| Feat \| Faction \| Rule → Spell |  | — | `mode` `uses` `ability` `level` `charges` `fromLevel` |
@@ -2970,6 +3006,7 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 | `hasBackground` | PlayerCharacter → Background | ja | — | — |
 | `hasClass` | PlayerCharacter → Class |  | — | `level` `subclass` `hp` |
 | `hasProperty` | Weapon \| Item \| Armor → ItemProperty |  | — | `damage` `range` `note` |
+| `hasStage` | Place \| Rule → Rule |  | — | `level` `cost` `yield` |
 | `holds` | Inventory → Item |  | — | `qty` `tier` `slot` `grip` `gx` `gy` `rot` `flip` `attuned` `note` `reservedFor` `forNeed` `unstowed` |
 | `includes` | Knowledge → Information |  | — | — |
 | `inCollection` | * → Collection |  | — | `exclude` |
