@@ -41,8 +41,12 @@ import {
   chosenResult,
   enumOptions,
   gainedFeatures,
+  fixedPool,
+  methodAdjustment,
   pointBuyRange,
   pointBuySpent,
+  scoredWithOf,
+  withScoredWith,
   pruneAnswers,
   setPick,
   type AbilityMethod,
@@ -440,6 +444,32 @@ const fertig = (z: ListenZeile) => !z.status || z.status === 'ready';
                       }
                     </tbody>
                   </table>
+                  @if (zuschlaege().length) {
+                    <!-- Gruppenpool (T-491): ein Zuschlag je Figur, auf ein Attribut ihrer Wahl. -->
+                    <div class="zuschlag">
+                      <label class="zeile">
+                        <span>Adjustment</span>
+                        <select aria-label="Adjustment" (change)="setzeZuschlag($any($event.target).value, zuschlag()?.ability)">
+                          <option value="" [selected]="!zuschlag()?.adjustment">None</option>
+                          @for (z of zuschlaege(); track z.name) {
+                            <option [value]="z.name" [selected]="zuschlag()?.adjustment === z.name">{{ z.name }} ({{ z.value > 0 ? '+' : '' }}{{ z.value }})</option>
+                          }
+                        </select>
+                      </label>
+                      @if (zuschlag()?.adjustment) {
+                        <label class="zeile">
+                          <span>On ability</span>
+                          <select aria-label="Adjustment on ability" (change)="setzeZuschlag(zuschlag()?.adjustment, $any($event.target).value)">
+                            <option value="" [selected]="!zuschlag()?.ability">—</option>
+                            @for (a of attribute(); track a) {
+                              <option [value]="a" [selected]="zuschlag()?.ability === a">{{ a.toUpperCase() }}</option>
+                            }
+                          </select>
+                        </label>
+                      }
+                      <p class="dim">Only if your table gave you one — your GM sees it on your sheet.</p>
+                    </div>
+                  }
                   @if (m.method !== 'pointBuy') {
                     <p class="dim">Each score is used once; picking one that is taken swaps the two.</p>
                   }
@@ -1507,7 +1537,21 @@ export class Assistent {
   protected readonly attribute = computed(
     () => enumOptions(this.bestand.registry() ?? { enums: {}, interfaces: {} }, { enumRef: 'Ability' }) ?? [],
   );
-  protected readonly bonus = computed<Partial<Record<string, number>>>(() => chosenResult(this.entwurf(), this.quellen()).abilityBonus);
+  protected readonly bonus = computed<Partial<Record<string, number>>>(() => {
+    const b: Partial<Record<string, number>> = { ...chosenResult(this.entwurf(), this.quellen()).abilityBonus };
+    /* Der Zuschlag aus dem Gruppenpool (T-491) zählt wie ein Bonus — gelesen am Verfahren. */
+    const z = this.zuschlag();
+    const m = z ? this.methoden().find((x) => x.id === z.method) : undefined;
+    const n = methodAdjustment(m, z?.adjustment);
+    if (z?.ability && n !== undefined) b[z.ability] = (b[z.ability] ?? 0) + n;
+    return b;
+  });
+  /** Was die Figur über `scoredWith` sagt: Verfahren, Zuschlag, Attribut (T-491). */
+  protected readonly zuschlag = computed(() => scoredWithOf(this.entwurf()));
+  /** Die Zuschläge des gewählten Verfahrens. */
+  protected readonly zuschlaege = computed(() =>
+    Object.entries(this.methode()?.adjustments ?? {}).map(([name, value]) => ({ name, value })),
+  );
 
   // ---------------------------------------------------------- Trefferpunkte (T-194)
 
@@ -1611,6 +1655,9 @@ export class Assistent {
   protected readonly vorrat = computed<(RolledScores & { at?: string }) | null>(() => {
     const m = this.methode();
     if (!m || m.method !== 'roll') return null;
+    /* Am Tisch schon gewürfelt (T-491): die Werte der Instanz gelten. */
+    const fest = fixedPool(m);
+    if (fest) return fest;
     if (m.scope === 'party') return this.gruppen().find((g) => g.id === this.gruppe())?.pools[m.id] ?? null;
     return this.eigenerWurf();
   });
@@ -1632,6 +1679,7 @@ export class Assistent {
     /* Am fertigen Charakter bleiben die Werte, bis jemand ein Verfahren wählt (T-194). */
     if (!m && this.bearbeiten() && this.attribute().every((a) => this.werte()[a] !== undefined)) return null;
     if (!m) return 'Choose a method.';
+    if (this.zuschlag()?.adjustment && !this.zuschlag()?.ability) return 'Pick the ability your adjustment goes to.';
     return assignmentProblem(this.werte(), this.attribute(), m, this.vorrat()?.values);
   });
 
@@ -2044,6 +2092,8 @@ export class Assistent {
   protected beschreibe(m: AbilityMethod): string {
     if (m.method === 'array') return (m.scores ?? []).join(', ');
     if (m.method === 'pointBuy') return `${m.budget ?? '?'} points`;
+    /* Am Tisch gewürfelt (T-491): die Werte, die alle verteilen. */
+    if (fixedPool(m)) return `${(m.scores ?? []).join(', ')}${m.scope === 'party' ? ', shared by the party' : ''}`;
     return `${m.count} × ${m.dice ?? '?'}${m.scope === 'party' ? ', once for the party' : ''}`;
   }
 
@@ -2177,9 +2227,18 @@ export class Assistent {
 
   protected waehleMethode(m: AbilityMethod): void {
     this.methode.set(m);
+    /* Die Figur nennt ihr Verfahren (T-491); ein Wechsel nimmt den Zuschlag mit. */
+    this.entwurf.update((e) => withScoredWith(e, { method: m.id }));
     /* Der Punktekauf beginnt bei seinem kleinsten Wert, alles andere leer. */
     const tief = m.method === 'pointBuy' ? pointBuyRange(m)[0] : undefined;
     this.werte.set(Object.fromEntries(this.attribute().map((a) => [a, tief])));
+  }
+
+  /** Den Zuschlag aus dem Gruppenpool wählen (T-491): Name am Verfahren, Attribut nach Wahl. */
+  protected setzeZuschlag(name: string | undefined, ability: string | undefined): void {
+    const m = this.methode();
+    if (!m) return;
+    this.entwurf.update((e) => withScoredWith(e, { method: m.id, ...(name ? { adjustment: name } : {}), ...(name && ability ? { ability } : {}) }));
   }
 
   /**

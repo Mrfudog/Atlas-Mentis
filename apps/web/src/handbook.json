@@ -428,6 +428,16 @@
           ]
         },
         {
+          "heading": "Sharing ability scores with a group pool",
+          "text": [
+            "1. As GM, open the campaign under Rules & options › Ability score methods and tick Group pool. The campaign gets its own article for it in the campaign layer, based on the built-in method.",
+            "2. Open that article. Leave it as it is and the party rolls once in the character assistant (4d6, drop the lowest, six times). If your table already rolled, enter the six scores under Scores to assign: they are the pool, and nobody rolls again.",
+            "3. Optional: under Adjustments per character give names and numbers, such as {\"Best rolls\": 1, \"Worst rolls\": -1}.",
+            "4. Each player opens New article › Player character, picks the method in the ability step and assigns the scores, each once. Whoever got an adjustment picks it under the table, with the ability it goes to.",
+            "5. The sheet adds the adjustment and names its source; change it later with Edit on the character."
+          ]
+        },
+        {
           "heading": "More to come",
           "text": [
             "Further workflows are being written; until then each page’s help in the chapter Pages describes its steps."

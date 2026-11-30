@@ -352,7 +352,7 @@ Kreatur, Statblock (Vorlage und Instanz), Charakterbogen und Charaktermanager �
 | [[REQ-238]] | Figur aus den Artikeln erstellen | 1 | **steht** | Assistent für Figuren aus den Artikeln (T-080, E-015 a); Aufstieg mit Wahlen: REQ-222 |
 | [[REQ-250]] | Startausrüstung je Kampagne | 2 | **steht** | Startausrüstung nach Kampagnenregel (T-096) |
 | [[REQ-251]] | Sprachen der Kampagne | 1 | **steht** | `Campaign.languages` (T-095) |
-| [[REQ-273]] | Eigene Verfahren für Attributswerte | 2 | **steht** | E-016 |
+| [[REQ-273]] | Eigene Verfahren für Attributswerte | 2 | **steht** | E-016; Gruppenpool als Vorgabe für jede Kampagne mit Instanz und Zuschlag je Figur (T-491, D103) |
 | [[REQ-274]] | Charakter- und Kampagnenmanager jederzeit aufrufen | 3 | **offen** | Kampagnenteil steht (T-141, PR #437: Decisions auf /campaign › Overview); Figurenteil offen, wartet auf den Assistenten als Ansicht (T-436 → T-451). |
 
 ## EP-04 Spielererlebnis

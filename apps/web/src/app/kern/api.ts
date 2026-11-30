@@ -1758,7 +1758,7 @@ export class Api {
   ruleArticles(): Promise<Entity[]> {
     return this.call<Entity[]>('/api/rule-articles');
   }
-  campaignRules(id: string): Promise<{ campaign: { id: string; name: string }; sorts: RuleSortState[]; missing?: number; choices?: Record<string, { id: string; name: string; does: string }[]> }> {
+  campaignRules(id: string): Promise<{ campaign: { id: string; name: string }; sorts: RuleSortState[]; missing?: number; choices?: Record<string, { id: string; name: string; does: string; generic?: string }[]> }> {
     return this.call(`/api/campaigns/${encodeURIComponent(id)}/rules`);
   }
   /** Die Vorgabeformen der laufenden Kampagne (T-394): Ebenen, Gruppen, je Gegenstand Form und Herkunft. */
@@ -1835,6 +1835,10 @@ export class Api {
     return this.call('/api/players');
   }
   /** Würfeln am Server — der Wurf steht im Protokoll (E-016 a). */
+  /** **Eine Vorgabe für die Attributswerte wählen** (T-491): legt ihre Instanz in der Kampagnenebene an und nennt sie. */
+  addAbilityMethod(campaign: string, template: string): Promise<Entity> {
+    return this.call(`/api/campaigns/${encodeURIComponent(campaign)}/ability-methods`, { method: 'POST', body: JSON.stringify({ template }) });
+  }
   rollAbilities(method: string, party?: string): Promise<RolledScores & { at: string }> {
     return this.call('/api/abilities/roll', { method: 'POST', body: JSON.stringify({ method, ...(party ? { party } : {}) }) });
   }

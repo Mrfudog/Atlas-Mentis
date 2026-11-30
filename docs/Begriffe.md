@@ -2311,6 +2311,20 @@ Grundregeln. **Gewürfelt wird am Server**, weil nur so jeder Wurf im
 Protokoll steht; der Pool einer Gruppe steht an ihr (`abilityPool`), und
 neu würfelt ihn nur die Leitung — sonst würfelte die Gruppe, bis es passt.
 
+**Der Gruppenpool ist eine Vorgabe, die Werte eines Tisches eine Instanz**
+(T-491). Die Leitung wollte den Gruppenpool nicht nur für ihre Runde,
+sondern für jede Kampagne wählbar, und das Ergebnis ihrer Session 0 als
+Instanz davon. Also stehen die vier Grundformen als Vorgaben im Code, und
+wer eine wählt, bekommt einen Artikel mit `template`, der nur sagt, was an
+seinem Tisch anders ist — wie ein Statblock, der aus seiner Vorlage liest.
+Ein Würfelverfahren, das schon Werte trägt, ist gewürfelt: so steht das
+Ergebnis eines Abends am Verfahren und nicht an einer Gruppe, die es damals
+in der App noch nicht gab. **Ein Zuschlag je Figur ist eine Kante, keine
+Zahl am Statblock** (`scoredWith`): am Statblock stünde 19 statt 18, und
+niemand wüsste mehr, warum; an der Kante bleibt der Grundwert der Grundwert,
+der Bogen rechnet den Zuschlag beim Lesen dazu und nennt das Verfahren als
+Quelle, und ändert die Leitung ihn am Verfahren, folgt jede Figur.
+
 **Die Startausrüstung ist ein Verfahren wie die Attribute** (T-096,
 REQ-250). Die Leitung wollte drei Wege — nach den Regeln, mit Gold, oder
 frei mit eigenen Grenzen („200 gp, höchstens ein ungewöhnlicher magischer
