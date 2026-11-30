@@ -23,7 +23,7 @@ Erzeugt von `packages/registry/scripts/anforderungen.mjs`; der Stand ist ein Urt
 | **ersetzt** | anders gelöst als gefordert, mit Absicht — die Anmerkung sagt wie |
 | **verworfen** | entschieden gegen die Anforderung |
 
-Zusammen: 192 steht · 66 teils · 124 offen · 10 ersetzt · 6 verworfen — 398 Stories in 84 Features und 12 Epics.
+Zusammen: 193 steht · 66 teils · 124 offen · 10 ersetzt · 6 verworfen — 399 Stories in 84 Features und 12 Epics.
 
 | Epic | Stories | Stand |
 |---|---|---|
@@ -31,7 +31,7 @@ Zusammen: 192 steht · 66 teils · 124 offen · 10 ersetzt · 6 verworfen — 39
 | [EP-02 Zugang & Betrieb](#ep-02-zugang--betrieb) | 51 | 28 steht · 8 teils · 12 offen · 1 ersetzt · 2 verworfen |
 | [EP-03 Kreaturen & Figuren](#ep-03-kreaturen--figuren) | 30 | 19 steht · 2 teils · 8 offen · 1 ersetzt |
 | [EP-04 Spielererlebnis](#ep-04-spielererlebnis) | 44 | 7 steht · 14 teils · 23 offen |
-| [EP-05 Kampagne & Sitzungen](#ep-05-kampagne--sitzungen) | 34 | 18 steht · 4 teils · 12 offen |
+| [EP-05 Kampagne & Sitzungen](#ep-05-kampagne--sitzungen) | 35 | 19 steht · 4 teils · 12 offen |
 | [EP-06 Welt & Lore](#ep-06-welt--lore) | 18 | 8 steht · 2 teils · 6 offen · 2 ersetzt |
 | [EP-07 Regeln & Nachschlagen](#ep-07-regeln--nachschlagen) | 29 | 13 steht · 3 teils · 13 offen |
 | [EP-08 Live-Spiel](#ep-08-live-spiel) | 33 | 14 steht · 6 teils · 12 offen · 1 ersetzt |
@@ -494,6 +494,7 @@ Kampagnenmanager, Bereich Story (Arcs, Quests, Szenen), Sitzungen und Vorbereitu
 | [[REQ-190]] | Schnellerfassung im Spiel | 3 | **steht** | Schnellerfassung an der Sitzung |
 | [[REQ-280]] | Umschalter Vorbereitung und Spiel | 4 | **offen** | ob nötig, ist offen |
 | [[REQ-282]] | Sitzungsansicht für das Spiel | 2 | **offen** | Vorbereitungsseite steht (REQ-078), Spielansicht nicht |
+| [[REQ-399]] | Sitzung zeigt Board und Kapitel, Board lädt sichtbar und schnell | 2 | **steht** | Sitzung (30.11.2026): `se-boards` und `se-chapters` ganz oben in `Session.full` (Migration 173); Element `collection` mit `show: 'expand'` (aufgeklappt `nw-blatt`, nachgeladen); Board-Kacheln zeigen beim Laden Titel und Ladeanzeige (`apps/web/src/app/boards/board.ts`, `laedt`), Kurzfassung über `/api/list` zuerst; Sammelabruf am Server ohne Durchlauf je Karte (`anpassZiele`, `uebernahmeZiele`, `bilderVon`, Registerstempel je Anfrage). E2E `apps/web/e2e/sitzung-board-kapitel.spec.ts`. |
 
 ### F-032 Begegnungen
 
