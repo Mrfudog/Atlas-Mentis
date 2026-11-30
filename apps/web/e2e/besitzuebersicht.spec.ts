@@ -31,6 +31,9 @@ test('the player opens the holdings of a street: map in the middle, one row per 
   });
   const besitzer = await api.anlegen('leitung', 'Creature', eindeutig('Lord of the alley'), { fields: fertig });
   const stiller = await api.anlegen('leitung', 'Creature', eindeutig('Silent partner'), { fields: { ...fertig, 'Visibility.audience': 'gm' } });
+  /* Der Vorrat der Gruppe (Nachtrag): ihr Inventar mit vier Balken. */
+  const truhe = await api.anlegen('leitung', 'Inventory', eindeutig('Group chest'), { fields: fertig, relations: [{ type: 'holds', to: holz.id, props: { qty: 4 } }] });
+  const gruppe = await api.anlegen('leitung', 'Party', eindeutig('Alley party'), { fields: fertig, relations: [{ type: 'carries', to: truhe.id, props: {} }] });
   const strasse = await api.anlegen('leitung', 'Place', eindeutig('Crooked alley'), {
     fields: { ...fertig, 'Description.description': 'A narrow street of shops.' },
   });
@@ -38,7 +41,7 @@ test('the player opens the holdings of a street: map in the middle, one row per 
     fields: { ...fertig, 'Place.stage': 0, 'Tavern.drinks': 1, 'Tavern.appeal': 20, 'Tavern.reputation': 1 },
     relations: [
       { type: 'partOf', to: strasse.id, props: { rank: 1 } },
-      { type: 'ownedBy', to: besitzer.id, props: {} },
+      { type: 'ownedBy', to: gruppe.id, props: {} },
     ],
   });
   const schmiede = await api.anlegen('leitung', 'Place', eindeutig('Steam smithy'), {
@@ -69,7 +72,11 @@ test('the player opens the holdings of a street: map in the middle, one row per 
   await expect(reihe).toContainText('Metal +1');
   await expect(reihe).toContainText(besitzer.name);
   await expect(reihe).toContainText('725 gp');
-  await expect(reihe).toContainText(`10 × ${holz.name}`);
+  /* Je Material: vorhanden im Gruppeninventar / gebraucht, mit Absprung ins Inventar. */
+  await expect(reihe).toContainText(`4 / 10 ${holz.name}`);
+  await expect(reihe.getByRole('link', { name: '4 / 10' })).toHaveAttribute('href', `/artikel/${truhe.id}`);
+  const vorrat = spielerin.getByRole('region', { name: 'Party resources' });
+  await expect(vorrat.getByRole('link', { name: `4 × ${holz.name}` })).toHaveAttribute('href', `/artikel/${truhe.id}`);
   await expect(reihe).toContainText(steinmetz.name);
   await expect(reihe).toContainText('Friendly with the smiths.');
   /* Was die Spielerin nicht sehen darf, steht nicht da. */
@@ -84,7 +91,7 @@ test('the player opens the holdings of a street: map in the middle, one row per 
   await leitung.goto(`/artikel/${strasse.id}?view=holdings`);
   const ihreReihe = leitung.getByRole('region', { name: 'Buildings' }).locator(`tr[data-id="${schmiede.id}"]`);
   await expect(ihreReihe).toContainText(stiller.name);
-  await expect(ihreReihe).toContainText(`2 × ${erz.name}`);
+  await expect(ihreReihe).toContainText(`0 / 2 ${erz.name}`);
   await expect(leitung.locator('[data-el="hold-map"]')).toBeVisible();
   void karte;
 });

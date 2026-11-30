@@ -326,10 +326,10 @@ export const EDGE_READERS: readonly EdgeReader[] = [
     uses: {
       [M + 'development.ts']: ['buildOption', 'hasStage', 'needs', 'requires'],
       /* Die Besitzübersicht (REQ-400): Besitzer, wer den Laden führt, wer ihn hält, die Strasse. */
-      [M + 'holdings.ts']: ['controls', 'ownedBy', 'partOf', 'shopkeeper'],
+      [M + 'holdings.ts']: ['carries', 'controls', 'holds', 'ownedBy', 'partOf', 'shopkeeper'],
       /* Abzeichen je Marker der Karte, Vorschlag, Bestätigung und Ausbau. */
       [S + 'ausbau.ts']: ['buildOption', 'hasStage', 'marker'],
-      [S + 'besitz.ts']: ['buildOption', 'controls', 'hasStage', 'mapOf', 'needs', 'ownedBy', 'partOf', 'requires', 'shopkeeper'],
+      [S + 'besitz.ts']: ['buildOption', 'carries', 'controls', 'hasStage', 'holds', 'instanceOf', 'mapOf', 'needs', 'ownedBy', 'partOf', 'requires', 'shopkeeper'],
     },
   },
   {

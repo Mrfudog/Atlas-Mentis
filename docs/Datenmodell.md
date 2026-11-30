@@ -1835,6 +1835,12 @@ gerechnet wird beim Lesen.
   Ressourcen, Voraussetzungen und `ready`. Ein Sieb für Gebäude, Stufen,
   Materialien, Besitzer und Karte (P1); geholt erst, wenn die Ansicht
   gezeichnet wird.
+- **Der Vorrat der Gruppe** (Nachtrag 30.11.): die Gruppe, der ein Gebäude
+  der Strasse gehört (`ownedBy` → Party), sonst die erste der laufenden
+  Kampagne; ihr Inventar samt Behältern darin (`inventoriesOf`), je
+  Grundartikel gezählt ohne Reserviertes (`stockOf`). An jeder Ressource
+  der nächsten Stufe steht `have` und das Inventar `in` (Absprung), an der
+  Stufe `stocked` (`withStock`); die Route liefert den Vorrat als `party`.
 
 **Was darauf aufbaut:** im **Siedlungsbau** ist eine Siedlung oder ein
 Distrikt der Ort, an dem die Gebäude mit `partOf` hängen; die Stufen aus

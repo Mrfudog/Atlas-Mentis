@@ -76,7 +76,7 @@ const APP: AppTerm[] = [
     sort: 'app',
     aliases: ['Holdings view', 'Owner', 'Owned by'],
     definition: 'The view of a street, district or settlement with its map in the middle and one row per building: stage, bonus, owner, and the next stage with its gold, materials and requirements. Who owns a building is the edge “owned by” — a creature, the party or a faction.',
-    effect: 'Chosen under Views on any place a map belongs to (“map of”). Rows come from the server and are sieved: players see the same view with less in it. Owners show who owns a building, else who keeps the shop; factions that control it are marked.',
+    effect: 'Chosen under Views on any place a map belongs to (“map of”). Rows come from the server and are sieved: players see the same view with less in it. Owners show who owns a building, else who keeps the shop; factions that control it are marked. Beside each material stands what the party inventory holds (9 / 12) with a link to it, and below the rows the party’s resources.',
     example: 'Trollskull Alley under Holdings: the street map, then the tavern with its evening, the carpenter at stage 1 owned by Renaer, the smithy whose next stage needs a mason first.',
     translations: { de: 'Besitzübersicht' },
     see: '/handbook#workflows',

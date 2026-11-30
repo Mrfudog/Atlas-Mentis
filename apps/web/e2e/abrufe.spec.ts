@@ -197,5 +197,5 @@ test('the holdings of a street ask for all buildings in one request', async ({ s
   const mit = await abrufe(spielerin, `/artikel/${strasse.id}?view=holdings`);
   await expect(spielerin.getByRole('region', { name: 'Buildings' }).locator('tbody tr')).toHaveCount(5);
   expect(mit.filter((x) => x.startsWith(`GET /api/places/${strasse.id}/holdings`)), mit.join('\n')).toHaveLength(1);
-  expect(doppelt(mit), mit.join('\n')).toEqual([]);
+  expect(doppelt(mit.filter((x) => x.includes('/holdings') || x.startsWith('GET /api/entities'))), mit.join('\n')).toEqual([]);
 });

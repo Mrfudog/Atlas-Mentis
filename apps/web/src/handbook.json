@@ -434,7 +434,7 @@
             "3. Create the stages as Building stage articles: bonus, gold, requirements as a sentence; draw “needs” to the materials with a quantity and “requires” to a stage that must be reached first. Hang them on the building (or on what it is run as) with “has stage” and the stage number; set the building’s Stage field.",
             "4. Draw “owned by” from the building to its owner — a character, the party or a faction. Factions that hold it keep their “controls”.",
             "5. On a tavern fill cook, kitchen bonus, drinks, appeal, reputation and contentment; leave Alley empty and the street computes it. The success of an evening appears on the tavern and in its row.",
-            "6. Players open the street, choose Holdings, and read the map and the rows; the same stages serve every settlement, district or faction whose buildings name them."
+            "6. Players open the street, choose Holdings, and read the map and the rows; beside each material they see how much of it the party inventory holds (9 / 12) and jump to it, and below the rows the party’s resources. The party is the one that owns a building of the street, else the party of the campaign. The same stages serve every settlement, district or faction whose buildings name them."
           ]
         },
         {

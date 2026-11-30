@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { BuildingRow } from '@nw/model';
 import { Api, ApiError, type Besitzuebersicht } from '../kern/api';
@@ -94,9 +94,17 @@ import { TaverneTeil, zahl } from './taverne';
                     @if (z.next?.resources?.length) {
                       <ul class="liste">
                         @for (m of z.next!.resources; track m.id) {
-                          <li>{{ zahl(m.qty) }} × <a [routerLink]="['/artikel', m.id]" [nwQuick]="m.id">{{ m.name }}</a></li>
+                          <li [class.fehlt]="d.party && (m.have ?? 0) < m.qty">
+                            @if (d.party) {
+                              <a class="vorrat" [routerLink]="['/artikel', m.in ?? d.party.inventory ?? d.party.id]" [title]="'In the party inventory: ' + zahl(m.have ?? 0) + ' of ' + zahl(m.qty) + ' — open it'">{{ zahl(m.have ?? 0) }} / {{ zahl(m.qty) }}</a>&ngsp;
+                            } @else {
+                              {{ zahl(m.qty) }} ×
+                            }
+                            <a [routerLink]="['/artikel', m.id]" [nwQuick]="m.id">{{ m.name }}</a>
+                          </li>
                         }
                       </ul>
+                      @if (d.party && z.next?.stocked) { <small class="genug">all in the party inventory</small> }
                     } @else {
                       <span class="dim">—</span>
                     }
@@ -105,6 +113,26 @@ import { TaverneTeil, zahl } from './taverne';
               }
             </tbody>
           </table>
+        }
+        @if (d.party; as p) {
+          <section class="vorratsliste" aria-label="Party resources">
+            <h3>
+              Resources of
+              <a [routerLink]="['/artikel', p.inventory ?? p.id]">{{ p.name }}</a>
+            </h3>
+            @if (p.stock.length) {
+              <ul>
+                @for (x of p.stock; track x.id) {
+                  <li [class.gebraucht]="gebraucht().has(x.id)">
+                    <a [routerLink]="['/artikel', x.where[0]?.id ?? p.inventory ?? p.id]" [title]="'Open ' + (x.where[0]?.name ?? 'the inventory')"><b>{{ zahl(x.qty) }}</b> × {{ x.name }}</a>
+                    @if (gebraucht().has(x.id)) { <small class="dim">needed here</small> }
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="dim">The party inventory is empty.</p>
+            }
+          </section>
         }
       </section>
     } @else {
@@ -126,6 +154,12 @@ import { TaverneTeil, zahl } from './taverne';
     .liste .marke { font-weight: 700; margin-right: 0.2rem; }
     .liste .offen .marke { opacity: 0.8; }
     .satz { font-style: italic; }
+    .vorrat { font-weight: 600; margin-right: 0.25rem; white-space: nowrap; }
+    .fehlt .vorrat { text-decoration-style: dashed; }
+    .genug { display: block; font-style: italic; }
+    .vorratsliste { margin-top: 1rem; }
+    .vorratsliste ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; }
+    .vorratsliste li.gebraucht a { font-weight: 600; }
     .dim { opacity: 0.72; }
     .hinweis { font-style: italic; }
     /* Am Telefon (390 px) wird jede Zeile eine Karte: Beschriftung links, Wert rechts. */
@@ -163,6 +197,8 @@ export class BesitzTeil {
   }
 
   protected readonly zahl = zahl;
+  /** Was eine nächste Stufe dieser Strasse braucht — in der Liste des Vorrats hervorgehoben. */
+  protected readonly gebraucht = computed(() => new Set((this.daten()?.rows ?? []).flatMap((r) => r.next?.resources.map((m) => m.id) ?? [])));
 
   protected optionen(z: BuildingRow): string {
     return z.options.map((o) => o.name).join(', ');

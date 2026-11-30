@@ -20,6 +20,8 @@
 
 import type { Entity } from './types.js';
 import { developmentOf, type BuildingStage, type DevelopmentInfo } from './development.js';
+import { baseArticle } from './instance.js';
+import { insideOf } from './inventory.js';
 
 export const OWNED_BY_RELATION = 'ownedBy';
 export const CONTROLS_RELATION = 'controls';
@@ -47,7 +49,7 @@ export interface BuildingRow {
   /** Die erreichte Stufe als Artikel. */
   current?: { id: string; name: string; yield?: string };
   /** Der nächste Ausbau — mit Kosten, Voraussetzungen und Ressourcen. */
-  next?: BuildingStage & { ready: boolean };
+  next?: BuildingStage & { ready: boolean; stocked?: boolean };
   /** Ein leerer Bauplatz: hier wird gewählt. */
   open: boolean;
   options: { id: string; name: string }[];
@@ -243,4 +245,82 @@ export function buildingRows(
     return rang(ea) - rang(eb) || a.name.localeCompare(b.name);
   });
   return { rows, alley };
+}
+
+// ------------------------------------------------------------ Vorrat der Gruppe
+
+/** Ein Gegenstand im Inventar der Gruppe, nach Grundartikel gezählt (Nachtrag REQ-400). */
+export interface StockEntry {
+  /** Der Grundartikel (`baseArticle`) — dieselbe Id wie an `needs`. */
+  id: string;
+  name: string;
+  qty: number;
+  /** In welchen Inventaren er liegt — der Absprung führt dorthin. */
+  where: { id: string; name: string }[];
+}
+
+/**
+ * **Die Inventare eines Trägers**: was er trägt (`carries`) und, rekursiv,
+ * die Behälter darin — ein Sack in der Truhe der Gruppe zählt mit, wie
+ * beim Handwerk (T-127).
+ */
+export function inventoriesOf(holder: Entity, byId: ReadonlyMap<string, Entity>): string[] {
+  const raus = new Set<string>();
+  for (const r of holder.relations ?? []) {
+    if (r.type !== 'carries') continue;
+    raus.add(r.to);
+    for (const h of byId.get(r.to)?.relations ?? []) if (h.type === 'holds') for (const i of insideOf(h.to, byId)) raus.add(i);
+  }
+  return [...raus];
+}
+
+/**
+ * **Was die Gruppe hat** (Nachtrag REQ-400): je Grundartikel die Menge aus
+ * den gegebenen Inventaren, ohne Reserviertes (ein Fertigungsauftrag hält
+ * es fest). `get` liefert nur Sichtbares — ein Stück, das der Betrachter
+ * nicht sieht, zählt nicht. Sortiert nach Name.
+ */
+export function stockOf(
+  inventories: readonly string[],
+  byId: ReadonlyMap<string, Entity>,
+  get: (id: string) => Entity | undefined,
+  name: (e: Entity) => string,
+): StockEntry[] {
+  const raus = new Map<string, StockEntry>();
+  for (const inv of inventories) {
+    const behaelter = get(inv);
+    if (!behaelter) continue;
+    for (const r of behaelter.relations ?? []) {
+      if (r.type !== 'holds' || (r.props as { reservedFor?: unknown } | undefined)?.reservedFor) continue;
+      if (!get(r.to)) continue;
+      const basis = baseArticle(byId, r.to);
+      const artikel = get(basis) ?? get(r.to)!;
+      const roh = Number((r.props as { qty?: unknown } | undefined)?.qty ?? 1);
+      const qty = Number.isFinite(roh) && roh > 0 ? roh : 1;
+      const x = raus.get(basis) ?? { id: basis, name: name(artikel), qty: 0, where: [] };
+      x.qty += qty;
+      if (!x.where.some((w) => w.id === inv)) x.where.push({ id: inv, name: name(behaelter) });
+      raus.set(basis, x);
+    }
+  }
+  return [...raus.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * **Was davon vorhanden ist** (Nachtrag REQ-400): setzt an jeder Ressource
+ * der nächsten Stufe `have` (die Menge im Vorrat, 0 wenn keine) und an der
+ * Stufe `stocked`, ob alles da ist.
+ */
+export function withStock(rows: BuildingRow[], stock: readonly StockEntry[]): BuildingRow[] {
+  const menge = new Map(stock.map((s) => [s.id, s]));
+  for (const row of rows) {
+    const n = row.next;
+    if (!n) continue;
+    n.resources = n.resources.map((r) => {
+      const s = menge.get(r.id);
+      return { ...r, have: s?.qty ?? 0, ...(s?.where[0] ? { in: s.where[0].id } : {}) };
+    });
+    n.stocked = n.resources.length > 0 && n.resources.every((r) => (r.have ?? 0) >= r.qty);
+  }
+  return rows;
 }

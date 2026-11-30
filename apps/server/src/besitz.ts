@@ -29,16 +29,22 @@ import {
   STAGE_RELATION,
   buildingRows,
   businessOf,
+  inventoriesOf,
+  partiesOf,
+  stockOf,
+  withStock,
   entityName,
   primaryInterface,
   tavernInputs,
   typeChain,
   type BuildingRow,
   type Entity,
+  type StockEntry,
   type TavernAccount,
 } from '@nw/model';
 import type { User } from './auth.js';
 import type { Repository } from './repo.js';
+import { kontoKampagne } from './kampagne.js';
 
 const PLACE = 'Place';
 const MAP = 'Map';
@@ -63,6 +69,30 @@ export interface Besitzuebersicht {
   /** Die Gasse: mittlere Stufe der betriebenen Gebäude, `null` ohne. */
   alley: number | null;
   rows: BuildingRow[];
+  /**
+   * Der Vorrat der Gruppe (Nachtrag REQ-400): ihr Inventar mit Absprung
+   * und je Grundartikel die Menge. Fehlt, wenn es keine Gruppe gibt oder
+   * der Betrachter ihr Inventar nicht sieht.
+   */
+  party?: { id: string; name: string; inventory?: string; stock: StockEntry[] };
+}
+
+/**
+ * **Welche Gruppe zählt**: eine Gruppe, der ein Gebäude der Strasse gehört
+ * (die Taverne der Spielenden), sonst die erste Gruppe der laufenden
+ * Kampagne des Kontos.
+ */
+function gruppeFuer(gebaeude: readonly Entity[], stand: Stand, registry: Awaited<ReturnType<Repository['getRegistry']>>): Entity | null {
+  for (const g of gebaeude) {
+    for (const r of g.relations ?? []) {
+      if (r.type !== OWNED_BY_RELATION) continue;
+      const z = stand.map.get(r.to);
+      if (z && typeChain(registry, primaryInterface(z)).includes('Party')) return z;
+    }
+  }
+  const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
+  if (!kampagne) return null;
+  return partiesOf(stand.map, kampagne.id).find((p) => (p.relations ?? []).some((r) => r.type === 'carries')) ?? partiesOf(stand.map, kampagne.id)[0] ?? null;
 }
 
 /** Ist der Artikel ein Ort (oder eine Art darunter)? */
@@ -122,6 +152,25 @@ export async function besitzuebersicht(deps: Omit<BesitzDeps, 'viewerOf'>, reque
   const ziele = new Set<string>();
   for (const g of gebaeude) for (const z of zieleVon(g, stand.map)) ziele.add(z);
   for (const liste of haelt.values()) for (const f of liste) ziele.add(f.id);
+  /* Der Vorrat der Gruppe: ihre Inventare und was darin liegt, samt Grundartikel. */
+  const gruppe = gruppeFuer(gebaeude, stand, registry);
+  const inventare = gruppe ? inventoriesOf(gruppe, stand.map) : [];
+  for (const inv of inventare) {
+    ziele.add(inv);
+    for (const r of stand.map.get(inv)?.relations ?? []) {
+      if (r.type !== 'holds') continue;
+      ziele.add(r.to);
+      /* Die Vorlagenkette hoch (Stück → Grundartikel), für den Namen. */
+      let e = stand.map.get(r.to);
+      for (let i = 0; e && i < 5; i++) {
+        const t = (e.relations ?? []).find((x) => x.type === 'instanceOf')?.to;
+        if (!t) break;
+        ziele.add(t);
+        e = stand.map.get(t);
+      }
+    }
+  }
+  if (gruppe) ziele.add(gruppe.id);
   const kandidaten = [ort, ...gebaeude, ...karten, ...[...ziele].map((z) => stand.map.get(z)).filter((x): x is Entity => !!x)];
   /* Ein Sieb für alles (P1). */
   const sichtbar = new Map((await deps.sieve(request, kandidaten, stand.map)).map((x) => [x.id, x]));
@@ -132,11 +181,17 @@ export async function besitzuebersicht(deps: Omit<BesitzDeps, 'viewerOf'>, reque
   const halter = new Map([...haelt].map(([g, fs]) => [g, fs.map((f) => sichtbar.get(f.id)).filter((x): x is Entity => !!x)]));
   const { rows, alley } = buildingRows(gesehen, sichtbareGebaeude, get, entityName, halter);
   const karte = karten.map((k) => sichtbar.get(k.id)).find((x): x is Entity => !!x);
+  const sichtbareGruppe = gruppe ? sichtbar.get(gruppe.id) : undefined;
+  const sichtbareInventare = inventare.filter((i) => sichtbar.has(i));
+  const stock = sichtbareGruppe ? stockOf(sichtbareInventare, stand.map, get, entityName) : [];
   return {
     place: { id, name: entityName(gesehen) },
     ...(karte ? { map: { id: karte.id, name: entityName(karte) } } : {}),
     alley,
-    rows,
+    rows: sichtbareGruppe ? withStock(rows, stock) : rows,
+    ...(sichtbareGruppe
+      ? { party: { id: sichtbareGruppe.id, name: entityName(sichtbareGruppe), ...(sichtbareInventare[0] ? { inventory: sichtbareInventare[0] } : {}), stock } }
+      : {}),
   };
 }
 

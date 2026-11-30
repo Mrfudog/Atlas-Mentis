@@ -55,6 +55,10 @@ export interface StageResource {
   id: string;
   name: string;
   qty: number;
+  /** Wie viel davon die Gruppe hat (`withStock`, Nachtrag REQ-400). */
+  have?: number;
+  /** Das Inventar, in dem es liegt — der Absprung. */
+  in?: string;
 }
 
 /** Eine Stufe, die vorher erreicht sein muss (REQ-400); ob sie es ist, sagt `requirementsMet`. */

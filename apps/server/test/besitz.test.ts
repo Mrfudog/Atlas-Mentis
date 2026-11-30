@@ -43,9 +43,15 @@ const artikel: Entity[] = [
   art('c_spy', 'Creature', 'Hidden partner', { Visibility: { audience: 'gm' } }),
   art('f_zhent', 'Faction', 'Zhentarim'),
   art('p_alley', 'Place', 'Trollskull Alley'),
+  art('party_a', 'Party', 'The party', {}, [{ id: 'pa1', type: 'carries', to: 'inv_party', props: {} }]),
+  art('inv_party', 'Inventory', 'Group chest', {}, [
+    { id: 'ip1', type: 'holds', to: 'i_wood', props: { qty: 4 } },
+    { id: 'ip2', type: 'holds', to: 'i_ore', props: { qty: 2 } },
+  ]),
   art('m_alley', 'Map', 'Alley map', { Map: {} }, [{ id: 'mo', type: 'mapOf', to: 'p_alley', props: {} }]),
   art('p_tavern', 'Tavern', 'Trollskull Manor', { Place: { stage: 0 }, Tavern: { cook: 0, kitchen: 1, drinks: 1, appeal: 20, reputation: 1 } }, [
     { id: 't1', type: 'partOf', to: 'p_alley', props: { rank: 1 } },
+    { id: 't2', type: 'ownedBy', to: 'party_a', props: {} },
   ]),
   art('p_carp', 'Shop', 'The Bent Nail', { Place: { stage: 3 } }, [
     { id: 'c1', type: 'partOf', to: 'p_alley', props: { rank: 2 } },
@@ -135,6 +141,28 @@ describe('Besitzübersicht (REQ-400)', () => {
     expect(r.json().error).toMatch(/street, district or settlement/);
     expect((await t.als('Sela', 'GET', '/api/places/c_renaer/holdings')).statusCode).toBe(404);
     expect((await t.app.inject({ method: 'GET', url: '/api/places/p_alley/holdings' })).statusCode).toBe(401);
+  });
+});
+
+describe('Vorrat der Gruppe in der Besitzübersicht (Nachtrag REQ-400)', () => {
+  it('je Ressource die Menge im Gruppeninventar, mit Absprung; dazu der ganze Vorrat', async () => {
+    const t = await aufbau();
+    const l = await t.json<Uebersicht & { party?: { id: string; inventory?: string; stock: { name: string; qty: number }[] } }>('Mira', 'GET', '/api/places/p_alley/holdings');
+    expect(l.party).toMatchObject({ id: 'party_a', inventory: 'inv_party' });
+    expect(l.party!.stock.map((x) => [x.name, x.qty])).toEqual([
+      ['Starmetal ore', 2],
+      ['Unit of Lumber', 4],
+    ]);
+    const smithy = l.rows.find((r) => r.id === 'p_smithy')!;
+    expect(smithy.next?.resources.map((r) => [r.name, r.have, r.qty, r.in])).toEqual([
+      ['Unit of Lumber', 4, 10, 'inv_party'],
+      ['Starmetal ore', 2, 2, 'inv_party'],
+    ]);
+    expect(smithy.next?.stocked).toBe(false);
+    /* Die Spielerin: das verborgene Erz weder im Vorrat noch als Ressource. */
+    const s = await t.json<Uebersicht & { party?: { stock: { name: string }[] } }>('Sela', 'GET', '/api/places/p_alley/holdings');
+    expect(s.party!.stock.map((x) => x.name)).toEqual(['Unit of Lumber']);
+    expect(s.rows.find((r) => r.id === 'p_smithy')!.next?.resources.map((r) => [r.name, r.have])).toEqual([['Unit of Lumber', 4]]);
   });
 });
 

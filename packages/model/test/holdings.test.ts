@@ -4,11 +4,14 @@ import {
   buildingRows,
   developmentOf,
   entityName,
+  inventoriesOf,
   ownersOf,
   reachedStages,
   requirementsMet,
   resourcesOf,
+  stockOf,
   tavernAccount,
+  withStock,
   type Entity,
 } from '../src/index.js';
 
@@ -216,5 +219,58 @@ describe('buildingRows', () => {
   it('ohne Gebäude: keine Zeilen, keine Gasse', () => {
     expect(buildingRows(allee, [], get, entityName)).toEqual({ rows: [], alley: null });
     expect(alleyOf([{ id: 'x', info: null }])).toBeNull();
+  });
+});
+
+describe('Vorrat der Gruppe (Nachtrag REQ-400)', () => {
+  const stueck: Entity = { id: 'pc-wood', interfaces: ['Item'], name: 'Unit of Lumber', components: {}, relations: [{ id: 'io', type: 'instanceOf', to: 'i-wood', props: {} }] };
+  const sack: Entity = { id: 'inv-sack', interfaces: ['Inventory'], name: 'Sack', components: {}, relations: [{ id: 'h3', type: 'holds', to: 'i-stone', props: { qty: 2 } }] };
+  const sackStueck: Entity = { id: 'it-sack', interfaces: ['Item'], name: 'Sack', components: {}, relations: [{ id: 'c2', type: 'carries', to: 'inv-sack', props: {} }] };
+  const truhe: Entity = {
+    id: 'inv-party',
+    interfaces: ['Inventory'],
+    name: 'Group chest',
+    components: {},
+    relations: [
+      { id: 'h1', type: 'holds', to: 'pc-wood', props: { qty: 9 } },
+      { id: 'h2', type: 'holds', to: 'i-wood', props: { qty: 1 } },
+      { id: 'h4', type: 'holds', to: 'i-stone', props: { qty: 3, reservedFor: 'order-1' } },
+      { id: 'h5', type: 'holds', to: 'it-sack', props: {} },
+      { id: 'h6', type: 'holds', to: 'i-secret', props: { qty: 4 } },
+    ],
+  };
+  const gruppe2: Entity = { id: 'party2', interfaces: ['Party'], name: 'Party', components: {}, relations: [{ id: 'c1', type: 'carries', to: 'inv-party', props: {} }] };
+  const welt = new Map([...alle, ...[stueck, sack, sackStueck, truhe, gruppe2].map((e) => [e.id, e] as const)]);
+  const sieht = (id: string) => (id === 'i-secret' ? undefined : welt.get(id));
+
+  it('zählt nach Grundartikel, mit Behältern darin, ohne Reserviertes und Unsichtbares', () => {
+    const inv = inventoriesOf(gruppe2, welt);
+    expect(inv).toEqual(['inv-party', 'inv-sack']);
+    const s = stockOf(inv, welt, sieht, entityName);
+    expect(s.map((x) => [x.name, x.qty, x.where.map((w) => w.id)])).toEqual([
+      ['Sack', 1, ['inv-party']],
+      ['Unit of Lumber', 10, ['inv-party']],
+      ['Unit of Stone', 2, ['inv-sack']],
+    ]);
+  });
+
+  it('setzt an jeder Ressource, wie viel da ist, und ob alles da ist', () => {
+    const { rows } = buildingRows(allee, [schmiede], get, entityName);
+    const s = stockOf(inventoriesOf(gruppe2, welt), welt, sieht, entityName);
+    const n = withStock(rows, s)[0]!.next!;
+    expect(n.resources.map((r) => [r.name, r.have, r.qty, r.in])).toEqual([
+      ['Unit of Lumber', 10, 12, 'inv-party'],
+      ['Unit of Stone', 2, 5, 'inv-sack'],
+      ['Hidden ore', 0, 1, undefined],
+    ]);
+    expect(n.stocked).toBe(false);
+    const genug = withStock(buildingRows(allee, [schmiede], get, entityName).rows, [
+      { id: 'i-wood', name: 'w', qty: 20, where: [] },
+      { id: 'i-stone', name: 's', qty: 5, where: [] },
+      { id: 'i-secret', name: 'o', qty: 1, where: [] },
+    ]);
+    expect(genug[0]!.next!.stocked).toBe(true);
+    /* Ohne nächste Stufe bleibt die Zeile, wie sie ist. */
+    expect(withStock([{ id: 'x', name: 'x', stage: 1, open: false, options: [], owners: [] }], s)[0]!.next).toBeUndefined();
   });
 });
