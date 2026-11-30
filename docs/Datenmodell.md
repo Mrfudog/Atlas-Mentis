@@ -2040,10 +2040,14 @@ Kante (`props`) kommen vom ersten Treffer. Im Designer nimmt „Also via“
 dem letzten Schritt eine Art dazu, × am Chip lässt sie weg; `pathText`
 schreibt `features | participates`. `types` engt auf
 Arten ein (die `extends`-Kette hoch), `show` sagt Kacheln (`tiles`,
-Vorgabe), Liste (`list`) oder Tabelle (`table`: Name, Art, die Werte der
+Vorgabe), Liste (`list`), Tabelle (`table`: Name, Art, die Werte der
 Kante aus `props` und die Felder aus `fields` als Spalten — was früher
-`edgeTable` war), `view` die Ansicht je Treffer (sonst `quick` bei
-Kacheln, `overview` in Liste und Tabelle) und `viewByType` dieselbe Wahl je
+`edgeTable` war) oder **aufklappbar** (`expand`, REQ-399: je Treffer eine
+Zeile mit Namen und „Open"; aufgeklappt steht der Artikel selbst als
+Blatt, `nw-blatt` — wie ein Kapitel im Buch, samt Lesefluss —, geholt
+erst beim Aufklappen, mit `open` alle beim Öffnen der Seite), `view` die
+Ansicht je Treffer (sonst `quick` bei Kacheln, `full` aufgeklappt,
+`overview` in Liste und Tabelle) und `viewByType` dieselbe Wahl je
 Zielart — **das Element wählt, nicht die Kante**. `sort.by` ordnet nach
 `Time.sort` (Vorgabe, dann Nummer), `name`, `id` oder einem Feld
 `Typ.feld`, `sort.desc` umgekehrt; ein fehlender Wert steht hinten.
@@ -2060,7 +2064,10 @@ jeder sichtbare Artikel, der passt — `types` (mit Untertypen),
 `filter.tags`, `filter.fields` (`Typ.feld:Wert|Wert`), `filter.q`,
 höchstens `limit` (Vorgabe 24); gefragt wird `GET /api/list` wie im
 Kompendium (`collectionQuery`), gesiebt am Server. **Vorgaben:** die
-Session trägt `se-contains` (Migration 144), jede andere Geschichte
+Session trägt `se-contains` (Migration 144) und ganz oben `se-boards`
+(die Boards, die `partOf` auf sie zeigen, Kacheln mit Skizze) und
+`se-chapters` (das Kapitel, dessen Teil sie ist, `Arc`/`Chapter`,
+aufklappbar; Migration 174, REQ-399), jede andere Geschichte
 `st-contains` an `Story` (Arc, Szene, Kampagne; Position 65, nach den
 Teilen), ein Ort `o-within` (Unterorte, Liste) und `o-residents` (wer dort
 lebt, Kacheln; Migration 145); die Szene stellt `st-contains` als Liste

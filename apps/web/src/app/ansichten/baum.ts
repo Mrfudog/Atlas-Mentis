@@ -1,4 +1,4 @@
-import { Component, Directive, InjectionToken, computed, effect, forwardRef, inject, input, signal, untracked } from '@angular/core';
+import { Component, Directive, InjectionToken, ViewContainerRef, type ComponentRef, type Type, computed, effect, forwardRef, inject, input, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import {
@@ -52,6 +52,32 @@ export const SAMMLUNGSTIEFE = new InjectionToken<number>('Sammlungstiefe', { pro
 })
 export class Sammelfach {}
 
+/**
+ * **Die Stelle eines nachgeladenen Blatts** (REQ-399): zeichnet die
+ * Komponente, die `import()` brachte, und reicht Artikel und Ansicht
+ * weiter. Klein statt `NgComponentOutlet` — der brächte gut 2 kB ins
+ * Startpaket (P6), und hier braucht es nur zwei Eingaben.
+ */
+@Directive({ selector: '[nwBlattStelle]' })
+export class BlattStelle {
+  private readonly vcr = inject(ViewContainerRef);
+  readonly nwBlattStelle = input.required<Type<unknown>>();
+  readonly blattArtikel = input.required<Entity>();
+  readonly blattAnsicht = input.required<string>();
+  private ref: ComponentRef<unknown> | null = null;
+  constructor() {
+    effect(() => {
+      const typ = this.nwBlattStelle();
+      if (!this.ref || this.ref.componentType !== typ) {
+        this.vcr.clear();
+        this.ref = this.vcr.createComponent(typ);
+      }
+      this.ref.setInput('artikel', this.blattArtikel());
+      this.ref.setInput('ansicht', this.blattAnsicht());
+    });
+  }
+}
+
 /** Eine Collection, wie der Zeichner sie braucht. */
 interface Sammlung {
   anzahl: number;
@@ -94,7 +120,7 @@ const NICHT_ALS_WERT = ['Identity', 'Visibility', 'Source'];
 @Component({
   selector: 'nw-ansichtsbaum',
   /* Die Kurzansicht kennt den Baum und der Baum die Kurzansicht (Collection, T-425): `forwardRef` löst den Kreis. */
-  imports: [NgTemplateOutlet, RouterLink, Stil, Text, Statblock, Zauber, Gegenstand, Kennzahlen, TokenBild, Form, Lesen, Tabellenzeilen, Bild, Struktur, Sammelfach, forwardRef(() => Vorschau)],
+  imports: [NgTemplateOutlet, RouterLink, Stil, Text, Statblock, Zauber, Gegenstand, Kennzahlen, TokenBild, Form, Lesen, Tabellenzeilen, Bild, Struktur, Sammelfach, BlattStelle, forwardRef(() => Vorschau)],
   template: `
     <ng-template #knoten let-el>
       <!-- Das Design des Elements (T-425, E-170): Tokens an Kopf, Fläche, Rahmen, Text. -->
@@ -262,6 +288,39 @@ const NICHT_ALS_WERT = ['Identity', 'Visibility', 'Source'];
                           <a class="kname" [routerLink]="['/artikel', h.entity.id]">{{ name(h.entity) }}</a>
                           <nw-vorschau [id]="h.entity.id" [ansicht]="ansichtFuer(el, h.entity)" [eingebettet]="true" [rueck]="false" />
                         </article>
+                      }
+                    </div>
+                  } @else if (el.show === 'expand') {
+                    <!-- Aufklappbar (REQ-399): je Treffer eine Zeile; aufgeklappt der Artikel selbst, wie ein Kapitel im Buch.
+                         Gezeichnet erst beim Aufklappen — eine Sitzung mit drei Kapiteln lädt nicht drei Kapitel. -->
+                    <div class="sammelauf">
+                      @for (h of g.hits; track h.entity.id) {
+                        <details
+                          class="sammelzeile"
+                          nwSammelfach
+                          [attr.data-id]="h.entity.id"
+                          [open]="offen(el, h.entity.id)"
+                          (toggle)="umschalten(el, h.entity.id, $event)"
+                        >
+                          <summary>
+                            <span class="kname">{{ name(h.entity) }}</span>
+                            @if (!g.label) {
+                              <span class="art">{{ artName(h.entity) }}</span>
+                            }
+                            <a class="oeffnen" [routerLink]="['/artikel', h.entity.id]" (click)="$event.stopPropagation()">Open</a>
+                          </summary>
+                          @if (offen(el, h.entity.id)) {
+                            <!-- Das Blatt kommt nachgeladen (import()): es zeichnet selbst wieder Bäume — ein
+                                 Kreis, den Angular statisch nicht auflöst (NG0919) —, und ins Startpaket gehört es nicht. -->
+                            @if (blatt(); as B) {
+                              <div class="blattfach">
+                                <ng-container [nwBlattStelle]="B" [blattArtikel]="h.entity" [blattAnsicht]="ansichtFuer(el, h.entity)" />
+                              </div>
+                            } @else {
+                              <p class="sammel-laedt" role="status">Loading…</p>
+                            }
+                          }
+                        </details>
                       }
                     </div>
                   } @else if (el.show === 'table') {
@@ -604,6 +663,31 @@ export class Ansichtsbaum {
       incoming: (id) => this.eingehend(id),
     });
     return hits[0]?.entity ?? null;
+  }
+
+  /**
+   * **Was aufgeklappt ist** (REQ-399), je Element und Treffer. Ohne Eintrag
+   * gilt `open` des Elements; ein Klick merkt sich die Wahl, solange die
+   * Seite steht.
+   */
+  private readonly klappe = signal<ReadonlyMap<string, boolean>>(new Map());
+  protected offen(el: LayoutElement, id: string): boolean {
+    const auf = this.klappe().get(`${el.id}|${id}`) ?? !!el.open;
+    if (auf) this.blattLaden();
+    return auf;
+  }
+  /** Das Blatt (`nw-blatt`), geholt beim ersten Aufklappen — nicht statisch: Blatt zeichnet Bäume, Baum Blätter. */
+  protected readonly blatt = signal<Type<unknown> | null>(null);
+  private blattKommt = false;
+  private blattLaden(): void {
+    if (this.blattKommt) return;
+    this.blattKommt = true;
+    void import('../artikel/blatt').then((m) => this.blatt.set(m.Blatt));
+  }
+  protected umschalten(el: LayoutElement, id: string, ev: Event): void {
+    const auf = (ev.target as HTMLDetailsElement | null)?.open ?? false;
+    if (auf === this.offen(el, id)) return;
+    this.klappe.update((m) => new Map(m).set(`${el.id}|${id}`, auf));
   }
 
   /** In welcher Ansicht ein Treffer steht: das Element wählt, je Zielart (E-172). */

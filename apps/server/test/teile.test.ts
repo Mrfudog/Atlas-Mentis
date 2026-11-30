@@ -217,7 +217,7 @@ type Rufe = Awaited<ReturnType<typeof aufbau>>['rufe'];
 async function sammlung(rufe: Rufe, wer: string, id: string): Promise<string[]> {
   const registry = (await rufe(wer, 'GET', '/api/registry')).json() as Registry;
   const e = (await rufe(wer, 'GET', `/api/entities/${id}`)).json() as Entity;
-  const el = pickView(e, registry, 'full', { exact: true }).layout.find((x) => x.el === 'collection');
+  const el = pickView(e, registry, 'full', { exact: true }).layout.find((x) => x.el === 'collection' && x.id !== 'se-boards' && x.id !== 'se-chapters');
   if (!el) return [];
   const rueck = (await rufe(wer, 'GET', `/api/entities/${id}/backlinks`)).json() as { relation: { type: string; props?: Record<string, unknown> }; from: { id: string } }[];
   const incoming: IncomingEdge[] = rueck.map((b) => ({ type: b.relation.type, from: b.from.id, props: b.relation.props }));

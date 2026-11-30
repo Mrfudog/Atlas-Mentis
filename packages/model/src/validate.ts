@@ -140,7 +140,7 @@ const LayoutElementSchema: z.ZodType<LayoutElement> = z.lazy(() =>
     layout: z.enum(['tree', 'net']).optional(),
     /* Eine Sammlung (T-425): Arten, Darstellung, Ansicht je Treffer, Ordnung. */
     types: z.array(z.string()).optional(),
-    show: z.enum(['tiles', 'list', 'table']).optional(),
+    show: z.enum(['tiles', 'list', 'table', 'expand']).optional(),
     source: z.enum(['linked', 'filter', 'members']).optional(),
     filter: z
       .object({ tags: z.array(z.string()).optional(), fields: z.array(z.string()).optional(), q: z.string().optional() })
