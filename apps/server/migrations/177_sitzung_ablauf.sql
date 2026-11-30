@@ -14,7 +14,7 @@
 --    in seiner Reihenfolge hinter `se-live`. Nur, wo die Anordnung ein
 --    Array ist und `se-notes` noch fehlt — zweimal laufen ändert nichts.
 --    Kein Artikel und keine Kante wird geändert.
--- Nummer beim Anlegen nachgesehen (30.11.2026): 175 ist die letzte auf preprod, kein offener Zweig hat 176.
+-- Nummer beim Anlegen nachgesehen (30.11.2026): 175 ist die letzte auf preprod, 176 belegt feature/play-dashboards-ebenen (#493); beide fassen andere Zeilen an, die Folge ist gleich.
 
 update relation_def
    set props = jsonb_set(

@@ -2145,7 +2145,7 @@ zeigen, als Board, REQ-401), `se-notes` (Element `notes`: `Notes.note`
 zum Schreiben an Ort und Stelle), `se-contains` (der Ablauf, `show:
 'flow'`, `sort: rank`, `groupBy: 'group'`, REQ-402) und `se-chapters` (das
 Kapitel, dessen Teil sie ist, `Arc`/`Chapter`, aufklappbar; REQ-399), dann
-`se-live` und die Blöcke aus T-151 — jeder mit `fold` (Migration 176),
+`se-live` und die Blöcke aus T-151 — jeder mit `fold` (Migration 177),
 jede andere Geschichte
 `st-contains` an `Story` (Arc, Szene, Kampagne; Position 65, nach den
 Teilen), ein Ort `o-within` (Unterorte, Liste) und `o-residents` (wer dort

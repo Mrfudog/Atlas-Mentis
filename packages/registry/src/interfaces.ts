@@ -1178,7 +1178,7 @@ export const interfaces: Record<string, InterfaceDef> = {
         /* **Das Board selbst, nicht sein Bild** (REQ-401): die Leinwand
            zum Lesen (Hand, REQ-398), mit „Edit" alle Werkzeuge an Ort und
            Stelle. Jeder Bereich der Sitzung ist einklappbar (`fold`,
-           REQ-402), der Stand gilt je Konto. Migration 176 bringt die
+           REQ-402), der Stand gilt je Konto. Migration 177 bringt die
            Anordnung nach dev. */
         {
           id: 'se-boards',
