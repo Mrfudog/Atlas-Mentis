@@ -3543,3 +3543,28 @@ Setzen, das die Leitung rückgängig machen müsste. Als Ereignis steht er
 neben dem Ort, die Leitung sieht ihn und bestätigt — erst dann ändert
 sich der Artikel.
 
+
+### Ausbaustufen sind Artikel, Besitz ist eine Kante, die Taverne rechnet (REQ-399, D103)
+
+**Warum die Stufe jetzt eine eigene Art hat:** an der Regel (D102) war der
+Bonus ihr Text und die Kosten ein Satz an der Kante. Die Besitzübersicht
+soll aber Goldpreis, Material und Voraussetzungen *nebeneinander* zeigen,
+und der Siedlungsbau will prüfen, ob „erst mit Steinmetz" schon gilt. Das
+sind Felder (`bonus`, `gold`, `requirements`) und Kanten (`needs` wie am
+Rezept, `requires`) — und eine Art, die eigene Felder trägt, ist eine
+Zeile und kein Wort. Sie steht unter `Rule`, damit jede Stufe von gestern
+an `hasStage` weiter gilt.
+
+**Warum Besitz eine Kante ist und kein Feld:** eine Schmiede gehört zwei
+Brüdern, eine Taverne der Gruppe, ein Lagerhaus nach der Schlacht den
+Zhentarim. Ein Feld trüge einen Namen als Text, der beim Umbenennen lügt;
+die Kante zeigt auf den Artikel, und „was besitzt die Gruppe?" ist die
+Rückfrage. `shopkeeper` bleibt daneben: wer hinter der Theke steht, ist
+nicht, wem das Haus gehört.
+
+**Warum der Erfolg der Taverne nicht `derived` ist:** eine Rechnung am
+Feld kennt nur die Karten desselben Artikels und schneidet auf ganze
+Zahlen ab. Der Abend braucht die Gasse — die Stufen der Nachbarn — und
+Bruchteile von Gold (0.6 gp am ersten Abend). Also rechnet der Server beim
+Lesen (`tavernAccount`), aus dem, was der Betrachter sieht, und schickt es
+als `refs.tavern` mit.

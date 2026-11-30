@@ -1795,6 +1795,68 @@ flowchart LR
   L -. "business, stage 1" .-> F
 ```
 
+### 9.6b Besitzübersicht, Ausbaustufen als Artikel, Abend der Taverne (REQ-399, D103)
+
+Der Rahmen für **Taverne und Allee**, **Siedlungsbau** und
+**Strassenschlacht**: Gebäude, Stufen und Besitz sind Artikel und Kanten,
+gerechnet wird beim Lesen.
+
+- **Eine Ausbaustufe ist ein eigener Artikel** (`BuildingStage`, unter
+  `Rule`, also weiter Ziel von `hasStage`): `bonus` (eine Zeile; ohne sie
+  gilt der Text), `gold` (Goldpreis), `requirements` (Satz ohne Prüfung).
+  Die **Ressourcen** hängen mit `needs` an (Menge an der Kante — dieselbe
+  Kante wie am Rezept), eine **vorher nötige Stufe** mit `requires`.
+  `requires` gilt als erfüllt, sobald ein Gebäude unter demselben Ort
+  (Strasse, Distrikt, Siedlung) die Stufe erreicht hat oder als das
+  Verlangte betrieben wird (`reachedStages`, `requirementsMet`).
+  Nummer, Kosten im Einzelfall und Ertrag bleiben an `hasStage` (D102).
+  Alte Stufen (`Rule.kind: upgrade`) gelten weiter.
+- **Zugewiesen** wird ein Gebäude über Kanten, die es gibt: `partOf` an
+  Strasse, Distrikt oder Siedlung (die Reihenfolge ist `rank`), `controls`
+  von einer Fraktion. **Besitz** ist neu: `ownedBy` (Ort → Kreatur, Gruppe,
+  Fraktion, `share` an der Kante), gespeichert am Gebäude, „owns" ist die
+  Rückfrage. Wer den Laden *führt*, bleibt `shopkeeper`; in der Zeile
+  steht er nur, wenn kein Besitzer genannt ist.
+- **Die Taverne ist eine Art** (`Tavern`, unter `Place`) mit Eingaben:
+  Koch (Rezeptstufe), Küchenbonus, Getränke, Aussehen, Reputation,
+  Zufriedenheit, Plätze und die **Gasse von Hand**. Der Server rechnet
+  (`tavernAccount`, `refs.tavern`): Ansehen = Gasse/10 + Aussehen/100 +
+  Reputation/10, Verpflegung = Koch × Küche + Getränke, Unterhaltung =
+  Aussehen/100 + Zufriedenheit, **Erfolg = Ansehen × Verpflegung +
+  Unterhaltung** (Gold je Abend). Die **Gasse** ist die mittlere Stufe der
+  betriebenen Gebäude (Stufe ≥ 1) derselben Strasse ohne die Taverne
+  (`alleyOf`) — aus dem, was der Betrachter sieht. Nichts davon wird
+  gespeichert (D8).
+- **Die Besitzübersicht** ist die Ansicht `holdings` (Gruppe `holdings`,
+  gilt für einen Ort, zu dem eine Karte gehört: eingehend `mapOf`): die
+  Karte über den Pfad `mapOf` (Element `map` mit `path`), darunter das
+  Element `buildings`. Dessen Zeilen rechnet `GET /api/places/:id/holdings`
+  (`buildingRows`): Stufe, Bonus, Besitzer, nächste Stufe mit Gold,
+  Ressourcen, Voraussetzungen und `ready`. Ein Sieb für Gebäude, Stufen,
+  Materialien, Besitzer und Karte (P1); geholt erst, wenn die Ansicht
+  gezeichnet wird.
+
+**Was darauf aufbaut:** im **Siedlungsbau** ist eine Siedlung oder ein
+Distrikt der Ort, an dem die Gebäude mit `partOf` hängen; die Stufen aus
+„Mögliche Gebäude" sind `BuildingStage`-Artikel mit Goldpreis und
+Material, und „erst mit Steinmetz" ist `requires`. In der
+**Strassenschlacht** sind die Besitzer Fraktionen (`ownedBy`, `controls`),
+ein erobertes Gebäude wechselt die Kante; was eine Stufe den Truppen gibt,
+steht als Bonus an ihr — die Truppen selbst (REQ-469 im Vault mindlab)
+lesen ihn, sobald es sie gibt.
+
+```mermaid
+flowchart LR
+  M[Map] -- mapOf --> A[Place: Strasse]
+  T[Tavern] -- partOf --> A
+  G[Place: Schmiede] -- partOf --> A
+  G -- "hasStage · 2" --> S2[BuildingStage: Schmiede II]
+  S2 -- "needs · 10" --> I[Item: Bauholz]
+  S2 -- requires --> S0[BuildingStage: Steinmetz I]
+  G -- ownedBy --> O[Creature / Party / Faction]
+  F[Faction] -- controls --> G
+```
+
 ### 9.7 Geld: Betrag, Sorten, Kurs (T-357, Teil 1)
 
 Geld ist **eine ganze Zahl in der kleinsten Sorte** einer Währung und wird

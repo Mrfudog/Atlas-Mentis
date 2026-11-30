@@ -367,6 +367,14 @@
           ]
         },
         {
+          "heading": "Holdings of a street",
+          "text": [
+            "On a street, district or settlement that has a map, choose Holdings under View: the map stands in the middle, below it one row per building — its stage, what the stage brings, who owns it (or keeps the shop, or a faction that controls it), the next stage with its price in gold, the materials it needs and its requirements (✓ met, ✗ not yet).",
+            "A building appears here when it is part of the place (“part of”). Its stages are building stages of their own, its owners “owned by” edges. Players see the same rows with less in them. Developing happens on the building itself (Develop to stage …, GM).",
+            "A tavern shows its evening: standing × fare + entertainment in gold, worked out from cook, kitchen bonus, drinks, appeal, reputation and contentment, and from the alley — the average stage of the buildings run in the same street, unless set by hand."
+          ]
+        },
+        {
           "title": "Views of an article",
           "text": [
             "A row “View” above every article — on its page and when opened from World, Story, Rules or Play — lists every view that applies to it, the most specific first. Full is the page as always; pick another to see the article in it. The choice stays in the address (?view=) and is not saved; in Full edit the row stands for whoever may change the registry.",
