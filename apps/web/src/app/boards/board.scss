@@ -66,6 +66,15 @@ a.knopf {
   color: var(--dim);
   font-size: 0.9rem;
 }
+/* Eine Kachel, deren Artikel noch kommt (REQ-399): Titel und Ladeanzeige. */
+.kommt {
+  color: var(--dim);
+}
+.kachel-laedt {
+  display: grid;
+  place-items: center;
+  min-height: 3rem;
+}
 .fehler,
 .weg-da {
   color: var(--warn);

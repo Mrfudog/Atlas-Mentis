@@ -50,6 +50,7 @@ import { Session } from '../kern/session';
 import { Brett, chainAbove, isBoard, storyOf, type Mangel } from './brett';
 import { Kachel } from './kachel';
 import { Icon } from '../muster/icon';
+import { Ladeanzeige } from '../kern/ladeanzeige';
 import { Abfrage } from './abfrage';
 import { StrukturKachel } from './struktur-kachel';
 import { BoardSuche } from './suche';
@@ -130,6 +131,15 @@ interface Karte {
   ziel: Entity | undefined;
   /** Die Zeile aus der Liste — Name und Art stehen, bevor der ganze Artikel da ist. */
   kurz: Entity | undefined;
+  /**
+   * **Lädt noch** (REQ-399): weder ganz da noch vom Server als fehlend
+   * gemeldet. Dann steht der Titel aus den Namen des Boards mit einer
+   * Ladeanzeige — „Not here" nur, wenn der Server sagt, dass es ihn für
+   * diesen Betrachter nicht gibt.
+   */
+  laedt: boolean;
+  /** Der Name aus den Bezügen des Boards (`refs.names`), solange die Zeile fehlt. */
+  titel: string | undefined;
   ansicht: string;
   bereich: string;
   /** Der Bereich des Boards, in dem die Karte liegt (T-073) — aus der Lage. */
@@ -202,7 +212,7 @@ interface Bzug {
  */
 @Component({
   selector: 'nw-board',
-  imports: [RouterLink, Kachel, Abfrage, StrukturKachel, BoardSuche, BildWahl, Text, Blatt, KartenAnsicht, Icon],
+  imports: [RouterLink, Kachel, Abfrage, StrukturKachel, BoardSuche, BildWahl, Text, Blatt, KartenAnsicht, Icon, Ladeanzeige],
   templateUrl: './board.html',
   styleUrls: ['./board.scss', './werkzeuge.scss'],
   /* Was aus der Suche neu angelegt wird, folgt der Ebene des Boards (T-131). */
@@ -311,6 +321,10 @@ export class Board implements SchnellKontext {
     const kurz = this.bestand.kurz();
     const raus = new Set<string>();
     for (const k of this.kanten()) {
+      /* **Die Kurzfassung zuerst** (REQ-399): Name, Art und Symbol der
+         Kachel aus der Liste (~0,3 s auf dev), während der ganze Artikel
+         noch im Sammelabruf steckt. */
+      if (!voll.has(k.to) && !kurz.has(k.to)) raus.add(k.to);
       for (const rel of voll.get(k.to)?.relations ?? []) {
         if (!voll.has(rel.to) && !kurz.has(rel.to)) raus.add(rel.to);
       }
@@ -366,6 +380,8 @@ export class Board implements SchnellKontext {
     if (!b || !r) return [];
     const voll = this.bestand.voll();
     const byId = this.kennt();
+    const fehlt = this.bestand.fehlt();
+    const namen = this.bestand.namen();
     const z = this.zug();
     const anker = this.anker();
     return this.platzierungen().map((rel) => {
@@ -377,6 +393,8 @@ export class Board implements SchnellKontext {
           platz,
           ziel: undefined,
           kurz: undefined,
+          laedt: false,
+          titel: undefined,
           ansicht: '',
           bereich: 'abfrage',
           liegtIn: anchorAreaOf(anker, z && z.id === rel.id ? z.von : liegt),
@@ -385,6 +403,7 @@ export class Board implements SchnellKontext {
       }
       const ziel = voll.get(rel.to);
       const kurz = ziel ?? byId.get(rel.to);
+      const laedt = !ziel && !fehlt.has(rel.to);
       const liegt = placementOf(rel);
       const platz = z && z.id === rel.id ? z.jetzt : this.mitBereich(liegt, anchorAreaOf(anker, liegt));
       const typ = kurz ? primaryInterface(kurz) : '';
@@ -393,6 +412,8 @@ export class Board implements SchnellKontext {
         platz,
         ziel,
         kurz,
+        laedt,
+        titel: namen.get(rel.to),
         /* Während des Ziehens zählt schon die neue Höhe: wer die Kachel
            grösser zieht, sieht die Karte kommen. */
         /* Wer das Board nicht schreibt, bekommt ohne Wahl den Handzettel (T-339, E-123 a). */

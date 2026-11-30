@@ -488,6 +488,9 @@
                       (pointerdown)="greifen($event, k, 'schieben', true)"
                       ><nw-icon [name]="iconVon(k.ziel ?? k.kurz)" /> {{ name(k.kurz) }}</a
                     >
+                  } @else if (k.laedt) {
+                    <!-- Lädt noch (REQ-399): der Name aus dem Board, nicht „Not here". -->
+                    <p class="kname kommt" [attr.data-laedt]="k.rel.to">{{ k.titel ?? 'Loading…' }}</p>
                   } @else {
                     <p class="kname weg-da">Not here — gone, or not yours to see.</p>
                   }
@@ -509,8 +512,10 @@
                         } @else {
                           <nw-kachel [artikel]="k.ziel" [ansicht]="k.ansicht" [rueck]="rueckVon(k.ziel)" />
                         }
-                      } @else if (k.kurz) {
-                        <p class="laedt">Loading…</p>
+                      } @else if (k.laedt) {
+                        <div class="laedt kachel-laedt">
+                          <nw-ladeanzeige [label]="'Loading ' + (k.titel ?? k.kurz?.name ?? 'card') + ' …'" />
+                        </div>
                       }
                     </div>
                   }
