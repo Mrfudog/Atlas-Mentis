@@ -1347,6 +1347,15 @@ angelegt hat, wer in welcher Ebene schreibt, Tokens (REQ-199). Gelöschtes
 wird nicht übertragen: was auf dev gelöscht ist, bleibt auf prod stehen
 und umgekehrt.
 
+**Nur dev** (Marke `dev-only`, REQ-155): ein Artikel mit dieser Marke
+oder in einer Ebene mit dieser Marke geht nie nach prod — nicht in der
+Auswahl, nicht als Abhängigkeit, und prod weist ihn ab (422), auch wenn
+eine andere Gegenstelle ihn schickt. So lebt die Testfigur, mit der die
+Leitung die Sicht der Spielenden prüft, in der Spielerebene des
+Testkontos, ohne je in die Produktion zu wandern. Zeigt einer Testfigur
+etwas über die **Gruppe**, nicht über die Figur: ein `revealedTo` auf
+sie bliebe in einem übernommenen Artikel als Verweis ins Leere stehen.
+
 **Abhängigkeiten** (Häkchen „with dependencies"): Statblock, Instanz,
 Inventar und Inhalt, Kapitelteile und die Vorlage ganz; Kantenziele und
 Verweise (auch Bilder) einen Schritt. Was dabei mitkommt, steht in der
