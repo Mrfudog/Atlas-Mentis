@@ -3,7 +3,7 @@
 <!-- Erzeugt aus `packages/registry`. Nicht von Hand ändern:
      `pnpm --filter @nw/registry catalogue` schreibt die Datei neu. -->
 
-Stand 2026-11-30. 94 Schnittstellen, 80 Kantenarten.
+Stand 2026-11-30. 96 Schnittstellen, 81 Kantenarten.
 
 Je Art vier Fragen: **welche Felder sie selbst trägt**, **welche sie
 erbt**, **welche Kanten** sie trägt und **wie sie gezeichnet wird**. Geerbtes
@@ -14,7 +14,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 ## World
 
-*Wer und was es gibt.* — 15 Arten.
+*Wer und was es gibt.* — 16 Arten.
 
 ### Armor
 
@@ -66,7 +66,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Quest — `questAbout` → „concerned by"
 - Map — `marker` → „on the map"
 - Map — `territory` → „holds ground on"
-- Recipe — `needs` → „used in"
+- Recipe | BuildingStage — `needs` → „used in"
 - Recipe — `yields` → „made by"
 - Campaign | Party | Creature — `craftsWith` → „crafted differently by"
 - Board — `placed` → „lies on"
@@ -174,6 +174,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten hierher**
 
 - Statblock — `belongsTo` → „statblock of"
+- Place — `ownedBy` → „owns"
 - GlossaryTerm — `explains` → „explained by"
 - Creature — `owes` → „creditor of"
 - Shop | Faction | Creature — `discount` → „discount from"
@@ -340,6 +341,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten hierher**
 
+- Place — `ownedBy` → „owns"
 - GlossaryTerm — `explains` → „explained by"
 - Creature — `memberOf` → „members"
 - Place | Story | Quest | Event | Board | Encounter | Layer | Chapter | BookPart | Rule | Faction — `partOf` → „contains"
@@ -457,7 +459,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Quest — `questAbout` → „concerned by"
 - Map — `marker` → „on the map"
 - Map — `territory` → „holds ground on"
-- Recipe — `needs` → „used in"
+- Recipe | BuildingStage — `needs` → „used in"
 - Recipe — `yields` → „made by"
 - Campaign | Party | Creature — `craftsWith` → „crafted differently by"
 - Board — `placed` → „lies on"
@@ -522,7 +524,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Quest — `questAbout` → „concerned by"
 - Map — `marker` → „on the map"
 - Map — `territory` → „holds ground on"
-- Recipe — `needs` → „used in"
+- Recipe | BuildingStage — `needs` → „used in"
 - Recipe — `yields` → „made by"
 - Campaign | Party | Creature — `craftsWith` → „crafted differently by"
 - Board — `placed` → „lies on"
@@ -574,6 +576,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten hierher**
 
+- Place — `ownedBy` → „owns"
 - GlossaryTerm — `explains` → „explained by"
 - Shop | Faction | Creature — `discount` → „discount from"
 - Creature — `memberOfParty` → „members"
@@ -620,6 +623,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 - `hasStage` → Rule — „has stage"
 - `buildOption` → Rule — „can become"
+- `ownedBy` → Creature | Party | Faction — „owned by"
 - `inCollection` → Collection — „in collection"
 - `partOf` → Place | Story | Event | Layer | Chapter | Rule | Faction — „part of"
 - `describedIn` → Article | Story | BookPart — „described in"
@@ -686,7 +690,6 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - `hasClass` → Class — „class"
 - `hasAncestry` → Ancestry — „ancestry"
 - `hasBackground` → Background — „background"
-- `scoredWith` → AbilityMethod — „scores from"
 - `chose` → Choices — „chose"
 - `owes` → Creature — „owes"
 - `inCollection` → Collection — „in collection"
@@ -708,6 +711,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten hierher**
 
 - Statblock — `belongsTo` → „statblock of"
+- Place — `ownedBy` → „owns"
 - GlossaryTerm — `explains` → „explained by"
 - Creature — `owes` → „creditor of"
 - Shop | Faction | Creature — `discount` → „discount from"
@@ -766,6 +770,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 - `hasStage` → Rule — „has stage"
 - `buildOption` → Rule — „can become"
+- `ownedBy` → Creature | Party | Faction — „owned by"
 - `inCollection` → Collection — „in collection"
 - `partOf` → Place | Story | Event | Layer | Chapter | Rule | Faction — „part of"
 - `sells` → Item | Collection — „sells"
@@ -801,6 +806,67 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - * — `overrides` → „replaced by"
 
 **Gezeichnet** (aus `Shop (angepasst)`): `image`, `description`, `fields` (ohne Place.stage, Place.business), `wares`, `development`, `prose`, `crawl`, `table`, `collection`, `collection`, `relations`
+
+### Tavern
+
+`Tavern` · erbt von `Place` ← `Identity` ← `Prose` ← `Notes` ← `Status` ← `Description` ← `Visibility` ← `Tags` ← `Image` ← `Lore` ← `ReadAloud` ← `Secrets` ← `Source`
+
+**Eigene Felder**
+
+- `cook` *0…5*, `kitchen` *0…3*, `drinks` *0…5*, `appeal` *0…1000*, `reputation` *0…10*, `contentment` *-5…10*, `alley` *0…10*, `seats` *0…∞*
+
+**Geerbte Felder**
+
+- *`Place`* — `kind` *PlaceKind: Reich | Stadt | Distrikt | Gasse | Gebäude | Raum | Wildnis*, `environment` *string*, `state` *hidden | discovered | explored*, `arrival` *long*, `stage` *0…10*, `business` *link → Rule*
+- *`Identity`* — `name` **Pflicht** *string*, `id` **Pflicht** *string*, `aliases` *array*, `cover` *string*, `icon` *icon*
+- *`Prose`* — `paragraph` *long*
+- *`Notes`* — `note` *long*
+- *`Status`* — `status` *State: idea | prepared | ready*
+- *`Description`* — `description` *long*
+- *`Visibility`* — `audience` *Audience: public | campaign | players | gm*, `revealedTo` *link → Creature | Party | Faction*, `hiddenFrom` *link → Creature | Party | Faction*
+- *`Tags`* — `tags` *tags*
+- *`Image`* — `image` *asset*, `caption` *string*, `alt` *string*
+- *`Lore`* — `lore` *long*
+- *`ReadAloud`* — `readaloud` *long*
+- *`Secrets`* — `secret` *long*
+- *`Source`* — `publication` *string*, `page` *string*, `anchor` *string*, `url` *string*, `srd` *boolean*
+
+**Kanten von hier**
+
+- `hasStage` → Rule — „has stage"
+- `buildOption` → Rule — „can become"
+- `ownedBy` → Creature | Party | Faction — „owned by"
+- `inCollection` → Collection — „in collection"
+- `partOf` → Place | Story | Event | Layer | Chapter | Rule | Faction — „part of"
+- `describedIn` → Article | Story | BookPart — „described in"
+- `knowledge` → Information — „knowledge about it"
+- `tableFor` → Table — „rolls on"
+- `route` → Place — „leads to"
+- `inLayer` → Layer — „from"
+- `variantOf` → * — „variant of"
+- `overrides` → * — „replaces"
+
+**Kanten hierher**
+
+- GlossaryTerm — `explains` → „explained by"
+- Creature — `livesIn` → „residents"
+- Place | Story | Quest | Event | Board | Encounter | Layer | Chapter | BookPart | Rule | Faction — `partOf` → „contains"
+- Faction — `controls` → „controlled by"
+- Quest — `questAbout` → „concerned by"
+- Story | Encounter — `happensAt` → „scenes and encounters here"
+- Map — `mapOf` → „maps"
+- Map — `marker` → „on the map"
+- Map — `territory` → „holds ground on"
+- Board — `placed` → „lies on"
+- Event — `involves` → „took part in"
+- Table — `entry` → „rolled on"
+- Place — `route` → „reached from"
+- Campaign — `enables` → „Enabled in"
+- Campaign — `prefers` → „Preferred in"
+- * — `variantOf` → „has variants"
+- * — `overrides` → „replaced by"
+
+**Gezeichnet** (aus `Tavern (angepasst)`): `image`, `description`, `fields` (ohne Place.stage, Place.business), `development`, `prose`, `crawl`, `table`, `collection`, `collection`, `relations`, `tavern`
 
 ### Weapon
 
@@ -852,7 +918,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Quest — `questAbout` → „concerned by"
 - Map — `marker` → „on the map"
 - Map — `territory` → „holds ground on"
-- Recipe — `needs` → „used in"
+- Recipe | BuildingStage — `needs` → „used in"
 - Recipe — `yields` → „made by"
 - Campaign | Party | Creature — `craftsWith` → „crafted differently by"
 - Board — `placed` → „lies on"
@@ -1221,7 +1287,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - * — `variantOf` → „has variants"
 - * — `overrides` → „replaced by"
 
-**Gezeichnet** (aus `Session`): `live`, `collection`, `collection`, `collection`, `collection`, `collection`, `prep`, `description`, `fields`, `prose`, `relations`
+**Gezeichnet** (aus `Session`): `live`, `prep`, `description`, `fields`, `prose`, `relations`, `collection`
 
 ### Story
 
@@ -1286,7 +1352,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 ## Rules
 
-*Woran man sich hält.* — 31 Arten.
+*Woran man sich hält.* — 32 Arten.
 
 ### Ability score method
 
@@ -1294,7 +1360,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Eigene Felder**
 
-- `method` **Pflicht** *array | pointBuy | roll*, `scores` *array*, `budget` *0…∞*, `costs` *object*, `dice` *string*, `count` *1…12*, `scope` *character | party*, `template` *standard-array | point-buy | roll | group-pool*, `adjustments` *object*
+- `method` **Pflicht** *array | pointBuy | roll*, `scores` *array*, `budget` *0…∞*, `costs` *object*, `dice` *string*, `count` *1…12*, `scope` *character | party*
 
 **Geerbte Felder**
 
@@ -1327,10 +1393,10 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Statblock — `composedOf` → „used in"
 - Place | Rule — `hasStage` → „stage of building"
 - Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
 - Rule — `affects` → „affected by"
 - Campaign — `allowsMethod` → „allowed in"
 - GlossaryTerm — `explains` → „explained by"
-- PlayerCharacter — `scoredWith` → „characters scored"
 - Party — `abilityPool` → „pool of"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
 - Place | Story | Quest | Event | Board | Encounter | Layer | Chapter | BookPart | Rule | Faction — `partOf` → „contains"
@@ -1386,6 +1452,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Statblock — `composedOf` → „used in"
 - Place | Rule — `hasStage` → „stage of building"
 - Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -1442,6 +1509,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Statblock — `composedOf` → „used in"
 - Place | Rule — `hasStage` → „stage of building"
 - Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -1505,6 +1573,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Statblock — `composedOf` → „used in"
 - Place | Rule — `hasStage` → „stage of building"
 - Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
 - Rule — `affects` → „affected by"
 - Ancestry — `subraceOf` → „subraces"
 - PlayerCharacter — `hasAncestry` → „ancestry of"
@@ -1571,6 +1640,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Statblock — `composedOf` → „used in"
 - Place | Rule — `hasStage` → „stage of building"
 - Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
 - Rule — `affects` → „affected by"
 - PlayerCharacter — `hasBackground` → „background of"
 - GlossaryTerm — `explains` → „explained by"
@@ -1590,6 +1660,65 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - * — `overrides` → „replaced by"
 
 **Gezeichnet** (aus `Background (angepasst)`): `image`, `description`, `originOverview`, `fields`, `linked`, `prose`, `parts`, `composed`, `usedBy`, `standing`, `relations`
+
+### Building stage
+
+`BuildingStage` · erbt von `Rule` ← `Identity` ← `Prose` ← `Notes` ← `Status` ← `Description` ← `Visibility` ← `Tags` ← `Source` ← `Vars`
+
+**Eigene Felder**
+
+- `bonus` *string*, `gold` *0…∞*, `requirements` *long*
+
+**Geerbte Felder**
+
+- *`Rule`* — `kind` *RuleKind: rule | travel | sense | reward | boon | option | upgrade | facility | card | system*, `autolink` *boolean*, `key` *string*, `graph` *object*
+- *`Identity`* — `name` **Pflicht** *string*, `id` **Pflicht** *string*, `aliases` *array*, `cover` *string*, `icon` *icon*
+- *`Prose`* — `paragraph` *long*
+- *`Notes`* — `note` *long*
+- *`Status`* — `status` *State: idea | prepared | ready*
+- *`Description`* — `description` *long*
+- *`Visibility`* — `audience` *Audience: public | campaign | players | gm*, `revealedTo` *link → Creature | Party | Faction*, `hiddenFrom` *link → Creature | Party | Faction*
+- *`Tags`* — `tags` *tags*
+- *`Source`* — `publication` *string*, `page` *string*, `anchor` *string*, `url` *string*, `srd` *boolean*
+- *`Vars`* — `bindings` *object*
+
+**Kanten von hier**
+
+- `hasStage` → Rule — „has stage"
+- `requires` → Rule — „requires"
+- `affects` → Rule — „affects"
+- `casts` → Spell — „casts"
+- `inCollection` → Collection — „in collection"
+- `partOf` → Place | Story | Event | Layer | Chapter | Rule | Faction — „part of"
+- `describedIn` → Article | Story | BookPart — „described in"
+- `knowledge` → Information — „knowledge about it"
+- `needs` → Item | MaterialGroup — „needs"
+- `inLayer` → Layer — „from"
+- `variantOf` → * — „variant of"
+- `overrides` → * — „replaces"
+
+**Kanten hierher**
+
+- Statblock — `composedOf` → „used in"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
+- Rule — `affects` → „affected by"
+- GlossaryTerm — `explains` → „explained by"
+- Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
+- Place | Story | Quest | Event | Board | Encounter | Layer | Chapter | BookPart | Rule | Faction — `partOf` → „contains"
+- Quest — `questAbout` → „concerned by"
+- Map — `marker` → „on the map"
+- Map — `territory` → „holds ground on"
+- Board — `placed` → „lies on"
+- Event — `involves` → „took part in"
+- Table — `entry` → „rolled on"
+- Campaign — `enables` → „Enabled in"
+- Campaign — `prefers` → „Preferred in"
+- * — `variantOf` → „has variants"
+- * — `overrides` → „replaced by"
+
+**Gezeichnet** (aus `(Vorgabe)`): `image`, `description`, `fields`, `linked`, `prose`, `parts`, `composed`, `usedBy`, `standing`, `relations`
 
 ### Class
 
@@ -1637,6 +1766,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Statblock — `composedOf` → „used in"
 - Place | Rule — `hasStage` → „stage of building"
 - Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
 - Rule — `affects` → „affected by"
 - Subclass — `subclassOf` → „subclasses"
 - PlayerCharacter — `hasClass` → „taken by"
@@ -1697,6 +1827,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Statblock — `composedOf` → „used in"
 - Place | Rule — `hasStage` → „stage of building"
 - Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -1759,6 +1890,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Condition — `stageOf` → „has stages"
 - Place | Rule — `hasStage` → „stage of building"
 - Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -1819,6 +1951,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Condition — `stageOf` → „has stages"
 - Place | Rule — `hasStage` → „stage of building"
 - Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -1881,6 +2014,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Statblock — `composedOf` → „used in"
 - Place | Rule — `hasStage` → „stage of building"
 - Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -1938,6 +2072,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Statblock — `composedOf` → „used in"
 - Place | Rule — `hasStage` → „stage of building"
 - Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Campaign — `allowsEquipment` → „allowed in"
@@ -1998,6 +2133,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Statblock — `composedOf` → „used in"
 - Place | Rule — `hasStage` → „stage of building"
 - Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - PlayerCharacter — `chose` → „chosen by"
@@ -2059,6 +2195,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Statblock — `composedOf` → „used in"
 - Place | Rule — `hasStage` → „stage of building"
 - Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - PlayerCharacter — `chose` → „chosen by"
@@ -2117,6 +2254,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Statblock — `composedOf` → „used in"
 - Place | Rule — `hasStage` → „stage of building"
 - Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -2272,6 +2410,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Statblock — `composedOf` → „used in"
 - Place | Rule — `hasStage` → „stage of building"
 - Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -2334,6 +2473,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Statblock — `composedOf` → „used in"
 - Place | Rule — `hasStage` → „stage of building"
 - Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -2432,6 +2572,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Statblock — `composedOf` → „used in"
 - Place | Rule — `hasStage` → „stage of building"
 - Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -2489,6 +2630,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Statblock — `composedOf` → „used in"
 - Place | Rule — `hasStage` → „stage of building"
 - Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -2499,7 +2641,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Quest — `questAbout` → „concerned by"
 - Map — `marker` → „on the map"
 - Map — `territory` → „holds ground on"
-- Recipe — `needs` → „used in"
+- Recipe | BuildingStage — `needs` → „used in"
 - Board — `placed` → „lies on"
 - Event — `involves` → „took part in"
 - Table — `entry` → „rolled on"
@@ -2598,6 +2740,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Statblock — `composedOf` → „used in"
 - Place | Rule — `hasStage` → „stage of building"
 - Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -2654,6 +2797,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Statblock — `composedOf` → „used in"
 - Place | Rule — `hasStage` → „stage of building"
 - Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -2711,6 +2855,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Statblock — `composedOf` → „used in"
 - Place | Rule — `hasStage` → „stage of building"
 - Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
 - Rule — `affects` → „affected by"
 - Statblock | PlayerCharacter | Item | Subclass | Ancestry | Feat | Faction | Rule — `casts` → „cast by"
 - Class | Subclass — `spellList` → „on the spell list of"
@@ -2835,6 +2980,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Statblock — `composedOf` → „used in"
 - Place | Rule — `hasStage` → „stage of building"
 - Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - PlayerCharacter — `chose` → „chosen by"
@@ -2893,6 +3039,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Statblock — `composedOf` → „used in"
 - Place | Rule — `hasStage` → „stage of building"
 - Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
 - Rule — `affects` → „affected by"
 - Campaign — `allowsSubstitution` → „allowed in"
 - GlossaryTerm — `explains` → „explained by"
@@ -2997,6 +3144,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Statblock — `composedOf` → „used in"
 - Place | Rule — `hasStage` → „stage of building"
 - Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -3053,6 +3201,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Statblock — `composedOf` → „used in"
 - Place | Rule — `hasStage` → „stage of building"
 - Place — `buildOption` → „possible at"
+- BuildingStage — `requires` → „required by"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
