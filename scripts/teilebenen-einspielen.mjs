@@ -99,8 +99,9 @@ for (const part of ['structure', 'boards']) {
   const zeilen = await liste({ of: takes.join(','), layer: kampagnenEbene });
   /* Nur, was allein in der Kampagnenebene liegt: ein Artikel, der auch in
      einer anderen Ebene steht, bleibt — das entscheidet die Leitung selbst. */
-  const allein = zeilen.filter((z) => z.layers.length === 1 && z.layers[0] === ebeneName);
-  const andere = zeilen.length - allein.length;
+  /* Die Kampagne selbst ist eine Story, liegt aber in ihrer eigenen Ebene (E-183). */
+  const allein = zeilen.filter((z) => z.layers.length === 1 && z.layers[0] === ebeneName && z.type !== 'Campaign' && z.id !== KAMPAGNE);
+  const andere = zeilen.filter((z) => z.type !== 'Campaign' && z.id !== KAMPAGNE).length - allein.length;
   console.log(`${teil.name} nimmt ${takes.join(', ')}: ${allein.length} Artikel${andere ? ` (${andere} in mehreren Ebenen bleiben)` : ''}`);
   for (const z of allein) console.log(`  ${z.type.padEnd(10)} ${z.name}`);
   plan.push({ teil, ids: allein.map((z) => z.id) });
@@ -120,13 +121,19 @@ for (const id of ids) gesichert.push(await api('GET', `/api/entities/${id}`));
 writeFileSync(datei, JSON.stringify({ base: BASE, campaign: KAMPAGNE, at: new Date().toISOString(), entities: gesichert }, null, 2));
 console.log(`Gesichert: ${gesichert.length} Artikel in ${datei}`);
 
+/* Was selbst umgehängt wird, geht nicht als Teil eines anderen mit — ein
+   Board an einer Szene gehört in die Boards, nicht erst in den Aufbau. */
+const selbst = new Set(ids);
 for (const { teil, ids: liste_ } of plan) {
   for (let i = 0; i < liste_.length; i += BUENDEL) {
     const stueck = liste_.slice(i, i + BUENDEL);
-    const r = await api('POST', '/api/entities/move-layer', { ids: stueck, layer: teil.id, dryRun: !ECHT });
-    const mit = r.moving?.length ?? 0;
+    const probe = await api('POST', '/api/entities/move-layer', { ids: stueck, layer: teil.id, dryRun: true });
+    const include = (probe.moving ?? []).filter((id) => !selbst.has(id));
+    /* Was mitgeht (Teile, Statblock, Inventar), mit Namen — zum Nachsehen. */
+    for (const f of probe.followers ?? []) if (include.includes(f.id)) console.log(`  mit: ${f.type ?? ''} ${f.name ?? f.id}`);
+    const r = ECHT ? await api('POST', '/api/entities/move-layer', { ids: stueck, layer: teil.id, include }) : probe;
     console.log(
-      `${ECHT ? 'Verschoben' : 'Würde verschieben'}: ${stueck.length} nach ${teil.name}${mit ? ` (+${mit} Teile)` : ''}${r.id ? ` — Massenänderung ${r.id}` : ''}`,
+      `${ECHT ? 'Verschoben' : 'Würde verschieben'}: ${stueck.length} nach ${teil.name}${include.length ? ` (+${include.length} Teile)` : ''}${ECHT && r.id ? ` — Massenänderung ${r.id}` : ''}`,
     );
   }
 }
