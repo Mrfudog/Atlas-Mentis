@@ -36,6 +36,8 @@ import {
   storedKey,
   CAMPAIGN_TYPE,
   allowedMethods,
+  fixedPool,
+  genericAbilityMethod,
   allowedEquipmentMethods,
   checkPurchase,
   fixedGold,
@@ -2978,6 +2980,54 @@ export function buildApp({
   });
 
   /**
+   * **Eine Vorgabe für die Attributswerte wählen** (T-491): die Kampagne
+   * bekommt eine **Instanz** der Vorgabe — ein Artikel `AbilityMethod` mit
+   * `template` in ihrer Ebene, der sonst nichts sagt — und nennt sie über
+   * `allowsMethod`. Danach trägt die Instanz, was am Tisch abweicht: die
+   * gewürfelte Reihe, die Zuschläge je Figur. Nur die Leitung.
+   */
+  app.post<{ Params: { c: string }; Body: { template?: unknown } | null }>('/api/campaigns/:c/ability-methods', async (request, reply) => {
+    const user = await viewerOf(request);
+    const c = request.params.c;
+    if (rechtAn(user, c) !== 'manage') return reply.code(403).send({ error: 'Verfahren wählt die Leitung der Kampagne.' });
+    const vorlage = genericAbilityMethod(request.body?.template);
+    if (!vorlage) return reply.code(400).send({ error: 'Keine Vorgabe dieses Namens. Wähle eine aus der Liste unter Rules & options.' });
+    const stand = await roh();
+    const registry = await repo.getRegistry();
+    const kampagne = stand.map.get(c);
+    if (!kampagne || primaryInterface(kampagne) !== 'Campaign') return reply.code(404).send({ error: 'Keine Kampagne.' });
+    const ebene = await kampagnenEbene(stand.map, kampagne);
+    if (!ebene) return reply.code(409).send({ error: 'Diese Kampagne hat keine eigene Ebene, in die das Verfahren käme. Lege sie auf der Kampagnenseite an.' });
+    const neueId = (): string => `e_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
+    let id = neueId();
+    while (stand.map.has(id)) id = neueId();
+    const artikel: Entity = {
+      id,
+      interfaces: ['AbilityMethod'],
+      name: vorlage.name,
+      components: {
+        Identity: { name: vorlage.name, id: nextId(stand.alle, 'AbilityMethod') },
+        AbilityMethod: { method: vorlage.method, template: vorlage.id },
+        Status: { status: 'ready' },
+      },
+      relations: [{ id: `${id}~inLayer-1`, type: LAYER_RELATION, to: ebene.id, props: {} }],
+    };
+    const known = new Map(stand.alle.map((e) => [e.id, e.interfaces?.[0] ?? ''] as const));
+    known.set(id, 'AbilityMethod');
+    const issues = validateEntity(registry, artikel, { knownTypes: known });
+    if (issues.length) return reply.code(422).send({ error: 'Validierung fehlgeschlagen', issues });
+    const stored = await repo.putEntity(artikel);
+    const kante = { id: `${kampagne.id}~allowsMethod-${id.slice(2, 10)}`, type: 'allowsMethod', to: id, props: {} };
+    const ergebnis = await schreibeGeprueft({ ...kampagne, relations: [...(kampagne.relations ?? []), kante] });
+    if ('issues' in ergebnis) {
+      await repo.deleteEntity(id);
+      return reply.code(422).send({ error: 'Validierung fehlgeschlagen', issues: ergebnis.issues });
+    }
+    await repo.appendEvent('abilities.method_added', id, { template: vorlage.id, campaign: c, by: user?.id });
+    return reply.code(201).send(stored);
+  });
+
+  /**
    * **Einstellungen je Konto** (T-092): `GET` alle, `PUT …/:key` eine
    * (`{ value }`, `null` nimmt sie weg). Was die Seite sich merkt — ob die
    * Fassungen an den Feldern stehen und welche Ebenen —, gilt auf jedem
@@ -3193,7 +3243,8 @@ export function buildApp({
       name: entityName(p),
       pools: Object.fromEntries(
         methods.filter((m) => m.scope === 'party').flatMap((m) => {
-          const pool = partyPool(stand.map.get(p.id), m.id);
+          /* Am Tisch festgelegt (T-491): der Pool der Instanz gilt für jede Gruppe. */
+          const pool = fixedPool(m) ?? partyPool(stand.map.get(p.id), m.id);
           return pool ? [[m.id, pool] as const] : [];
         }),
       ),
@@ -3304,6 +3355,8 @@ export function buildApp({
     if (!leitet && rolle !== 'player') return reply.code(403).send({ error: 'Würfeln dürfen, wer in dieser Kampagne spielt oder leitet.' });
     const m = methods.find((x) => x.id === String(request.body?.method ?? ''));
     if (!m || m.method !== 'roll') return reply.code(400).send({ error: 'Kein erlaubtes Verfahren mit Würfeln.' });
+    const fest = fixedPool(m);
+    if (fest) return reply.code(409).send({ error: 'Dieses Verfahren hat seine Werte schon; sie werden nur noch verteilt.', pool: fest });
     const wurf = rollAbilityScores(m);
     if (!wurf) return reply.code(422).send({ error: `Kein Würfelausdruck: ${m.dice ?? '—'}` });
     const at = new Date().toISOString();

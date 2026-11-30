@@ -352,7 +352,9 @@ export const EDGE_READERS: readonly EdgeReader[] = [
       [M + 'choices.ts']: ['chose', 'grants', 'hasAncestry', 'hasBackground', 'hasClass', 'subraceOf'],
       /* Was die Figur schon hat, wählt sie nicht noch einmal (T-299). */
       [M + 'duplicates.ts']: ['chose', 'grants', 'hasAncestry', 'hasBackground', 'hasClass', 'holds'],
-      [M + 'abilities.ts']: ['abilityPool', 'allowsMethod'],
+      [M + 'abilities.ts']: ['abilityPool', 'allowsMethod', 'scoredWith'],
+      /* Der Zuschlag aus dem Gruppenpool wirkt am Bogen (T-491). */
+      [M + 'stats.ts']: ['scoredWith'],
       [M + 'equipment.ts']: ['allowsEquipment', 'hasBackground', 'hasClass'],
       [S + 'app.ts']: ['abilityPool', 'allowsEquipment', 'allowsMethod', 'carries', 'chose', 'holds'],
       [W + 'figur/assistent.ts']: ['belongsTo', 'chose', 'grants', 'hasAncestry', 'hasBackground', 'hasClass', 'subraceOf'],
