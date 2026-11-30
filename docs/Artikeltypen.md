@@ -3,7 +3,7 @@
 <!-- Erzeugt aus `packages/registry`. Nicht von Hand ändern:
      `pnpm --filter @nw/registry catalogue` schreibt die Datei neu. -->
 
-Stand 2026-11-29. 94 Schnittstellen, 77 Kantenarten.
+Stand 2026-11-30. 94 Schnittstellen, 79 Kantenarten.
 
 Je Art vier Fragen: **welche Felder sie selbst trägt**, **welche sie
 erbt**, **welche Kanten** sie trägt und **wie sie gezeichnet wird**. Geerbtes
@@ -599,7 +599,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Eigene Felder**
 
-- `kind` *PlaceKind: Reich | Stadt | Distrikt | Gasse | Gebäude | Raum | Wildnis*, `environment` *string*, `state` *hidden | discovered | explored*, `arrival` *long*
+- `kind` *PlaceKind: Reich | Stadt | Distrikt | Gasse | Gebäude | Raum | Wildnis*, `environment` *string*, `state` *hidden | discovered | explored*, `arrival` *long*, `stage` *0…10*, `business` *link → Rule*
 
 **Geerbte Felder**
 
@@ -618,6 +618,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `hasStage` → Rule — „has stage"
+- `buildOption` → Rule — „can become"
 - `inCollection` → Collection — „in collection"
 - `partOf` → Place | Story | Event | Layer | Chapter | Rule | Faction — „part of"
 - `describedIn` → Article | Story | BookPart — „described in"
@@ -648,7 +650,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - * — `variantOf` → „has variants"
 - * — `overrides` → „replaced by"
 
-**Gezeichnet** (aus `Place`): `image`, `description`, `fields`, `prose`, `crawl`, `table`, `collection`, `collection`, `relations`
+**Gezeichnet** (aus `Place`): `image`, `description`, `fields` (ohne Place.stage, Place.business), `development`, `prose`, `crawl`, `table`, `collection`, `collection`, `relations`
 
 ### Player character
 
@@ -745,7 +747,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Geerbte Felder**
 
-- *`Place`* — `kind` *PlaceKind: Reich | Stadt | Distrikt | Gasse | Gebäude | Raum | Wildnis*, `environment` *string*, `state` *hidden | discovered | explored*, `arrival` *long*
+- *`Place`* — `kind` *PlaceKind: Reich | Stadt | Distrikt | Gasse | Gebäude | Raum | Wildnis*, `environment` *string*, `state` *hidden | discovered | explored*, `arrival` *long*, `stage` *0…10*, `business` *link → Rule*
 - *`Identity`* — `name` **Pflicht** *string*, `id` **Pflicht** *string*, `aliases` *array*, `cover` *string*, `icon` *icon*
 - *`Prose`* — `paragraph` *long*
 - *`Notes`* — `note` *long*
@@ -761,6 +763,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `hasStage` → Rule — „has stage"
+- `buildOption` → Rule — „can become"
 - `inCollection` → Collection — „in collection"
 - `partOf` → Place | Story | Event | Layer | Chapter | Rule | Faction — „part of"
 - `sells` → Item | Collection — „sells"
@@ -795,7 +799,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - * — `variantOf` → „has variants"
 - * — `overrides` → „replaced by"
 
-**Gezeichnet** (aus `Shop (angepasst)`): `image`, `description`, `fields`, `wares`, `prose`, `crawl`, `table`, `collection`, `collection`, `relations`
+**Gezeichnet** (aus `Shop (angepasst)`): `image`, `description`, `fields` (ohne Place.stage, Place.business), `wares`, `development`, `prose`, `crawl`, `table`, `collection`, `collection`, `relations`
 
 ### Weapon
 
@@ -1306,6 +1310,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `hasStage` → Rule — „has stage"
 - `affects` → Rule — „affects"
 - `casts` → Spell — „casts"
 - `inCollection` → Collection — „in collection"
@@ -1319,6 +1324,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten hierher**
 
 - Statblock — `composedOf` → „used in"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
 - Rule — `affects` → „affected by"
 - Campaign — `allowsMethod` → „allowed in"
 - GlossaryTerm — `explains` → „explained by"
@@ -1361,6 +1368,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `hasStage` → Rule — „has stage"
 - `affects` → Rule — „affects"
 - `casts` → Spell — „casts"
 - `inCollection` → Collection — „in collection"
@@ -1374,6 +1382,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten hierher**
 
 - Statblock — `composedOf` → „used in"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -1414,6 +1424,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `hasStage` → Rule — „has stage"
 - `affects` → Rule — „affects"
 - `casts` → Spell — „casts"
 - `inCollection` → Collection — „in collection"
@@ -1427,6 +1438,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten hierher**
 
 - Statblock — `composedOf` → „used in"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -1471,6 +1484,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `hasStage` → Rule — „has stage"
 - `affects` → Rule — „affects"
 - `casts` → Spell — „casts"
 - `subraceOf` → Ancestry — „subrace of"
@@ -1487,6 +1501,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten hierher**
 
 - Statblock — `composedOf` → „used in"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
 - Rule — `affects` → „affected by"
 - Ancestry — `subraceOf` → „subraces"
 - PlayerCharacter — `hasAncestry` → „ancestry of"
@@ -1535,6 +1551,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `hasStage` → Rule — „has stage"
 - `affects` → Rule — „affects"
 - `casts` → Spell — „casts"
 - `grants` → Rule — „grants"
@@ -1550,6 +1567,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten hierher**
 
 - Statblock — `composedOf` → „used in"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
 - Rule — `affects` → „affected by"
 - PlayerCharacter — `hasBackground` → „background of"
 - GlossaryTerm — `explains` → „explained by"
@@ -1597,6 +1616,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `hasStage` → Rule — „has stage"
 - `affects` → Rule — „affects"
 - `casts` → Spell — „casts"
 - `spellList` → Spell — „spell list"
@@ -1613,6 +1633,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten hierher**
 
 - Statblock — `composedOf` → „used in"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
 - Rule — `affects` → „affected by"
 - Subclass — `subclassOf` → „subclasses"
 - PlayerCharacter — `hasClass` → „taken by"
@@ -1657,6 +1679,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `hasStage` → Rule — „has stage"
 - `affects` → Rule — „affects"
 - `casts` → Spell — „casts"
 - `inCollection` → Collection — „in collection"
@@ -1670,6 +1693,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten hierher**
 
 - Statblock — `composedOf` → „used in"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -1715,6 +1740,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten von hier**
 
 - `stageOf` → Condition — „stage of"
+- `hasStage` → Rule — „has stage"
 - `affects` → Rule — „affects"
 - `casts` → Spell — „casts"
 - `inCollection` → Collection — „in collection"
@@ -1729,6 +1755,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 - Statblock — `composedOf` → „used in"
 - Condition — `stageOf` → „has stages"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -1772,6 +1800,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten von hier**
 
 - `stageOf` → Condition — „stage of"
+- `hasStage` → Rule — „has stage"
 - `affects` → Rule — „affects"
 - `casts` → Spell — „casts"
 - `inCollection` → Collection — „in collection"
@@ -1786,6 +1815,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 - Statblock — `composedOf` → „used in"
 - Condition — `stageOf` → „has stages"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -1832,6 +1863,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `hasStage` → Rule — „has stage"
 - `affects` → Rule — „affects"
 - `casts` → Spell — „casts"
 - `inCollection` → Collection — „in collection"
@@ -1845,6 +1877,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten hierher**
 
 - Statblock — `composedOf` → „used in"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -1886,6 +1920,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `hasStage` → Rule — „has stage"
 - `affects` → Rule — „affects"
 - `casts` → Spell — „casts"
 - `inCollection` → Collection — „in collection"
@@ -1899,6 +1934,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten hierher**
 
 - Statblock — `composedOf` → „used in"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Campaign — `allowsEquipment` → „allowed in"
@@ -1942,6 +1979,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `hasStage` → Rule — „has stage"
 - `affects` → Rule — „affects"
 - `casts` → Spell — „casts"
 - `grants` → Rule — „grants"
@@ -1956,6 +1994,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten hierher**
 
 - Statblock — `composedOf` → „used in"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - PlayerCharacter — `chose` → „chosen by"
@@ -2001,6 +2041,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `hasStage` → Rule — „has stage"
 - `affects` → Rule — „affects"
 - `casts` → Spell — „casts"
 - `inCollection` → Collection — „in collection"
@@ -2014,6 +2055,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten hierher**
 
 - Statblock — `composedOf` → „used in"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - PlayerCharacter — `chose` → „chosen by"
@@ -2055,6 +2098,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `hasStage` → Rule — „has stage"
 - `affects` → Rule — „affects"
 - `casts` → Spell — „casts"
 - `explains` → * — „explains"
@@ -2069,6 +2113,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten hierher**
 
 - Statblock — `composedOf` → „used in"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -2208,6 +2254,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `hasStage` → Rule — „has stage"
 - `affects` → Rule — „affects"
 - `casts` → Spell — „casts"
 - `inCollection` → Collection — „in collection"
@@ -2221,6 +2268,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten hierher**
 
 - Statblock — `composedOf` → „used in"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -2267,6 +2316,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `hasStage` → Rule — „has stage"
 - `affects` → Rule — „affects"
 - `casts` → Spell — „casts"
 - `inCollection` → Collection — „in collection"
@@ -2280,6 +2330,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten hierher**
 
 - Statblock — `composedOf` → „used in"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -2362,6 +2414,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `hasStage` → Rule — „has stage"
 - `affects` → Rule — „affects"
 - `casts` → Spell — „casts"
 - `inCollection` → Collection — „in collection"
@@ -2375,6 +2428,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten hierher**
 
 - Statblock — `composedOf` → „used in"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -2416,6 +2471,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `hasStage` → Rule — „has stage"
 - `affects` → Rule — „affects"
 - `casts` → Spell — „casts"
 - `inCollection` → Collection — „in collection"
@@ -2429,6 +2485,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten hierher**
 
 - Statblock — `composedOf` → „used in"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -2522,6 +2580,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `hasStage` → Rule — „has stage"
 - `affects` → Rule — „affects"
 - `casts` → Spell — „casts"
 - `inCollection` → Collection — „in collection"
@@ -2535,6 +2594,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten hierher**
 
 - Statblock — `composedOf` → „used in"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -2575,6 +2636,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `hasStage` → Rule — „has stage"
 - `affects` → Rule — „affects"
 - `casts` → Spell — „casts"
 - `inCollection` → Collection — „in collection"
@@ -2588,6 +2650,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten hierher**
 
 - Statblock — `composedOf` → „used in"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -2629,6 +2693,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `hasStage` → Rule — „has stage"
 - `affects` → Rule — „affects"
 - `casts` → Spell — „casts"
 - `inCollection` → Collection — „in collection"
@@ -2642,6 +2707,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten hierher**
 
 - Statblock — `composedOf` → „used in"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
 - Rule — `affects` → „affected by"
 - Statblock | PlayerCharacter | Item | Subclass | Ancestry | Feat | Faction | Rule — `casts` → „cast by"
 - Class | Subclass — `spellList` → „on the spell list of"
@@ -2746,6 +2813,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `hasStage` → Rule — „has stage"
 - `affects` → Rule — „affects"
 - `casts` → Spell — „casts"
 - `spellList` → Spell — „spell list"
@@ -2763,6 +2831,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten hierher**
 
 - Statblock — `composedOf` → „used in"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - PlayerCharacter — `chose` → „chosen by"
@@ -2805,6 +2875,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `hasStage` → Rule — „has stage"
 - `affects` → Rule — „affects"
 - `casts` → Spell — „casts"
 - `inCollection` → Collection — „in collection"
@@ -2818,6 +2889,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten hierher**
 
 - Statblock — `composedOf` → „used in"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
 - Rule — `affects` → „affected by"
 - Campaign — `allowsSubstitution` → „allowed in"
 - GlossaryTerm — `explains` → „explained by"
@@ -2906,6 +2979,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `hasStage` → Rule — „has stage"
 - `affects` → Rule — „affects"
 - `casts` → Spell — „casts"
 - `inCollection` → Collection — „in collection"
@@ -2919,6 +2993,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten hierher**
 
 - Statblock — `composedOf` → „used in"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
@@ -2959,6 +3035,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `hasStage` → Rule — „has stage"
 - `affects` → Rule — „affects"
 - `casts` → Spell — „casts"
 - `inCollection` → Collection — „in collection"
@@ -2972,6 +3049,8 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 **Kanten hierher**
 
 - Statblock — `composedOf` → „used in"
+- Place | Rule — `hasStage` → „stage of building"
+- Place — `buildOption` → „possible at"
 - Rule — `affects` → „affected by"
 - GlossaryTerm — `explains` → „explained by"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"

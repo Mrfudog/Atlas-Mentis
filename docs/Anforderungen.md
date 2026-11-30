@@ -1,6 +1,6 @@
 # Anforderungen — was gefordert war und was steht
 
-Stand 2026-11-29. Jede Story aus dem Vault (`VTT/Stories/`, gegliedert in Epics und Features), mit dem Stand im Repo.
+Stand 2026-11-30. Jede Story aus dem Vault (`VTT/Stories/`, gegliedert in Epics und Features), mit dem Stand im Repo.
 Erzeugt von `packages/registry/scripts/anforderungen.mjs`; der Stand ist ein Urteil und steht in der Story-Notiz
 (`stand`, `standNotiz`) — wer ihn anders sieht, ändert die Notiz und lässt das Skript laufen.
 
@@ -12,7 +12,7 @@ Erzeugt von `packages/registry/scripts/anforderungen.mjs`; der Stand ist ein Urt
 | **ersetzt** | anders gelöst als gefordert, mit Absicht — die Anmerkung sagt wie |
 | **verworfen** | entschieden gegen die Anforderung |
 
-Zusammen: 191 steht · 66 teils · 123 offen · 10 ersetzt · 6 verworfen — 396 Stories in 84 Features und 12 Epics.
+Zusammen: 192 steht · 67 teils · 123 offen · 10 ersetzt · 6 verworfen — 398 Stories in 84 Features und 12 Epics.
 
 | Epic | Stories | Stand |
 |---|---|---|
@@ -21,12 +21,12 @@ Zusammen: 191 steht · 66 teils · 123 offen · 10 ersetzt · 6 verworfen — 39
 | [EP-03 Kreaturen & Figuren](#ep-03-kreaturen--figuren) | 30 | 19 steht · 2 teils · 8 offen · 1 ersetzt |
 | [EP-04 Spielererlebnis](#ep-04-spielererlebnis) | 44 | 7 steht · 14 teils · 23 offen |
 | [EP-05 Kampagne & Sitzungen](#ep-05-kampagne--sitzungen) | 34 | 18 steht · 5 teils · 11 offen |
-| [EP-06 Welt & Lore](#ep-06-welt--lore) | 17 | 8 steht · 1 teils · 6 offen · 2 ersetzt |
+| [EP-06 Welt & Lore](#ep-06-welt--lore) | 18 | 8 steht · 2 teils · 6 offen · 2 ersetzt |
 | [EP-07 Regeln & Nachschlagen](#ep-07-regeln--nachschlagen) | 29 | 13 steht · 3 teils · 13 offen |
 | [EP-08 Live-Spiel](#ep-08-live-spiel) | 33 | 14 steht · 6 teils · 12 offen · 1 ersetzt |
 | [EP-09 Karten](#ep-09-karten) | 29 | 20 steht · 6 teils · 3 offen |
 | [EP-10 Medien & Assets](#ep-10-medien--assets) | 23 | 4 steht · 3 teils · 16 offen |
-| [EP-11 Oberfläche & Navigation](#ep-11-oberfläche--navigation) | 39 | 22 steht · 6 teils · 10 offen · 1 ersetzt |
+| [EP-11 Oberfläche & Navigation](#ep-11-oberfläche--navigation) | 40 | 23 steht · 6 teils · 10 offen · 1 ersetzt |
 | [EP-12 Import & Inhalte](#ep-12-import--inhalte) | 11 | 5 steht · 2 teils · 2 offen · 2 verworfen |
 
 ## EP-01 Inhaltsgerüst
@@ -541,7 +541,7 @@ Bereich World: Orte, Fraktionen, Gottheiten, Lore, Kalender und Zeitleisten, Bez
 
 **Erklärt in:** [Beziehungen.md](../docs/Beziehungen.md), [Datenmodell.md](../docs/Datenmodell.md)
 
-**Offen mit Prio 1–3:** REQ-025 Kalender der Welt (offen) · REQ-285 Fraktionspreise (teils)
+**Offen mit Prio 1–3:** REQ-025 Kalender der Welt (offen) · REQ-285 Fraktionspreise (teils) · REQ-397 Strassenkarte: Gebäude mit Stufe wählen und ausbauen (teils)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 
@@ -580,6 +580,7 @@ Bereich World: Orte, Fraktionen, Gottheiten, Lore, Kalender und Zeitleisten, Bez
 | REQ-185 | Andere Währungen und Tausch | 5 | **offen** | Aufgabe T-357 bereit (Währung als Masseinheit) |
 | REQ-284 | Läden mit Waren und Preisen | 2 | **steht** | T-129, T-133 |
 | REQ-285 | Fraktionspreise | 3 | **teils** | `discount` nach Rang, `controls` |
+| REQ-397 | Strassenkarte: Gebäude mit Stufe wählen und ausbauen | 1 | **teils** | T-479 (Nacht 29./30.11.): `Place.stage`, `Place.business`, Kanten `hasStage` (Stufe, Kosten, Ertrag) und `buildOption`; Element `development` in Kurzansicht und Seite; Abzeichen je Marker (`refs.stages`); Vorschlag der Gruppe als Ereignis, Bestätigung und Ausbau durch die Leitung (`apps/server/src/ausbau.ts`). Offen: Rabatt und Handwerksbonus aus der Stufe als Wirkung (T-470), Truppen (REQ-469 im Vault mindlab). |
 
 ### F-041 Namensgenerator
 
@@ -921,6 +922,7 @@ Boards, Suche, Filter und Filtergruppen, Navigation und Kurzansicht, Bearbeiten 
 | REQ-291 | Leseansicht auf dem Board | 3 | **offen** |  |
 | REQ-358 | Kampagnenboard als Startpunkt für Spielende | 2 | **steht** | Je Kampagne ein Board (beim Anlegen, bestehende beim ersten Öffnen), Abfrage-Kacheln mit laufenden Quellen (Szene, Arc, Sitzung, nächste Sitzung, Gruppe, offene Aufträge), Gerüchte zum Ziehen; Spielende landen darauf (Campaign.playerStart), Basis-Leiste Board · My character · Maps · Search · Knowledge (T-342). |
 | REQ-360 | Struktur einer Fraktion als Organigramm oder Netz | 2 | **steht** | Kachel „Structure“ auf dem Board und Element `structure` im Ansichtsdesigner (an der Vollansicht der Fraktion): Baum mit Auf- und Zuklappen oder Netz, Knoten mit Kurzansicht, „+“ für mehr, Linien mit Marken oder Rang; gerechnet am Server über den gesiebten Bestand (GET /api/structure/:id). Unterfraktionen über partOf. Gebiete über controls; territory folgt, wenn die Karte die Formen zeichnet (T-341). |
+| REQ-398 | Hand: Board und Karte ansehen, ohne etwas zu ändern | 2 | **steht** | Board-Hand (30.11.2026): Werkzeug „Hand“ (✋, H) in der Leiste jedes Boards und jeder Karte; Leertaste hält es vorübergehend. Rechnung in `packages/model/src/viewpan.ts`, Board `apps/web/src/app/boards/board.ts` (`buehneGreifen`), Karte `apps/web/src/app/karten/karte.ts` (Gruppe `hand`). E2E `apps/web/e2e/board-hand.spec.ts`. |
 
 ### F-068 Suche
 
@@ -1050,6 +1052,7 @@ Offene und teilweise Stories mit Priorität 1 bis 3, nach Priorität:
 - **REQ-344** (1, teils, Kreaturen & Figuren) — Gesperrte Aktionen bleiben sichtbar, mit Grund — *„Your turn“ und Spells sperren nach den Händen (T-247, T-246); das Ausrüsten selbst wartet auf T-244*
 - **REQ-346** (1, teils, Spielererlebnis) — Was die Kampagne meiner Figur gezeigt hat — *Reiter Campaign an der Spielerfigur (T-247); „als Spieler sehen“ für die Leitung offen*
 - **REQ-361** (1, teils, Oberfläche & Navigation) — Lange Seiten: Bereiche klappen und springen — *Klappleiste `nw-klappleiste` auf Kampagnenseite (Layers, auch im Ebenen-Popup) und in der Leseansicht (T-220); seit T-359 auch Filter in Kompendium/Bereichen, Artikelseite (Admin/Log gemerkt), Register-Typseite und Assistent; offen: Klappstand von Facetten und Registergruppen am Konto*
+- **REQ-397** (1, teils, Welt & Lore) — Strassenkarte: Gebäude mit Stufe wählen und ausbauen — *T-479 (Nacht 29./30.11.): `Place.stage`, `Place.business`, Kanten `hasStage` (Stufe, Kosten, Ertrag) und `buildOption`; Element `development` in Kurzansicht und Seite; Abzeichen je Marker (`refs.stages`); Vorschlag der Gruppe als Ereignis, Bestätigung und Ausbau durch die Leitung (`apps/server/src/ausbau.ts`). Offen: Rabatt und Handwerksbonus aus der Stufe als Wirkung (T-470), Truppen (REQ-469 im Vault mindlab).*
 - **REQ-041** (2, teils, Zugang & Betrieb) — Wer was schreiben darf — *Verwaltung oder eigene Figur (+ carries/holds/crafting); die Leitung fehlt in `mayWrite`*
 - **REQ-072** (2, offen, Spielererlebnis) — Eigene Notizen — *`Notes` an Artikeln; kein eigener Notizartikel je Spieler*
 - **REQ-079** (2, teils, Kampagne & Sitzungen) — Schnelle Aktionen in der Sitzung — *Wissen zuteilen im Seitenpanel; kein Ein-Tipp-Knopf in der Sitzung*

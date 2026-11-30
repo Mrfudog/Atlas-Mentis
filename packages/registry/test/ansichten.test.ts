@@ -14,6 +14,8 @@ const migration = (n: string) => readFileSync(new URL(`../../../apps/server/migr
 const sql = migration('052_ansichten_je_art');
 /* Migrationen, die eine Zeile aus 052 später nachziehen — die letzte gilt. */
 const spaeter = ['083_kennzahlen', '084_ansichten_als_elemente', '094_quelleninhalt', '123_ansichten_je_art_und_stufe', '137_struktur', '158_vorgabespalten'].map(migration);
+/* Migrationen, die `quick` nach 127 noch einmal nachziehen (T-479) — nach dessen Prüfung angewandt. */
+const nach127 = ['172_ausbau_gebaeude'].map(migration);
 /* Die Suche liest quick, quick neu geordnet (T-346): andere Form, eigene Prüfung. */
 const zusammen = migration('127_quick_statt_search');
 
@@ -35,6 +37,7 @@ describe('Ansichten je Art (T-110)', () => {
       expect(stand.get(`${m[1]}.search`)?.[2], `${m[1]}.search`).toEqual(JSON.parse(m[2]!));
       stand.delete(`${m[1]}.search`);
     }
+    for (const text of nach127) for (const [t, v, w] of zeilen(text)) stand.set(`${t}.${v}`, [t, v, w]);
     const imCode = Object.entries(typeViews).flatMap(([t, vs]) => Object.entries(vs).map(([v, w]) => [t, v, w]));
     /* Die Reihenfolge sagt nichts: eine spätere Migration hängt an, der
        Code steht nach Art beisammen. */

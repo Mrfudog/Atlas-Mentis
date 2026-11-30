@@ -3526,3 +3526,20 @@ sie auch liegt. Eine Kreatur trägt ein Inventar, ein Statblock gehört einer
 Kreatur. Was dreissig Wachen gemeinsam haben, steht an einer **Vorlage**, aus
 der jede ihre Instanz liest (siehe Statblock).
 
+### Ein Gebäude hat eine Stufe, die Stufe ist eine Regel (T-479, D102)
+
+**Warum keine Art „Betrieb“:** ein Betrieb ist ein Ort mit einer Zahl
+mehr. Eine eigene Art hätte zwei Sorten Orte bedeutet — die Schmiede der
+Allee wäre nach dem Ausbau ein anderer Artikel als der Bauplatz davor, und
+der Marker auf der Karte zeigte ins Leere. Also bekommt der Ort zwei
+Felder (`stage`, `business`), und was eine Stufe *bringt*, ist eine Regel
+wie jede andere: man kann sie verlinken, im Text nennen, zwei Betrieben
+geben. Die Nummer gehört an die Kante, nicht an die Regel — dieselbe
+„Werkstatt“ ist an der Schreinerei Stufe 2 und an der Schmiede Stufe 3.
+
+**Warum ein Vorschlag kein Schreiben ist:** die Spielenden „setzen nichts
+selbst“ (AM-A005). Ein Vorschlag, der den Ort schriebe, wäre ein halbes
+Setzen, das die Leitung rückgängig machen müsste. Als Ereignis steht er
+neben dem Ort, die Leitung sieht ihn und bestätigt — erst dann ändert
+sich der Artikel.
+

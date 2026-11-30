@@ -319,6 +319,17 @@ export const EDGE_READERS: readonly EdgeReader[] = [
     },
   },
   {
+    key: 'buildingDevelopment',
+    label: 'Developing buildings',
+    area: 'play',
+    does: 'shows a building’s stage, what it brings and yields, the next stage with its cost, and on an empty lot its build options; the group proposes an option, the GM confirms it (stage 1) and develops the building stage by stage; a map shows each building’s stage as a badge on its marker (T-479)',
+    uses: {
+      [M + 'development.ts']: ['buildOption', 'hasStage'],
+      /* Abzeichen je Marker der Karte, Vorschlag, Bestätigung und Ausbau. */
+      [S + 'ausbau.ts']: ['buildOption', 'hasStage', 'marker'],
+    },
+  },
+  {
     key: 'discardAndSellHere',
     label: 'Discard and sell from the inventory',
     area: 'character',

@@ -110,3 +110,5 @@ export * from './relationfilter.js';
 export * from './layermove.js';
 export * from './kopie.js';
 export * from './icons.js';
+export * from './development.js';
+export * from './viewpan.js';

@@ -202,6 +202,7 @@ import { registerHandwerk } from './handwerk.js';
 import { leitetTisch, registerWuerfe, tischSitzung, wurfEintragen } from './wuerfe.js';
 import { freigegebeneHinweise, haltungen, istBegegnung, type BegegnungsBezug } from './begegnung.js';
 import { registerAufwertung } from './aufwertung.js';
+import { ausbauBezug, registerAusbau } from './ausbau.js';
 import { registerFiltergruppen } from './filtergruppen.js';
 import { registerSpaltenwahl } from './spaltenwahl.js';
 import { LAYER_SETS_PREF, registerEbenensets } from './ebenensets.js';
@@ -440,6 +441,15 @@ export function buildApp({
         error: `The link id ${error.id} is already used by another article (${error.entity}). Reload the page and try again; if it keeps happening, report it.`,
         relation: error.id,
         entity: error.entity,
+      });
+    }
+    /* **Gleichzeitig geändert** (T-449, REQ-192): was nach dem einen
+       Neurechnen noch kollidiert — oder gegen ein `If-Match` geschrieben
+       war, das nicht mehr gilt —, ist ein 409 mit Ausweg, keine 500. */
+    if (error instanceof RevisionConflict) {
+      return reply.code(409).send({
+        error: `Someone else changed ${error.id} at the same moment. Reload and try again.`,
+        conflict: { id: error.id, expected: error.expected, current: error.current },
       });
     }
     return reply.send(error);
@@ -1468,6 +1478,8 @@ export function buildApp({
     if (/^\/api\/encounters\/[^/]+\/tracker$/.test(url) && request.method === 'POST') return;
     /* Eine Karte oder Begegnung ins Spiel nehmen (T-289): die Route prüft die Leitung selbst (`spielinstanz.ts`). */
     if (url === '/api/play/take' && request.method === 'POST') return;
+    /* Ausbau eines Gebäudes (T-479): die Routen prüfen Leitung und Vorschlag selbst (`ausbau.ts`). */
+    if (/^\/api\/places\/[^/]+\/development\/(propose|choose|upgrade)$/.test(url) && request.method === 'POST') return;
     /* Enhancements an einem Stück (T-300): die Route prüft Leitung und Kampagnenregel selbst (`aufwertung.ts`). */
     if (/^\/api\/entities\/[^/]+\/enhancements(\/[^/]+)?$/.test(url) && (request.method === 'POST' || request.method === 'DELETE')) return;
     /* Die Vorgabeformen (T-394): die Route prüft die Ebene selbst (`vorgabeformen.ts`). */
@@ -3815,6 +3827,8 @@ export function buildApp({
     /* Wem eine Kreatur (oder die Kreatur dieses Statblocks) folgt (T-497):
        Stufe und Übungsbonus des Anführers, für den Bogen. */
     const follower = await gefolgeVon(request, einer, stand.map);
+    /* Ausbau eines Gebäudes, an einer Karte die Abzeichen ihrer Marker (T-479). */
+    const development = await ausbauBezug({ repo, viewerOf, sieve }, request, einer, stand.map);
     const refs = {
       audience,
       ...(Object.keys(supplied).length ? { supplied } : {}),
@@ -3828,6 +3842,7 @@ export function buildApp({
       ...(shop ? { shop } : {}),
       ...(encounter ? { encounter } : {}),
       ...(follower ? { follower } : {}),
+      ...development,
     };
     /* Ob „Adapt" angeboten wird (E-018, T-082) und in welche Ebenen
        (`adaptTo`, T-098): dieselbe Frage wie die Route, damit die Seite
@@ -4328,6 +4343,8 @@ export function buildApp({
   /* Eine Begegnung beginnen (T-203): Initiative, vorplatzierte Tokens, die Sitzung führt sie. */
   /* Karten und Begegnungen im Spiel als Instanz (T-289): „In Play nehmen“ und „Played“. */
   registerSpielinstanz(app, spielDeps);
+  /* Ausbau eines Gebäudes (T-479): Vorschlag der Gruppe, Bestätigung und Ausbau durch die Leitung. */
+  registerAusbau(app, { repo, viewerOf, roh, sieve, schreibeGeprueft: (e) => schreibeGeprueft(e) });
   /* Enhancements an einem Stück (T-300): +1, versilbert … */
   registerAufwertung(app, {
     repo,

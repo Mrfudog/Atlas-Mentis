@@ -379,7 +379,9 @@ export const interfaces: Record<string, InterfaceDef> = {
     label: 'Place',
     /* `Source`: ein Ort aus einem Buch nennt Quelle und Seite (T-175). */
     extends: ['Identity', 'Prose', 'Notes', 'Status', 'Description', 'Visibility', 'Tags', 'Image', 'Lore', 'ReadAloud', 'Secrets', 'Source'],
-    schema: merge(g.LocationInfo, g.Explored),
+    /* `Development` (T-479): Stufe und Betrieb eines Gebäudes — Felder des
+       Orts, denn nur Orte werden ausgebaut. */
+    schema: merge(g.LocationInfo, g.Explored, g.Development),
     /* Wie diese Art gezeichnet wird. **Die Anordnung wohnt am Typ**;
        Untertypen erben sie, bis einer etwas Eigenes sagt. */
     /* Ein Ort trägt seine Punktreise selbst — sie ist kein eigener Ort,
@@ -388,7 +390,8 @@ export const interfaces: Record<string, InterfaceDef> = {
       full: [
         { id: 'o-img', el: 'image' },
         { id: 'o-desc', el: 'description' },
-        { id: 'o-f', el: 'fields', fields: 'all' },
+        { id: 'o-f', el: 'fields', fields: 'all', except: ['Place.stage', 'Place.business'] },
+        { id: 'o-dev', el: 'development' },
         { id: 'o-b', el: 'prose', fields: 'all' },
         { id: 'o-crawl', el: 'crawl' },
         /* Worauf man hier würfelt. Die Tabelle gehört nicht dem Ort — sie

@@ -1,7 +1,7 @@
 ---
 tags: [vtt, requirements, view]
 status: derived
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Requirements by Epic
@@ -536,7 +536,7 @@ Ein Modul, das aus einem Wurf auf eine Quest- oder Encounter-Tabelle Quest, Ques
 
 ## EP-06 Welt & Lore
 
-17 Stories · 63 Punkte · 8 steht · 1 teils · 6 offen · 2 ersetzt — [[EP-06 Welt & Lore]]
+18 Stories · 68 Punkte · 8 steht · 2 teils · 6 offen · 2 ersetzt — [[EP-06 Welt & Lore]]
 
 ### F-037 Bereich World
 
@@ -578,6 +578,7 @@ Läden mit Waren und Preisen, Fraktionspreise, andere Währungen. — [[F-040 L�
 
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
+| [[REQ-397]] | Strassenkarte: Gebäude mit Stufe wählen und ausbauen | Spieler | 1 | 5 | teils |
 | [[REQ-284]] | Läden mit Waren und Preisen | Spielleitung | 2 | 3 | steht |
 | [[REQ-285]] | Fraktionspreise | Spielleitung | 3 | 2 | teils |
 | [[REQ-185]] | Andere Währungen und Tausch | Spielleitung | 5 | 2 | offen |
@@ -897,7 +898,7 @@ PDF anzeigen, Seiten anspringen, Texte erkennen. — [[F-066 PDF & OCR]]
 
 ## EP-11 Oberfläche & Navigation
 
-39 Stories · 162 Punkte · 22 steht · 6 teils · 10 offen · 1 ersetzt — [[EP-11 Oberfläche & Navigation]]
+40 Stories · 164 Punkte · 23 steht · 6 teils · 10 offen · 1 ersetzt — [[EP-11 Oberfläche & Navigation]]
 
 ### F-067 Boards
 
@@ -913,6 +914,7 @@ Leinwände mit Platzierungen, Ankern und Bereichen; Anlegen auf dem Board. — [
 | [[REQ-166]] | Auf dem Board anlegen | Spielleitung | 2 | 2 | teils |
 | [[REQ-358]] | Kampagnenboard als Startpunkt für Spielende | Spieler | 2 | 8 | steht |
 | [[REQ-360]] | Struktur einer Fraktion als Organigramm oder Netz | Spielleitung | 2 | 8 | steht |
+| [[REQ-398]] | Hand: Board und Karte ansehen, ohne etwas zu ändern | Spieler | 2 | 2 | steht |
 | [[REQ-119]] | Boards der Spielenden | Spieler | 3 | 3 | offen |
 | [[REQ-159]] | Anker und Bereiche auf dem Board | Spielleitung | 3 | 3 | steht |
 | [[REQ-160]] | Zwischen Ankern springen | Spielleitung | 3 | 2 | teils |
