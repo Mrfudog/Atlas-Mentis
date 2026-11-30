@@ -180,7 +180,16 @@
           <button type="button" class="weg-knopf" (click)="formLoeschen(f.id)">Delete</button>
         </div>
       }
-      <div #buehne class="buehne" tabindex="0" aria-label="Board canvas" (wheel)="rad($event)">
+      <div
+        #buehne
+        class="buehne"
+        tabindex="0"
+        [attr.aria-label]="hand() ? 'Board canvas — hand: drag to look around, wheel or two fingers to zoom' : 'Board canvas'"
+        [class.hand]="hand()"
+        [class.greift]="hand() && !!schwenk()"
+        (wheel)="rad($event)"
+        (pointerdown)="buehneGreifen($event)"
+      >
         @if (karte(); as c) {
           @let gross = ausdehnung();
           <div class="flaeche" [style.width.px]="gross.width * zoom()" [style.height.px]="gross.height * zoom()">

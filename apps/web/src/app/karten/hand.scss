@@ -1,0 +1,10 @@
+/* **Die Hand** (REQ-398, die Leitung 30.11.2026): was auf der Karte
+   liegt, bekommt keinen Zeiger — jede Geste geht an die Bühne, die nur
+   schiebt und zoomt. Der Zeiger ist an der Bühne ohnehin `grab`. Eine
+   eigene Datei, weil karte.scss an ihrer Grenze steht. */
+.buehne.hand.greift {
+  cursor: grabbing;
+}
+.buehne.hand * {
+  pointer-events: none !important;
+}

@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-11-30-board-hand",
+      "date": "2026-11-30",
+      "title": "Look around a board or map with the hand",
+      "text": "Boards and maps have a Hand tool (✋, or H): drag to pan, also with one finger on a phone, and zoom with the wheel or two fingers — nothing is selected, moved or saved. Hold Space to borrow the hand from any tool.",
+      "area": "Boards",
+      "link": "/boards"
+    },
+    {
       "id": "2026-11-30-street-map-buildings",
       "date": "2026-11-30",
       "title": "Buildings on a street map: stages, lots and upgrades",

@@ -43,7 +43,8 @@ import {
   withAnchors,
 } from '@nw/model';
 import type { BackgroundFit, BoardAnchor, BoardBackground, BoardPlacement, BoardShape, BoardShapeKind, Entity, IncomingEdge, Relation, VarScopes } from '@nw/model';
-import { iconOf } from '@nw/model';
+import { handKey, iconOf, pinchZoom, scrollAfterZoom, wheelZoom } from '@nw/model';
+import { tipptGerade } from '../kern/suche';
 import { Bestand } from '../kern/bestand';
 import { Session } from '../kern/session';
 import { Brett, chainAbove, isBoard, storyOf, type Mangel } from './brett';
@@ -65,9 +66,13 @@ import { Karte as KartenAnsicht } from '../karten/karte';
  * Optionen in der Zeile über der Leinwand. Was ein Werkzeug anlegt, ist
  * eine Form am Board (`Board.shapes`) oder eine Kante (`placed`).
  */
-type Werkzeug = 'auswahl' | 'artikel' | 'abfrage' | 'struktur' | 'text' | 'bild' | 'zeichnen' | 'karte' | 'hintergrund' | 'bereich';
+type Werkzeug = 'auswahl' | 'hand' | 'artikel' | 'abfrage' | 'struktur' | 'text' | 'bild' | 'zeichnen' | 'karte' | 'hintergrund' | 'bereich';
 const WERKZEUGE: { key: Werkzeug; sym: string; label: string; title: string; schreibt: boolean }[] = [
   { key: 'auswahl', sym: '↖', label: 'Select', title: 'Select, move and resize; drag the empty canvas to pan', schreibt: false },
+  /* **Die Hand** (REQ-398, die Leitung 30.11.2026): nur ansehen — Ziehen
+     schiebt die Ansicht, Rad und zwei Finger zoomen, nichts wird gewählt
+     oder geschrieben. Auch für Spielende. */
+  { key: 'hand', sym: '✋', label: 'Hand', title: 'Look around without changing anything: drag to pan, wheel or two fingers to zoom (H, or hold Space)', schreibt: false },
   { key: 'artikel', sym: '▤', label: 'Article', title: 'Place an article as a card', schreibt: true },
   /* Die Abfrage-Kachel (T-340): eine Auswahl statt eines Artikels. */
   { key: 'abfrage', sym: '⚄', label: 'Query', title: 'A card that lists, draws or shows articles from types, tags, layers or a filter', schreibt: true },
@@ -204,10 +209,12 @@ interface Bzug {
   providers: [{ provide: SCHNELL_KONTEXT, useExisting: forwardRef(() => Board) }],
   host: {
     '(window:pointermove)': 'bewegen($event)',
-    '(window:pointerup)': 'loslassen()',
-    '(window:pointercancel)': 'abbrechen()',
+    '(window:pointerup)': 'loslassen($event)',
+    '(window:pointercancel)': 'abbrechen($event)',
     '(window:keydown.escape)': 'zeichnenAbbrechen()',
     '(window:keydown)': 'taste($event)',
+    '(window:keyup)': 'tasteLos($event)',
+    '(window:blur)': 'handHalten.set(false)',
   },
 })
 export class Board implements SchnellKontext {
@@ -453,7 +460,7 @@ export class Board implements SchnellKontext {
   protected bereichGreifen(ev: PointerEvent, a: BoardAnchor, art: Bzug['art']): void {
     /* Mit „Add area" in der Hand zeichnet man auch über einem Bereich —
        ein kleinerer darin ist erlaubt. */
-    if (this.zeichnet() || !this.darfSchreiben() || ev.button !== 0 || !isArea(a)) return;
+    if (this.hand() || this.zeichnet() || !this.darfSchreiben() || ev.button !== 0 || !isArea(a)) return;
     const t = ev.target as HTMLElement | null;
     if (art === 'schieben' && t?.closest('a, button, input, select')) return;
     ev.preventDefault();
@@ -535,6 +542,8 @@ export class Board implements SchnellKontext {
   protected readonly benennt = signal<string | null>(null);
 
   protected leinwandGreifen(ev: PointerEvent): void {
+    /* Mit der Hand gehört die Geste der Bühne (`buehneGreifen`) — nichts wird abgewählt. */
+    if (this.hand()) return;
     this.gewaehlt.set(null);
     this.formGewaehlt.set(null);
     const w = this.werkzeug();
@@ -607,7 +616,7 @@ export class Board implements SchnellKontext {
   }
 
   protected zeichnenAbbrechen(): void {
-    if (this.werkzeug() === 'bereich' || this.strich()) this.werkzeug.set('auswahl');
+    if (this.werkzeug() === 'bereich' || this.werkzeug() === 'hand' || this.strich()) this.werkzeug.set('auswahl');
     this.rahmen.set(null);
     this.strich.set(null);
   }
@@ -831,7 +840,7 @@ export class Board implements SchnellKontext {
   // ----------------------------------------------------------------- Ziehen
 
   protected greifen(ev: PointerEvent, k: Karte, art: Zug['art'], amNamen = false): void {
-    if (!this.darfSchreiben() || k.platz.locked || ev.button !== 0) return;
+    if (this.hand() || !this.darfSchreiben() || k.platz.locked || ev.button !== 0) return;
     /* Am Namen zieht nur der Finger (T-146): verkleinert ist die Kopfzeile
        am Telefon kaum 14 px hoch, und der Browser lenkt einen Tipp dorthin
        auf den nächsten Verweis. Antippen öffnet weiter den Artikel; mit der
@@ -847,6 +856,10 @@ export class Board implements SchnellKontext {
   }
 
   protected bewegen(ev: PointerEvent): void {
+    if (this.handZeiger.has(ev.pointerId)) {
+      this.handZeiger.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (this.kneifen && this.handZeiger.size >= 2) return this.kneifenZiehen();
+    }
     const sw = this.schwenk();
     if (sw) {
       const buehne = this.buehne()?.nativeElement;
@@ -883,7 +896,16 @@ export class Board implements SchnellKontext {
     this.zug.set({ ...z, jetzt });
   }
 
-  protected loslassen(): void {
+  protected loslassen(ev?: PointerEvent): void {
+    if (ev && this.handZeiger.delete(ev.pointerId)) {
+      if (this.kneifen) {
+        /* Die Geste endet mit dem ersten Finger, der geht — der zweite schwenkt nicht weiter. */
+        this.kneifen = null;
+        this.handZeiger.clear();
+      }
+      this.schwenk.set(null);
+      return;
+    }
     if (this.schwenk()) return this.schwenk.set(null);
     const st = this.strich();
     if (st) return this.strichFertig(st);
@@ -903,7 +925,10 @@ export class Board implements SchnellKontext {
     this.aendern(z.id, { x: jetzt.x, y: jetzt.y, w: jetzt.w, h: jetzt.h, z: zNeu });
   }
 
-  protected abbrechen(): void {
+  protected abbrechen(ev?: PointerEvent): void {
+    if (ev) this.handZeiger.delete(ev.pointerId);
+    else this.handZeiger.clear();
+    if (this.handZeiger.size < 2) this.kneifen = null;
     this.zug.set(null);
     this.bzug.set(null);
     this.rahmen.set(null);
@@ -940,7 +965,7 @@ export class Board implements SchnellKontext {
     }
     this.werkzeug.set(this.werkzeug() === w ? 'auswahl' : w);
     /* Wer zu zeichnen anfängt, ist mit der gewählten Form fertig — ihr Blatt läge sonst über der Leinwand. */
-    if (this.werkzeug() !== 'auswahl' && this.werkzeug() !== 'bild') this.formGewaehlt.set(null);
+    if (this.werkzeug() !== 'auswahl' && this.werkzeug() !== 'bild' && this.werkzeug() !== 'hand') this.formGewaehlt.set(null);
     this.rahmen.set(null);
     this.strich.set(null);
   }
@@ -1012,7 +1037,7 @@ export class Board implements SchnellKontext {
 
   protected formGreifen(ev: PointerEvent, f: BoardShape, art: Fzug['art']): void {
     /* Mit einem anlegenden Werkzeug in der Hand zeichnet man über der Form weiter. */
-    if (this.werkzeug() !== 'auswahl') return;
+    if (this.werkzeug() !== 'auswahl' || this.hand()) return;
     ev.stopPropagation();
     this.gewaehlt.set(null);
     this.formGewaehlt.set(f.id);
@@ -1127,6 +1152,7 @@ export class Board implements SchnellKontext {
 
   /** Entf löscht die gewählte Form — nicht, solange man in einem Feld tippt. */
   protected taste(ev: KeyboardEvent): void {
+    if (this.handTaste(ev)) return;
     if (ev.key !== 'Delete' && ev.key !== 'Backspace') return;
     const t = ev.target as HTMLElement | null;
     if (t?.closest('input, textarea, select, [contenteditable]')) return;
@@ -1282,25 +1308,103 @@ export class Board implements SchnellKontext {
     });
   }
 
-  /** Strg/⌘ + Rad zoomt um den Zeiger; ohne scrollt die Leinwand wie jede Fläche. */
+  /**
+   * Strg/⌘ + Rad zoomt um den Zeiger; ohne scrollt die Leinwand wie jede
+   * Fläche. Mit der Hand zoomt das Rad auch ohne Strg — sie schiebt ja schon.
+   */
   protected rad(ev: WheelEvent): void {
-    if (!ev.ctrlKey && !ev.metaKey) return;
+    if (!ev.ctrlKey && !ev.metaKey && !this.hand()) return;
     const buehne = this.buehne()?.nativeElement;
     if (!buehne) return;
     ev.preventDefault();
-    const alt = this.zoom();
-    const neu = Math.round(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, alt * (ev.deltaY < 0 ? 1.1 : 1 / 1.1))) * 100) / 100;
-    if (neu === alt) return;
     const kasten = buehne.getBoundingClientRect();
-    const ox = ev.clientX - kasten.left;
-    const oy = ev.clientY - kasten.top;
-    const lx = (buehne.scrollLeft + ox) / alt;
-    const ly = (buehne.scrollTop + oy) / alt;
+    this.zoomUm(wheelZoom(this.zoom(), ev.deltaY, ZOOM_MIN, ZOOM_MAX), ev.clientX - kasten.left, ev.clientY - kasten.top);
+  }
+
+  /** Auf `neu` zoomen, sodass der Punkt `ox`/`oy` im sichtbaren Kasten stehen bleibt. */
+  private zoomUm(neu: number, ox: number, oy: number): void {
+    const buehne = this.buehne()?.nativeElement;
+    const alt = this.zoom();
+    if (!buehne || neu === alt) return;
+    const ziel = scrollAfterZoom({ zoom: alt, next: neu, scrollLeft: buehne.scrollLeft, scrollTop: buehne.scrollTop, ox, oy });
     this.zoom.set(neu);
+    /* Erst wenn die Fläche ihre neue Grösse hat, lässt sie sich dorthin scrollen. */
     requestAnimationFrame(() => {
-      buehne.scrollLeft = lx * neu - ox;
-      buehne.scrollTop = ly * neu - oy;
+      buehne.scrollLeft = ziel.left;
+      buehne.scrollTop = ziel.top;
     });
+  }
+
+  // ------------------------------------------------------------ Die Hand
+
+  /** Die Leertaste hält die Hand vorübergehend (REQ-398). */
+  protected readonly handHalten = signal(false);
+  /** Ansehen ohne Wirkung: gewählt oder mit der Leertaste gehalten. */
+  protected readonly hand = computed(() => this.werkzeug() === 'hand' || this.handHalten());
+  /** Die Finger und die Maus, die gerade mit der Hand auf der Bühne liegen. */
+  private readonly handZeiger = new Map<number, { x: number; y: number }>();
+  private kneifen: { d0: number; z0: number } | null = null;
+
+  /**
+   * **Mit der Hand greifen**: jeder Zeiger, auch der Finger, schiebt die
+   * Ansicht; zwei Finger zoomen. Kein Schreiben, keine Auswahl — die
+   * Elemente darunter bekommen das Ereignis gar nicht (`.hand` in board.scss).
+   */
+  protected buehneGreifen(ev: PointerEvent): void {
+    if (!this.hand()) return;
+    if (ev.pointerType === 'mouse' && ev.button !== 0 && ev.button !== 1) return;
+    const buehne = this.buehne()?.nativeElement;
+    if (!buehne) return;
+    ev.preventDefault();
+    this.handZeiger.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (this.handZeiger.size >= 2) {
+      const [a, b] = [...this.handZeiger.values()];
+      this.kneifen = { d0: Math.hypot(a!.x - b!.x, a!.y - b!.y), z0: this.zoom() };
+      this.schwenk.set(null);
+      return;
+    }
+    this.schwenk.set({ sx: ev.clientX, sy: ev.clientY, l: buehne.scrollLeft, t: buehne.scrollTop });
+  }
+
+  private kneifenZiehen(): void {
+    const k = this.kneifen;
+    const buehne = this.buehne()?.nativeElement;
+    if (!k || !buehne) return;
+    const [a, b] = [...this.handZeiger.values()];
+    const kasten = buehne.getBoundingClientRect();
+    const neu = Math.round(pinchZoom(k.z0, k.d0, Math.hypot(a!.x - b!.x, a!.y - b!.y), ZOOM_MIN, ZOOM_MAX) * 100) / 100;
+    this.zoomUm(neu, (a!.x + b!.x) / 2 - kasten.left, (a!.y + b!.y) / 2 - kasten.top);
+  }
+
+  /** H wählt die Hand, die Leertaste hält sie — nie beim Tippen oder auf einem Knopf. */
+  private handTaste(ev: KeyboardEvent): boolean {
+    const t = ev.target as HTMLElement | null;
+    const typing = tipptGerade(ev.target) || !!t?.closest?.('button, a, select, summary, [role="button"]');
+    const was = handKey({ type: ev.type === 'keyup' ? 'keyup' : 'keydown', key: ev.key, repeat: ev.repeat, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey, altKey: ev.altKey, shiftKey: ev.shiftKey, typing });
+    if (was === 'select') {
+      this.werkzeugWaehlen('hand');
+      ev.preventDefault();
+      return true;
+    }
+    if (was === 'holdStart') {
+      this.handHalten.set(true);
+      ev.preventDefault();
+      return true;
+    }
+    if (ev.key === ' ' && ev.repeat && this.handHalten()) {
+      /* Die Wiederholung scrollte sonst die Seite. */
+      ev.preventDefault();
+      return true;
+    }
+    return false;
+  }
+
+  protected tasteLos(ev: KeyboardEvent): void {
+    if (handKey({ type: 'keyup', key: ev.key }) === 'holdEnd' && this.handHalten()) {
+      this.handHalten.set(false);
+      this.schwenk.set(null);
+      ev.preventDefault();
+    }
   }
 
   // -------------------------------------------------------------- Schreiben
