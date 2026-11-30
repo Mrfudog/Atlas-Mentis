@@ -593,13 +593,15 @@ export type MoveRefusal = 'missing' | 'reserved' | 'same' | 'cycle';
  * Unverstautes (T-140, `holds.props.unstowed`) bleibt unverstaut, wenn es
  * nur den Träger wechselt — der Gruppe gegeben, ist es noch nicht
  * eingepackt. In einen **Behälter** gelegt ist es verstaut (`stow`), und
- * gestapelt wird nur auf einen Stapel im selben Zustand.
+ * gestapelt wird nur auf einen Stapel im selben Zustand. Ein genannter
+ * freier Platz (`spot`, aus `firstFreeSpot` über die Form des Ziels) legt
+ * einen neuen, verstauten Stapel gleich ins Raster.
  */
 export function moveHeld(
   from: Entity,
   to: Entity,
   edgeId: string,
-  opts: { qty?: number; newId: string; inside?: ReadonlySet<EntityId>; stow?: boolean },
+  opts: { qty?: number; newId: string; inside?: ReadonlySet<EntityId>; stow?: boolean; spot?: { gx: number; gy: number; rot: number } | null },
 ): { from: Entity; to: Entity } | { refused: MoveRefusal } {
   if (from.id === to.id) return { refused: 'same' };
   const kante = (from.relations ?? []).find((r) => r.id === edgeId && r.type === 'holds');
@@ -622,6 +624,14 @@ export function moveHeld(
     LAGE.every((k) => r.props?.[k] === undefined || r.props?.[k] === null);
   const ziel = to.relations ?? [];
   const da = ziel.find(lose);
+  /* Ein freier Platz im Ziel (Inventory-Design): das Stück liegt gleich im
+     Raster statt „not in the grid" — nur ein neuer, verstauter Stapel; wer auf
+     einen losen Stapel wächst, liegt, wo der liegt. */
+  if (!da && !offen && opts.spot) {
+    props['gx'] = opts.spot.gx;
+    props['gy'] = opts.spot.gy;
+    if (opts.spot.rot) props['rot'] = opts.spot.rot;
+  }
   const neu = da
     ? ziel.map((r) => (r === da ? { ...r, props: { ...(r.props ?? {}), qty: (Number(r.props?.['qty']) || 1) + n } } : r))
     : [...ziel, { id: opts.newId, type: 'holds', to: kante.to, props }];
