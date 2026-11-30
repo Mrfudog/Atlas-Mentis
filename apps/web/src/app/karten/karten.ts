@@ -6,6 +6,7 @@ import { Api, type KartenZeile } from '../kern/api';
 import { Session } from '../kern/session';
 import { Bild, BildWahl } from '../artikel/bild';
 import { Transformationen, type GespeicherteKette } from '../muster/transformationen';
+import { PlayLeiste } from './play-leiste';
 
 /**
  * **Play › Maps** (T-202, `/maps`): der feste Ort für Karten. Eine Liste
@@ -23,9 +24,11 @@ import { Transformationen, type GespeicherteKette } from '../muster/transformati
  */
 @Component({
   selector: 'nw-karten',
-  imports: [Bild, BildWahl, NgTemplateOutlet, RouterLink, Transformationen],
+  imports: [PlayLeiste, Bild, BildWahl, NgTemplateOutlet, RouterLink, Transformationen],
   template: `
     <div class="seite">
+      <!-- Play als Sammlung der Dashboards der aufgeschalteten Ebenen (D106). -->
+      <nw-play-leiste />
       <header class="kopf">
         <h1>Maps</h1>
         <div class="taten">
