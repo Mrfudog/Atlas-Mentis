@@ -182,7 +182,8 @@
             "Conditions and concentration stand in the status row with how long they last. When you take damage while concentrating, the sheet asks for the Constitution save; roll it, then Passed or Failed.",
             "On your turn open Combat: Your turn lists what you can do, by action type. Mark what you used; New turn clears it. A locked row says why — stow or drop something to free a hand.",
             "To cast, open Spells and press Cast: it uses the lowest free slot, starts concentration where the spell asks for it and marks the action used. Slots come back on a long rest — click the pips in the header.",
-            "To pack, open the Inventory tab. Tap a piece on the cell you want to hold it by, then tap a free cell: it lands with that cell there. Rotate and Mirror turn it; Not stowed holds what you just got until you put it into the grid."
+            "To pack, open the Inventory tab. Tap a piece on the cell you want to hold it by, then tap a free cell: it lands with that cell there. Rotate and Mirror turn it; Not stowed holds what you just got until you put it into the grid.",
+            "To give loot to the party, pick the piece in the list under the grid and press “Party: …” under Move to. It lies in the first free spot of the party’s chest; on the party’s page anyone at the table can move it on to a character the same way."
           ]
         },
         {

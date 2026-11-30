@@ -111,6 +111,29 @@ Offen: Gurt und Rücken als besondere Plätze (T-367), Kleidung einzeln
 mit neuem AC-System (T-388); Ziehzeit in „Your turn“ (Combat) noch nicht;
 Behälter in Behältern als eigener Bereich oben.
 
+## Näher am Design (30.11.2026)
+
+Auftrag der Leitung: die Ansicht dem Inventory-Design annähern. Jedes
+Stück steht im Raster als **eine Kachel mit Namen** (maskiert auf seine
+Form, längs bei einem Spalt breiten Stück), die Zonen sind blasser, der
+Kopf jedes Bereichs zählt die Stücke, die Liste darunter liest sich als
+Block. Ein leerer Bereich sagt, was zu tun ist, ein ladender zeigt einen
+Umriss. **Verschieben** zur Gruppe, zu Mitgliedern und in Behälter geht
+mit Knöpfen unter „Move to“, und das Stück liegt gleich am ersten freien
+Platz im Raster des Ziels (`moveHeld` mit `spot`, nur wo die Form am Ziel
+selbst steht — Truhe der Gruppe, Behälter). Abgleich und Bilder:
+[docs/vorschlaege/Inventar-Design-Abgleich.md](../../docs/vorschlaege/Inventar-Design-Abgleich.md).
+
+```mermaid
+flowchart LR
+  A[Stück in der Liste wählen] --> B[Move to: Party · Mitglied · Into …]
+  B --> C{Form am Ziel?}
+  C -- Truhe der Gruppe / Behälter --> D[firstFreeSpot → gx, gy, rot]
+  C -- Inventar einer Figur --> E[ohne Platz: not in the grid]
+  D --> F[moveHeld schreibt beide Inventare]
+  E --> F
+```
+
 ## Wegwerfen und Verkaufen am Stück (T-407, REQ-404)
 
 Am gewählten Stück stehen **Discard** und **Sell** statt „Remove". Remove

@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-11-30-inventory-design",
+      "date": "2026-11-30",
+      "title": "The inventory looks like the design",
+      "text": "Each piece in the grid is now one tile with its name, on paler zones; every box counts its items, says what to do when it is empty and shows an outline while it loads. Hand a piece to the party with one button under Move to — it lands in the first free spot of the chest.",
+      "area": "Play",
+      "link": "/play"
+    },
+    {
       "id": "2026-11-30-board-hand",
       "date": "2026-11-30",
       "title": "Look around a board or map with the hand",
