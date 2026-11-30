@@ -228,6 +228,53 @@ dd {
 .kname:focus-visible {
   text-decoration: underline;
 }
+/* Aufklappbar (REQ-399): je Treffer eine Zeile, aufgeklappt der Artikel als Blatt. */
+.sammelauf {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.sammelzeile {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  min-width: 0;
+}
+.sammelzeile > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.45rem 0.7rem;
+  cursor: pointer;
+  min-width: 0;
+}
+.sammelzeile > summary .kname {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sammelzeile > summary .art {
+  color: var(--dim);
+  font-size: 0.85rem;
+}
+.sammelzeile > summary .oeffnen {
+  margin-left: auto;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.sammelzeile[open] > summary {
+  border-bottom: 1px solid var(--line2);
+}
+.sammelzeile > .sammel-laedt {
+  margin: 0.5rem 0.7rem;
+  color: var(--dim);
+}
+.sammelzeile > .blattfach {
+  display: block;
+  padding: 0.5rem 0.7rem;
+  min-width: 0;
+  overflow-x: auto;
+}
+
 .sammelliste {
   list-style: none;
   margin: 0;
