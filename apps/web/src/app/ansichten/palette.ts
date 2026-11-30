@@ -78,6 +78,8 @@ export const PALETTE: { cat: string; items: PaletteEintrag[] }[] = [
       { el: 'spells', name: 'Spells', icon: '✧', tip: 'Spellcasting: ability, attack, save DC, slots; every spell by level with Cast.', seite: true },
       { el: 'wares', name: 'Wares', icon: '🛒', tip: 'On a shop what it sells — single items and every item of a collection it sells — with prices for the chosen character, Buy, and what the shop buys back at which rate. Draws nothing elsewhere.', seite: true },
       { el: 'development', name: 'Development', icon: '🏗', tip: 'On a building its stage, what the stage brings and yields, the next stage with its cost; on an empty lot its build options — the group proposes, the GM confirms and develops. Draws nothing elsewhere.', seite: true },
+      { el: 'notes', name: 'Notes', icon: '✎', tip: 'The article’s notes to read and write in place — Add note, Edit, Delete — without opening the form. First thoughts for a session.', seite: true },
+      { el: 'board', name: 'Board', icon: '▦', tip: 'On a board the canvas itself: read it with the hand, Edit opens every tool in place. Draws nothing elsewhere.', seite: true },
       { el: 'tavern', name: 'Tavern evening', icon: '🍺', tip: 'On a tavern its evening: standing, fare, entertainment and the success in gold, worked out by the server from its fields and the alley of its street. Draws nothing elsewhere.', seite: true },
       { el: 'buildings', name: 'Buildings', icon: '🏘', tip: 'On a street, district or settlement one row per building: stage, bonus, owner, the next stage with gold, requirements and resources — worked out and sieved by the server.' },
       { el: 'inventory', name: 'Inventory', icon: '🎒', tip: 'The inventory it carries and what that holds.', seite: true },

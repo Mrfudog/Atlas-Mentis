@@ -713,6 +713,11 @@ export const relations: Record<string, RelationDef> = {
       type: 'object',
       properties: {
         rank: { type: 'number', title: 'Order' },
+        /* **Der Ablauf einer Sitzung** (REQ-402): Szenen in einer Gruppe
+           („Faction scenes") und ob sie wegfallen dürfen. Gesetzt durch
+           Ziehen im Ablauf der Sitzung (`PUT /api/entities/:id/flow`). */
+        group: { type: 'string', title: 'Group', description: 'A group in the order of the larger article, e.g. “Faction scenes”.' },
+        optional: { type: 'boolean', title: 'Optional', description: 'This part may be skipped, e.g. an optional faction scene.' },
       },
     },
   },

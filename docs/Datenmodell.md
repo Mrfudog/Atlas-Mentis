@@ -2116,13 +2116,21 @@ Kante aus `props` und die Felder aus `fields` als Spalten — was früher
 `edgeTable` war) oder **aufklappbar** (`expand`, REQ-399: je Treffer eine
 Zeile mit Namen und „Open"; aufgeklappt steht der Artikel selbst als
 Blatt, `nw-blatt` — wie ein Kapitel im Buch, samt Lesefluss —, geholt
-erst beim Aufklappen, mit `open` alle beim Öffnen der Seite), `view` die
+erst beim Aufklappen, mit `open` alle beim Öffnen der Seite), **Board**
+(`board`, REQ-401: ein Board als Board — `nw-board` eingebettet, lesen mit
+der Hand, „Edit" schaltet an Ort und Stelle alle Werkzeuge frei; nur auf
+der ersten Stufe, nachgeladen) oder **Ablauf** (`flow`, REQ-402: Zeilen in
+der Reihenfolge an der Kante, je Zeile die Notizen des Treffers, ziehen
+ordnet um — siehe unten), `view` die
 Ansicht je Treffer (sonst `quick` bei Kacheln, `full` aufgeklappt,
 `overview` in Liste und Tabelle) und `viewByType` dieselbe Wahl je
 Zielart — **das Element wählt, nicht die Kante**. `sort.by` ordnet nach
 `Time.sort` (Vorgabe, dann Nummer), `name`, `id` oder einem Feld
-`Typ.feld`, `sort.desc` umgekehrt; ein fehlender Wert steht hinten.
-`groupBy: 'type'` setzt je Art eine Überschrift (`collectionHits`,
+`Typ.feld` oder `rank` (die Reihenfolge an der letzten Kante, REQ-402),
+`sort.desc` umgekehrt; ein fehlender Wert steht hinten.
+`groupBy: 'type'` setzt je Art eine Überschrift, `groupBy: 'group'` je
+Gruppe an der Kante (`partOf.props.group`, an der Stelle ihres ersten
+Treffers, `optional`, wenn jeder darin es sagt; `edgeGroups`) (`collectionHits`,
 `collectionGroups`, `collectionView` in `packages/model/src/collection.ts`).
 Gezeichnet wird jede Kachel als eingebettete Kurzansicht (`nw-vorschau`)
 — die Views werden wiederverwendet, eine Sonderseite gibt es nicht.
@@ -2135,15 +2143,38 @@ jeder sichtbare Artikel, der passt — `types` (mit Untertypen),
 `filter.tags`, `filter.fields` (`Typ.feld:Wert|Wert`), `filter.q`,
 höchstens `limit` (Vorgabe 24); gefragt wird `GET /api/list` wie im
 Kompendium (`collectionQuery`), gesiebt am Server. **Vorgaben:** die
-Session trägt `se-contains` (Migration 144) und ganz oben `se-boards`
-(die Boards, die `partOf` auf sie zeigen, Kacheln mit Skizze) und
-`se-chapters` (das Kapitel, dessen Teil sie ist, `Arc`/`Chapter`,
-aufklappbar; Migration 174, REQ-399), jede andere Geschichte
+Session trägt ganz oben `se-boards` (die Boards, die `partOf` auf sie
+zeigen, als Board, REQ-401), `se-notes` (Element `notes`: `Notes.note`
+zum Schreiben an Ort und Stelle), `se-contains` (der Ablauf, `show:
+'flow'`, `sort: rank`, `groupBy: 'group'`, REQ-402) und `se-chapters` (das
+Kapitel, dessen Teil sie ist, `Arc`/`Chapter`, aufklappbar; REQ-399), dann
+`se-live` und die Blöcke aus T-151 — jeder mit `fold` (Migration 177),
+jede andere Geschichte
 `st-contains` an `Story` (Arc, Szene, Kampagne; Position 65, nach den
 Teilen), ein Ort `o-within` (Unterorte, Liste) und `o-residents` (wer dort
 lebt, Kacheln; Migration 145); die Szene stellt `st-contains` als Liste
 ein (Migration 147). Die feste Liste „Contains" aus T-422 und
 `contains` an `/api/entities/:id/parts` gibt es nicht mehr.
+
+**Der Ablauf einer Sitzung** (REQ-402): die Reihenfolge der Szenen und
+Begegnungen eines Abends steht an ihrer `partOf`-Kante zur Sitzung —
+`rank` (10, 20, 30 …, `flowProps`), dazu wahlweise `group` (ein Wort wie
+„Faction scenes") und `optional`. Die Kante steht beim Teil, also ändert
+ein Umordnen die Szenen und nicht die Sitzung, und dieselbe Szene behält
+ihren Platz im Kapitel. Geschrieben wird die ganze Reihenfolge in einer
+Anfrage, `PUT /api/entities/:id/flow` (`apps/server/src/szenenfolge.ts`):
+nur, wer die Sitzung und jedes geänderte Teil schreibt (sonst 403 mit den
+Namen, nichts geschrieben), je Teil durch `validateEntity` gegen seine
+Revision, ein Teil ohne Kante zur Sitzung ist 400 — der Ablauf ordnet,
+er hängt nichts an (`withFlowProps` ändert nur diese drei Eigenschaften
+dieser einen Kante).
+
+**Einklappbar** (`fold`, REQ-402): ein Element mit `fold` steht auf der
+Artikelseite in einem Bereich mit Titel (`text`, sonst ein Wort je
+Elementart), den man zuklappt — die Klappleiste (T-359) sieht ihn mit.
+Der Stand gilt je Konto (`/api/me/prefs`, Schlüssel `fold`: `Typ/element`
+→ zu); offen ist die Vorgabe. Eine leere Sammlung fällt mitsamt Kopf weg.
+Auf dem Blatt (Druck) und in der Kurzansicht gilt `fold` nicht.
 
 **Ein Element gleicher Id stellt um** (T-425): bringt eine Anpassung
 (`adjust.extra`) ein Element mit einer Id, die es schon gibt, ersetzt es
@@ -2511,7 +2542,8 @@ sind Zeilen, Darstellung ist Code.**
 | `standing` | die Beziehungen (`regards`), vorwärts und zurück |
 | `knowledge` | der Artikel nach Informationen geordnet |
 | `sheet`, `inventory`, `crafting` | Bogen, Kachelraster, Werkbank |
-| `map`, `board`, `initiative`, `live` | Karte, Leinwand, Initiative, Sitzungsschirm |
+| `map`, `board`, `initiative`, `live` | Karte, Leinwand (REQ-401: das Board selbst, lesen mit der Hand, Edit an Ort und Stelle), Initiative, Sitzungsschirm |
+| `notes` | **die Notizen an Ort und Stelle** (REQ-402): `Notes.note` lesen und schreiben, ohne die Maske zu öffnen — die ersten Gedanken zu einer Sitzung; die Einträge stehen dann nicht noch einmal als Prosa |
 | `quests`, `timeline`, `prep`, `table`, `crawl` | Auftragsbrett, Zeitleiste, Vorbereitung, Tabelle, Punktreise |
 | `travel` | **die Reise einer Gruppe** (T-350, REQ-170): Tag, Wache und wann Rationen und Licht fällig sind (`travelLine`), dazu „Wait a watch" und „Next node" (`travelStep`, `travel.ts`) — geschrieben in `Party`, gerechnet aus den Einstellungen `travel*`. Vom Inventar nimmt es nichts. Die Zähler bleiben in der Feldtabelle |
 | `stack`, `members` | der Ebenenstapel, die Konten am Tisch |
@@ -3112,7 +3144,7 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 | `owes` | Creature → Creature |  | — | — |
 | `ownedBy` | Place → Creature \| Party \| Faction |  | — | `share` |
 | `participates` | Encounter → Creature \| Statblock \| Party |  | — | `label` `init` `hp` `hpMax` `ally` `conditions` `note` `revealed` `involved` `identified` |
-| `partOf` | Place \| Story \| Quest \| Event \| Board \| Encounter \| Layer \| Chapter \| BookPart \| Rule \| Faction → Place \| Story \| Event \| Layer \| Chapter \| Rule \| Faction |  | — | `rank` |
+| `partOf` | Place \| Story \| Quest \| Event \| Board \| Encounter \| Layer \| Chapter \| BookPart \| Rule \| Faction → Place \| Story \| Event \| Layer \| Chapter \| Rule \| Faction |  | — | `rank` `group` `optional` |
 | `partyOf` | Party → Campaign | ja | — | — |
 | `placed` | Board → * |  | — | `x` `y` `w` `h` `view` `z` `locked` `note` `hidden` `title` `query` `display` `drawn` `interval` `reveal` `party` `structure` |
 | `prefers` | Campaign → * |  | — | `over` `types` |

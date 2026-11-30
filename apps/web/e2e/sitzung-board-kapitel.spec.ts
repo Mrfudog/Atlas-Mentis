@@ -2,8 +2,8 @@
  * **Die Sitzung zeigt ihr Board und ihr Kapitel; Board-Karten laden
  * sichtbar** (REQ-399, Wunsch der Leitung vom 30.11. zu Session 10).
  *
- * 1. Die Session zeigt ganz oben das Board, das zu ihr gehört (Kachel mit
- *    Skizze, Name öffnet es), und das Kapitel, zu dem sie gehört,
+ * 1. Die Session zeigt ganz oben das Board, das zu ihr gehört (seit
+ *    REQ-401 das Board selbst, sein Name öffnet es), und das Kapitel, zu dem sie gehört,
  *    aufklappbar — aufgeklappt mit seinem Inhalt. Die Spielerin sieht ein
  *    Kapitel nicht, das die Leitung verbirgt.
  * 2. Auf dem Board steht eine Karte, deren Artikel noch lädt, mit ihrem
@@ -35,10 +35,11 @@ test('a session shows its board and its chapter, expandable', async ({ leitung, 
   await api.setzen('leitung', geheim.id, { Visibility: { audience: 'gm' } });
 
   await leitung.goto(`/artikel/${sitzung.id}`);
-  const boards = leitung.getByRole('region', { name: 'Boards' });
+  const boards = leitung.getByRole('region', { name: 'Board', exact: true });
   await expect(boards.getByRole('link', { name: brett.name, exact: true })).toBeVisible();
   const kapitelListe = leitung.getByRole('region', { name: 'Chapters' });
-  await expect(kapitelListe.getByRole('heading', { level: 3 })).toContainText('2');
+  /* Seit REQ-402 trägt der einklappbare Bereich den Titel; beide Kapitel stehen da. */
+  await expect(kapitelListe.locator('details')).toHaveCount(2);
   const zeile = kapitelListe.locator('details', { hasText: kapitel.name });
   /* Zu: der Inhalt ist noch nicht gezeichnet. */
   await expect(zeile).not.toHaveAttribute('open', '');
@@ -51,14 +52,14 @@ test('a session shows its board and its chapter, expandable', async ({ leitung, 
 
   /* Das Board öffnen: der Name in der Kachel führt hin. */
   await leitung.goto(`/artikel/${sitzung.id}`);
-  await leitung.getByRole('region', { name: 'Boards' }).getByRole('link', { name: brett.name, exact: true }).click();
+  await leitung.getByRole('region', { name: 'Board', exact: true }).getByRole('link', { name: brett.name, exact: true }).click();
   await expect(leitung).toHaveURL(new RegExp(`/(artikel|boards)/${brett.id}`));
 
   await spielerin.goto(`/artikel/${sitzung.id}`);
   const ihre = spielerin.getByRole('region', { name: 'Chapters' });
   await expect(ihre.locator('details', { hasText: kapitel.name })).toBeVisible();
   await expect(ihre.locator('details', { hasText: geheim.name })).toHaveCount(0);
-  await expect(spielerin.getByRole('region', { name: 'Boards' }).getByRole('link', { name: brett.name, exact: true })).toBeVisible();
+  await expect(spielerin.getByRole('region', { name: 'Board', exact: true }).getByRole('link', { name: brett.name, exact: true })).toBeVisible();
 });
 
 test('a board card shows its title and a spinner while it loads, "Not here" only when it is gone', async ({ leitung, spielerin, api, eindeutig }) => {
