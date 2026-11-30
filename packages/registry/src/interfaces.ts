@@ -1153,7 +1153,7 @@ export const interfaces: Record<string, InterfaceDef> = {
            Skizze, `boardSketch`) mit Link zum Öffnen; das Kapitel (Arc)
            aufklappbar, aufgeklappt mit seinem ganzen Inhalt wie im Buch —
            geladen erst beim Aufklappen. Ganz oben, vor `live`: was die
-           Leitung am Abend zuerst sucht, ist der Ablauf. Migration 173
+           Leitung am Abend zuerst sucht, ist der Ablauf. Migration 174
            bringt beides nach dev — vorn, damit die Reihenfolge nicht davon
            abhängt, ob T-151 (Migration 171) vorher oder nachher läuft. */
         {

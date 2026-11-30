@@ -10,7 +10,7 @@
 -- ob T-151 (171, ordnet hinter `se-live` neu) vorher oder nachher läuft.
 -- Nur wo die Anordnung ein Array ist und `se-boards` noch fehlt —
 -- zweimal laufen ändert nichts. Kein Artikel und keine Kante wird geändert.
--- Nummer beim Anlegen nachgesehen: 171 gehört T-151 (#450), 172 ist vergeben.
+-- Nummer beim Anlegen nachgesehen: 171 gehört T-151 (#450), 172 ist vergeben, 173 belegt feature/gruppenpool.
 
 with alt as (
   select e.el, e.ord

@@ -2067,7 +2067,7 @@ Kompendium (`collectionQuery`), gesiebt am Server. **Vorgaben:** die
 Session trägt `se-contains` (Migration 144) und ganz oben `se-boards`
 (die Boards, die `partOf` auf sie zeigen, Kacheln mit Skizze) und
 `se-chapters` (das Kapitel, dessen Teil sie ist, `Arc`/`Chapter`,
-aufklappbar; Migration 173, REQ-399), jede andere Geschichte
+aufklappbar; Migration 174, REQ-399), jede andere Geschichte
 `st-contains` an `Story` (Arc, Szene, Kampagne; Position 65, nach den
 Teilen), ein Ort `o-within` (Unterorte, Liste) und `o-residents` (wer dort
 lebt, Kacheln; Migration 145); die Szene stellt `st-contains` als Liste

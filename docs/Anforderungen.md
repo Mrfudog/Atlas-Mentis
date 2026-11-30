@@ -483,7 +483,7 @@ Kampagnenmanager, Bereich Story (Arcs, Quests, Szenen), Sitzungen und Vorbereitu
 | REQ-190 | Schnellerfassung im Spiel | 3 | **steht** | Schnellerfassung an der Sitzung |
 | REQ-280 | Umschalter Vorbereitung und Spiel | 4 | **offen** | ob nötig, ist offen |
 | REQ-282 | Sitzungsansicht für das Spiel | 2 | **offen** | Vorbereitungsseite steht (REQ-078), Spielansicht nicht |
-| REQ-399 | Sitzung zeigt Board und Kapitel, Board lädt sichtbar und schnell | 2 | **steht** | Sitzung (30.11.2026): `se-boards` und `se-chapters` ganz oben in `Session.full` (Migration 173); Element `collection` mit `show: 'expand'` (aufgeklappt `nw-blatt`, nachgeladen); Board-Kacheln zeigen beim Laden Titel und Ladeanzeige (`apps/web/src/app/boards/board.ts`, `laedt`), Kurzfassung über `/api/list` zuerst; Sammelabruf am Server ohne Durchlauf je Karte (`anpassZiele`, `uebernahmeZiele`, `bilderVon`, Registerstempel je Anfrage). E2E `apps/web/e2e/sitzung-board-kapitel.spec.ts`. |
+| REQ-399 | Sitzung zeigt Board und Kapitel, Board lädt sichtbar und schnell | 2 | **steht** | Sitzung (30.11.2026): `se-boards` und `se-chapters` ganz oben in `Session.full` (Migration 174); Element `collection` mit `show: 'expand'` (aufgeklappt `nw-blatt`, nachgeladen); Board-Kacheln zeigen beim Laden Titel und Ladeanzeige (`apps/web/src/app/boards/board.ts`, `laedt`), Kurzfassung über `/api/list` zuerst; Sammelabruf am Server ohne Durchlauf je Karte (`anpassZiele`, `uebernahmeZiele`, `bilderVon`, Registerstempel je Anfrage). E2E `apps/web/e2e/sitzung-board-kapitel.spec.ts`. |
 
 ### F-032 Begegnungen
 
