@@ -157,6 +157,30 @@ describe('Verschieben und Reservieren (T-127, T-128)', () => {
     expect(r.to.relations?.[0]?.props?.['qty']).toBe(4);
   });
 
+  it('legt an einen genannten freien Platz, gedreht, wenn nötig (Inventory-Design)', () => {
+    const r = moveHeld(a, inv('b'), 'h1', { newId: 'n1', spot: { gx: 3, gy: 0, rot: 90 } });
+    if ('refused' in r) throw new Error(r.refused);
+    expect(r.to.relations?.[0]?.props).toMatchObject({ qty: 3, gx: 3, gy: 0, rot: 90, tier: 'pack' });
+    const gerade = moveHeld(a, inv('b'), 'h1', { newId: 'n1', spot: { gx: 0, gy: 0, rot: 0 } });
+    if ('refused' in gerade) throw new Error(gerade.refused);
+    expect(gerade.to.relations?.[0]?.props).not.toHaveProperty('rot');
+    /* Ohne Platz (`null`) bleibt es wie bisher ausserhalb des Rasters. */
+    const ohne = moveHeld(a, inv('b'), 'h1', { newId: 'n1', spot: null });
+    if ('refused' in ohne) throw new Error(ohne.refused);
+    expect(ohne.to.relations?.[0]?.props).not.toHaveProperty('gx');
+  });
+
+  it('nimmt keinen Platz, wenn es auf einen losen Stapel wächst oder unverstaut bleibt', () => {
+    const b = inv('b', [{ id: 'x', type: 'holds', to: 'seil', props: { qty: 1 } }]);
+    const r = moveHeld(a, b, 'h1', { newId: 'n1', spot: { gx: 5, gy: 5, rot: 0 } });
+    if ('refused' in r) throw new Error(r.refused);
+    expect(r.to.relations?.[0]?.props).toEqual({ qty: 4 });
+    const offen = inv('a', [{ id: 'h1', type: 'holds', to: 'seil', props: { unstowed: true } }]);
+    const o = moveHeld(offen, inv('b'), 'h1', { newId: 'n1', spot: { gx: 0, gy: 0, rot: 0 } });
+    if ('refused' in o) throw new Error(o.refused);
+    expect(o.to.relations?.[0]?.props).not.toHaveProperty('gx');
+  });
+
   it('verweigert Reserviertes, dasselbe Ziel und den Rucksack in sich selbst', () => {
     const res = inv('a', [reserve({ id: 'h1', type: 'holds', to: 'seil', props: { qty: 1 } }, 'auftrag-1')]);
     expect(reservedFor(res.relations?.[0])).toBe('auftrag-1');
