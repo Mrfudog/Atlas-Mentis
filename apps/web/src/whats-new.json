@@ -9,6 +9,14 @@
       "link": "/handbook"
     },
     {
+      "id": "2026-11-30-campaign-tab-shared",
+      "date": "2026-11-30",
+      "title": "A character’s Campaign tab shows what came to the table",
+      "text": "People you met now lists the people a played session names or the GM showed to the character or party, instead of every visible creature. Places, maps, images and encounters there come from the campaign’s own layer, a session or a release — an open adventure book no longer fills the tab. Articles tagged dev-only, or in a layer tagged so, never go from dev to prod.",
+      "area": "Play",
+      "link": "/handbook"
+    },
+    {
       "id": "2026-11-30-inventory-design",
       "date": "2026-11-30",
       "title": "The inventory looks like the design",

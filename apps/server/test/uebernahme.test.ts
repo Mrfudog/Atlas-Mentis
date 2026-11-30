@@ -215,6 +215,26 @@ describe('push dev → prod', () => {
     expect(await prodRepo.getEntity('e_bild')).toBeDefined();
   });
 
+  it('never pushes what is dev-only, not even as a dependency (REQ-155)', async () => {
+    await devRepo.putEntity({ id: 'ly_test', interfaces: ['Layer'], name: 'Test', components: { Identity: { name: 'Test', id: 'layer-0099', aliases: [] }, Tags: { tags: ['dev-only'] } }, relations: [] });
+    await devRepo.putEntity({ ...regel('r_test', 'rule-0011', 'Test rule', 'Only for dev.'), relations: [{ id: 'r_test~l', type: 'inLayer', to: 'ly_test', props: {} }] });
+    await devRepo.putEntity({ ...regel('r_markiert', 'rule-0012', 'Marked', 'Also only for dev.'), components: { ...regel('r_markiert', 'rule-0012', 'Marked', 'x').components, Tags: { tags: ['dev-only'] } } });
+    /* Ein echter Artikel, der auf die Testregel zeigt: die Abhängigkeit geht nicht mit. */
+    await devRepo.putEntity(regel('r_echt', 'rule-0013', 'Real', 'See r_test.', [{ id: 'x', type: 'relatedTo', to: 'r_test', props: {} }]));
+    const auftrag = { direction: 'push', select: { ids: ['r_echt', 'r_test', 'r_markiert', 'ly_test'] }, dependencies: true };
+    const v = await vorschau(auftrag);
+    expect(v.items.map((i) => i.id)).toEqual(['r_echt']);
+    /* Und prod nimmt es auch unmittelbar nicht an. */
+    const r = await prod.inject({
+      method: 'POST',
+      url: '/api/transfer/peer/apply',
+      headers: prodAdmin,
+      payload: { items: [{ entity: await devRepo.getEntity('r_markiert'), expect: null }] },
+    });
+    expect(r.statusCode).toBe(422);
+    expect(r.json().error).toMatch(/dev-only/);
+  });
+
   it('takes registry rows', async () => {
     const reg = await devRepo.getRegistry();
     await devRepo.putRegistryPart('views', { ...reg.views, handout2: { ...reg.views['quick']!, label: 'Handout 2' } } as typeof reg.views);

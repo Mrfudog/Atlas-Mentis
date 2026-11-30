@@ -23,6 +23,7 @@
  */
 
 import {
+  VISIBILITY_COMPONENT,
   articleImage,
   assetMeta,
   assetVersion,
@@ -479,6 +480,13 @@ export interface ListQuery {
   by?: string[] | undefined;
   /** **Nach Beziehungen** (T-389): Bedingungen aus `f=@has:…`, alle zusammen (`parseHasTerm`). */
   has?: HasTerm[] | undefined;
+  /** **Mit diesen Trägern geteilt** (REQ-346, `shared=`): Träger (Figur,
+   *  Gruppe) und Ebenen. Eine Zeile zählt, wenn ihr `revealedTo` einen
+   *  davon nennt, sie über `knownBy` an einem hängt, in einer der Ebenen
+   *  liegt oder eine Sitzung, die der Betrachter sieht, auf sie zeigt
+   *  (`features`, `happensAt` …) — „an den Tisch gebracht", nicht nur
+   *  sichtbar. Der Reiter Campaign einer Figur fragt so. */
+  shared?: string[] | undefined;
   /** **Nach Nähe ordnen** (T-138): mit `q` zuerst der genaue Name, dann
    *  der Anfang, ein Wortanfang, ein Alias oder Deckname, zuletzt „enthält".
    *  Innerhalb einer Stufe nach Namen. Gilt nur ohne `sort`. */
@@ -591,6 +599,29 @@ function werteVon(v: unknown): string[] {
   return Array.isArray(v) ? v.map(String) : [String(v)];
 }
 
+/**
+ * **An den Tisch gebracht** (REQ-346, `shared=`): was einer Figur oder ihrer
+ * Gruppe gezeigt wurde, statt was sie nur sehen *dürfte*. Gelesen wird
+ * über den gesiebten Index — eine Sitzung zählt nur, wenn der Betrachter
+ * sie sieht, und `revealedTo` steht in den Karten der Zeile, wie er es
+ * sieht. Ein Grundregelwerk ist sichtbar, aber niemandem begegnet; darum
+ * stand im Reiter Campaign jede Person aus Dragon Heist unter „People you
+ * met".
+ */
+function geteiltMit(idx: ListIndex, mit: ReadonlySet<string>): (z: IndexZeile) => boolean {
+  const istSitzung = (id: string): boolean => {
+    const typ = idx.typeOf.get(id);
+    return !!typ && (idx.types.get(typ)?.chain ?? typeChain(idx.registry, typ)).includes('Session');
+  };
+  return (z) => {
+    if (z.layers.some((l) => mit.has(l))) return true;
+    const gezeigt = (z.karten[VISIBILITY_COMPONENT] as { revealedTo?: unknown } | undefined)?.revealedTo;
+    if (Array.isArray(gezeigt) && gezeigt.some((t) => mit.has(String(t)))) return true;
+    if (z.relations.some((r) => r.type === 'knownBy' && mit.has(r.to))) return true;
+    return (idx.ein.get(z.id) ?? []).some((k) => k.type !== 'partOf' && istSitzung(k.from));
+  };
+}
+
 /** UND zwischen Facetten, ODER innerhalb: ein Wert genügt (T-174). */
 function trifft(z: IndexZeile, ref: string, f: FieldFilter): boolean {
   const w = z.fv[ref] ?? werteVon(z.cols[ref]);
@@ -661,6 +692,7 @@ export function queryList(idx: ListIndex, q: ListQuery): ListResult {
   const marken = q.tag?.length ? q.tag : null;
   const autoren = q.by?.length ? new Set(q.by) : null;
   const autorVon = (z: IndexZeile) => z.addedBy ?? UNKNOWN_CREATOR;
+  const geteilt = q.shared?.length ? geteiltMit(idx, new Set(q.shared)) : null;
   const autorOk = (z: IndexZeile) => !autoren || autoren.has(autorVon(z));
   const einTyp = q.type?.length === 1 ? q.type[0]! : undefined;
   const spalten = einTyp ? (idx.types.get(einTyp)?.columns ?? listColumns(idx.registry, einTyp)) : [];
@@ -725,6 +757,7 @@ export function queryList(idx: ListIndex, q: ListQuery): ListResult {
     if (q.added && !inTimeWindow(z.createdAt, q.added)) continue;
     if (q.changed && !inTimeWindow(z.updatedAt, q.changed)) continue;
     if (q.exclude?.has(z.id)) continue;
+    if (geteilt && !geteilt(z)) continue;
     if (q.usable && z.req) {
       const v = meetsRequirement(z.req, q.usable);
       if (v === 'no') {
@@ -1221,6 +1254,7 @@ export function parseListQuery(raw: Record<string, unknown>): ListQuery {
     sort: typeof raw['sort'] === 'string' && raw['sort'] ? raw['sort'] : undefined,
     ...zeitfilter({ ...raw, added: raw['added'] ?? meta['@added']?.[0], changed: raw['changed'] ?? meta['@changed']?.[0] }),
     by: liste(raw['by']) ?? meta['@by'],
+    shared: liste(raw['shared']),
     has: hasBedingungen(meta[HAS_REF]),
     offset: Math.max(0, zahl(raw['offset'], 0)),
     /* Höchstens 200 je Blatt: wer mehr will, blättert. */

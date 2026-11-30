@@ -1096,6 +1096,8 @@ export interface ListenFrage {
   allLayers?: boolean | undefined;
   /** Nur, was diese Figur erfüllt (T-180); Unprüfbares bleibt, markiert. */
   usable?: string | undefined;
+  /** **Mit diesen Trägern oder Ebenen geteilt** (REQ-346): gezeigt, gewusst, in der Ebene oder aus einer sichtbaren Sitzung verknüpft. */
+  shared?: string[] | undefined;
   /** Auch die Artikel der Vergleichsebenen, als eigener Block (T-213). */
   compare?: boolean | undefined;
   /** **Gewählte Spalten** (T-343): genau diese statt der `overview`; leer heisst nur der Name. */
