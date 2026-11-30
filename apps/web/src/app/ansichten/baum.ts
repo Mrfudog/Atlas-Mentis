@@ -319,9 +319,18 @@ const NICHT_ALS_WERT = ['Identity', 'Visibility', 'Source'];
           @if (sammlung(el); as s) {
             @if (s.anzahl) {
               <section class="sammlung" [attr.data-el]="el.id" [attr.aria-label]="el.text || 'Collection'">
-                @if (el.text) {
+                <!-- Ohne Kopf, wenn die Seite ihn als einklappbaren Bereich zeichnet (REQ-471). -->
+                @if (el.text && !kopflos()) {
                   <h3>{{ el.text }} <span class="zahl">{{ s.anzahl }}</span></h3>
                 }
+                @if (el.show === 'flow') {
+                  <!-- Der Ablauf (REQ-471): Reihenfolge und Gruppen an der Kante, ziehen ordnet um. Nachgeladen. -->
+                  @if (ablauf(); as A) {
+                    <ng-container [nwEinsetzen]="A" [werte]="{ besitzer: artikel(), gruppen: s.gruppen, element: el }" />
+                  } @else {
+                    <p class="sammel-laedt" role="status">Loading…</p>
+                  }
+                } @else {
                 @for (g of s.gruppen; track g.key) {
                   @if (g.label) {
                     <h4 class="gruppe">{{ g.label }} <span class="zahl">{{ g.hits.length }}</span></h4>
@@ -335,6 +344,18 @@ const NICHT_ALS_WERT = ['Identity', 'Visibility', 'Source'];
                         </article>
                       }
                     </div>
+                  } @else if (el.show === 'board') {
+                    <!-- Das Board selbst (REQ-470), nicht seine Skizze: lesen mit der Hand, „Edit" an Ort und Stelle. Nachgeladen. -->
+                    @for (h of g.hits; track h.entity.id) {
+                      <div class="sammelboard" nwSammelfach [attr.data-id]="h.entity.id">
+                        <a class="kname" [routerLink]="['/boards', h.entity.id]">{{ name(h.entity) }}</a>
+                        @if (boardArt(); as B) {
+                          <ng-container [nwEinsetzen]="B" [werte]="{ id: h.entity.id, eingebettet: true }" />
+                        } @else {
+                          <p class="sammel-laedt" role="status">Loading the board…</p>
+                        }
+                      </div>
+                    }
                   } @else if (el.show === 'expand') {
                     <!-- Aufklappbar (REQ-399): je Treffer eine Zeile; aufgeklappt der Artikel selbst, wie ein Kapitel im Buch.
                          Gezeichnet erst beim Aufklappen — eine Sitzung mit drei Kapiteln lädt nicht drei Kapitel. -->
@@ -417,6 +438,7 @@ const NICHT_ALS_WERT = ['Identity', 'Visibility', 'Source'];
                       }
                     </ul>
                   }
+                }
                 }
               </section>
             }
@@ -551,6 +573,8 @@ export class Ansichtsbaum {
   readonly register = input<Registry | null>(null);
   /** Die Kanten, die auf den Artikel zeigen — aus den Rückbezügen. */
   readonly rueck = input<readonly IncomingEdge[]>([]);
+  /** Die Seite zeichnet den Kopf einer Sammlung selbst, als einklappbaren Bereich (REQ-471). */
+  readonly kopflos = input(false);
 
   private readonly bestand = inject(Bestand);
   /** In einer Kachel einer Collection: dort zeichnet eine weitere Collection nichts (eine Stufe, T-425). */
@@ -768,6 +792,24 @@ export class Ansichtsbaum {
     this.blattKommt = true;
     void import('../artikel/blatt').then((m) => this.blatt.set(m.Blatt));
   }
+  /** Board und Ablauf (REQ-470, REQ-471), geholt, sobald eine Sammlung sie zeigt — nicht ins Startpaket (P6). */
+  protected readonly boardArt = signal<Type<unknown> | null>(null);
+  protected readonly ablauf = signal<Type<unknown> | null>(null);
+  private nachladen = effect(() => {
+    if (this.tiefe > 0) return;
+    const arten = new Set<string | undefined>();
+    const sammle = (xs: readonly LayoutElement[]) => {
+      for (const x of xs) {
+        if (x.el === 'collection') arten.add(x.show);
+        sammle(x.children ?? []);
+        for (const t of x.tabs ?? []) sammle(t.layout);
+      }
+    };
+    sammle(this.layout());
+    if (arten.has('board') && !this.boardArt()) void import('../boards/board').then((m) => this.boardArt.set(m.Board));
+    if (arten.has('flow') && !this.ablauf()) void import('./ablauf').then((m) => this.ablauf.set(m.Ablauf));
+  });
+
   protected umschalten(el: LayoutElement, id: string, ev: Event): void {
     const auf = (ev.target as HTMLDetailsElement | null)?.open ?? false;
     if (auf === this.offen(el, id)) return;

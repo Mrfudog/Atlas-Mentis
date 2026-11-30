@@ -1,0 +1,38 @@
+/* ------------------------------------------------------------- Einklappbar (REQ-471)
+   Ein Bereich mit `fold`: die Kopfzeile klappt, der Stand gilt je Konto.
+   Eine leere Sammlung fällt ganz weg — „was nicht gilt, steht nicht da". */
+.faltbereich {
+  margin: 1rem 0;
+  border-top: 1px solid var(--line);
+  padding-top: 0.25rem;
+}
+.faltbereich.sammel:not(:has(.sammlung)) {
+  display: none;
+}
+.faltkopf {
+  margin: 0 0 0.4rem;
+  font-size: 1.15rem;
+}
+.faltkopf button {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  min-height: 40px;
+  padding: 0.2rem 0;
+  border: 0;
+  background: none;
+  color: var(--heading);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.faltkopf button:hover,
+.faltkopf button:focus-visible {
+  background: var(--hover);
+}
+.faltpfeil {
+  display: inline-block;
+  width: 1em;
+  color: var(--dim);
+}

@@ -1,4 +1,4 @@
-import { Component, computed, effect, forwardRef, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, forwardRef, inject, input, signal, untracked, type Type } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import {
@@ -120,7 +120,8 @@ import { Regeloptionen } from './regeloptionen';
 import { antwortenJeEintrag, antwortText, EINTRAG_KANTEN } from './klasseneintrag';
 import { Wuerfe } from './wuerfe';
 import { WurfZiel } from '../kern/wurfziel';
-import { Ansichtsbaum, BAUM_TEILE } from '../ansichten/baum';
+import { Ansichtsbaum, BAUM_TEILE, Einsetzen } from '../ansichten/baum';
+import { Notizen } from './notizen';
 import { BesitzTeil } from './besitz';
 import { TaverneTeil } from './taverne';
 import { Ansichtswahl } from '../ansichten/wahl';
@@ -189,6 +190,9 @@ interface Feld {
 /** Stücke, die noch keine Komponente zeichnet — ihr Reiter erscheint erst mit ihr. */
 const NOCH_NICHT = new Set<Stueck['art']>([]);
 
+/** Wo die Seite den Stand der einklappbaren Bereiche je Konto merkt (REQ-471). */
+const FALT_PREF = 'fold';
+
 @Component({
   selector: 'nw-artikel',
   /* Schnell anlegen aus einer Auswahl (T-131): der Artikel schlägt Ebene
@@ -244,6 +248,8 @@ const NOCH_NICHT = new Set<Stueck['art']>([]);
     Regeloptionen,
     Wuerfe,
     Ansichtsbaum,
+    Einsetzen,
+    Notizen,
     Ansichtswahl,
     Ansichtsdesigner,
     Kapitel,
@@ -943,8 +949,30 @@ const NOCH_NICHT = new Set<Stueck['art']>([]);
                 @if (st.id === ersterImReiter() && reiter().length > 1) {
                   <nw-reiterleiste [reiter]="reiter()" [aktiv]="aktiverReiter()" (waehle)="zeigeReiter($event)" />
                 }
-                <!-- Das Design des Elements (T-425, E-170): Tokens aus der Ansicht und am Element. -->
-                <div [nwStil]="stilVon(st.id)">
+                <!-- Das Design des Elements (T-425, E-170): Tokens aus der Ansicht und am Element.
+                     Einklappbar (REQ-471, \`fold\`): ein Bereich der Klappleiste, der Stand je Konto. -->
+                <div
+                  [nwStil]="stilVon(st.id)"
+                  [class.faltbereich]="!!st.falten"
+                  [class.sammel]="!!st.falten && st.art === 'baum' && st.layout?.[0]?.el === 'collection'"
+                  [class.zu]="!!st.falten && !faltOffen(st)"
+                  [attr.data-bereich]="st.falten ? '' : null"
+                  [attr.data-klappbar]="st.falten ? '' : null"
+                  [attr.data-offen]="st.falten ? faltOffen(st) : null"
+                  [attr.data-falt]="st.falten?.schluessel ?? null"
+                  (klappen)="falten(st, $any($event).detail)"
+                >
+                @if (st.falten; as f) {
+                  <h2 class="faltkopf">
+                    <button type="button" [attr.aria-expanded]="faltOffen(st)" (click)="falten(st, !faltOffen(st))"
+                            [title]="faltOffen(st) ? 'Collapse ' + f.titel : 'Expand ' + f.titel">
+                      <span class="faltpfeil" aria-hidden="true">{{ faltOffen(st) ? '▾' : '▸' }}</span> {{ f.titel }}
+                    </button>
+                  </h2>
+                }
+                <!-- Zugeklappt: nicht gezeichnet — ausser einer Sammlung, die erst gezeichnet weiss, ob sie leer ist (dann fällt der Bereich weg). -->
+                @if (!st.falten || faltOffen(st) || (st.art === 'baum' && st.layout?.[0]?.el === 'collection')) {
+                <div class="faltinhalt" [hidden]="!!st.falten && !faltOffen(st)">
                 @switch (st.art) {
                   @case ('bogen') {
                     <nw-bogen [artikel]="e" />
@@ -960,7 +988,7 @@ const NOCH_NICHT = new Set<Stueck['art']>([]);
                   }
                   @case ('baum') {
                     <!-- Behälter, Tabellenzeilen und Werte des Designers (T-310). -->
-                    <nw-ansichtsbaum [artikel]="e" [layout]="st.layout ?? []" [rueck]="rueckKanten()" />
+                    <nw-ansichtsbaum [artikel]="e" [layout]="st.layout ?? []" [rueck]="rueckKanten()" [kopflos]="!!st.falten" />
                   }
                   @case ('statblock') {
                     <nw-statblock [artikel]="e" [fassungen]="vergleich()" />
@@ -1072,6 +1100,17 @@ const NOCH_NICHT = new Set<Stueck['art']>([]);
                   @case ('karte') {
                     <nw-karte class="karte" [id]="e.id" />
                   }
+                  @case ('board') {
+                    <!-- Das Board selbst (REQ-470): nachgeladen, eingebettet, lesen mit der Hand, „Edit" an Ort und Stelle. -->
+                    @if (boardArt(); as B) {
+                      <ng-container [nwEinsetzen]="B" [werte]="{ id: e.id, eingebettet: true }" />
+                    } @else {
+                      <p class="hinweis" role="status">Loading the board…</p>
+                    }
+                  }
+                  @case ('notizen') {
+                    <nw-notizen [artikel]="e" />
+                  }
                   @case ('verlinkt') {
                     <nw-verlinkt [artikel]="e" [nur]="st.nur ?? []" [ausser]="st.ausser ?? []" />
                   }
@@ -1151,6 +1190,8 @@ const NOCH_NICHT = new Set<Stueck['art']>([]);
                       </section>
                     }
                   }
+                }
+                </div>
                 }
                 </div>
               }
@@ -1359,7 +1400,7 @@ const NOCH_NICHT = new Set<Stueck['art']>([]);
     }
   `,
   /* Die Feldauswahl (T-195), das Kapitel „Admin" (T-277) und die Textabschnitte (T-337) in eigenen Dateien: das Budget je Datei. */
-  styleUrls: ['./artikel.scss', './feldwahl.scss', './admin.scss', './textarten.scss'],
+  styleUrls: ['./artikel.scss', './feldwahl.scss', './admin.scss', './textarten.scss', './falten.scss'],
 })
 export class Artikel implements SchnellKontext {
   /** Eine Kante auf eine Eigenschaft, einen Zustand, eine Aktionsart mit
@@ -1826,7 +1867,42 @@ export class Artikel implements SchnellKontext {
       beschreibungZeigen: !!this.vglBeschreibung(),
       rest: !!v?.rest,
       bild: bildDes(e, r, this.bestand.bild().get(e.id)),
+      typ: primaryInterface(e),
     });
+  });
+
+  // -------------------------------------------------- Einklappen (REQ-471)
+
+  /** Der Stand der einklappbaren Bereiche je Konto (`/api/me/prefs`, `fold`): Schlüssel `Typ/element` → offen? */
+  private readonly faltStand = signal<Record<string, boolean>>({});
+  private faltGeladen = false;
+  protected faltOffen(st: Stueck): boolean {
+    if (!this.faltGeladen) {
+      this.faltGeladen = true;
+      void this.api.prefs().then((p) => {
+        const v = p[FALT_PREF];
+        if (v && typeof v === 'object' && !Array.isArray(v)) this.faltStand.set({ ...(v as Record<string, boolean>), ...this.faltStand() });
+      }).catch(() => undefined);
+    }
+    const k = st.falten?.schluessel;
+    return !k || this.faltStand()[k] !== false;
+  }
+  protected falten(st: Stueck, auf: boolean): void {
+    const k = st.falten?.schluessel;
+    if (!k || this.faltOffen(st) === auf) return;
+    const neu = { ...this.faltStand() };
+    /* Offen ist die Vorgabe: gemerkt wird nur, was zu ist. */
+    if (auf) delete neu[k];
+    else neu[k] = false;
+    this.faltStand.set(neu);
+    void this.api.setPref(FALT_PREF, neu).catch(() => undefined);
+  }
+
+  /** Das Board (REQ-470), nachgeladen: es gehört nicht ins Paket der Artikelseite. */
+  protected readonly boardArt = signal<Type<unknown> | null>(null);
+  private boardHolen = effect(() => {
+    if (this.boardArt() || !this.stuecke().some((x) => x.art === 'board')) return;
+    void import('../boards/board').then((m) => this.boardArt.set(m.Board));
   });
 
   /**
