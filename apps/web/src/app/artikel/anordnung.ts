@@ -114,13 +114,13 @@ export interface Stueck {
     | 'reise'
     /** Was nur der Baum zeichnet (T-310): Behälter, Tabellenzeilen, Werte des Designers. */
     | 'baum'
-    /** Das Board selbst (REQ-470): `nw-board` eingebettet, lesen mit der Hand, „Edit" an Ort und Stelle. */
+    /** Das Board selbst (REQ-401): `nw-board` eingebettet, lesen mit der Hand, „Edit" an Ort und Stelle. */
     | 'board'
-    /** Die Notizen (`Notes.note`, REQ-471): lesen und schreiben an Ort und Stelle. */
+    /** Die Notizen (`Notes.note`, REQ-402): lesen und schreiben an Ort und Stelle. */
     | 'notizen';
   text?: string;
   /**
-   * **Einklappbar** (REQ-471, `fold` am Element): der Titel des Bereichs
+   * **Einklappbar** (REQ-402, `fold` am Element): der Titel des Bereichs
    * und sein Schlüssel für den Stand je Konto (`Typ/element`).
    */
   falten?: { titel: string; schluessel: string };
@@ -137,7 +137,7 @@ export interface Stueck {
   layout?: LayoutElement[];
 }
 
-/** Der Titel eines einklappbaren Bereichs ohne eigenen Text (REQ-471). */
+/** Der Titel eines einklappbaren Bereichs ohne eigenen Text (REQ-402). */
 const FALT_TITEL: Record<string, string> = {
   board: 'Board',
   notes: 'Notes',
@@ -333,7 +333,7 @@ export function anordnen(
     rest: boolean;
     /** Das Bild des Artikels (`bildDes`, T-114) — fürs Element `image`. */
     bild?: { wert: string; caption: string; alt: string; version?: string } | null;
-    /** Die Art des Artikels — der Schlüssel eines einklappbaren Bereichs (REQ-471). */
+    /** Die Art des Artikels — der Schlüssel eines einklappbaren Bereichs (REQ-402). */
     typ?: string;
   },
 ): Stueck[] {
@@ -414,12 +414,12 @@ export function anordnen(
       case 'live':
         out.push({ id: el.id, art: 'liegen' });
         break;
-      /* Das Board auf seiner Artikelseite (REQ-470). Am Blatt (Druck) bleibt es aus — eine Leinwand druckt man nicht. */
+      /* Das Board auf seiner Artikelseite (REQ-401). Am Blatt (Druck) bleibt es aus — eine Leinwand druckt man nicht. */
       case 'board':
         felderDa.add('Board.background');
         out.push({ id: el.id, art: 'board' });
         break;
-      /* Die Notizen (REQ-471): sie stehen dann nicht noch einmal als Prosa im Rest. */
+      /* Die Notizen (REQ-402): sie stehen dann nicht noch einmal als Prosa im Rest. */
       case 'notes':
         prosa.filter((b) => b.type === 'Notes' && b.key === 'note').forEach((b) => prosaDa.add(b.ref));
         out.push({ id: el.id, art: 'notizen', ...(el.text ? { text: el.text } : {}) });

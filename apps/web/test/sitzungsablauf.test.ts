@@ -1,5 +1,5 @@
 /**
- * **Die Sitzungsseite** (REQ-470, REQ-471): der Ablauf der Szenen
+ * **Die Sitzungsseite** (REQ-401, REQ-402): der Ablauf der Szenen
  * (verschieben, Gruppen, optional), die einklappbaren Bereiche und das
  * Board als Stück der Artikelseite.
  */
@@ -13,7 +13,7 @@ const e = (id: string): Entity => ({ id, interfaces: ['Scene'], components: { Id
 const s = (id: string, group = '', optional = false): Schritt => ({ entity: e(id), group, optional });
 const ids = (l: Schritt[]) => l.map((x) => `${x.entity.id}${x.group ? `:${x.group}` : ''}`);
 
-describe('Ablauf: verschieben (REQ-471)', () => {
+describe('Ablauf: verschieben (REQ-402)', () => {
   const liste = [s('a'), s('f1', 'F', true), s('f2', 'F', true), s('b')];
   it('vor ein Ziel, mit dessen Gruppe', () => {
     expect(ids(verschiebe(liste, 'b', 'f2'))).toEqual(['a', 'f1:F', 'b:F', 'f2:F']);
@@ -50,7 +50,7 @@ describe('Ablauf: verschieben (REQ-471)', () => {
   });
 });
 
-describe('Sitzungsseite: Bereiche (REQ-471) und Board (REQ-470)', () => {
+describe('Sitzungsseite: Bereiche (REQ-402) und Board (REQ-401)', () => {
   const full = seedRegistry.interfaces['Session']!.views!['full'] as LayoutElement[];
   const stuecke = anordnen(full, [], [], { beschreibung: 'Ein Abend', rest: false, typ: 'Session' });
   it('jeder Bereich der Sitzung ist einklappbar, mit Titel und Schlüssel je Art', () => {

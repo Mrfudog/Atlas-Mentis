@@ -319,12 +319,12 @@ const NICHT_ALS_WERT = ['Identity', 'Visibility', 'Source'];
           @if (sammlung(el); as s) {
             @if (s.anzahl) {
               <section class="sammlung" [attr.data-el]="el.id" [attr.aria-label]="el.text || 'Collection'">
-                <!-- Ohne Kopf, wenn die Seite ihn als einklappbaren Bereich zeichnet (REQ-471). -->
+                <!-- Ohne Kopf, wenn die Seite ihn als einklappbaren Bereich zeichnet (REQ-402). -->
                 @if (el.text && !kopflos()) {
                   <h3>{{ el.text }} <span class="zahl">{{ s.anzahl }}</span></h3>
                 }
                 @if (el.show === 'flow') {
-                  <!-- Der Ablauf (REQ-471): Reihenfolge und Gruppen an der Kante, ziehen ordnet um. Nachgeladen. -->
+                  <!-- Der Ablauf (REQ-402): Reihenfolge und Gruppen an der Kante, ziehen ordnet um. Nachgeladen. -->
                   @if (ablauf(); as A) {
                     <ng-container [nwEinsetzen]="A" [werte]="{ besitzer: artikel(), gruppen: s.gruppen, element: el }" />
                   } @else {
@@ -345,7 +345,7 @@ const NICHT_ALS_WERT = ['Identity', 'Visibility', 'Source'];
                       }
                     </div>
                   } @else if (el.show === 'board') {
-                    <!-- Das Board selbst (REQ-470), nicht seine Skizze: lesen mit der Hand, „Edit" an Ort und Stelle. Nachgeladen. -->
+                    <!-- Das Board selbst (REQ-401), nicht seine Skizze: lesen mit der Hand, „Edit" an Ort und Stelle. Nachgeladen. -->
                     @for (h of g.hits; track h.entity.id) {
                       <div class="sammelboard" nwSammelfach [attr.data-id]="h.entity.id">
                         <a class="kname" [routerLink]="['/boards', h.entity.id]">{{ name(h.entity) }}</a>
@@ -573,7 +573,7 @@ export class Ansichtsbaum {
   readonly register = input<Registry | null>(null);
   /** Die Kanten, die auf den Artikel zeigen — aus den Rückbezügen. */
   readonly rueck = input<readonly IncomingEdge[]>([]);
-  /** Die Seite zeichnet den Kopf einer Sammlung selbst, als einklappbaren Bereich (REQ-471). */
+  /** Die Seite zeichnet den Kopf einer Sammlung selbst, als einklappbaren Bereich (REQ-402). */
   readonly kopflos = input(false);
 
   private readonly bestand = inject(Bestand);
@@ -792,7 +792,7 @@ export class Ansichtsbaum {
     this.blattKommt = true;
     void import('../artikel/blatt').then((m) => this.blatt.set(m.Blatt));
   }
-  /** Board und Ablauf (REQ-470, REQ-471), geholt, sobald eine Sammlung sie zeigt — nicht ins Startpaket (P6). */
+  /** Board und Ablauf (REQ-401, REQ-402), geholt, sobald eine Sammlung sie zeigt — nicht ins Startpaket (P6). */
   protected readonly boardArt = signal<Type<unknown> | null>(null);
   protected readonly ablauf = signal<Type<unknown> | null>(null);
   private nachladen = effect(() => {

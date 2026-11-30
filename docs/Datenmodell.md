@@ -2114,16 +2114,16 @@ Kante aus `props` und die Felder aus `fields` als Spalten — was früher
 Zeile mit Namen und „Open"; aufgeklappt steht der Artikel selbst als
 Blatt, `nw-blatt` — wie ein Kapitel im Buch, samt Lesefluss —, geholt
 erst beim Aufklappen, mit `open` alle beim Öffnen der Seite), **Board**
-(`board`, REQ-470: ein Board als Board — `nw-board` eingebettet, lesen mit
+(`board`, REQ-401: ein Board als Board — `nw-board` eingebettet, lesen mit
 der Hand, „Edit" schaltet an Ort und Stelle alle Werkzeuge frei; nur auf
-der ersten Stufe, nachgeladen) oder **Ablauf** (`flow`, REQ-471: Zeilen in
+der ersten Stufe, nachgeladen) oder **Ablauf** (`flow`, REQ-402: Zeilen in
 der Reihenfolge an der Kante, je Zeile die Notizen des Treffers, ziehen
 ordnet um — siehe unten), `view` die
 Ansicht je Treffer (sonst `quick` bei Kacheln, `full` aufgeklappt,
 `overview` in Liste und Tabelle) und `viewByType` dieselbe Wahl je
 Zielart — **das Element wählt, nicht die Kante**. `sort.by` ordnet nach
 `Time.sort` (Vorgabe, dann Nummer), `name`, `id` oder einem Feld
-`Typ.feld` oder `rank` (die Reihenfolge an der letzten Kante, REQ-471),
+`Typ.feld` oder `rank` (die Reihenfolge an der letzten Kante, REQ-402),
 `sort.desc` umgekehrt; ein fehlender Wert steht hinten.
 `groupBy: 'type'` setzt je Art eine Überschrift, `groupBy: 'group'` je
 Gruppe an der Kante (`partOf.props.group`, an der Stelle ihres ersten
@@ -2141,9 +2141,9 @@ jeder sichtbare Artikel, der passt — `types` (mit Untertypen),
 höchstens `limit` (Vorgabe 24); gefragt wird `GET /api/list` wie im
 Kompendium (`collectionQuery`), gesiebt am Server. **Vorgaben:** die
 Session trägt ganz oben `se-boards` (die Boards, die `partOf` auf sie
-zeigen, als Board, REQ-470), `se-notes` (Element `notes`: `Notes.note`
+zeigen, als Board, REQ-401), `se-notes` (Element `notes`: `Notes.note`
 zum Schreiben an Ort und Stelle), `se-contains` (der Ablauf, `show:
-'flow'`, `sort: rank`, `groupBy: 'group'`, REQ-471) und `se-chapters` (das
+'flow'`, `sort: rank`, `groupBy: 'group'`, REQ-402) und `se-chapters` (das
 Kapitel, dessen Teil sie ist, `Arc`/`Chapter`, aufklappbar; REQ-399), dann
 `se-live` und die Blöcke aus T-151 — jeder mit `fold` (Migration 176),
 jede andere Geschichte
@@ -2153,7 +2153,7 @@ lebt, Kacheln; Migration 145); die Szene stellt `st-contains` als Liste
 ein (Migration 147). Die feste Liste „Contains" aus T-422 und
 `contains` an `/api/entities/:id/parts` gibt es nicht mehr.
 
-**Der Ablauf einer Sitzung** (REQ-471): die Reihenfolge der Szenen und
+**Der Ablauf einer Sitzung** (REQ-402): die Reihenfolge der Szenen und
 Begegnungen eines Abends steht an ihrer `partOf`-Kante zur Sitzung —
 `rank` (10, 20, 30 …, `flowProps`), dazu wahlweise `group` (ein Wort wie
 „Faction scenes") und `optional`. Die Kante steht beim Teil, also ändert
@@ -2166,7 +2166,7 @@ Revision, ein Teil ohne Kante zur Sitzung ist 400 — der Ablauf ordnet,
 er hängt nichts an (`withFlowProps` ändert nur diese drei Eigenschaften
 dieser einen Kante).
 
-**Einklappbar** (`fold`, REQ-471): ein Element mit `fold` steht auf der
+**Einklappbar** (`fold`, REQ-402): ein Element mit `fold` steht auf der
 Artikelseite in einem Bereich mit Titel (`text`, sonst ein Wort je
 Elementart), den man zuklappt — die Klappleiste (T-359) sieht ihn mit.
 Der Stand gilt je Konto (`/api/me/prefs`, Schlüssel `fold`: `Typ/element`
@@ -2539,8 +2539,8 @@ sind Zeilen, Darstellung ist Code.**
 | `standing` | die Beziehungen (`regards`), vorwärts und zurück |
 | `knowledge` | der Artikel nach Informationen geordnet |
 | `sheet`, `inventory`, `crafting` | Bogen, Kachelraster, Werkbank |
-| `map`, `board`, `initiative`, `live` | Karte, Leinwand (REQ-470: das Board selbst, lesen mit der Hand, Edit an Ort und Stelle), Initiative, Sitzungsschirm |
-| `notes` | **die Notizen an Ort und Stelle** (REQ-471): `Notes.note` lesen und schreiben, ohne die Maske zu öffnen — die ersten Gedanken zu einer Sitzung; die Einträge stehen dann nicht noch einmal als Prosa |
+| `map`, `board`, `initiative`, `live` | Karte, Leinwand (REQ-401: das Board selbst, lesen mit der Hand, Edit an Ort und Stelle), Initiative, Sitzungsschirm |
+| `notes` | **die Notizen an Ort und Stelle** (REQ-402): `Notes.note` lesen und schreiben, ohne die Maske zu öffnen — die ersten Gedanken zu einer Sitzung; die Einträge stehen dann nicht noch einmal als Prosa |
 | `quests`, `timeline`, `prep`, `table`, `crawl` | Auftragsbrett, Zeitleiste, Vorbereitung, Tabelle, Punktreise |
 | `travel` | **die Reise einer Gruppe** (T-350, REQ-170): Tag, Wache und wann Rationen und Licht fällig sind (`travelLine`), dazu „Wait a watch" und „Next node" (`travelStep`, `travel.ts`) — geschrieben in `Party`, gerechnet aus den Einstellungen `travel*`. Vom Inventar nimmt es nichts. Die Zähler bleiben in der Feldtabelle |
 | `stack`, `members` | der Ebenenstapel, die Konten am Tisch |

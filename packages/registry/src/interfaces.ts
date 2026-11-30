@@ -1175,10 +1175,10 @@ export const interfaces: Record<string, InterfaceDef> = {
            Leitung am Abend zuerst sucht, ist der Ablauf. Migration 174
            bringt beides nach dev — vorn, damit die Reihenfolge nicht davon
            abhängt, ob T-151 (Migration 171) vorher oder nachher läuft. */
-        /* **Das Board selbst, nicht sein Bild** (REQ-470): die Leinwand
+        /* **Das Board selbst, nicht sein Bild** (REQ-401): die Leinwand
            zum Lesen (Hand, REQ-398), mit „Edit" alle Werkzeuge an Ort und
            Stelle. Jeder Bereich der Sitzung ist einklappbar (`fold`,
-           REQ-471), der Stand gilt je Konto. Migration 176 bringt die
+           REQ-402), der Stand gilt je Konto. Migration 176 bringt die
            Anordnung nach dev. */
         {
           id: 'se-boards',
@@ -1190,9 +1190,9 @@ export const interfaces: Record<string, InterfaceDef> = {
           sort: { by: 'name' },
           fold: true,
         },
-        /* Die ersten Gedanken zum Abend (REQ-471): `Notes.note`, an Ort und Stelle geschrieben. */
+        /* Die ersten Gedanken zum Abend (REQ-402): `Notes.note`, an Ort und Stelle geschrieben. */
         { id: 'se-notes', el: 'notes', text: 'Notes', fold: true },
-        /* **Der Ablauf** (REQ-471): die Szenen und Begegnungen in der
+        /* **Der Ablauf** (REQ-402): die Szenen und Begegnungen in der
            Reihenfolge an der `partOf`-Kante, in Gruppen (Fraktionsszenen,
            optional), jede mit ihren Notizen; ziehen ordnet um. Ersetzt die
            Kacheln aus T-422/T-425 an dieser Stelle. */
@@ -1625,7 +1625,7 @@ export const interfaces: Record<string, InterfaceDef> = {
        Untertypen erben sie, bis einer etwas Eigenes sagt. */
     views: {
       full: [
-        /* Das Board auf seiner Artikelseite (REQ-470): lesen und bearbeiten an Ort und Stelle. */
+        /* Das Board auf seiner Artikelseite (REQ-401): lesen und bearbeiten an Ort und Stelle. */
         { id: 'b-board', el: 'board' },
         { id: 'b-f', el: 'fields', fields: 'all', except: ['Board.shapes', 'Board.anchors'] },
       ],

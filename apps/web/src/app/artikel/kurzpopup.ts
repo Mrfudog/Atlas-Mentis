@@ -79,7 +79,7 @@ const SCHMAL = '(max-width: 640px)';
       display: flex;
       flex-direction: column;
       overflow-y: auto;
-      /* **Der Grund deckt alles** (REQ-472): die Karte darin gibt in der
+      /* **Der Grund deckt alles** (REQ-403): die Karte darin gibt in der
          Spalte nach, ihr Text läuft aber über ihren eigenen Grund hinaus,
          sobald er länger ist — dann schien die Seite dahinter durch. Der
          Kasten selbst trägt das Papier, also ist jede Stelle bedeckt, die

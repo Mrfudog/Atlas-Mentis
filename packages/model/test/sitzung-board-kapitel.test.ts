@@ -46,11 +46,11 @@ const element = (elId: string): LayoutElement => {
 };
 
 describe('Session: Board und Kapitel (REQ-399)', () => {
-  it('stehen oben, vor live: Board, Notizen, Ablauf, Kapitel (REQ-470, REQ-471)', () => {
+  it('stehen oben, vor live: Board, Notizen, Ablauf, Kapitel (REQ-401, REQ-402)', () => {
     expect(vollansicht().slice(0, 5).map((e) => e.id)).toEqual(['se-boards', 'se-notes', 'se-contains', 'se-chapters', 'se-live']);
   });
 
-  it('das Board der Sitzung als Board (REQ-470), nicht das einer anderen', () => {
+  it('das Board der Sitzung als Board (REQ-401), nicht das einer anderen', () => {
     const el = element('se-boards');
     expect(el.show).toBe('board');
     expect(collectionHits(seedRegistry, sitzung, el, ctx()).map((h) => h.entity.id)).toEqual(['brd_1']);

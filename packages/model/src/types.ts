@@ -545,9 +545,9 @@ export type LayoutElementKind =
   | 'tavern'
   /** Was ein Wissen vereint, ausgeschrieben und gesiebt (T-287). */
   | 'knowledgeContents'
-  /** Das Board selbst (REQ-470): am Board die Leinwand zum Lesen, mit „Edit" alle Werkzeuge an Ort und Stelle. */
+  /** Das Board selbst (REQ-401): am Board die Leinwand zum Lesen, mit „Edit" alle Werkzeuge an Ort und Stelle. */
   | 'board'
-  /** Die Notizen eines Artikels (`Notes.note`, REQ-471) zum Schreiben an Ort und Stelle — „erste Gedanken" zu einer Sitzung. */
+  /** Die Notizen eines Artikels (`Notes.note`, REQ-402) zum Schreiben an Ort und Stelle — „erste Gedanken" zu einer Sitzung. */
   | 'notes'
   | 'initiative'
   | 'quests'
@@ -787,9 +787,9 @@ export interface LayoutElement {
    * Vorgabe `full`, wie ein Kapitel im Buch. Geladen wird erst beim
    * Aufklappen; `open` klappt alle beim Öffnen der Seite auf.
    *
-   * **`board`** (REQ-470): ein Board als Board, nicht als Bild — dieselbe
+   * **`board`** (REQ-401): ein Board als Board, nicht als Bild — dieselbe
    * Leinwand wie unter `/boards/:id`, zum Lesen mit der Hand, auf Wunsch
-   * mit allen Werkzeugen. **`flow`** (REQ-471): ein Ablauf — die Treffer
+   * mit allen Werkzeugen. **`flow`** (REQ-402): ein Ablauf — die Treffer
    * in der Reihenfolge an der Kante (`sort: { by: 'rank' }`), in Gruppen
    * (`groupBy: 'group'`), jeder mit seinen Notizen; wer Sitzung und Szene
    * schreibt, zieht sie in eine andere Reihenfolge.
@@ -818,16 +818,16 @@ export interface LayoutElement {
   /**
    * `collection`: `Time.sort` (Vorgabe, dann Nummer), `name`, `id`, ein Feld
    * `Typ.feld` oder `rank` — die Reihenfolge an der letzten Kante
-   * (`partOf.props.rank`, REQ-471).
+   * (`partOf.props.rank`, REQ-402).
    */
   sort?: { by: string; desc?: boolean };
   /**
    * `collection`: nach Art gruppiert, je Art eine Überschrift — oder nach
-   * der Gruppe an der letzten Kante (`group`, REQ-471: „Faction scenes").
+   * der Gruppe an der letzten Kante (`group`, REQ-402: „Faction scenes").
    */
   groupBy?: 'type' | 'group';
   /**
-   * **Einklappbar auf der Seite** (REQ-471): das Element steht auf der
+   * **Einklappbar auf der Seite** (REQ-402): das Element steht auf der
    * Artikelseite in einem Bereich mit Titel (`text`), den man zuklappt;
    * der Stand gilt je Konto (`/api/me/prefs`, `fold`).
    */

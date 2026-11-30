@@ -86,7 +86,7 @@ export function collectionHits(registry: Pick<Registry, 'interfaces'>, entity: E
     const b = y.entity;
     if (by === 'name') return richtung * entityName(a).localeCompare(entityName(b), 'en', { numeric: true }) || nummer(a, b);
     if (by === 'id') return richtung * nummer(a, b);
-    /* Die Reihenfolge an der Kante (REQ-471): dieselbe Szene steht im Kapitel an dritter Stelle und am Abend an erster. */
+    /* Die Reihenfolge an der Kante (REQ-402): dieselbe Szene steht im Kapitel an dritter Stelle und am Abend an erster. */
     const va = by === 'rank' ? rangWert(x.props) : feldWert(a, by);
     const vb = by === 'rank' ? rangWert(y.props) : feldWert(b, by);
     if (va === undefined || vb === undefined) return (va === undefined ? 1 : 0) - (vb === undefined ? 1 : 0) || nummer(a, b);
@@ -232,11 +232,11 @@ export interface CollectionGroup {
   key: string;
   label: string;
   hits: PathHit[];
-  /** Nach Gruppe (REQ-471): jeder Treffer darin ist an der Kante `optional`. */
+  /** Nach Gruppe (REQ-402): jeder Treffer darin ist an der Kante `optional`. */
   optional?: boolean;
 }
 
-/** Die Gruppe an der Kante (REQ-471), getrimmt; leer ist keine. */
+/** Die Gruppe an der Kante (REQ-402), getrimmt; leer ist keine. */
 export function edgeGroup(props: Record<string, unknown>): string {
   const g = props['group'];
   return typeof g === 'string' ? g.trim() : '';
@@ -273,12 +273,12 @@ export function collectionView(registry: Pick<Registry, 'interfaces'>, el: Layou
       if (v) return v;
     }
   }
-  /* Aufgeklappt steht der Artikel selbst (REQ-399), wie ein Kapitel im Buch; ein Ablauf (REQ-471) nennt Zeilen. */
+  /* Aufgeklappt steht der Artikel selbst (REQ-399), wie ein Kapitel im Buch; ein Ablauf (REQ-402) nennt Zeilen. */
   return el.view || (el.show === 'expand' ? 'full' : el.show === 'list' || el.show === 'table' || el.show === 'flow' ? 'overview' : 'quick');
 }
 
 /**
- * **Nach der Gruppe an der Kante** (REQ-471, `groupBy: 'group'`): was
+ * **Nach der Gruppe an der Kante** (REQ-402, `groupBy: 'group'`): was
  * keine Gruppe nennt, steht ohne Überschrift; jede Gruppe dort, wo ihr
  * erster Treffer steht — so bleibt der Ablauf des Abends lesbar, auch
  * wenn die Fraktionsszenen zwischen zwei festen Szenen kommen. Eine
@@ -312,7 +312,7 @@ export function edgeGroups(hits: readonly PathHit[]): CollectionGroup[] {
   return raus;
 }
 
-/** Ein Schritt im Ablauf (REQ-471): welcher Artikel, in welcher Gruppe, ob optional. */
+/** Ein Schritt im Ablauf (REQ-402): welcher Artikel, in welcher Gruppe, ob optional. */
 export interface FlowItem {
   id: string;
   group?: string;
@@ -323,7 +323,7 @@ export interface FlowItem {
 export const FLOW_STEP = 10;
 
 /**
- * **Die Kanteneigenschaften eines Ablaufs** (REQ-471): je Schritt `rank`
+ * **Die Kanteneigenschaften eines Ablaufs** (REQ-402): je Schritt `rank`
  * (10, 20, 30 …), dazu `group` und `optional`, wo gesetzt. Was die Kante
  * sonst trägt, bleibt — `withFlowProps` mischt nur diese drei.
  */
@@ -337,7 +337,7 @@ export function flowProps(items: readonly FlowItem[]): Map<string, { rank: numbe
 }
 
 /**
- * **Die `partOf`-Kante eines Teils mit neuen Ablaufwerten** (REQ-471):
+ * **Die `partOf`-Kante eines Teils mit neuen Ablaufwerten** (REQ-402):
  * nur die Kante zu `parentId`, nur `rank`, `group`, `optional`; ohne
  * solche Kante `null` — der Ablauf hängt nichts an, er ordnet nur.
  * Gleich wie vorher: ebenfalls `null`, dann wird nichts geschrieben.

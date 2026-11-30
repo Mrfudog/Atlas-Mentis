@@ -26,7 +26,7 @@ Epic: [[EP-11 Oberfläche & Navigation]]
 | [[REQ-342]] Handbuch: alle Erklärungen an einer Stelle | Spielleitung | 1 | steht |
 | [[REQ-345]] Schwebende Werkzeugleiste für eine Auswahl | Spieler | 2 | teils |
 | [[REQ-361]] Lange Seiten: Bereiche klappen und springen | Spielleitung | 1 | teils |
-| [[REQ-472]] Kurzansicht deckt den Inhalt dahinter ganz | Spielleitung | 2 | steht |
+| [[REQ-403]] Kurzansicht deckt den Inhalt dahinter ganz | Spielleitung | 2 | steht |
 <!-- stories:ende -->
 
 ## Klappleiste (T-220, [[REQ-361]])

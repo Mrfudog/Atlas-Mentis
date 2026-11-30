@@ -1,6 +1,6 @@
 /**
  * **Die Session zeigt ihre Szenen und Begegnungen über eine Collection**
- * (T-425, REQ-430) — seit REQ-471 als Ablauf: je Treffer eine Zeile mit
+ * (T-425, REQ-430) — seit REQ-402 als Ablauf: je Treffer eine Zeile mit
  * Art und Notiz (ohne Notiz der erste Satz der Beschreibung). Die
  * Spielerin sieht eine geheime Szene nicht (gesiebt am Server); ein Klick
  * auf den Namen öffnet den Artikel.

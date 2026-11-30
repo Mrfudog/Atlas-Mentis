@@ -21,7 +21,7 @@ export function schritteAus(gruppen: readonly CollectionGroup[]): Schritt[] {
 }
 
 /**
- * **Einen Schritt verschieben** (REQ-471): vor `ziel` (oder ans Ende,
+ * **Einen Schritt verschieben** (REQ-402): vor `ziel` (oder ans Ende,
  * `null`), und er nimmt die Gruppe des Ziels an — wer eine Szene zu den
  * Fraktionsszenen zieht, legt sie in deren Gruppe. Gibt eine neue Liste.
  */
@@ -37,7 +37,7 @@ export function verschiebe(liste: readonly Schritt[], id: string, ziel: string |
 }
 
 /**
- * **Einen Schritt hoch oder runter** (REQ-471, für Tastatur und Telefon):
+ * **Einen Schritt hoch oder runter** (REQ-402, für Tastatur und Telefon):
  * innerhalb der Gruppe tauschen; an ihrer Grenze tritt er in die Gruppe
  * des Nachbarn über, statt ihn zu überspringen.
  */
@@ -85,7 +85,7 @@ export function gruppiert(liste: readonly Schritt[]): { key: string; label: stri
 }
 
 /**
- * **Der Ablauf einer Sitzung** (REQ-471, `collection` mit `show: 'flow'`).
+ * **Der Ablauf einer Sitzung** (REQ-402, `collection` mit `show: 'flow'`).
  *
  * Die Szenen und Begegnungen in der Reihenfolge an ihrer `partOf`-Kante,
  * in Gruppen („Faction scenes", optional), jede mit ihren Notizen — die

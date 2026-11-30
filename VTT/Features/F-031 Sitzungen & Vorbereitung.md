@@ -29,5 +29,5 @@ Epic: [[EP-05 Kampagne & Sitzungen]]
 | [[REQ-280]] Umschalter Vorbereitung und Spiel | Spielleitung | 4 | offen |
 | [[REQ-282]] Sitzungsansicht für das Spiel | Spielleitung | 2 | teils |
 | [[REQ-399]] Sitzung zeigt Board und Kapitel, Board lädt sichtbar und schnell | Spielleitung | 2 | steht |
-| [[REQ-471]] Ablauf einer Sitzung: Szenen ordnen und gruppieren, Notizen, einklappbare Bereiche | Spielleitung | 2 | steht |
+| [[REQ-402]] Ablauf einer Sitzung: Szenen ordnen und gruppieren, Notizen, einklappbare Bereiche | Spielleitung | 2 | steht |
 <!-- stories:ende -->

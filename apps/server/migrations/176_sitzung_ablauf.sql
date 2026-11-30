@@ -1,4 +1,4 @@
--- Der Ablauf einer Sitzung, ihr Board und ihre Notizen (REQ-470, REQ-471).
+-- Der Ablauf einer Sitzung, ihr Board und ihre Notizen (REQ-401, REQ-402).
 --
 -- 1. Die `partOf`-Kante trägt neben `rank` eine Gruppe (`group`,
 --    „Faction scenes") und `optional` — so ordnet die Leitung die Szenen

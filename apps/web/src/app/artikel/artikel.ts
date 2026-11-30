@@ -190,7 +190,7 @@ interface Feld {
 /** Stücke, die noch keine Komponente zeichnet — ihr Reiter erscheint erst mit ihr. */
 const NOCH_NICHT = new Set<Stueck['art']>([]);
 
-/** Wo die Seite den Stand der einklappbaren Bereiche je Konto merkt (REQ-471). */
+/** Wo die Seite den Stand der einklappbaren Bereiche je Konto merkt (REQ-402). */
 const FALT_PREF = 'fold';
 
 @Component({
@@ -950,7 +950,7 @@ const FALT_PREF = 'fold';
                   <nw-reiterleiste [reiter]="reiter()" [aktiv]="aktiverReiter()" (waehle)="zeigeReiter($event)" />
                 }
                 <!-- Das Design des Elements (T-425, E-170): Tokens aus der Ansicht und am Element.
-                     Einklappbar (REQ-471, \`fold\`): ein Bereich der Klappleiste, der Stand je Konto. -->
+                     Einklappbar (REQ-402, \`fold\`): ein Bereich der Klappleiste, der Stand je Konto. -->
                 <div
                   [nwStil]="stilVon(st.id)"
                   [class.faltbereich]="!!st.falten"
@@ -1101,7 +1101,7 @@ const FALT_PREF = 'fold';
                     <nw-karte class="karte" [id]="e.id" />
                   }
                   @case ('board') {
-                    <!-- Das Board selbst (REQ-470): nachgeladen, eingebettet, lesen mit der Hand, „Edit" an Ort und Stelle. -->
+                    <!-- Das Board selbst (REQ-401): nachgeladen, eingebettet, lesen mit der Hand, „Edit" an Ort und Stelle. -->
                     @if (boardArt(); as B) {
                       <ng-container [nwEinsetzen]="B" [werte]="{ id: e.id, eingebettet: true }" />
                     } @else {
@@ -1871,7 +1871,7 @@ export class Artikel implements SchnellKontext {
     });
   });
 
-  // -------------------------------------------------- Einklappen (REQ-471)
+  // -------------------------------------------------- Einklappen (REQ-402)
 
   /** Der Stand der einklappbaren Bereiche je Konto (`/api/me/prefs`, `fold`): Schlüssel `Typ/element` → offen? */
   private readonly faltStand = signal<Record<string, boolean>>({});
@@ -1898,7 +1898,7 @@ export class Artikel implements SchnellKontext {
     void this.api.setPref(FALT_PREF, neu).catch(() => undefined);
   }
 
-  /** Das Board (REQ-470), nachgeladen: es gehört nicht ins Paket der Artikelseite. */
+  /** Das Board (REQ-401), nachgeladen: es gehört nicht ins Paket der Artikelseite. */
   protected readonly boardArt = signal<Type<unknown> | null>(null);
   private boardHolen = effect(() => {
     if (this.boardArt() || !this.stuecke().some((x) => x.art === 'board')) return;

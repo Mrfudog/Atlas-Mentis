@@ -64,7 +64,7 @@ const el = (eid: string): LayoutElement => {
 const treffer = (eid: string, sichtbar?: readonly Entity[]) => collectionHits(seedRegistry, session, el(eid), ctx(sichtbar)).map((h) => h.entity.id);
 
 describe('Sitzungsansicht (T-151, REQ-282)', () => {
-  it('steht oben: die Szenen vor dem, was läuft (REQ-471), danach Leute, Orte, Karten', () => {
+  it('steht oben: die Szenen vor dem, was läuft (REQ-402), danach Leute, Orte, Karten', () => {
     const ids = layout.map((x) => x.id);
     expect(ids.indexOf('se-contains')).toBeLessThan(ids.indexOf('se-live'));
     const blick = ['se-people', 'se-fight', 'se-places', 'se-maps'];

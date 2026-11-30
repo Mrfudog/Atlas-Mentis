@@ -12,7 +12,7 @@ interface Notiz {
 }
 
 /**
- * **Die Notizen eines Artikels an Ort und Stelle** (REQ-471, Element
+ * **Die Notizen eines Artikels an Ort und Stelle** (REQ-402, Element
  * `notes`): die ersten Gedanken zu einer Sitzung, ohne erst die ganze
  * Maske zu öffnen. Gelesen wird `Notes.note` (mehrere Einträge, Markdown),
  * geschrieben über denselben Weg wie das Board (`Brett.schreiben`:

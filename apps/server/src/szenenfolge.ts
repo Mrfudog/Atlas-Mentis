@@ -1,5 +1,5 @@
 /**
- * **Der Ablauf einer Sitzung** (REQ-471).
+ * **Der Ablauf einer Sitzung** (REQ-402).
  *
  * Die Szenen und Begegnungen eines Abends stehen in der Reihenfolge, die
  * an ihrer `partOf`-Kante zur Sitzung steht (`rank`), wahlweise in einer

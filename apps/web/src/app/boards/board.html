@@ -1,7 +1,7 @@
 @if (board(); as b) {
   <div class="seite">
     @if (eingebettet()) {
-      <!-- Eingebettet (REQ-470): lesen mit der Hand; „Edit" schaltet die Werkzeuge an Ort und Stelle frei. -->
+      <!-- Eingebettet (REQ-401): lesen mit der Hand; „Edit" schaltet die Werkzeuge an Ort und Stelle frei. -->
       <header class="kopf eingebettet-kopf">
         <span class="modus" role="status">{{ bearbeiten() ? 'Editing' : 'Reading — drag to look around' }}</span>
         <div class="werkzeuge">

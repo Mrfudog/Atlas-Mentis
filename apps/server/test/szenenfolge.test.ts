@@ -1,5 +1,5 @@
 /**
- * **Der Ablauf einer Sitzung** (REQ-471): `PUT /api/entities/:id/flow`
+ * **Der Ablauf einer Sitzung** (REQ-402): `PUT /api/entities/:id/flow`
  * schreibt Rang, Gruppe und „optional" an die `partOf`-Kanten der Szenen —
  * Leitung ja, Spielerin nein, und was die Spielerin nicht sieht, gibt es
  * für sie nicht.
@@ -32,7 +32,7 @@ const BESTAND = (): Entity[] => [
 const konten = { Basil: { roles: { camp_a: 'gm' as const } }, Sela: { roles: { camp_a: 'player' as const } } };
 const kante = (e: Entity | undefined, zu: string) => e?.relations?.find((r) => r.type === 'partOf' && r.to === zu)?.props;
 
-describe('PUT /api/entities/:id/flow (REQ-471)', () => {
+describe('PUT /api/entities/:id/flow (REQ-402)', () => {
   it('die Leitung ordnet um und gruppiert; die übrigen Kanten bleiben', async () => {
     const t = await tisch({ artikel: BESTAND(), kampagne: 'camp_a', konten });
     const r = await t.als('Basil', 'PUT', '/api/entities/ses_10/flow', {

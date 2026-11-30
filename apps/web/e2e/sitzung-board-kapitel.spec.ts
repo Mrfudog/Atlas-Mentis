@@ -3,7 +3,7 @@
  * sichtbar** (REQ-399, Wunsch der Leitung vom 30.11. zu Session 10).
  *
  * 1. Die Session zeigt ganz oben das Board, das zu ihr gehört (seit
- *    REQ-470 das Board selbst, sein Name öffnet es), und das Kapitel, zu dem sie gehört,
+ *    REQ-401 das Board selbst, sein Name öffnet es), und das Kapitel, zu dem sie gehört,
  *    aufklappbar — aufgeklappt mit seinem Inhalt. Die Spielerin sieht ein
  *    Kapitel nicht, das die Leitung verbirgt.
  * 2. Auf dem Board steht eine Karte, deren Artikel noch lädt, mit ihrem
@@ -38,7 +38,7 @@ test('a session shows its board and its chapter, expandable', async ({ leitung, 
   const boards = leitung.getByRole('region', { name: 'Board', exact: true });
   await expect(boards.getByRole('link', { name: brett.name, exact: true })).toBeVisible();
   const kapitelListe = leitung.getByRole('region', { name: 'Chapters' });
-  /* Seit REQ-471 trägt der einklappbare Bereich den Titel; beide Kapitel stehen da. */
+  /* Seit REQ-402 trägt der einklappbare Bereich den Titel; beide Kapitel stehen da. */
   await expect(kapitelListe.locator('details')).toHaveCount(2);
   const zeile = kapitelListe.locator('details', { hasText: kapitel.name });
   /* Zu: der Inhalt ist noch nicht gezeichnet. */

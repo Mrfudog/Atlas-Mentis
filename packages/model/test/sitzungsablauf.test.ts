@@ -6,7 +6,7 @@ import { RegistrySchema, validateEntity } from '../src/validate.js';
 import type { Entity, LayoutElement } from '../src/types.js';
 
 /**
- * **Der Ablauf einer Sitzung** (REQ-471): die Szenen in der Reihenfolge an
+ * **Der Ablauf einer Sitzung** (REQ-402): die Szenen in der Reihenfolge an
  * der `partOf`-Kante, in Gruppen („Faction scenes", optional), und eine
  * reine Rechnung für die neue Reihenfolge nach dem Ziehen.
  */

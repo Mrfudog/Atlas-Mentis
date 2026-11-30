@@ -152,7 +152,7 @@ const LayoutElementSchema: z.ZodType<LayoutElement> = z.lazy(() =>
     viewByType: z.record(z.string(), z.string()).optional(),
     sort: z.object({ by: z.string(), desc: z.boolean().optional() }).optional(),
     groupBy: z.enum(['type', 'group']).optional(),
-    /* Einklappbar auf der Seite (REQ-471). */
+    /* Einklappbar auf der Seite (REQ-402). */
     fold: z.boolean().optional(),
     /* Die Position in einer zusammengesetzten Ansicht (T-425, E-168). */
     pos: z.number().optional(),

@@ -1439,7 +1439,7 @@ export function buildApp({
     if (/^\/api\/entities\/[^/]+\/adapt$/.test(url) && request.method === 'POST') return;
     /* Fassung, Variante oder Kopie (T-405): die Route prüft Zielebene und Sichtbarkeit selbst. */
     if (/^\/api\/entities\/[^/]+\/copy$/.test(url) && request.method === 'POST') return;
-    /* Der Ablauf einer Sitzung (REQ-471): die Route prüft Sitzung und jede Szene selbst (`szenenfolge.ts`). */
+    /* Der Ablauf einer Sitzung (REQ-402): die Route prüft Sitzung und jede Szene selbst (`szenenfolge.ts`). */
     if (/^\/api\/entities\/[^/]+\/flow$/.test(url) && request.method === 'PUT') return;
     /* In die Geschichte holen (E-026): die Route prüft die Ebene der Kampagne selbst (`uebernahmeZiele`). */
     if (/^\/api\/entities\/[^/]+\/take$/.test(url) && request.method === 'POST') return;
@@ -3729,7 +3729,7 @@ export function buildApp({
       return !!user && mayWrite(user, await ownedBy(user), id);
     },
   });
-  /* Der Ablauf einer Sitzung (REQ-471): Szenen umordnen, gruppieren, optional — eine Anfrage, je Szene geprüft. */
+  /* Der Ablauf einer Sitzung (REQ-402): Szenen umordnen, gruppieren, optional — eine Anfrage, je Szene geprüft. */
   registerSzenenfolge(app, {
     repo,
     viewerOf,

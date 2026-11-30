@@ -231,7 +231,7 @@ interface Bzug {
 export class Board implements SchnellKontext {
   readonly id = input.required<string>();
   /**
-   * **Eingebettet** (REQ-470): das Board auf einer anderen Seite — in der
+   * **Eingebettet** (REQ-401): das Board auf einer anderen Seite — in der
    * Sitzung, auf seiner Artikelseite. Es fängt mit der Hand an (lesen,
    * REQ-398); „Edit" schaltet an Ort und Stelle alle Werkzeuge frei, „Done"
    * zurück. Pfad, Seitenspalte und Knopf „Article" fallen weg: die Seite
@@ -289,7 +289,7 @@ export class Board implements SchnellKontext {
     /* Am Telefon passt eine Leinwand von 2400 px nicht; sie fängt
        verkleinert an, statt dass man zuerst sucht, wo etwas liegt. */
     if (typeof window !== 'undefined' && window.innerWidth < 700) this.zoom.set(0.5);
-    /* Eingebettet (REQ-470): lesen mit der Hand, und alles im Blick, sobald die Karten liegen. */
+    /* Eingebettet (REQ-401): lesen mit der Hand, und alles im Blick, sobald die Karten liegen. */
     effect(() => {
       if (!this.eingebettet()) return;
       untracked(() => {
@@ -368,10 +368,10 @@ export class Board implements SchnellKontext {
 
   /** Darf dieses Konto das Board schreiben? (`mayWrite` am Server, hier für die Knöpfe) */
   protected readonly schreibRecht = computed(() => this.session.darfSchreiben()(this.id()));
-  /** Wird gerade geschrieben? Eingebettet erst nach „Edit" (REQ-470) — gelesen wird mit der Hand. */
+  /** Wird gerade geschrieben? Eingebettet erst nach „Edit" (REQ-401) — gelesen wird mit der Hand. */
   protected readonly darfSchreiben = computed(() => this.schreibRecht() && (!this.eingebettet() || this.bearbeiten()));
 
-  /** „Edit" / „Done" am eingebetteten Board (REQ-470). */
+  /** „Edit" / „Done" am eingebetteten Board (REQ-401). */
   protected bearbeitenUmschalten(): void {
     const an = !this.bearbeiten();
     this.bearbeiten.set(an);

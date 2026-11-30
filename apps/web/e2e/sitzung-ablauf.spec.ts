@@ -1,5 +1,5 @@
 /**
- * **Die Sitzung als Plan des Abends** (REQ-470, REQ-471, REQ-472; Wunsch
+ * **Die Sitzung als Plan des Abends** (REQ-401, REQ-402, REQ-403; Wunsch
  * der Leitung vom 30.11.2026 zu Session 10).
  *
  * 1. Das Board steht in der Sitzung als Board: lesen mit der Hand, keine
