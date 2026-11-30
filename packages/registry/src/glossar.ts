@@ -1020,6 +1020,23 @@ const TYPES: AppTerm[] = [
   { term: 'Crafting order', sort: 'type', types: ['CraftingOrder'], definition: 'One run of a recipe: its progress, its checks and the materials it holds reserved.', translations: { de: 'Fertigungsauftrag' } },
   { term: 'Crafting dashboard', aliases: ['Crafting page'], sort: 'app', definition: 'The page Crafting: the trades as tiles, the running crafting orders, a recipe search, the tab Materials with every material and — for the GM — materials carried against what the recipes need.', effect: 'Players see trades, the recipes their character knows and their own orders; the stock only the GM. New recipes start here from an item or a template, and the GM teaches recipes from the list.', translations: { de: 'Handwerks-Dashboard' }, see: '/crafting' },
   { term: 'Recipe learning', aliases: ['Learning recipes', 'Teach a recipe'], sort: 'app', definition: 'A rule mechanic of the rule system Crafting that builds on the mechanic Crafting: characters know every common recipe of a tool they are proficient with from the start, and learn other recipes when the GM teaches them.', effect: 'Without it, knowing recipes follows the campaign rule for blueprints. Teaching gives the character an information about the whole recipe in the campaign layer; the recipe itself is not changed.', translations: { de: 'Rezepte erlernen' }, see: '/handbook#workflows--teaching-a-recipe' },
+  {
+    term: 'Play dashboard',
+    aliases: ['In Play', 'Dashboard'],
+    sort: 'app',
+    definition: 'A page that stands in the bar of Play because a layer of the running campaign brings it: story, maps, boards, crafting or holdings. The table (map and initiative) is Play itself and always there.',
+    effect: 'Each layer says on its page under In Play what it brings; turning the layer on or off for the campaign adds or removes its dashboards. A layer you may not see brings you nothing.',
+    translations: { de: 'Play-Dashboard' },
+    see: '/play',
+  },
+  {
+    term: 'Part layer',
+    aliases: ['Structure layer', 'Boards layer'],
+    sort: 'app',
+    definition: 'A layer that belongs to one campaign as a part of it: its structure (arcs, chapters, sessions, scenes) or its boards. Every campaign has both, just below its own layer.',
+    effect: 'Its GM and co-GMs write in it like in the campaign layer. New articles of the kinds it takes (New articles of, on the layer) land there unless you name or choose another layer. It brings its dashboards to Play.',
+    translations: { de: 'Teilebene' },
+  },
   { term: 'Chapter', sort: 'type', types: ['Chapter'], definition: 'A chapter of a book, made of parts in order; read in the reader.', translations: { de: 'Kapitel' } },
   {
     term: 'Book part',

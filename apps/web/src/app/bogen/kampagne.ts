@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { Entity } from '@nw/model';
+import { CAMPAIGN_PART_LAYERS, partLayerId, type Entity } from '@nw/model';
 import { Api, type ListenFrage, type ListenZeile } from '../kern/api';
 import { KurzLink } from '../kern/kurzansicht';
 import { Session } from '../kern/session';
@@ -139,20 +139,26 @@ export class FigurKampagne {
 
   /** Die Ebene der laufenden Kampagne: was darin liegt, ist Kampagne und nicht Buch. */
   private readonly kampagnenEbene = computed(() => this.stapel.laufend()?.campaignLayer?.id ?? null);
+  /** Dazu ihre Teilebenen Aufbau und Boards (D106): Sitzungen liegen im Aufbau. */
+  private readonly teilEbenen = computed(() => {
+    const id = this.stapel.laufend()?.id;
+    return id ? CAMPAIGN_PART_LAYERS.map((t) => partLayerId(id, t.part)) : [];
+  });
 
   constructor() {
     effect(() => {
       const traeger = this.traeger();
       const ebene = this.kampagnenEbene();
-      untracked(() => void this.laden(traeger, ebene));
+      const teile = this.teilEbenen();
+      untracked(() => void this.laden(traeger, ebene ? [ebene, ...teile] : []));
     });
   }
 
-  private async laden(traeger: ReadonlySet<string>, ebene: string | null): Promise<void> {
+  private async laden(traeger: ReadonlySet<string>, ebenen: readonly string[]): Promise<void> {
     const raus: Record<string, ListenZeile[]> = {};
     await Promise.all(
       ABSCHNITTE.map(async (a) => {
-        const shared = [...traeger, ...(ebene && !a.begegnet ? [ebene] : [])];
+        const shared = [...traeger, ...(a.begegnet ? [] : ebenen)];
         try {
           const listen = await Promise.all(a.fragen.map((f) => this.api.list({ limit: 60, ...f, shared })));
           raus[a.id] = listen.flatMap((l, i) =>

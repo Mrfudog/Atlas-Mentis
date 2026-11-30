@@ -6,6 +6,7 @@ import { Bestand, schmal } from '../kern/bestand';
 import { Session } from '../kern/session';
 import { Stapel } from '../kern/stapel';
 import { Brett, isBoard, isStoryRung, storyOf, type Mangel } from './brett';
+import { PlayLeiste } from '../karten/play-leiste';
 
 interface Sprosse {
   e: Entity;
@@ -27,9 +28,11 @@ interface Sprosse {
  */
 @Component({
   selector: 'nw-boards',
-  imports: [RouterLink],
+  imports: [PlayLeiste, RouterLink],
   template: `
     <div class="seite">
+      <!-- Play als Sammlung der Dashboards der aufgeschalteten Ebenen (D106). -->
+      <nw-play-leiste />
       <header class="kopf">
         <h1>Boards</h1>
         @if (darfAnlegen()) {

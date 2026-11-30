@@ -8,8 +8,8 @@
 --    START_LAYERS), wie die des Inventars. Aufgeschaltet wird nichts: ohne
 --    die Ebene lernt man weiter nach der Regel der Kampagne.
 --
--- Nummer nach dem Stand von preprod und offenen Zweigen gewählt: 176 belegt
--- der Zweig play-dashboards-ebenen.
+-- Nummer nach dem Stand von preprod und offenen Zweigen gewählt: 176 trägt
+-- play-dashboards-ebenen, 177 der offene Zweig sitzung-board-szenen (#494).
 
 update interface_def
    set schema = '{"type": "object", "properties": {"method": {"type": "string", "title": "Mechanic", "enum": ["weight", "slots", "grid", "shapes", "crafting", "recipeLearning"], "description": "What the app runs for this mechanic: weight, slots, the grid, default shapes for items, crafting with recipes, or learning recipes (common ones known from the start, others taught)."}}}'::jsonb

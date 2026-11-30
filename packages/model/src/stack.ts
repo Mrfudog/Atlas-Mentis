@@ -60,6 +60,12 @@ export const OVERRIDES_RELATION = 'overrides';
 export const COMPARE_MODE = 'compare';
 export const LAYER_COMPONENT = 'Layer';
 /**
+ * **Eine Teilebene der Kampagne** (D106, REQ-409 vorgeschlagen): eine
+ * Ebene, die ausdrücklich zu einer Kampagne gehört — ihr Aufbau (Arcs,
+ * Sitzungen, Szenen) oder ihre Boards. Gespeichert an der Ebene, vorwärts.
+ */
+export const LAYER_OF_RELATION = 'layerOf';
+/**
  * **Die Arten, die Ebenen sind** (E-166): `Layer` und seine Unterarten —
  * ein Regelsystem (`RuleSystem`, z. B. Inventory) und eine Regelmechanik
  * (`RuleMechanic`, z. B. Grid). Der Stapel, die Schreibrechte und die
@@ -1248,6 +1254,9 @@ export function campaignLayer(
     /* Eine Gruppe ist kein Ort für Artikel (T-088). */
     if (isGroupLayer(ebene)) continue;
     if (owned?.has(ebene.id)) continue;
+    /* Eine Teilebene (D106) ist nicht *die* Ebene der Kampagne: dorthin
+       legt nur, wessen Art sie nimmt, und Fassungen kommen nicht hinein. */
+    if (kanten(ebene, LAYER_OF_RELATION).length) continue;
     let andere = false;
     for (const e of entities.values()) {
       if (e.id === campaign.id || (e.interfaces ?? [])[0] !== CAMPAIGN_TYPE) continue;

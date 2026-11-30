@@ -9,6 +9,14 @@
       "link": "/crafting?tab=materials"
     },
     {
+      "id": "2026-11-30-play-dashboards",
+      "date": "2026-11-30",
+      "title": "Play collects the dashboards your layers bring",
+      "text": "Play now has a bar with the table and every dashboard a layer of your campaign brings — Story, Maps, Boards, Crafting, Holdings. A layer says on its page under In Play what it brings. Every campaign also has a Structure and a Boards layer: new sessions and boards land there by themselves.",
+      "area": "Play",
+      "link": "/play"
+    },
+    {
       "id": "2026-11-30-campaign-tab-shared",
       "date": "2026-11-30",
       "title": "A character’s Campaign tab shows what came to the table",

@@ -256,6 +256,18 @@ export const EDGE_READERS: readonly EdgeReader[] = [
     },
   },
   {
+    key: 'playDashboards',
+    label: 'Play dashboards',
+    area: 'stack',
+    does: 'collects the dashboards Play shows from what each layer in play brings (D106): a part layer belongs to one campaign — its structure or its boards —, its GM and co-GMs write in it, new sessions and boards land there; for holdings, the streets, districts and settlements whose buildings have a stage or an owner',
+    uses: {
+      [M + 'playdeck.ts']: ['layerOf'],
+      [M + 'stack.ts']: ['layerOf'],
+      [S + 'verwaltung.ts']: ['layerOf'],
+      [S + 'spielschirm.ts']: ['hasStage', 'ownedBy', 'partOf'],
+    },
+  },
+  {
     key: 'craftingDashboard',
     label: 'Crafting dashboard',
     area: 'character',
@@ -761,7 +773,9 @@ export const NOT_EDGE_WORDS: Readonly<Record<string, readonly string[]>> = {
   /* Die Sorte „crafting" der Regeloptionen (T-190), wie das Modul in T-132 heissen wird. */
   [M + 'ruleOptions.ts']: ['crafting'],
   /* Die Herkunft eines Preisschritts heisst wie die Kante, aus der er kommt (T-129). */
-  [W + 'kern/api.ts']: ['discount'],
+  /* Das Dashboard „crafting" (D106) ist ein Wort in Play, keine Kante. */
+  [W + 'kern/api.ts']: ['crafting', 'discount'],
+  [M + 'playdeck.ts']: ['crafting'],
   /* Die Route `/crafting` (REQ-401) heisst wie die Kante `crafting`. */
   [W + 'app.routes.ts']: ['crafting'],
 };

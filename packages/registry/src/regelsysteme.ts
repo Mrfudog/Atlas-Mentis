@@ -59,7 +59,7 @@ export const RULE_SYSTEM_LAYERS: readonly Entity[] = [
      Figur von Beginn an, alles Weitere bringt die Leitung bei
      (`craftRulesFor`). Ohne die Ebene lernt man wie bisher nach der
      Kampagnenregel. */
-  ebene(CRAFT, 'RuleSystem', 'Crafting', { kind: 'group', order: 5 }, { sort: 'crafting' },
+  ebene(CRAFT, 'RuleSystem', 'Crafting', { kind: 'group', order: 5, play: ['crafting'] }, { sort: 'crafting' },
     'How a table makes things: trades, recipes, crafting orders and materials. Turned on in a campaign it brings its mechanics; single mechanics can be taken out or moved up.'),
   ebene('ly_rm_crafting', 'RuleMechanic', 'Crafting', { kind: 'pack', order: 5 }, { method: 'crafting' },
     'Crafting with recipes: a recipe names its trade, tool, check and materials; an order reserves the materials and counts the checks.', [{ type: 'partOf', to: CRAFT }]),

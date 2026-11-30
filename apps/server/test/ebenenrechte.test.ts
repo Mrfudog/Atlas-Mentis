@@ -261,8 +261,14 @@ describe('a new campaign gets its own layer', () => {
     expect(res.statusCode).toBe(201);
     const c = (res.json() as { id: string }).id;
     const ebenen = (await als('Basil', 'GET', `/api/campaigns/${c}/layers`)).json();
-    expect(ebenen.layers.filter((l: { active: boolean }) => l.active)).toEqual([
-      expect.objectContaining({ id: `ly_${c}`, name: 'Dritte Runde', kind: 'campaign' }),
-    ]);
+    /* Dazu ihre Teilebenen Aufbau und Boards (D106), dicht unter ihr. */
+    expect(ebenen.layers.filter((l: { active: boolean }) => l.active)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: `ly_${c}`, name: 'Dritte Runde', kind: 'campaign' }),
+        expect.objectContaining({ id: `ly_${c}_structure`, name: 'Dritte Runde · Structure', kind: 'campaign' }),
+        expect.objectContaining({ id: `ly_${c}_boards`, name: 'Dritte Runde · Boards', kind: 'campaign' }),
+      ]),
+    );
+    expect(ebenen.layers.filter((l: { active: boolean }) => l.active)).toHaveLength(3);
   });
 });
