@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { seedRegistry } from '@nw/registry';
 import { CAMPAIGN_SETTING, type Entity } from '@nw/model';
+import { START_LAYERS } from '@nw/registry';
 import { buildApp } from '../src/app.js';
 import { InMemoryRepository } from '../src/repo.js';
 import { hashPassword } from '../src/auth.js';
@@ -156,5 +157,103 @@ describe('Handwerks-Dashboard (REQ-401)', () => {
     expect(s.recipes).toEqual([]);
     expect(s.orders).toEqual([]);
     expect(s.trades).toHaveLength(1);
+  });
+});
+
+/* Handwerk 2 (Leitung 30.11.): Berufe je Rezept, die Ebene „Recipe
+   learning" als Erweiterung der Grundlage Crafting, Beibringen durch die
+   Leitung und die Materialübersicht. */
+describe('Handwerk 2: Berufe, Rezepte lernen, Materialien', () => {
+  beforeEach(async () => {
+    const registry = { ...seedRegistry, settings: { ...(seedRegistry.settings ?? {}), [CAMPAIGN_SETTING]: 'k' } };
+    const zusatz: Entity[] = [
+      ...START_LAYERS,
+      art('beruf2', 'Trade', 'Apothecary', 'trade-0002', { components: { Trade: { tools: ['Herb Kit'] } } }),
+      art('kit', 'Item', 'Herb Kit', 'item-0010', { components: { Item: { itemType: 'tool' } } }),
+      art('brei', 'Item', 'Porridge', 'item-0011', { components: { Item: { rarity: 'common' } } }),
+      art('grundrezept', 'Recipe', 'Porridge recipe', 'recipe-0003', {
+        components: { Recipe: { trade: 'Herbalism' } },
+        relations: [{ id: 'gr~1', type: 'needs', to: 'kraut', props: { qty: 1 } }, { id: 'gr~2', type: 'yields', to: 'brei', props: {} }],
+      }),
+      art('sb', 'Statblock', 'Ash', 'statblock-0001', {
+        components: { Proficiencies: { proficient: ['Herb Kit'] } },
+        relations: [{ id: 'sb~1', type: 'belongsTo', to: 'f' }],
+      }),
+      art('erz', 'Material', 'Moon ore', 'material-0001', { components: { Item: { rarity: 'rare' }, Material: { materialType: 'metal', trades: ['Apothecary'] } } }),
+    ];
+    repo = new InMemoryRepository(registry, [...bestand(), ...zusatz]);
+    app = buildApp({ repo });
+    /* Das Rezept nennt selbst das Werkzeug: es gehört beiden Berufen, die damit arbeiten. */
+    const s = (await repo.getEntity('salbe'))!;
+    await repo.putEntity({ ...s, components: { ...s.components, Recipe: { ...(s.components['Recipe'] ?? {}), tool: 'Herb Kit' } } });
+    /* Das geheime Rezept liefert etwas Seltenes — gewöhnlich wäre es mit der Ebene schon bekannt. */
+    const g = (await repo.getEntity('geheim'))!;
+    await repo.putEntity({ ...g, relations: [...(g.relations ?? []), { id: 'x~2', type: 'yields', to: 'erz', props: {} }] });
+    await repo.putUser({ id: 'u_l', name: 'leitung', passwordHash: await hashPassword(PW), isAdmin: false, actorIds: [], roles: { k: 'gm' } });
+    await repo.putUser({ id: 'u_s', name: 'spielerin', passwordHash: await hashPassword(PW), isAdmin: false, actorIds: ['f'], roles: { k: 'player' } });
+    cookies['l'] = await anmelden('leitung');
+    cookies['s'] = await anmelden('spielerin');
+  });
+
+  const aufschalten = async (...ebenen: string[]) => {
+    const k = (await repo.getEntity('k'))!;
+    await repo.putEntity({ ...k, relations: [...(k.relations ?? []), ...ebenen.map((to, i) => ({ id: `k~on-${i}`, type: 'activates', to, props: {} }))] });
+  };
+  const post = (wer: string, url: string, payload: unknown) => app.inject({ method: 'POST', url, payload: payload as object, headers: { cookie: cookies[wer] ?? '' } });
+
+  it('ein Rezept gehört dem genannten Beruf und jedem mit seinem Werkzeug', async () => {
+    const s = (await get('l', '/api/crafting/overview')).json();
+    expect(s.recipes.find((r: { id: string }) => r.id === 'salbe').tradeIds).toEqual(['beruf', 'beruf2']);
+    expect(s.recipes.find((r: { id: string }) => r.id === 'geheim').tradeIds).toEqual(['beruf']);
+    expect(s.trades.find((t: { id: string }) => t.id === 'beruf2').recipes).toBe(1);
+  });
+
+  it('ohne die Ebene lernt man wie bisher; mit ihr kennt die Figur gewöhnliche Rezepte ihres Werkzeugs', async () => {
+    let s = (await get('s', '/api/crafting/overview')).json();
+    expect(s).toMatchObject({ learning: 'taught', learningLayer: false });
+    expect(s.recipes.map((r: { id: string }) => r.id)).toEqual(['salbe']);
+    await aufschalten('ly_rs_crafting');
+    s = (await get('s', '/api/crafting/overview')).json();
+    expect(s).toMatchObject({ learning: 'rarity', learningLayer: true });
+    expect(s.recipes.map((r: { id: string }) => r.id).sort()).toEqual(['grundrezept', 'salbe']);
+  });
+
+  it('die Erweiterung ohne Grundlage gilt nicht (missingBase)', async () => {
+    await aufschalten('ly_rm_recipe_learning');
+    const s = (await get('s', '/api/crafting/overview')).json();
+    expect(s).toMatchObject({ learning: 'taught', learningLayer: false });
+  });
+
+  it('die Leitung bringt ein Rezept bei und nimmt es wieder; die Spielerin darf es nicht', async () => {
+    expect((await post('s', '/api/crafting/geheim/teach', { actor: 'f' })).statusCode).toBe(403);
+    expect((await post('l', '/api/crafting/geheim/teach', {})).statusCode).toBe(400);
+    expect((await post('l', '/api/crafting/nichts/teach', { actor: 'f' })).statusCode).toBe(404);
+    const r = await post('l', '/api/crafting/geheim/teach', { actor: 'f' });
+    expect(r.statusCode, r.body).toBe(200);
+    // Das Rezept bleibt, wie es war; die Information liegt bei der Kampagne.
+    expect((await repo.getEntity('geheim'))?.relations?.some((k) => k.type === 'knowledge')).toBe(false);
+    expect((await get('s', '/api/crafting/overview')).json().recipes.map((x: { id: string }) => x.id).sort()).toEqual(['geheim', 'salbe']);
+    const l = (await get('l', '/api/crafting/overview')).json();
+    expect(l.recipes.find((x: { id: string }) => x.id === 'geheim').knownBy).toEqual(['f']);
+    expect(l.table.map((t: { id: string }) => t.id)).toEqual(['f', 'f2']);
+    // Zweimal beibringen legt keine zweite Information an.
+    await post('l', '/api/crafting/geheim/teach', { actor: 'f2' });
+    const infos = (await repo.listEntities()).filter((e) => e.interfaces?.[0] === 'Information' && (e.components?.['Information'] as { applies?: { article?: string } })?.applies?.article === 'geheim');
+    expect(infos).toHaveLength(1);
+    expect((await post('l', '/api/crafting/geheim/teach', { actor: 'f', learned: false })).json()).toMatchObject({ learned: false });
+    expect((await get('s', '/api/crafting/overview')).json().recipes.map((x: { id: string }) => x.id)).toEqual(['salbe']);
+  });
+
+  it('die Materialübersicht: jedes Material und was ein Rezept braucht, mit Rezepten und Berufen — auch für die Spielerin', async () => {
+    const l = (await get('l', '/api/crafting/overview')).json();
+    const kraut = l.catalog.find((m: { item: string }) => m.item === 'kraut');
+    expect(kraut.recipes.sort()).toEqual(['geheim', 'grundrezept', 'salbe']);
+    expect(kraut.trades.sort()).toEqual(['beruf', 'beruf2']);
+    expect(l.catalog.find((m: { item: string }) => m.item === 'erz')).toEqual({ item: 'erz', name: 'Moon ore', rarity: 'rare', kind: 'metal', recipes: [], trades: ['beruf2'] });
+    const s = (await get('s', '/api/crafting/overview')).json();
+    // Die Spielerin sieht nur, wofür ihre bekannten Rezepte es brauchen.
+    expect(s.catalog.find((m: { item: string }) => m.item === 'kraut').recipes).toEqual(['salbe']);
+    expect(s.recipes[0].knownBy).toBeUndefined();
+    expect(s.table).toBeUndefined();
   });
 });

@@ -3628,3 +3628,24 @@ Die **Vorbelegung** (D107) ist eine einmalige Hilfe beim Umstieg: wer
 Rezepte hält, bringt Handwerk, wer Ausbaustufen hält, die Besitzübersicht.
 Danach gilt das Feld — gerechnet wird es nicht, denn eine Ebene mit drei
 Rezepten aus einem Abenteuer ist noch kein Handwerkssystem.
+
+### Rezepte lernen ist eine Ebene, beibringen ist Wissen (D108)
+
+„Gewöhnliche Rezepte kennt man, den Rest bringt die Leitung bei" ist eine
+Regel, die eine Runde spielt und eine andere nicht. Ein Schalter an der
+Kampagne wäre die zweite Stelle neben den Regelsystemen; also ist es eine
+**Mechanik** im Regelsystem Crafting, die die Grundlage erweitert
+(`extendsMechanic`) und nur mit ihr gilt — aufgeschaltet wie jede Ebene,
+abgeschaltet ist alles wie vorher.
+
+Beibringen schreibt nichts ans Rezept: es liegt oft im Regelwerk eines
+Verlags, das niemand anpassen soll. Die Figur bekommt stattdessen eine
+**Information**, die für genau dieses Rezept gilt (`applies.article`) und
+das ganze Rezept meint — dasselbe Wissen, das der Reiter Knowledge an
+jedem Artikel verteilt. Ob eine Figur ein Rezept kennt, bleibt damit eine
+Frage („weiss sie es?") und kein zweites Feld.
+
+**Warum ein Rezept mehreren Berufen gehört:** das Schnitzwerkzeug führt
+der Holzschnitzer wie der Zauberstabmacher. Der Beruf, den das Rezept
+nennt, steht vorn; dazu zählt jeder, der sein Werkzeug führt — gerechnet,
+damit ein neuer Beruf seine Rezepte bekommt, ohne dass jemand sie anfasst.

@@ -19,6 +19,8 @@
  */
 
 import { entityName } from './entity.js';
+import { infoApplies, ruleInformations } from './knowledge.js';
+import { mechanicSelection } from './mechanics.js';
 import type { Entity, EntityId } from './types.js';
 
 export const CRAFTS_WITH = 'craftsWith';
@@ -621,15 +623,58 @@ export function recipeLearned(
   recipe: Entity,
   knowsInfo: (info: Entity) => boolean,
 ): boolean {
-  return (recipe.relations ?? [])
-    .filter((r) => r.type === 'knowledge')
-    .map((r) => entities.get(r.to))
-    .some((info) => {
-      if (!info) return false;
-      const felder = info.components?.['Information']?.['fields'];
-      const ganz = !Array.isArray(felder) || felder.length === 0 || felder.includes(RECIPE_COMPONENT);
-      return ganz && knowsInfo(info);
-    });
+  const angehaengt = (recipe.relations ?? []).filter((r) => r.type === 'knowledge').map((r) => entities.get(r.to));
+  return [...angehaengt, ...recipeInformations(entities, recipe)].some((info) => {
+    if (!info) return false;
+    const felder = info.components?.['Information']?.['fields'];
+    const ganz = !Array.isArray(felder) || felder.length === 0 || felder.includes(RECIPE_COMPONENT);
+    return ganz && knowsInfo(info);
+  });
+}
+
+/**
+ * **Die Informationen, die für genau dieses Rezept gelten** (Handwerk 2,
+ * Leitung 30.11.): angelegt beim Beibringen (`POST /api/crafting/:id/teach`)
+ * in der Ebene der Kampagne, mit `applies.article` aufs Rezept — so lernt
+ * eine Figur auch eine Blaupause aus einem fremden Regelwerk, ohne dass
+ * jemand das Rezept anpasst (wie der Reiter Knowledge, T-286). Gesucht in
+ * den Informationen mit Geltung, die `ruleInformations` einmal je Bestand
+ * sammelt (P4).
+ */
+export function recipeInformations(entities: ReadonlyMap<EntityId, Entity>, recipe: Entity): Entity[] {
+  return ruleInformations(entities).filter((i) => infoApplies(i)?.article === recipe.id);
+}
+
+/** Die Mechanik „Recipe learning" (Handwerk 2): `RuleMechanic.method`. */
+export const RECIPE_LEARNING_METHOD = 'recipeLearning';
+/** Die Grundlage des Handwerks, auf der sie aufbaut. */
+export const CRAFTING_METHOD = 'crafting';
+
+/**
+ * **Gilt die Mechanik „Recipe learning" in dieser Kampagne?** (Handwerk 2) —
+ * eine eigene Ebene im Regelsystem Crafting, die die Grundlage erweitert
+ * (`extendsMechanic`, E-100) und nur mit ihr gilt (`mechanicSelection`).
+ * Kein Sonderfall: aufgeschaltet wie jede Ebene, ohne Grundlage
+ * `missingBase` und ohne Wirkung.
+ */
+export function recipeLearningApplies(entities: Map<EntityId, Entity>, campaign: Entity | null | undefined): boolean {
+  if (!campaign) return false;
+  return mechanicSelection(entities, campaign).mechanics.some(
+    (m) => m.status === 'applies' && (m.mechanic.components?.['RuleMechanic'] as { method?: unknown } | undefined)?.method === RECIPE_LEARNING_METHOD,
+  );
+}
+
+/**
+ * **Die Handwerksregeln mit dem, was die Ebenen sagen** (Handwerk 2): die
+ * Kampagnenfelder (`craftRulesOf`), und gilt „Recipe learning", lernt man
+ * nach Seltenheit — bis `craftLearnRarity` der Kampagne, ohne Angabe
+ * `common` — und alles Weitere durch Beibringen. Ohne die Ebene genau wie
+ * vorher.
+ */
+export function craftRulesFor(entities: Map<EntityId, Entity>, campaign: Entity | null | undefined): CraftRules {
+  const rules = craftRulesOf(campaign);
+  if (!recipeLearningApplies(entities, campaign)) return rules;
+  return { ...rules, learning: 'rarity' };
 }
 
 // ------------------------------------------------------------ Berufe und Werkzeuge (T-196)
@@ -693,6 +738,22 @@ export function recipeTools(recipe: Entity, trades: readonly Entity[]): string[]
   if (eigen) return [eigen];
   const beruf = tradeOfRecipe(trades, recipe);
   return beruf ? tradeTools(beruf) : [];
+}
+
+/**
+ * **Die Berufe eines Rezepts** (Handwerk 2): der, den es nennt, und jeder,
+ * der mit dem Werkzeug ausgeübt wird, das es selbst verlangt — ein Rezept
+ * für Schnitzwerkzeug gehört dem Holzschnitzer wie dem Zauberstabmacher.
+ * Gerechnet, nicht gespeichert: ein neuer Beruf mit demselben Werkzeug
+ * bekommt seine Rezepte, ohne dass jemand sie anfasst.
+ */
+export function tradesOfRecipe(trades: readonly Entity[], recipe: Entity): Entity[] {
+  const raus: Entity[] = [];
+  const genannt = tradeOfRecipe(trades, recipe);
+  if (genannt) raus.push(genannt);
+  const werkzeug = recipeTool(recipe);
+  if (werkzeug) for (const t of tradesOfTool(trades, werkzeug)) if (!raus.includes(t)) raus.push(t);
+  return raus;
 }
 
 /** Die Berufe, die mit diesem Werkzeug ausgeübt werden. */

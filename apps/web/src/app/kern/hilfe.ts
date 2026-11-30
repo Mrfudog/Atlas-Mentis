@@ -84,6 +84,25 @@ export function abschnittId(seite: HilfeSeite): string {
   return `page-${(seite.routes[0] ?? 'start').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'start'}`;
 }
 
+/**
+ * **Ein stabiler Anker für eine Überschrift** (Handwerk 2, Leitung 30.11.):
+ * Präfix des Abschnitts, zwei Striche, die Überschrift klein mit Strichen
+ * — „Materials" auf der Seite Crafting wird `page-crafting--materials`,
+ * ein Ablauf `workflows--crafting-from-the-dashboard`. Aus der englischen
+ * Überschrift gerechnet, nicht durchgezählt: ein neuer Abschnitt davor
+ * verschiebt keinen Link. Ohne Überschrift `null`.
+ */
+export function ueberschriftAnker(praefix: string, ueberschrift: string | undefined | null): string | null {
+  const s = (ueberschrift ?? '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[’'`]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  return s ? `${praefix}--${s}` : null;
+}
+
 /** Der Handbuchabschnitt zu einer Adresse, `null` ohne Hilfetext. */
 export function abschnittFuer(url: string, seiten: readonly HilfeSeite[] = HILFE): string | null {
   const s = hilfeFuer(url, seiten);

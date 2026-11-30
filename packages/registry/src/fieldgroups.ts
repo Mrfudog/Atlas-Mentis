@@ -3748,8 +3748,8 @@ export const fieldGroups = {
         method: {
           type: 'string',
           title: 'Mechanic',
-          enum: ['weight', 'slots', 'grid', 'shapes'],
-          description: 'What the app runs for this mechanic: weight, slots, the grid, or default shapes for items.',
+          enum: ['weight', 'slots', 'grid', 'shapes', 'crafting', 'recipeLearning'],
+          description: 'What the app runs for this mechanic: weight, slots, the grid, default shapes for items, crafting with recipes, or learning recipes (common ones known from the start, others taught).',
         },
       },
     },

@@ -73,6 +73,12 @@
             "A type carries an icon in the registry (Registry › a type › Icon), its subtypes inherit it, a field may carry one, and an article may choose its own under Identity › Icon. The same icon then stands before the name wherever the article is named: lists, quick views, the title, edges and board cards. Where no name stands beside it, the icon names itself for screen readers.",
             "The icon set is Lucide (https://lucide.dev), used under the ISC licence — portions of it come from Feather Icons under the MIT licence (© 2013–2023 Cole Bemis; © 2025 Lucide Contributors). Icons for game content (weapons, spells, monsters) and a library of your own symbols are planned as modules of a shared asset collection."
           ]
+        },
+        {
+          "heading": "Linking to a section",
+          "text": [
+            "Every heading in the handbook has its own address. Hover a heading (or tap it on a phone) and press # beside it: the link is copied and the address bar shows it. A help panel’s headings open the same sections."
+          ]
         }
       ]
     },
@@ -467,7 +473,16 @@
             "To find a recipe, type in the search or narrow by trade, material, result, rarity or source. A GM clicks recipes beside a material to see every recipe that needs it.",
             "To make a new recipe, press + New recipe: choose the item it makes (or a recipe as template with Use as template), pick the trade, and Create and edit. Fill in check, time and materials on the recipe page.",
             "To craft, open the recipe and press Start crafting; the order appears under Crafting orders with its progress until it is finished.",
-            "As GM, look at Materials before a downtime: short rows and Missing to craft once say what the party still has to buy or find; a holder’s name opens the inventory where it lies."
+            "As GM, look at Materials before a downtime: short rows and Missing to craft once say what the party still has to buy or find; a holder’s name opens the inventory where it lies.",
+            "To see every material, open the tab Materials: filter by rarity, trade or type; the number of recipes beside a material opens the recipe search for it."
+          ]
+        },
+        {
+          "heading": "Teaching a recipe",
+          "text": [
+            "To let characters learn recipes as they play, open the campaign page and turn on the rule system Crafting. Its mechanic Recipe learning makes every common recipe of a tool a character is proficient with known from the start.",
+            "To teach a character another recipe, open Crafting, find the recipe and choose the character under Teach…. The character knows it at once; the player sees it in their list and can start crafting it.",
+            "To take a recipe back, press × beside the character’s name under Known by."
           ]
         },
         {

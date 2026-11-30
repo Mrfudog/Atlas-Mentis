@@ -130,6 +130,8 @@ export interface SearchableRecipe {
   name: string;
   trade?: string;
   tradeId?: string;
+  /** Alle Berufe des Rezepts (`tradesOfRecipe`): der genannte und die mit seinem Werkzeug. */
+  tradeIds?: string[];
   yields?: { id: string; name: string; rarity?: string } | null;
   needs: { item: string; name: string }[];
   source?: string;
@@ -159,11 +161,46 @@ export function recipeMatches(r: SearchableRecipe, q: RecipeQuery): boolean {
     const heu = [r.name, r.trade, r.yields?.name, ...r.needs.map((n) => n.name)].map(klein);
     if (!text.split(/\s+/).every((wort) => heu.some((h) => h.includes(wort)))) return false;
   }
-  if (q.trade && r.tradeId !== q.trade && klein(r.trade) !== klein(q.trade)) return false;
+  if (q.trade && r.tradeId !== q.trade && !(r.tradeIds ?? []).includes(q.trade) && klein(r.trade) !== klein(q.trade)) return false;
   if (q.material && !r.needs.some((n) => n.item === q.material)) return false;
   if (klein(q.result) && !klein(r.yields?.name).includes(klein(q.result))) return false;
   if (q.rarity && klein(r.yields?.rarity) !== klein(q.rarity)) return false;
   if (q.source && klein(r.source) !== klein(q.source)) return false;
+  return true;
+}
+
+/** Ein Material in der Übersicht der Materialien (Handwerk 2). */
+export interface CatalogMaterial {
+  item: string;
+  name: string;
+  rarity?: string;
+  /** Die Materialart (`Material.materialType`), wo sie dasteht. */
+  kind?: string;
+  /** Die Rezepte, die es brauchen (Ids). */
+  recipes: string[];
+  /** Die Berufe dieser Rezepte (Ids). */
+  trades: string[];
+}
+
+/** Die Fragen der Materialübersicht; leer heisst „egal". */
+export interface MaterialQuery {
+  text?: string;
+  rarity?: string;
+  trade?: string;
+  kind?: string;
+  /** `used`: nur, was ein Rezept braucht; `unused`: nur, was keines braucht. */
+  use?: '' | 'used' | 'unused';
+}
+
+/** Passt das Material zu allen gestellten Fragen? */
+export function materialMatches(m: CatalogMaterial, q: MaterialQuery): boolean {
+  const text = klein(q.text);
+  if (text && !text.split(/\s+/).every((w) => klein(m.name).includes(w) || klein(m.kind).includes(w))) return false;
+  if (q.rarity && klein(m.rarity) !== klein(q.rarity)) return false;
+  if (q.trade && !m.trades.includes(q.trade)) return false;
+  if (q.kind && klein(m.kind) !== klein(q.kind)) return false;
+  if (q.use === 'used' && !m.recipes.length) return false;
+  if (q.use === 'unused' && m.recipes.length) return false;
   return true;
 }
 
