@@ -29,11 +29,11 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | Prio | Stories | Punkte | Stand |
 |---|---|---|---|
 | 1 | 61 | 200 | 44 steht · 12 teils · 1 offen · 2 ersetzt · 2 verworfen |
-| 2 | 142 | 517 | 71 steht · 27 teils · 36 offen · 5 ersetzt · 3 verworfen |
+| 2 | 143 | 520 | 72 steht · 27 teils · 36 offen · 5 ersetzt · 3 verworfen |
 | 3 | 128 | 394 | 62 steht · 27 teils · 38 offen · 1 ersetzt |
 | 4 | 49 | 225 | 13 steht · 2 teils · 31 offen · 2 ersetzt · 1 verworfen |
 | 5 | 19 | 154 | 2 steht · 17 offen |
-| **Zusammen** | **399** | **1490** | 192 steht · 68 teils · 123 offen · 10 ersetzt · 6 verworfen |
+| **Zusammen** | **400** | **1493** | 193 steht · 68 teils · 123 offen · 10 ersetzt · 6 verworfen |
 
 ## Register
 
@@ -437,6 +437,7 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | [[REQ-396]] | Globalfilter mit Campaign view und My view | Spieler | [[F-069 Filter & Filtergruppen\|Filter & Filtergruppen]] | 1 | 5 | done | steht |
 | [[REQ-397]] | Strassenkarte: Gebäude mit Stufe wählen und ausbauen | Spieler | [[F-040 Läden & Wirtschaft\|Läden & Wirtschaft]] | 1 | 5 | done | teils |
 | [[REQ-398]] | Hand: Board und Karte ansehen, ohne etwas zu ändern | Spieler | [[F-067 Boards\|Boards]] | 2 | 2 | done | steht |
+| [[REQ-399]] | Sitzung zeigt Board und Kapitel, Board lädt sichtbar und schnell | Spielleitung | [[F-031 Sitzungen & Vorbereitung\|Sitzungen & Vorbereitung]] | 2 | 3 | done | steht |
 | [[REQ-400]] | Besitzübersicht: Strasse mit Karte, Gebäuden, Ausbaustufen und Besitzern | Spieler | [[F-040 Läden & Wirtschaft\|Läden & Wirtschaft]] | 1 | 5 | done | teils |
 
 ## Verlauf

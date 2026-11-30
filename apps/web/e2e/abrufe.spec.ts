@@ -137,6 +137,12 @@ test('a board fetches its cards in one request, not one per card', async ({ leit
     const einzeln = l.filter((x) => karten.some((k) => x.includes(`/api/entities/${k.id}`)));
     expect(einzeln, l.join('\n')).toEqual([]);
     expect(l.filter((x) => x.startsWith('GET /api/entities/batch')), l.join('\n')).toHaveLength(1);
+    /* Die Kurzfassung zuerst (REQ-399): Name und Art aller Karten in einer
+       Listenfrage, während der Sammelabruf noch läuft — nicht je Karte.
+       Eine zweite fragt danach, was an den Karten hängt (ihre Ebene). */
+    const listen = l.filter((x) => x.startsWith('GET /api/list?'));
+    expect(listen.length, l.join('\n')).toBeLessThanOrEqual(2);
+    for (const k of karten) expect(listen.filter((x) => x.includes(k.id)), l.join('\n')).toHaveLength(1);
     expect(doppelt(l), l.join('\n')).toEqual([]);
   }
 });

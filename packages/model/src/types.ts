@@ -763,7 +763,7 @@ export interface LayoutElement {
   path?: ViewPathStep[];
   /** `edgeTable`: die Eigenschaften der letzten Kante, die als Spalten stehen. */
   props?: string[];
-  /** `collapsible`: offen beim Öffnen der Seite. */
+  /** `collapsible` und `collection` mit `show: 'expand'`: offen beim Öffnen der Seite. */
   open?: boolean;
   /** `reader`: wo die Werte stehen — am Rand rechts, unten oder gar nicht. */
   side?: 'right' | 'bottom' | 'none';
@@ -777,8 +777,14 @@ export interface LayoutElement {
   layout?: 'tree' | 'net';
   /** `collection`: nur Artikel dieser Arten (die `extends`-Kette hoch); leer heisst jede. */
   types?: string[];
-  /** `collection`: Kacheln (Vorgabe), Liste oder Tabelle (Spalten aus `fields` und `props`). */
-  show?: 'tiles' | 'list' | 'table';
+  /**
+   * `collection`: Kacheln (Vorgabe), Liste, Tabelle (Spalten aus `fields`
+   * und `props`) oder **aufklappbar** (`expand`, REQ-399): je Treffer eine
+   * Zeile mit Namen, die aufgeklappt den Artikel selbst zeigt — in der
+   * Vorgabe `full`, wie ein Kapitel im Buch. Geladen wird erst beim
+   * Aufklappen; `open` klappt alle beim Öffnen der Seite auf.
+   */
+  show?: 'tiles' | 'list' | 'table' | 'expand';
   /**
    * `collection`: woher die Treffer kommen — über den Pfad (Vorgabe), ein
    * Filter über alles Sichtbare, oder `members`: die Mitglieder des

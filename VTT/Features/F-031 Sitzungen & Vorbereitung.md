@@ -15,7 +15,7 @@ Epic: [[EP-05 Kampagne & Sitzungen]]
 ## Stories
 
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
-9 Stories · 25 Punkte · 6 steht · 2 teils · 1 offen
+10 Stories · 28 Punkte · 7 steht · 2 teils · 1 offen
 
 | Story | Rolle | Prio | Stand |
 |---|---|---|---|
@@ -28,4 +28,5 @@ Epic: [[EP-05 Kampagne & Sitzungen]]
 | [[REQ-190]] Schnellerfassung im Spiel | Spielleitung | 3 | steht |
 | [[REQ-280]] Umschalter Vorbereitung und Spiel | Spielleitung | 4 | offen |
 | [[REQ-282]] Sitzungsansicht für das Spiel | Spielleitung | 2 | teils |
+| [[REQ-399]] Sitzung zeigt Board und Kapitel, Board lädt sichtbar und schnell | Spielleitung | 2 | steht |
 <!-- stories:ende -->

@@ -9,6 +9,14 @@
       "link": "/handbook"
     },
     {
+      "id": "2026-11-30-session-board-chapters",
+      "date": "2026-11-30",
+      "title": "A session shows its board and its chapter; boards load faster",
+      "text": "A session now shows its board as a card at the top and the chapter it belongs to as a row you open to read the chapter right there. On a board, a card whose article is still loading shows its title and a spinner instead of “Not here”, and a board full of cards loads many times faster. In the designer, a Collection can show its articles as Expand rows.",
+      "area": "Story",
+      "link": "/story"
+    },
+    {
       "id": "2026-11-30-group-pool",
       "date": "2026-11-30",
       "title": "A group pool for ability scores in any campaign",

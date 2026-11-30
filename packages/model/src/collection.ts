@@ -256,5 +256,6 @@ export function collectionView(registry: Pick<Registry, 'interfaces'>, el: Layou
       if (v) return v;
     }
   }
-  return el.view || (el.show === 'list' || el.show === 'table' ? 'overview' : 'quick');
+  /* Aufgeklappt steht der Artikel selbst (REQ-399), wie ein Kapitel im Buch. */
+  return el.view || (el.show === 'expand' ? 'full' : el.show === 'list' || el.show === 'table' ? 'overview' : 'quick');
 }

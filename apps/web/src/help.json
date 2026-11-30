@@ -306,7 +306,8 @@
           "heading": "Sessions",
           "text": [
             "A session article holds what is happening at the table: the map on the table, the running encounter and the scene. What the GM sets here reaches every screen at once — Play follows it.",
-          "Right below that, the session shows what matters tonight: its scenes and encounters, the people in those scenes, who fights in the encounters, the places they happen at and the maps they are fought on. Link a scene or encounter to the session with part of, and its people, place and map appear here; a click opens the article. Players see only what they may see."
+            "Right below that, the session shows what matters tonight: its scenes and encounters, the people in those scenes, who fights in the encounters, the places they happen at and the maps they are fought on. Link a scene or encounter to the session with part of, and its people, place and map appear here; a click opens the article. Players see only what they may see.",
+            "Above all of it stand the session's board (the card shows a sketch; the name opens it) and the chapter it is part of: open the chapter's row to read it right there, Open goes to its page. Both come from part of — a board that is part of the session, the arc the session is part of."
           ]
         },
         {
@@ -446,7 +447,8 @@
       "sections": [
         {
           "text": [
-            "A board is a canvas for one story article: place articles on it as cards, arrange them, and choose how large each card shows."
+            "A board is a canvas for one story article: place articles on it as cards, arrange them, and choose how large each card shows.",
+            "While a card's article is still loading it shows its title and a spinner. “Not here — gone, or not yours to see” only stands where the server says the article does not exist for you."
           ]
         },
         {

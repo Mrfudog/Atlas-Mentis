@@ -2108,10 +2108,14 @@ Kante (`props`) kommen vom ersten Treffer. Im Designer nimmt „Also via“
 dem letzten Schritt eine Art dazu, × am Chip lässt sie weg; `pathText`
 schreibt `features | participates`. `types` engt auf
 Arten ein (die `extends`-Kette hoch), `show` sagt Kacheln (`tiles`,
-Vorgabe), Liste (`list`) oder Tabelle (`table`: Name, Art, die Werte der
+Vorgabe), Liste (`list`), Tabelle (`table`: Name, Art, die Werte der
 Kante aus `props` und die Felder aus `fields` als Spalten — was früher
-`edgeTable` war), `view` die Ansicht je Treffer (sonst `quick` bei
-Kacheln, `overview` in Liste und Tabelle) und `viewByType` dieselbe Wahl je
+`edgeTable` war) oder **aufklappbar** (`expand`, REQ-399: je Treffer eine
+Zeile mit Namen und „Open"; aufgeklappt steht der Artikel selbst als
+Blatt, `nw-blatt` — wie ein Kapitel im Buch, samt Lesefluss —, geholt
+erst beim Aufklappen, mit `open` alle beim Öffnen der Seite), `view` die
+Ansicht je Treffer (sonst `quick` bei Kacheln, `full` aufgeklappt,
+`overview` in Liste und Tabelle) und `viewByType` dieselbe Wahl je
 Zielart — **das Element wählt, nicht die Kante**. `sort.by` ordnet nach
 `Time.sort` (Vorgabe, dann Nummer), `name`, `id` oder einem Feld
 `Typ.feld`, `sort.desc` umgekehrt; ein fehlender Wert steht hinten.
@@ -2128,7 +2132,10 @@ jeder sichtbare Artikel, der passt — `types` (mit Untertypen),
 `filter.tags`, `filter.fields` (`Typ.feld:Wert|Wert`), `filter.q`,
 höchstens `limit` (Vorgabe 24); gefragt wird `GET /api/list` wie im
 Kompendium (`collectionQuery`), gesiebt am Server. **Vorgaben:** die
-Session trägt `se-contains` (Migration 144), jede andere Geschichte
+Session trägt `se-contains` (Migration 144) und ganz oben `se-boards`
+(die Boards, die `partOf` auf sie zeigen, Kacheln mit Skizze) und
+`se-chapters` (das Kapitel, dessen Teil sie ist, `Arc`/`Chapter`,
+aufklappbar; Migration 174, REQ-399), jede andere Geschichte
 `st-contains` an `Story` (Arc, Szene, Kampagne; Position 65, nach den
 Teilen), ein Ort `o-within` (Unterorte, Liste) und `o-residents` (wer dort
 lebt, Kacheln; Migration 145); die Szene stellt `st-contains` als Liste
@@ -2903,7 +2910,7 @@ Erzeugt aus `packages/registry` — nicht von Hand ändern:
 [Artikeltypen.md](Artikeltypen.md) neu.
 
 <!-- register:anfang -->
-Stand 2026-11-30: 68 Artikelarten, 28 Grundtypen, 81 Kantenarten, 9 Aufzählungszeilen, 14 Einheiten, 6 Variablen.
+Stand 2026-11-30: 68 Artikelarten, 28 Grundtypen, 82 Kantenarten, 9 Aufzählungszeilen, 14 Einheiten, 6 Variablen.
 
 ### Grundtypen
 
@@ -2959,7 +2966,7 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 | `Material` | `Item` | `materialType` `trades` | `casts` `hasProperty` `enchantedWith` `carries` `instanceOf` | `equips` `sells` `buys` `holds` `leftBehind` `needs` `yields` `craftsWith` `loot` `instanceOf` | — |
 | `Party` | `Image` `Lore` | `level` `motto` `day` `watch` `sinceRation` `sinceLight` `actions` | `abilityPool` `partyOf` `carries` `craftsWith` `crafting` `regards` | `ownedBy` `discount` `memberOfParty` `knownBy` `participates` `regards` | overview, quick, full |
 | `Place` | `Image` `Lore` `ReadAloud` `Secrets` `Source` | `kind` `environment` `state` `arrival` `stage` `business` | `hasStage` `buildOption` `ownedBy` `partOf` `tableFor` `route` | `livesIn` `partOf` `controls` `happensAt` `mapOf` `route` | overview, quick, handout, full |
-| `PlayerCharacter` | `Creature` | `backstory` `level*` `proficiency*` | `worships` `casts` `hasClass` `hasAncestry` `hasBackground` `chose` `owes` `memberOf` `livesIn` `discount` `memberOfParty` `carries` `craftsWith` `crafting` `follows` `regards` | `belongsTo` `ownedBy` `owes` `discount` `shopkeeper` `questGiver` `features` `knownBy` `participates` `follows` `regards` | create |
+| `PlayerCharacter` | `Creature` | `backstory` `level*` `proficiency*` | `worships` `casts` `hasClass` `hasAncestry` `hasBackground` `scoredWith` `chose` `owes` `memberOf` `livesIn` `discount` `memberOfParty` `carries` `craftsWith` `crafting` `follows` `regards` | `belongsTo` `ownedBy` `owes` `discount` `shopkeeper` `questGiver` `features` `knownBy` `participates` `follows` `regards` | create |
 | `Shop` | `Place` | `priceMod` `buyRate` | `hasStage` `buildOption` `ownedBy` `partOf` `sells` `buys` `discount` `shopkeeper` `tableFor` `route` | `livesIn` `partOf` `controls` `happensAt` `mapOf` `route` | full |
 | `Tavern` | `Place` | `cook` `kitchen` `drinks` `appeal` `reputation` `contentment` `alley` `seats` | `hasStage` `buildOption` `ownedBy` `partOf` `tableFor` `route` | `livesIn` `partOf` `controls` `happensAt` `mapOf` `route` | full |
 | `Weapon` | `Item` | `category` `damage` `damage2` `damageType` `range` `ammoType` | `casts` `hasProperty` `enchantedWith` `carries` `instanceOf` | `equips` `sells` `buys` `holds` `leftBehind` `needs` `yields` `craftsWith` `loot` `instanceOf` | quick, handout, overview |
@@ -2980,7 +2987,7 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 
 | Art | erbt | eigene Felder | Kanten von hier | Kanten hierher | Anordnung |
 |---|---|---|---|---|---|
-| `AbilityMethod` | `Rule` | `method` `scores` `budget` `costs` `dice` `count` `scope` | `hasStage` `affects` `casts` `partOf` | `composedOf` `hasStage` `buildOption` `requires` `affects` `allowsMethod` `abilityPool` `grants` `partOf` | overview |
+| `AbilityMethod` | `Rule` | `method` `scores` `budget` `costs` `dice` `count` `scope` `template` `adjustments` | `hasStage` `affects` `casts` `partOf` | `composedOf` `hasStage` `buildOption` `requires` `affects` `allowsMethod` `scoredWith` `abilityPool` `grants` `partOf` | overview |
 | `Action` | `Rule` | `actionType` `recharge` `uses` `attack` `ability` `toHitBonus` `reach` `range` `target` `damageDice` `damageBonus` `damageType` `extraDamageDice` `extraDamageType` `saveDc` `saveAbility` `round` | `hasStage` `affects` `casts` `partOf` | `composedOf` `hasStage` `buildOption` `requires` `affects` `grants` `partOf` | overview |
 | `ActionType` | `Rule` | `per` `count` | `hasStage` `affects` `casts` `partOf` | `composedOf` `hasStage` `buildOption` `requires` `affects` `grants` `partOf` | — |
 | `Ancestry` | `Rule` `Proficiencies` `Choices` `Lore` `Image` | `size` `speed` `abilityBonus` `abilityNote` `age` `darkvision` `creatureType` `resistances` | `hasStage` `affects` `casts` `subraceOf` `grants` `partOf` `tableFor` | `composedOf` `hasStage` `buildOption` `requires` `affects` `subraceOf` `hasAncestry` `chose` `grants` `partOf` `knownBy` | quick, full, overview |
@@ -3110,6 +3117,7 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 | `regards` | Creature \| Party \| Faction → Creature \| Party \| Faction |  | — | `tags` `note` |
 | `requires` | BuildingStage → Rule |  | — | `note` |
 | `route` | Place → Place |  | — | `hours` `terrain` `signal` `hidden` `oneWay` |
+| `scoredWith` | PlayerCharacter → AbilityMethod | ja | — | `adjustment` `ability` |
 | `sells` | Shop → Item \| Collection |  | — | `qty` `price` `mod` `available` |
 | `shopkeeper` | Shop → Creature |  | — | — |
 | `spellList` | Class \| Subclass → Spell |  | — | `optional` |

@@ -75,14 +75,14 @@ describe('a session shows its scenes and encounters through a collection (T-425,
     const { rufe } = await aufbau();
     const registry = (await rufe('Basil', '/api/registry')).json() as Registry;
     const full = registry.interfaces['Session']?.views?.['full'];
-    expect(Array.isArray(full) && full.find((x) => x.el === 'collection')).toMatchObject({ id: 'se-contains', types: ['Scene', 'Encounter'] });
+    expect(Array.isArray(full) && full.find((x) => x.el === 'collection' && x.id !== 'se-boards' && x.id !== 'se-chapters')).toMatchObject({ id: 'se-contains', types: ['Scene', 'Encounter'] });
   });
 
   it('the GM gets every scene and encounter, the player only what she may see', async () => {
     const { rufe } = await aufbau();
     const registry = (await rufe('Basil', '/api/registry')).json() as Registry;
     const full = registry.interfaces['Session']!.views!['full'];
-    const el = (Array.isArray(full) ? full : []).find((x) => x.el === 'collection')!;
+    const el = (Array.isArray(full) ? full : []).find((x) => x.el === 'collection' && x.id !== 'se-boards' && x.id !== 'se-chapters')!;
     expect(await trefferAls(rufe, 'Basil', el, registry)).toEqual(['enc_rats', 'sc_alter', 'sc_geheim']);
     expect(await trefferAls(rufe, 'Sela', el, registry)).toEqual(['enc_rats', 'sc_alter']);
   });

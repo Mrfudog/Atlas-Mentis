@@ -1167,6 +1167,32 @@ export const interfaces: Record<string, InterfaceDef> = {
      war, bevor er anfing. */
     views: {
       full: [
+        /* **Das Board des Abends und das Kapitel, aus dem er kommt**
+           (REQ-399): das Board als Kachel in seiner Kurzansicht (der
+           Skizze, `boardSketch`) mit Link zum Öffnen; das Kapitel (Arc)
+           aufklappbar, aufgeklappt mit seinem ganzen Inhalt wie im Buch —
+           geladen erst beim Aufklappen. Ganz oben, vor `live`: was die
+           Leitung am Abend zuerst sucht, ist der Ablauf. Migration 174
+           bringt beides nach dev — vorn, damit die Reihenfolge nicht davon
+           abhängt, ob T-151 (Migration 171) vorher oder nachher läuft. */
+        {
+          id: 'se-boards',
+          el: 'collection',
+          text: 'Boards',
+          path: [{ relation: 'partOf', dir: 'in' }],
+          types: ['Board'],
+          show: 'tiles',
+          sort: { by: 'name' },
+        },
+        {
+          id: 'se-chapters',
+          el: 'collection',
+          text: 'Chapters',
+          path: [{ relation: 'partOf' }],
+          types: ['Arc', 'Chapter'],
+          show: 'expand',
+          sort: { by: 'name' },
+        },
         { id: 'se-live', el: 'live' },
         /* **Die Sitzung auf einen Blick** (T-151, REQ-282): gleich unter
            dem, was läuft, was an diesem Abend zählt — damit am Tisch
