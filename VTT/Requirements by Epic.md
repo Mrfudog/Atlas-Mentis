@@ -435,7 +435,7 @@ Körperplan des Inventarmoduls, tragende Ausrüstung als Behälter mit eigenem k
 
 ## EP-05 Kampagne & Sitzungen
 
-35 Stories · 125 Punkte · 19 steht · 5 teils · 11 offen — [[EP-05 Kampagne & Sitzungen]]
+36 Stories · 130 Punkte · 20 steht · 5 teils · 11 offen — [[EP-05 Kampagne & Sitzungen]]
 
 ### F-029 Kampagne
 
@@ -472,6 +472,7 @@ Sitzungen, Vorbereitungsseite, Unfertiges und Todos, Schnellerfassung, Sitzungsa
 | [[REQ-079]] | Schnelle Aktionen in der Sitzung | Spielleitung | 2 | 3 | teils |
 | [[REQ-282]] | Sitzungsansicht für das Spiel | Spielleitung | 2 | 3 | teils |
 | [[REQ-399]] | Sitzung zeigt Board und Kapitel, Board lädt sichtbar und schnell | Spielleitung | 2 | 3 | steht |
+| [[REQ-471]] | Ablauf einer Sitzung: Szenen ordnen und gruppieren, Notizen, einklappbare Bereiche | Spielleitung | 2 | 5 | steht |
 | [[REQ-084]] | Ideen und Unfertiges | Spielleitung | 3 | 3 | steht |
 | [[REQ-188]] | Übersicht über alles Unfertige | Spielleitung | 3 | 2 | steht |
 | [[REQ-189]] | Gesammelte Todos | Spielleitung | 3 | 2 | steht |
@@ -900,7 +901,7 @@ PDF anzeigen, Seiten anspringen, Texte erkennen. — [[F-066 PDF & OCR]]
 
 ## EP-11 Oberfläche & Navigation
 
-40 Stories · 164 Punkte · 23 steht · 6 teils · 10 offen · 1 ersetzt — [[EP-11 Oberfläche & Navigation]]
+42 Stories · 168 Punkte · 25 steht · 6 teils · 10 offen · 1 ersetzt — [[EP-11 Oberfläche & Navigation]]
 
 ### F-067 Boards
 
@@ -917,6 +918,7 @@ Leinwände mit Platzierungen, Ankern und Bereichen; Anlegen auf dem Board. — [
 | [[REQ-358]] | Kampagnenboard als Startpunkt für Spielende | Spieler | 2 | 8 | steht |
 | [[REQ-360]] | Struktur einer Fraktion als Organigramm oder Netz | Spielleitung | 2 | 8 | steht |
 | [[REQ-398]] | Hand: Board und Karte ansehen, ohne etwas zu ändern | Spieler | 2 | 2 | steht |
+| [[REQ-470]] | Das Board selbst in Sitzung und Artikelseite, lesen und bearbeiten an Ort und Stelle | Spielleitung | 2 | 3 | steht |
 | [[REQ-119]] | Boards der Spielenden | Spieler | 3 | 3 | offen |
 | [[REQ-159]] | Anker und Bereiche auf dem Board | Spielleitung | 3 | 3 | steht |
 | [[REQ-160]] | Zwischen Ankern springen | Spielleitung | 3 | 2 | teils |
@@ -957,6 +959,7 @@ Kopfleiste, Brotkrumen, Kurzansicht als Popup, Kampagne und Ebene sichtbar. — 
 | [[REQ-248]] | Kurzansicht überall | Spieler | 2 | 5 | steht |
 | [[REQ-305]] | Kampagne und Ebene immer sichtbar | Spielleitung | 2 | 2 | steht |
 | [[REQ-345]] | Schwebende Werkzeugleiste für eine Auswahl | Spieler | 2 | 3 | teils |
+| [[REQ-472]] | Kurzansicht deckt den Inhalt dahinter ganz | Spielleitung | 2 | 1 | steht |
 
 ### F-071 Bearbeiten in der Ansicht
 

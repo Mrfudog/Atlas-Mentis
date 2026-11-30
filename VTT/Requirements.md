@@ -29,11 +29,11 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | Prio | Stories | Punkte | Stand |
 |---|---|---|---|
 | 1 | 61 | 200 | 44 steht · 12 teils · 1 offen · 2 ersetzt · 2 verworfen |
-| 2 | 143 | 520 | 72 steht · 27 teils · 36 offen · 5 ersetzt · 3 verworfen |
+| 2 | 146 | 529 | 75 steht · 27 teils · 36 offen · 5 ersetzt · 3 verworfen |
 | 3 | 128 | 394 | 62 steht · 27 teils · 38 offen · 1 ersetzt |
 | 4 | 49 | 225 | 13 steht · 2 teils · 31 offen · 2 ersetzt · 1 verworfen |
 | 5 | 19 | 154 | 2 steht · 17 offen |
-| **Zusammen** | **400** | **1493** | 193 steht · 68 teils · 123 offen · 10 ersetzt · 6 verworfen |
+| **Zusammen** | **403** | **1502** | 196 steht · 68 teils · 123 offen · 10 ersetzt · 6 verworfen |
 
 ## Register
 
@@ -439,6 +439,9 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | [[REQ-398]] | Hand: Board und Karte ansehen, ohne etwas zu ändern | Spieler | [[F-067 Boards\|Boards]] | 2 | 2 | done | steht |
 | [[REQ-399]] | Sitzung zeigt Board und Kapitel, Board lädt sichtbar und schnell | Spielleitung | [[F-031 Sitzungen & Vorbereitung\|Sitzungen & Vorbereitung]] | 2 | 3 | done | steht |
 | [[REQ-400]] | Besitzübersicht: Strasse mit Karte, Gebäuden, Ausbaustufen und Besitzern | Spieler | [[F-040 Läden & Wirtschaft\|Läden & Wirtschaft]] | 1 | 5 | done | teils |
+| [[REQ-470]] | Das Board selbst in Sitzung und Artikelseite, lesen und bearbeiten an Ort und Stelle | Spielleitung | [[F-067 Boards\|Boards]] | 2 | 3 | done | steht |
+| [[REQ-471]] | Ablauf einer Sitzung: Szenen ordnen und gruppieren, Notizen, einklappbare Bereiche | Spielleitung | [[F-031 Sitzungen & Vorbereitung\|Sitzungen & Vorbereitung]] | 2 | 5 | done | steht |
+| [[REQ-472]] | Kurzansicht deckt den Inhalt dahinter ganz | Spielleitung | [[F-070 Navigation & Kurzansicht\|Navigation & Kurzansicht]] | 2 | 1 | done | steht |
 
 ## Verlauf
 - **0.9** (2026-10-14): Umstellung auf User Stories (T-154): 12 Epics, Features, je Story eine Notiz; REQ-236 … REQ-257 aus dem Projektbrett nachgetragen, REQ-258 ff. aus der Ernte aller Gespräche. Die Tabelle wird seither erzeugt.

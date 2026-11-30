@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-11-30-session-running-order",
+      "date": "2026-11-30",
+      "title": "Sessions: the board itself, notes, and a running order of scenes",
+      "text": "A session shows its board as a real board: read it with the hand, press Edit for every tool in place — also on the board's own page. Write first thoughts under Notes, drag the scenes into their running order, group them (e.g. optional faction scenes) and read each scene's notes. Every section folds for you. Quick views now cover the page behind them.",
+      "area": "Story",
+      "link": "/handbook"
+    },
+    {
       "id": "2026-11-30-inventory-design",
       "date": "2026-11-30",
       "title": "The inventory looks like the design",

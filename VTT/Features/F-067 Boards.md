@@ -15,7 +15,7 @@ Epic: [[EP-11 Oberfläche & Navigation]]
 ## Stories
 
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
-14 Stories · 63 Punkte · 9 steht · 2 teils · 3 offen
+15 Stories · 66 Punkte · 10 steht · 2 teils · 3 offen
 
 | Story | Rolle | Prio | Stand |
 |---|---|---|---|
@@ -33,6 +33,7 @@ Epic: [[EP-11 Oberfläche & Navigation]]
 | [[REQ-358]] Kampagnenboard als Startpunkt für Spielende | Spieler | 2 | steht |
 | [[REQ-360]] Struktur einer Fraktion als Organigramm oder Netz | Spielleitung | 2 | steht |
 | [[REQ-398]] Hand: Board und Karte ansehen, ohne etwas zu ändern | Spieler | 2 | steht |
+| [[REQ-470]] Das Board selbst in Sitzung und Artikelseite, lesen und bearbeiten an Ort und Stelle | Spielleitung | 2 | steht |
 <!-- stories:ende -->
 
 ## Struktur-Kachel (T-341)

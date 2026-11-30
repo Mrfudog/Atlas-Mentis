@@ -1624,7 +1624,10 @@ Id, eine Ebene, eine Fassung — es ist ein Artikel. Also ist ein Kapitel
 Reihenfolge. **Die Reihenfolge steht an der Kante** (`partOf.rank`), nicht
 am Teil: derselbe Vorlesetext steht im Kapitel an dritter Stelle und in
 der eigenen Szene an erster, und eine Zahl am Teil gälte nur für eines
-davon. **Lesen und Spielen sind zwei Arten** (E-029 a): ein Regelkapitel
+davon. Dasselbe gilt für den **Ablauf eines Abends** (REQ-471): die Szenen
+einer Sitzung stehen in der Reihenfolge an ihrer `partOf`-Kante zur
+Sitzung, mit einer Gruppe („Faction scenes") und `optional` daneben —
+eine Szene, die am Abend wegfallen darf, ist im Kapitel trotzdem fest. **Lesen und Spielen sind zwei Arten** (E-029 a): ein Regelkapitel
 ist keine Geschichte, und ein Arc trägt Stufen, Hook und Ausgang, die in
 „Chapter 9: Combat" nichts bedeuten. Ein Kapitel eines offiziellen
 Abenteuers ist darum zweimal da — als `Chapter` zum Lesen und als `Arc`
