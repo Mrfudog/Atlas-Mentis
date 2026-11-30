@@ -1182,6 +1182,18 @@ export const fieldGroups = {
         dice: { type: 'string', title: 'Dice per score' },
         count: { type: 'number', min: 1, max: 12, title: 'Scores rolled', default: 6 },
         scope: { type: 'string', title: 'Rolled for', enum: ['character', 'party'], default: 'character' },
+        /* T-491: Instanz einer Vorgabe und Zuschläge je Figur (der Gruppenpool). */
+        template: {
+          type: 'string',
+          title: 'Based on',
+          enum: ['standard-array', 'point-buy', 'roll', 'group-pool'],
+          description: 'The built-in method this one is an instance of. Whatever this article leaves empty comes from it; set only what differs, such as the scores your table rolled.',
+        },
+        adjustments: {
+          type: 'object',
+          title: 'Adjustments per character',
+          description: 'Named bonuses or penalties a character may take on top of the scores, such as {"Best rolls": 1, "Worst rolls": -1}. In the character builder the player picks the one that applies and the ability it goes to.',
+        },
       },
     },
   },

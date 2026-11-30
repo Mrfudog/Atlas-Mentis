@@ -430,6 +430,30 @@ export const relations: Record<string, RelationDef> = {
    * Server (`POST /api/abilities/roll`), und jeder Wurf steht im
    * Protokoll; wer gewürfelt hat, steht dort und nicht hier (REQ-199).
    */
+  /**
+   * **Mit welchem Verfahren eine Figur ihre Werte bekam** (T-491): der
+   * Assistent setzt die Kante, wenn das Verfahren ein Artikel ist. Beim
+   * Gruppenpool trägt sie den Zuschlag, der der Figur gilt (Name aus
+   * `AbilityMethod.adjustments`), und das Attribut dafür; die Zahl liest
+   * der Bogen beim Lesen am Verfahren (D8).
+   */
+  scoredWith: {
+    type: 'scoredWith',
+    label: 'scores from',
+    inverseLabel: 'characters scored',
+    means: 'A character got its ability scores with a method, and takes one of its adjustments on an ability; the method lists the characters scored with it.',
+    from: ['PlayerCharacter'],
+    to: ['AbilityMethod'],
+    cardinality: 'one',
+    props: {
+      type: 'object',
+      properties: {
+        adjustment: { type: 'string', title: 'Adjustment', description: 'The name of the adjustment from the method that applies to this character, if any.' },
+        ability: { type: 'string', title: 'On ability', enumRef: 'Ability', description: 'The ability the adjustment goes to.' },
+      },
+    },
+  },
+
   abilityPool: {
     type: 'abilityPool',
     label: 'rolled ability pool',

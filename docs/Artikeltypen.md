@@ -3,7 +3,7 @@
 <!-- Erzeugt aus `packages/registry`. Nicht von Hand ändern:
      `pnpm --filter @nw/registry catalogue` schreibt die Datei neu. -->
 
-Stand 2026-11-29. 94 Schnittstellen, 79 Kantenarten.
+Stand 2026-11-30. 94 Schnittstellen, 80 Kantenarten.
 
 Je Art vier Fragen: **welche Felder sie selbst trägt**, **welche sie
 erbt**, **welche Kanten** sie trägt und **wie sie gezeichnet wird**. Geerbtes
@@ -686,6 +686,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - `hasClass` → Class — „class"
 - `hasAncestry` → Ancestry — „ancestry"
 - `hasBackground` → Background — „background"
+- `scoredWith` → AbilityMethod — „scores from"
 - `chose` → Choices — „chose"
 - `owes` → Creature — „owes"
 - `inCollection` → Collection — „in collection"
@@ -1293,7 +1294,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Eigene Felder**
 
-- `method` **Pflicht** *array | pointBuy | roll*, `scores` *array*, `budget` *0…∞*, `costs` *object*, `dice` *string*, `count` *1…12*, `scope` *character | party*
+- `method` **Pflicht** *array | pointBuy | roll*, `scores` *array*, `budget` *0…∞*, `costs` *object*, `dice` *string*, `count` *1…12*, `scope` *character | party*, `template` *standard-array | point-buy | roll | group-pool*, `adjustments` *object*
 
 **Geerbte Felder**
 
@@ -1329,6 +1330,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 - Rule — `affects` → „affected by"
 - Campaign — `allowsMethod` → „allowed in"
 - GlossaryTerm — `explains` → „explained by"
+- PlayerCharacter — `scoredWith` → „characters scored"
 - Party — `abilityPool` → „pool of"
 - Class | Subclass | Ancestry | Background | Feat — `grants` → „granted by"
 - Place | Story | Quest | Event | Board | Encounter | Layer | Chapter | BookPart | Rule | Faction — `partOf` → „contains"

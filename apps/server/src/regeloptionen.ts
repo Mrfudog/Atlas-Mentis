@@ -10,7 +10,7 @@
  * `ruleOptionsOf` ins Modul, die Route bleibt.
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { entityName, missingRuleArticles, primaryInterface, ruleArticleKey, ruleArticleKind, ruleOptionsOf, typeChain, type Entity } from '@nw/model';
+import { abilityMethodOf, abilityMethodText, entityName, GENERIC_ABILITY_METHODS, missingRuleArticles, primaryInterface, ruleArticleKey, ruleArticleKind, ruleOptionsOf, typeChain, type Entity } from '@nw/model';
 import type { Repository } from './repo.js';
 
 interface Stand {
@@ -91,12 +91,27 @@ export function registerRegeloptionen(app: FastifyInstance, deps: RegeloptionenD
       ],
     };
     const alleById = new Map(moegliche.map((e) => [e.id, e]));
-    const choices: Record<string, { id: string; name: string; does: string }[]> = {};
+    const choices: Record<string, { id: string; name: string; does: string; generic?: string }[]> = {};
     for (const sorte of ruleOptionsOf(alleKampagne, { byId: alleById, settings: registry.settings ?? null, articles: artikel })) {
       for (const o of sorte.options) {
         if (o.relation && o.methods) choices[o.relation] = o.methods.filter((m) => !m.builtIn).map((m) => ({ id: m.id, name: m.name, does: m.does }));
       }
     }
+    /* **Die Vorgaben zur Wahl** (T-491): Standardreihe, Punktekauf,
+       Würfeln und Gruppenpool stehen jeder Kampagne offen. Gewählt legt
+       der Server eine Instanz in der Kampagnenebene an
+       (`POST /api/campaigns/:c/ability-methods`); eine Vorgabe, von der
+       schon eine Instanz zur Wahl steht, steht nicht noch einmal da. */
+    const instanziert = new Set(moegliche.map((e) => abilityMethodOf(e)?.template).filter(Boolean));
+    choices['allowsMethod'] = [
+      ...(choices['allowsMethod'] ?? []),
+      ...GENERIC_ABILITY_METHODS.filter((m) => !instanziert.has(m.id)).map((m) => ({
+        id: `generic:${m.id}`,
+        name: m.name,
+        does: abilityMethodText(m),
+        generic: m.id,
+      })),
+    ];
 
     return {
       campaign: { id: kampagne.id, name: entityName(kampagne) },
