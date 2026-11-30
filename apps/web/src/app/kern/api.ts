@@ -560,10 +560,17 @@ export interface HandwerkDashboard {
   leitet: boolean;
   /** Wie Blaupausen gelernt werden (T-280): `all`, `taught`, `rarity`. */
   learning: string;
+  /** Gilt die Ebene „Recipe learning" (Handwerk 2)? */
+  learningLayer: boolean;
+  /** Die Figuren am Tisch — nur für die Leitung, zum Beibringen. */
+  table?: { id: string; name: string }[];
+  /** Alle Materialien (Handwerk 2): jedes Material im Stapel und was ein sichtbares Rezept braucht. */
+  catalog: { item: string; name: string; rarity?: string; kind?: string; recipes: string[]; trades: string[] }[];
   /** Die eigenen Figuren — wer fertigen kann. */
   actors: { id: string; name: string }[];
   trades: { id: string; name: string; tools: string[]; description: string; recipes: number }[];
-  recipes: (HandwerkRezept & { source: string })[];
+  /** `tradeIds`: alle Berufe des Rezepts; `knownBy`: wer es kennt, nur für die Leitung. */
+  recipes: (HandwerkRezept & { source: string; tradeIds: string[]; knownBy?: string[] })[];
   orders: {
     id: string;
     name: string;
@@ -1825,6 +1832,10 @@ export class Api {
   /** Das Handwerks-Dashboard (REQ-401): Berufe, Rezepte, Aufträge, Werkstätten, Material für die Leitung — ein Abruf. */
   craftingOverview(): Promise<HandwerkDashboard> {
     return this.call('/api/crafting/overview');
+  }
+  /** Ein Rezept einer Figur beibringen oder wieder nehmen (Handwerk 2, nur die Leitung). */
+  teachRecipe(recipe: string, actor: string, learned = true): Promise<{ recipe: string; actor: string; learned: boolean }> {
+    return this.call(`/api/crafting/${encodeURIComponent(recipe)}/teach`, { method: 'POST', body: JSON.stringify({ actor, learned }) });
   }
   /** Das Handwerk an einem Rezept oder Auftrag (T-128). */
   crafting(id: string): Promise<Handwerk> {

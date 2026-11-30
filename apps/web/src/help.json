@@ -718,12 +718,42 @@
       "title": "Crafting",
       "sections": [
         {
+          "heading": "Trades",
           "text": [
-            "Everything about crafting in the running campaign on one page. Trades are tiles, drawn from the Trade articles — open one for its page with tools, recipes and materials. + New trade creates a Trade article; there is no list in the code, so a new trade is just a new article.",
-            "Crafting orders lists the running orders with their progress (checks or days) and who is crafting; “waiting for the GM” means a check needs confirming on the order. Finished or ended orders are folded away below.",
-            "Recipes searches by text, trade, material, result, rarity and source (the publication or the layer a recipe comes from). Players see the recipes their character knows under the campaign’s rule for learning blueprints. + New recipe creates one from the item it makes or from another recipe as template (Use as template on a row) and opens it for editing, in your write layer.",
-            "Materials is for the GM only: every material a recipe names, how much the party and its characters carry free (reserved pieces do not count), who holds it — click to open their inventory — and how much one recipe or all recipes once would need. Short marks what does not suffice even for one; Missing to craft once lists the recipes that lack something.",
-            "A tile shows a workshop of the party’s holdings when its name or bonus names the trade or one of its tools."
+            "Everything about crafting in the running campaign on one page, in two tabs: Overview and Materials. Trades are tiles, drawn from the Trade articles — open one for its page with tools, recipes and materials. + New trade creates a Trade article; a new trade needs no code.",
+            "A recipe belongs to the trade it names and to every trade practised with the tool it asks for, so one recipe can count for two trades. A tile shows a workshop of the party’s holdings when its name or bonus names the trade or one of its tools."
+          ]
+        },
+        {
+          "heading": "Crafting orders",
+          "text": [
+            "Running orders with their progress (checks or days) and who is crafting; “waiting for the GM” means a check needs confirming on the order. Finished or ended orders are folded away below."
+          ]
+        },
+        {
+          "heading": "Recipes",
+          "text": [
+            "Search by text, trade, material, result, rarity and source (the publication or the layer a recipe comes from). + New recipe creates one from the item it makes or from another recipe as template (Use as template on a row) and opens it for editing, in your write layer.",
+            "Players see the recipes their character knows. The GM sees every recipe and, below each, who knows it."
+          ]
+        },
+        {
+          "heading": "Learning recipes",
+          "text": [
+            "Without the layer Recipe learning, knowing a recipe follows the campaign rule for blueprints. Turn on the rule system Crafting (or its mechanics Crafting and Recipe learning) on the campaign page, and every character knows the common recipes of the tools they are proficient with from the start; Recipe learning only applies together with Crafting.",
+            "Everything else is taught: as GM choose a character under Teach… on a recipe row. The × beside a name takes it back. Teaching adds an information about the whole recipe to the campaign layer — the recipe itself, often in a book’s layer, stays as it is."
+          ]
+        },
+        {
+          "heading": "Materials",
+          "text": [
+            "The tab Materials lists every material in play and everything a recipe needs, with rarity, type, the trades that use it and the recipes. Search and filter by rarity, trade, type or whether a recipe uses it; the number of recipes leads back to the recipe search, filtered to that material."
+          ]
+        },
+        {
+          "heading": "Material stock",
+          "text": [
+            "For the GM only: how much the party and its characters carry, free (reserved pieces do not count), who holds it — click to open their inventory — and how much one recipe or all recipes once would need. Short marks what does not suffice even for one; Missing to craft once lists the recipes that lack something."
           ]
         }
       ]

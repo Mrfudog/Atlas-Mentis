@@ -1,6 +1,6 @@
 import { Component, HostListener, computed, effect, inject, input, output, viewChild, type ElementRef } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { abschnittId, hilfeFuer, neuesFuer } from '../kern/hilfe';
+import { abschnittId, hilfeFuer, neuesFuer, ueberschriftAnker, type HilfeSeite } from '../kern/hilfe';
 import { Neues } from '../kern/neues';
 
 /**
@@ -29,7 +29,8 @@ import { Neues } from '../kern/neues';
         @for (a of s.sections; track $index) {
           <section>
             @if (a.heading) {
-              <h4>{{ a.heading }}</h4>
+              <!-- Deeplink in den Abschnitt (Handwerk 2): dieselbe Überschrift im Handbuch. -->
+              <h4><a routerLink="/handbook" [fragment]="anker(s, a.heading)" (click)="zu.emit()">{{ a.heading }}</a></h4>
             }
             @for (t of a.text; track $index) {
               <p>{{ t }}</p>
@@ -149,6 +150,10 @@ export class Hilfe {
   protected readonly seite = computed(() => hilfeFuer(this.url()));
   /** Derselbe Text steht im Handbuch, Kapitel „Pages" (T-242, T-225). */
   protected readonly abschnitt = abschnittId;
+  /** Der Anker einer Überschrift im Handbuch, sonst der Abschnitt der Seite. */
+  protected anker(s: HilfeSeite, heading: string): string {
+    return ueberschriftAnker(abschnittId(s), heading) ?? abschnittId(s);
+  }
   protected readonly neu = computed(() => neuesFuer(this.url(), this.neues.eintraege()));
 
   constructor() {

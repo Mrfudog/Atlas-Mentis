@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-11-30-crafting-learning-materials",
+      "date": "2026-11-30",
+      "title": "Crafting: every trade of a recipe, recipe learning, all materials, links to help sections",
+      "text": "A recipe now counts for every trade that works with its tool. Turn on the rule system Crafting and characters know the common recipes of their tools; the GM teaches the rest from the recipe list. The new tab Materials lists every material with the recipes that use it, and each handbook heading has a link of its own to copy.",
+      "area": "Rules",
+      "link": "/crafting?tab=materials"
+    },
+    {
       "id": "2026-11-30-campaign-tab-shared",
       "date": "2026-11-30",
       "title": "A character’s Campaign tab shows what came to the table",

@@ -1,8 +1,9 @@
 import { Component, DestroyRef, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { GLOSSARY_SORTS, glossaryEntryNamed, glossarySortLabel, type GlossaryEntry } from '@nw/model';
 import { Glossar, BegriffLink } from '../kern/glossar';
-import { HILFE, abschnittId } from '../kern/hilfe';
+import { HILFE, abschnittId, ueberschriftAnker } from '../kern/hilfe';
 import { KAPITEL, buchstabe, regelKapitel } from '../kern/handbuch';
 
 /**
@@ -19,8 +20,12 @@ import { KAPITEL, buchstabe, regelKapitel } from '../kern/handbuch';
  */
 @Component({
   selector: 'nw-handbuch',
-  imports: [RouterLink, BegriffLink],
+  imports: [RouterLink, BegriffLink, NgTemplateOutlet],
   template: `
+    <!-- Der Kopierknopf je Überschrift (Handwerk 2): die Adresse genau dieses Abschnitts. -->
+    <ng-template #link let-id let-titel="titel">
+      <button type="button" class="anker" (click)="kopiere(id)" [attr.aria-label]="'Copy link to ' + titel" [title]="kopiert() === id ? 'Link copied' : 'Copy link to this section'">{{ kopiert() === id ? '✓' : '#' }}</button>
+    </ng-template>
     <div class="seite">
       <header>
         <h1>Handbook</h1>
@@ -35,10 +40,10 @@ import { KAPITEL, buchstabe, regelKapitel } from '../kern/handbuch';
 
       @for (k of kapitel; track k.id) {
         <section class="kapitel" [id]="k.id">
-          <h2>{{ k.title }}</h2>
+          <h2>{{ k.title }} <ng-container *ngTemplateOutlet="link; context: { $implicit: k.id, titel: k.title }" /></h2>
           <p class="intro">{{ k.intro }}</p>
           @for (a of k.sections ?? []; track $index) {
-            <h3>{{ a.heading }}</h3>
+            <h3 [id]="anker(k.id, a.heading)">{{ a.heading }} <ng-container *ngTemplateOutlet="link; context: { $implicit: anker(k.id, a.heading), titel: a.heading }" /></h3>
             @for (t of a.text; track $index) {
               <p>{{ t }}</p>
             }
@@ -48,10 +53,10 @@ import { KAPITEL, buchstabe, regelKapitel } from '../kern/handbuch';
             @case ('pages') {
               @for (s of hilfe; track s.title) {
                 <article class="abschnitt" [id]="abschnitt(s)">
-                  <h3>{{ s.title }}</h3>
+                  <h3>{{ s.title }} <ng-container *ngTemplateOutlet="link; context: { $implicit: abschnitt(s), titel: s.title }" /></h3>
                   @for (a of s.sections; track $index) {
                     @if (a.heading) {
-                      <h4>{{ a.heading }}</h4>
+                      <h4 [id]="anker(abschnitt(s), a.heading)">{{ a.heading }} <ng-container *ngTemplateOutlet="link; context: { $implicit: anker(abschnitt(s), a.heading), titel: a.heading }" /></h4>
                     }
                     @for (t of a.text; track $index) {
                       <p>{{ t }}</p>
@@ -156,6 +161,10 @@ import { KAPITEL, buchstabe, regelKapitel } from '../kern/handbuch';
     </div>
   `,
   styles: `
+    .anker { margin-left: .3rem; padding: 0 .3rem; font-size: .7em; line-height: 1.4; vertical-align: middle; background: none; border: 1px solid transparent; border-radius: 3px; color: var(--dim); cursor: pointer; opacity: .55; }
+    h2:hover .anker, h3:hover .anker, h4:hover .anker, .anker:focus-visible { opacity: 1; border-color: var(--line); }
+    @media (hover: none) { .anker { opacity: 1; } }
+    [id] { scroll-margin-top: 4.5rem; }
     .seite {
       max-width: 52rem;
       margin: 0 auto;
@@ -340,6 +349,25 @@ export class Handbuch {
   }
 
   protected abschnitt = abschnittId;
+  /** Der Anker einer Überschrift (`ueberschriftAnker`); ohne Überschrift der Abschnitt. */
+  protected anker(praefix: string, heading: string | undefined): string {
+    return ueberschriftAnker(praefix, heading) ?? praefix;
+  }
+  /** Welcher Link gerade kopiert wurde — für das ✓, zwei Sekunden lang. */
+  protected readonly kopiert = signal<string | null>(null);
+
+  /** Die Adresse des Abschnitts in die Ablage, und die Adresszeile zeigt sie auch. */
+  protected async kopiere(id: string): Promise<void> {
+    const url = `${location.origin}/handbook#${id}`;
+    history.replaceState(history.state, '', `${location.pathname}#${id}`);
+    try {
+      await navigator.clipboard?.writeText(url);
+    } catch {
+      /* Ohne Ablage (unsicherer Ursprung, verweigert): die Adresszeile trägt den Link. */
+    }
+    this.kopiert.set(id);
+    setTimeout(() => this.kopiert.update((k) => (k === id ? null : k)), 2000);
+  }
   protected sortLabel = glossarySortLabel;
 
   /** Der Glossareintrag, den eine Regeloption nennt (T-347) — eine Erklärung, eine Stelle (T-225). */

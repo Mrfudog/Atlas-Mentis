@@ -55,12 +55,16 @@ test('crafting dashboard: GM sees trades, all recipes and materials; the player 
   await expect(liste.getByRole('link', { name: fremd.name })).toHaveCount(0);
   await expect(liste.getByRole('link', { name: gelernt.name })).toBeVisible();
 
-  const material = leitung.getByRole('region', { name: /Materials/ });
+  /* Der Bestand steht seit Handwerk 2 im Reiter Materials. */
+  await leitung.getByRole('link', { name: /^Materials/ }).click();
+  const material = leitung.getByRole('region', { name: /Material stock/ });
   const zeile = material.getByRole('row').filter({ hasText: moos.name });
   await expect(zeile).toContainText('short');
   await expect(material.getByRole('listitem').filter({ hasText: gelernt.name })).toContainText(`${moos.name} 0/3`);
 
   /* Ein neues Rezept aus der Vorlage — öffnet sich im Bearbeiten. */
+  await leitung.getByRole('link', { name: 'Overview' }).click();
+  await leitung.getByRole('searchbox', { name: 'Search recipes' }).fill(moos.name);
   await liste.getByRole('button', { name: `Use ${gelernt.name} as template` }).click();
   const form = leitung.getByRole('form', { name: 'New recipe' });
   await expect(form.getByRole('combobox', { name: 'Template recipe' })).toHaveValue(gelernt.id);
@@ -75,5 +79,6 @@ test('crafting dashboard: GM sees trades, all recipes and materials; the player 
   const ihre = spielerin.getByRole('region', { name: 'Recipes' });
   await expect(ihre.getByRole('link', { name: gelernt.name })).toBeVisible();
   await expect(ihre.getByRole('link', { name: fremd.name })).toHaveCount(0);
-  await expect(spielerin.getByRole('heading', { name: /Materials/ })).toHaveCount(0);
+  await spielerin.getByRole('link', { name: /^Materials/ }).click();
+  await expect(spielerin.getByRole('heading', { name: /Material stock/ })).toHaveCount(0);
 });

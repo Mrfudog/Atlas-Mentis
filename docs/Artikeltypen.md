@@ -4341,7 +4341,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Eigene Felder**
 
-- `method` *weight | slots | grid | shapes*
+- `method` *weight | slots | grid | shapes | crafting | recipeLearning*
 
 **Geerbte Felder**
 

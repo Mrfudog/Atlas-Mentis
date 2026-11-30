@@ -1,6 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { entityName, recipeMatches, type RecipeQuery } from '@nw/model';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { entityName, materialMatches, recipeMatches, type MaterialQuery, type RecipeQuery } from '@nw/model';
+import { ueberschriftAnker } from '../kern/hilfe';
 import { Api, ApiError, type HandwerkDashboard } from '../kern/api';
 import { KurzLink } from '../kern/kurzansicht';
 import { Wahl } from '../artikel/wahl';
@@ -32,7 +35,7 @@ type Rezept = HandwerkDashboard['recipes'][number];
         <h1>Crafting</h1>
         <span class="sub">
           @if (d()?.campaign; as k) { {{ k.name }} · }
-          trades, recipes and orders at a glance · <a routerLink="/handbook" fragment="workflows">How it works</a>
+          trades, recipes and orders at a glance · <a routerLink="/handbook" [fragment]="hilfe('workflows', 'Crafting from the dashboard')">How it works</a>
         </span>
       </header>
 
@@ -40,8 +43,14 @@ type Rezept = HandwerkDashboard['recipes'][number];
       @if (!d() && !fehler()) { <p class="hinweis">Loading…</p> }
 
       @if (d(); as d) {
+        <!-- Zwei Reiter (Handwerk 2): die Übersicht und alle Materialien; die Adresse merkt sich, welcher. -->
+        <nav class="reiter" aria-label="Crafting views">
+          <a routerLink="/crafting" [queryParams]="{ tab: null }" queryParamsHandling="merge" [class.an]="reiter() === 'overview'" [attr.aria-current]="reiter() === 'overview' ? 'page' : null">Overview</a>
+          <a routerLink="/crafting" [queryParams]="{ tab: 'materials' }" queryParamsHandling="merge" [class.an]="reiter() === 'materials'" [attr.aria-current]="reiter() === 'materials' ? 'page' : null">Materials ({{ d.catalog.length }})</a>
+        </nav>
+        @if (reiter() === 'overview') {
         <section aria-labelledby="h-berufe">
-          <h2 id="h-berufe">Trades</h2>
+          <h2 id="h-berufe">Trades <a class="hilfe" routerLink="/handbook" [fragment]="hilfe('page-crafting', 'Trades')" aria-label="Help on trades">?</a></h2>
           <div class="kacheln">
             @for (t of d.trades; track t.id) {
               <a class="kachel" [routerLink]="['/artikel', t.id]" [attr.aria-label]="'Trade ' + t.name">
@@ -81,7 +90,7 @@ type Rezept = HandwerkDashboard['recipes'][number];
         </section>
 
         <section aria-labelledby="h-auftraege">
-          <h2 id="h-auftraege">Crafting orders</h2>
+          <h2 id="h-auftraege">Crafting orders <a class="hilfe" routerLink="/handbook" [fragment]="hilfe('page-crafting', 'Crafting orders')" aria-label="Help on crafting orders">?</a></h2>
           @if (laufend().length) {
             <ul class="auftraege">
               @for (o of laufend(); track o.id) {
@@ -111,9 +120,12 @@ type Rezept = HandwerkDashboard['recipes'][number];
         </section>
 
         <section aria-labelledby="h-rezepte">
-          <h2 id="h-rezepte">Recipes</h2>
+          <h2 id="h-rezepte">Recipes <a class="hilfe" routerLink="/handbook" [fragment]="hilfe('page-crafting', 'Recipes')" aria-label="Help on recipes">?</a></h2>
           @if (!d.leitet && d.learning !== 'all') {
-            <p class="hinweis">You see the recipes your character knows.</p>
+            <p class="hinweis">You see the recipes your character knows.@if (d.learningLayer) { Common recipes of the tools you are proficient with are known from the start; the GM teaches the rest. }</p>
+          }
+          @if (d.leitet && d.learningLayer) {
+            <p class="hinweis">Recipe learning is on: characters know the common recipes of their tools; teach others with Teach on a row. <a routerLink="/handbook" [fragment]="hilfe('page-crafting', 'Learning recipes')">How learning works</a></p>
           }
           <div class="filter" role="group" aria-label="Search recipes">
             <input type="search" placeholder="Search recipes, results, materials" [value]="frage().text ?? ''" (input)="setze('text', $any($event.target).value)" aria-label="Search recipes" />
@@ -188,9 +200,29 @@ type Rezept = HandwerkDashboard['recipes'][number];
                   <span class="ertrag">→ <a [routerLink]="['/artikel', y.id]" [nwQuick]="y.id">{{ y.name }}</a>@if (y.rarity) { <small> {{ y.rarity }}</small> }</span>
                 }
                 <span class="probe">{{ probe(r) }}</span>
-                @if (r.trade) { <span class="beruf">@if (r.tradeId) { <a [routerLink]="['/artikel', r.tradeId]">{{ r.trade }}</a> } @else { {{ r.trade }} }</span> }
+                <!-- Alle Berufe des Rezepts (Handwerk 2): der genannte und die mit seinem Werkzeug. -->
+                @if (r.tradeIds.length) {
+                  <span class="beruf">
+                    @for (t of r.tradeIds; track t; let last = $last) { <a [routerLink]="['/artikel', t]">{{ berufName(t) }}</a>{{ last ? '' : ', ' }} }
+                  </span>
+                } @else if (r.trade) { <span class="beruf">{{ r.trade }}</span> }
                 @if (r.source) { <span class="quelle">{{ r.source }}</span> }
                 <button type="button" class="leise klein" (click)="oeffneNeu(r)" [attr.aria-label]="'Use ' + r.name + ' as template'">Use as template</button>
+                <!-- Wer es kennt, und Beibringen (Handwerk 2) — nur die Leitung. -->
+                @if (r.knownBy && d.table; as tisch) {
+                  <span class="kenner">
+                    Known by:
+                    @for (a of r.knownBy; track a) {
+                      <span class="chip">{{ figurName(a) }}<button type="button" class="weg" (click)="beibringen(r, a, false)" [attr.aria-label]="'Take ' + r.name + ' back from ' + figurName(a)" title="Forget">×</button></span>
+                    } @empty { <em>nobody</em> }
+                    @if (ungelernt(r, tisch).length) {
+                      <select (change)="beibringen(r, $any($event.target).value, true); $any($event.target).value = ''" [attr.aria-label]="'Teach ' + r.name + ' to'" [disabled]="laeuft()">
+                        <option value="">Teach…</option>
+                        @for (f of ungelernt(r, tisch); track f.id) { <option [value]="f.id">{{ f.name }}</option> }
+                      </select>
+                    }
+                  </span>
+                }
                 @if (r.needs.length) {
                   <span class="material">
                     @for (m of r.needs; track m.item; let last = $last) {
@@ -208,13 +240,71 @@ type Rezept = HandwerkDashboard['recipes'][number];
           </ul>
         </section>
 
+        } @else {
+        <section aria-labelledby="h-katalog">
+          <h2 id="h-katalog">Materials <a class="hilfe" routerLink="/handbook" [fragment]="hilfe('page-crafting', 'Materials')" aria-label="Help on materials">?</a></h2>
+          <div class="filter" role="group" aria-label="Filter materials">
+            <input type="search" placeholder="Search materials" [value]="mfrage().text ?? ''" (input)="msetze('text', $any($event.target).value)" aria-label="Search materials" />
+            @if (mSeltenheiten().length) {
+              <select [value]="mfrage().rarity ?? ''" (change)="msetze('rarity', $any($event.target).value)" aria-label="Material rarity">
+                <option value="">Any rarity</option>
+                @for (r of mSeltenheiten(); track r) { <option [value]="r">{{ r }}</option> }
+              </select>
+            }
+            <select [value]="mfrage().trade ?? ''" (change)="msetze('trade', $any($event.target).value)" aria-label="Material trade">
+              <option value="">Any trade</option>
+              @for (t of d.trades; track t.id) { <option [value]="t.id">{{ t.name }}</option> }
+            </select>
+            @if (mArten().length) {
+              <select [value]="mfrage().kind ?? ''" (change)="msetze('kind', $any($event.target).value)" aria-label="Material type">
+                <option value="">Any type</option>
+                @for (k of mArten(); track k) { <option [value]="k">{{ k }}</option> }
+              </select>
+            }
+            <select [value]="mfrage().use ?? ''" (change)="msetze('use', $any($event.target).value)" aria-label="Used in recipes">
+              <option value="">Used or not</option>
+              <option value="used">Used in a recipe</option>
+              <option value="unused">Not used yet</option>
+            </select>
+            <small>{{ mTreffer().length }} of {{ d.catalog.length }}</small>
+          </div>
+          <div class="tabelle">
+            <table class="katalog">
+              <thead><tr><th>Material</th><th>Rarity</th><th>Type</th><th>Trades</th><th>Used in</th>@if (d.materials) { <th>Stock</th> }</tr></thead>
+              <tbody>
+                @for (m of mSeite(); track m.item) {
+                  <tr>
+                    <td><a [routerLink]="['/artikel', m.item]" [nwQuick]="m.item">{{ m.name }}</a></td>
+                    <td>{{ m.rarity ?? '—' }}</td>
+                    <td>{{ m.kind ?? '—' }}</td>
+                    <td>@for (t of m.trades; track t; let last = $last) { <a [routerLink]="['/artikel', t]">{{ berufName(t) }}</a>{{ last ? '' : ', ' }} } @empty { — }</td>
+                    <td>
+                      @if (m.recipes.length) {
+                        <button type="button" class="leise klein" (click)="zeigeRezepte(m.item)" [attr.aria-label]="'Show the recipes that use ' + m.name">{{ m.recipes.length }} recipe{{ m.recipes.length === 1 ? '' : 's' }}</button>
+                        @for (id of m.recipes.slice(0, 3); track id) { <a class="klein" [routerLink]="['/artikel', id]" [nwQuick]="id">{{ rezeptName(id) }}</a> }
+                        @if (m.recipes.length > 3) { <small>…</small> }
+                      } @else { — }
+                    </td>
+                    @if (d.materials) { <td>{{ bestand(m.item) }}</td> }
+                  </tr>
+                } @empty {
+                  <tr><td colspan="6" class="hinweis">{{ d.catalog.length ? 'No material matches.' : 'No material here yet — a material is an article of type Material, or anything a recipe needs.' }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (mTreffer().length > mSeite().length) {
+            <button type="button" class="leise" (click)="mGrenze.set(mGrenze() + 100)">Show 100 more</button>
+          }
+        </section>
+
         @if (d.materials; as m) {
           <section aria-labelledby="h-material">
-            <h2 id="h-material">Materials <small>GM only</small></h2>
+            <h2 id="h-material">Material stock <small>GM only</small> <a class="hilfe" routerLink="/handbook" [fragment]="hilfe('page-crafting', 'Material stock')" aria-label="Help on material stock">?</a></h2>
             <p class="hinweis">What the party and its characters carry, free (not reserved), against what the recipes ask. Click a holder to open their inventory.</p>
             @if (m.rows.length) {
               <div class="tabelle">
-                <table>
+                <table class="bestand">
                   <thead><tr><th>Material</th><th>Stock</th><th>Held by</th><th>Recipes</th><th>Most in one</th><th>All once</th></tr></thead>
                   <tbody>
                     @for (z of m.rows; track z.item) {
@@ -222,7 +312,7 @@ type Rezept = HandwerkDashboard['recipes'][number];
                         <td>
                           <a [routerLink]="['/artikel', z.item]" [nwQuick]="z.item">{{ z.name }}</a>
                           @if (m.groups.includes(z.item)) { <small> any fitting</small> }
-                          <button type="button" class="leise klein" (click)="setze('material', z.item)" [attr.aria-label]="'Recipes with ' + z.name">recipes</button>
+                          <button type="button" class="leise klein" (click)="zeigeRezepte(z.item)" [attr.aria-label]="'Recipes with ' + z.name">recipes</button>
                         </td>
                         <td>{{ z.stock }}@if (z.short) { <small class="warn"> short</small> }</td>
                         <td>
@@ -254,6 +344,7 @@ type Rezept = HandwerkDashboard['recipes'][number];
             }
           </section>
         }
+        }
       }
     </div>
   `,
@@ -268,6 +359,14 @@ type Rezept = HandwerkDashboard['recipes'][number];
     .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .8rem; }
     .kachel { display: flex; flex-direction: column; gap: .25rem; padding: .8rem; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; color: var(--ink); text-decoration: none; min-width: 0; overflow-wrap: anywhere; }
     a.kachel:hover { background: var(--hover); }
+    .reiter { display: flex; gap: .2rem; margin: 1rem 0 0; border-bottom: 1px solid var(--line); }
+    .reiter a { padding: .35rem .8rem; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; color: var(--ink); text-decoration: none; }
+    .reiter a.an { background: var(--surface); border-color: var(--line); font-weight: 600; margin-bottom: -1px; }
+    a.hilfe { font-size: .6em; vertical-align: middle; margin-left: .3rem; padding: 0 .35rem; border: 1px solid var(--line); border-radius: 50%; text-decoration: none; color: var(--dim); }
+    .kenner { flex-basis: 100%; font-size: .9em; display: flex; flex-wrap: wrap; gap: .2rem .4rem; align-items: center; }
+    .chip { background: var(--chip); border-radius: 3px; padding: 0 .3rem; }
+    .chip .weg { background: none; border: none; padding: 0 0 0 .2rem; color: var(--dim); cursor: pointer; }
+    a.klein { font-size: .85em; margin-left: .3rem; }
     .kachel strong { color: var(--heading); font-family: var(--caps); font-size: 1.1em; }
     .kachel .text { font-size: .9em; }
     .kachel .zahl { margin-top: auto; font-size: .9em; color: var(--dim); }
@@ -309,13 +408,23 @@ type Rezept = HandwerkDashboard['recipes'][number];
     @media (max-width: 640px) {
       .auftraege li { grid-template-columns: minmax(0, 1fr) auto; }
       .auftraege .wer { grid-column: 1 / -1; }
-      th:nth-child(5), td:nth-child(5), th:nth-child(6), td:nth-child(6) { display: none; }
+      .bestand th:nth-child(5), .bestand td:nth-child(5), .bestand th:nth-child(6), .bestand td:nth-child(6) { display: none; }
+      .katalog th:nth-child(3), .katalog td:nth-child(3) { display: none; }
     }
   `,
 })
 export class HandwerkSeite {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+
+  /** Welcher Reiter: die Übersicht oder alle Materialien (`?tab=materials`). */
+  protected readonly reiter = toSignal(this.route.queryParamMap.pipe(map((q) => (q.get('tab') === 'materials' ? 'materials' : 'overview'))), {
+    initialValue: 'overview' as const,
+  });
+  protected readonly mfrage = signal<MaterialQuery>({});
+  /** Wie viele Zeilen die Materialtabelle zeigt — ein Regelwerk bringt Hunderte. */
+  protected readonly mGrenze = signal(100);
 
   protected readonly d = signal<HandwerkDashboard | null>(null);
   protected readonly fehler = signal('');
@@ -361,6 +470,60 @@ export class HandwerkSeite {
     const frage: RecipeQuery = { ...q, ...(ohne ? { trade: '' } : {}) };
     return (this.d()?.recipes ?? []).filter((r) => (!ohne || !r.tradeId) && recipeMatches(r, frage));
   });
+
+  /** Der Anker eines Hilfeabschnitts (Handwerk 2): dieselbe Rechnung wie im Handbuch. */
+  protected hilfe(praefix: string, ueberschrift: string): string {
+    return ueberschriftAnker(praefix, ueberschrift) ?? praefix;
+  }
+
+  private readonly berufe = computed(() => new Map((this.d()?.trades ?? []).map((t) => [t.id, t.name])));
+  private readonly rezepte = computed(() => new Map((this.d()?.recipes ?? []).map((r) => [r.id, r.name])));
+  private readonly figuren = computed(() => new Map([...(this.d()?.table ?? []), ...(this.d()?.actors ?? [])].map((f) => [f.id, f.name])));
+  private readonly vorrat = computed(() => new Map((this.d()?.materials?.rows ?? []).map((z) => [z.item, z.stock])));
+  protected berufName(id: string): string {
+    return this.berufe().get(id) ?? id;
+  }
+  protected rezeptName(id: string): string {
+    return this.rezepte().get(id) ?? id;
+  }
+  protected figurName(id: string): string {
+    return this.figuren().get(id) ?? id;
+  }
+  protected bestand(item: string): number {
+    return this.vorrat().get(item) ?? 0;
+  }
+  protected ungelernt(r: Rezept, tisch: { id: string; name: string }[]) {
+    return tisch.filter((f) => !(r.knownBy ?? []).includes(f.id));
+  }
+
+  protected readonly mSeltenheiten = computed(() => [...new Set((this.d()?.catalog ?? []).map((m) => m.rarity ?? '').filter(Boolean))].sort());
+  protected readonly mArten = computed(() => [...new Set((this.d()?.catalog ?? []).map((m) => m.kind ?? '').filter(Boolean))].sort());
+  protected readonly mTreffer = computed(() => (this.d()?.catalog ?? []).filter((m) => materialMatches(m, this.mfrage())));
+  protected readonly mSeite = computed(() => this.mTreffer().slice(0, this.mGrenze()));
+  protected msetze(k: keyof MaterialQuery, v: string): void {
+    this.mfrage.update((q) => ({ ...q, [k]: v }));
+    this.mGrenze.set(100);
+  }
+
+  /** Aus der Materialübersicht in die Rezeptsuche, nach diesem Material gefiltert. */
+  protected zeigeRezepte(item: string): void {
+    this.frage.set({ material: item });
+    void this.router.navigate(['/crafting'], { queryParams: { tab: null }, queryParamsHandling: 'merge' });
+  }
+
+  /** Die Leitung bringt ein Rezept bei oder nimmt es zurück (Handwerk 2); danach steht die Übersicht neu da. */
+  protected async beibringen(r: Rezept, actor: string, learned: boolean): Promise<void> {
+    if (!actor || this.laeuft()) return;
+    this.laeuft.set(true);
+    try {
+      await this.api.teachRecipe(r.id, actor, learned);
+      await this.laden();
+    } catch (e) {
+      this.fehler.set(e instanceof ApiError ? `Could not ${learned ? 'teach' : 'take back'} the recipe: ${e.message}` : 'Could not change who knows the recipe — try again.');
+    } finally {
+      this.laeuft.set(false);
+    }
+  }
 
   protected setze(k: keyof RecipeQuery, v: string): void {
     this.frage.update((q) => ({ ...q, [k]: v }));

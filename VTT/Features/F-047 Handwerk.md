@@ -49,3 +49,24 @@ flowchart LR
   S -->|nur Leitung| M[Materials: materialBalance]
   S --> N[New recipe: POST /api/entities]
 ```
+
+## Handwerk 2: Berufe je Rezept, Rezepte lernen, Materialien (D107)
+
+Stand 30.11.2026, im Pull Request zur Abnahme; Story über die Zentrale. Auftrag der Leitung: Berufe übernehmen und den Rezepten zuweisen, das Erlernen als Ebene mit Abhängigkeit, Deeplinks in die Hilfe, eine Übersicht der Materialien.
+
+- **Berufe** — ein Rezept gehört dem Beruf, den es nennt, und jedem, der sein Werkzeug führt (`tradesOfRecipe`); Kacheln, Zeilen und Filter zeigen alle. Fehlende `Trade`-Artikel legt `scripts/berufe-aus-rezepten.mjs` aus den Rezepten an (Name, Werkzeuge, Quelle; kein Buchtext).
+- **Rezepte lernen** — Regelsystem **Crafting** mit den Mechaniken **Crafting** (Grundlage) und **Recipe learning** (`extendsMechanic`), angelegt beim Start. Gilt Recipe learning, kennt jede Figur die gewöhnlichen Rezepte ihrer geübten Werkzeuge; den Rest bringt die Leitung bei (Teach… an der Rezeptzeile, × nimmt zurück). Ohne die Ebene wie vorher.
+- **Materials** — eigener Reiter (`/crafting?tab=materials`): jedes Material im Stapel und alles, was ein Rezept braucht, mit Seltenheit, Art, Berufen und Rezepten; Suche und Filter; für die Leitung dazu der Bestand.
+- **Hilfe** — jede Überschrift im Handbuch hat einen Anker (`page-crafting--materials`, `workflows--teaching-a-recipe`) und einen Knopf # zum Kopieren; „?" an den Abschnitten des Dashboards und die Überschriften im Hilfefenster führen dorthin.
+
+```mermaid
+flowchart LR
+  RS((Crafting · Regelsystem)) --- C[Crafting · Grundlage]
+  RS --- L[Recipe learning]
+  L ==>|extendsMechanic| C
+  L -->|craftRulesFor: rarity| K[kenntnis je Figur]
+  T[Teach…] -->|Information applies.article + knownBy| K
+  K --> D[/crafting: Rezepte, Known by/]
+  R[Recipe.trade + Recipe.tool] -->|tradesOfRecipe| D
+  D --> M[Reiter Materials]
+```
