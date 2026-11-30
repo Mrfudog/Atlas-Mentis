@@ -865,9 +865,14 @@ export interface RuleOptionsContext {
 /** Was ein Attributsverfahren tut, in einem Satz. */
 export function abilityMethodText(m: AbilityMethod): string {
   const wem = m.scope === 'party' ? ' once for the whole party' : '';
-  if (m.method === 'array') return `Assign the fixed scores ${(m.scores ?? []).join(', ')}${wem}.`;
-  if (m.method === 'pointBuy') return `Buy scores with ${m.budget ?? 0} points${wem}.`;
-  return `Roll ${m.count}× ${m.dice ?? '4d6kh3'}${wem}.`;
+  /* Gruppenpool (T-491): festgelegt oder gewürfelt, dazu die Zuschläge je Figur. */
+  const zu = Object.entries(m.adjustments ?? {}).map(([n, z]) => `${n} ${z > 0 ? '+' : ''}${z}`);
+  const zuschlag = zu.length ? ` Adjustments per character: ${zu.join(', ')}.` : '';
+  if (m.method === 'array') return `Assign the fixed scores ${(m.scores ?? []).join(', ')}${wem}.${zuschlag}`;
+  if (m.method === 'pointBuy') return `Buy scores with ${m.budget ?? 0} points${wem}.${zuschlag}`;
+  if (m.scores?.length) return `Everyone assigns the scores ${m.scores.join(', ')}, rolled at the table${wem}.${zuschlag}`;
+  if (m.scope === 'party') return `Roll ${m.count}× ${m.dice ?? '4d6kh3'} once for the whole party; every character assigns the same scores.${zuschlag}`;
+  return `Roll ${m.count}× ${m.dice ?? '4d6kh3'}${wem}.${zuschlag}`;
 }
 
 /** Was ein Ausrüstungsverfahren tut, in einem Satz. */

@@ -322,14 +322,18 @@
               <p class="sub">Empty: every type. A type takes its subtypes.</p>
               <div class="lbl">Shows as</div>
               <div class="chips">
-                @for (o of ['tiles', 'list', 'table']; track o) {
+                @for (o of ['tiles', 'list', 'table', 'expand']; track o) {
                   <button type="button" class="chipb" [disabled]="!darf()" [attr.aria-pressed]="(el.show ?? 'tiles') === o" (click)="setze({ show: o === 'tiles' ? null : o })">{{ o }}</button>
                 }
               </div>
+              @if (el.show === 'expand') {
+                <p class="sub">Expand: one row per article; opening it shows the article itself, like a chapter in the book. Loaded only when opened.</p>
+                <label class="haken"><input type="checkbox" [checked]="!!el.open" [disabled]="!darf()" (change)="setze({ open: $any($event.target).checked || null })" /> open at first</label>
+              }
               <label class="f">
                 <span class="lbl">Each in the view</span>
                 <select [disabled]="!darf()" (change)="setze({ view: optionWert($event) || null })" aria-label="Each in the view">
-                  <option value="" [selected]="!el.view">{{ (el.show ?? 'tiles') === 'tiles' ? 'quick (tiles)' : 'overview (' + el.show + ')' }}</option>
+                  <option value="" [selected]="!el.view">{{ (el.show ?? 'tiles') === 'tiles' ? 'quick (tiles)' : el.show === 'expand' ? 'full (expand)' : 'overview (' + el.show + ')' }}</option>
                   @for (g of ansichtsGruppen(); track g) {
                     <option [value]="g" [selected]="el.view === g">{{ g }}</option>
                   }

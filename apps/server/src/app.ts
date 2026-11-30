@@ -36,6 +36,8 @@ import {
   storedKey,
   CAMPAIGN_TYPE,
   allowedMethods,
+  fixedPool,
+  genericAbilityMethod,
   allowedEquipmentMethods,
   checkPurchase,
   fixedGold,
@@ -203,6 +205,7 @@ import { leitetTisch, registerWuerfe, tischSitzung, wurfEintragen } from './wuer
 import { freigegebeneHinweise, haltungen, istBegegnung, type BegegnungsBezug } from './begegnung.js';
 import { registerAufwertung } from './aufwertung.js';
 import { ausbauBezug, registerAusbau } from './ausbau.js';
+import { registerBesitz, tavernBezug } from './besitz.js';
 import { registerFiltergruppen } from './filtergruppen.js';
 import { registerSpaltenwahl } from './spaltenwahl.js';
 import { LAYER_SETS_PREF, registerEbenensets } from './ebenensets.js';
@@ -238,7 +241,7 @@ import { registerTracker } from './initiative.js';
 import { insSpiel, registerSpielinstanz } from './spielinstanz.js';
 import { uebernahmeRouten, type Gegenstelle, type Sicherung } from './uebernahme.js';
 import { LocalChangeFeed, mitKanal, registerLive, type ChangeFeed } from './live.js';
-import { anfrageKonto, messe, messeSync, mitAnfrageSpeicher, mitZeiten, mitZeitmessung, setzeAnfrageKonto, zeitenKopf } from './zeitmessung.js';
+import { anfrageKonto, jeAnfrage, jeRegister, messe, messeSync, mitAnfrageSpeicher, mitZeiten, mitZeitmessung, setzeAnfrageKonto, zeitenKopf } from './zeitmessung.js';
 import {
   ATTEMPT_WINDOW_MINUTES,
   MAX_ATTEMPTS,
@@ -1994,7 +1997,7 @@ export function buildApp({
 
   /** Ein kleiner Hash des Registers: ändert es sich, gilt kein Index mehr. */
   function registerStempel(registry: Registry): string {
-    return messeSync('regstempel', () => registerStempelRechnen(registry));
+    return jeRegister(registry, () => messeSync('regstempel', () => registerStempelRechnen(registry)));
   }
   function registerStempelRechnen(registry: Registry): string {
     const s = JSON.stringify(registry);
@@ -2666,7 +2669,8 @@ export function buildApp({
     const traeger = boegen.find((b) => (tok?.from ? b.sb.id === tok.from : true))?.sb;
     if (traeger) {
       const user = await viewerOf(request);
-      const besitz = user ? await ownedBy(user) : undefined;
+      /* Das Eigene aus dem Auge (P4), nicht noch einmal über den Bestand. */
+      const besitz = user ? (await augeVon(user, stand.map, registry)).own : undefined;
       const changeable = !!user && mayWrite(user, besitz!, traeger.id);
       if (tok && gesehen.has(tok.id)) {
         raus.token = {
@@ -2978,6 +2982,54 @@ export function buildApp({
   });
 
   /**
+   * **Eine Vorgabe für die Attributswerte wählen** (T-491): die Kampagne
+   * bekommt eine **Instanz** der Vorgabe — ein Artikel `AbilityMethod` mit
+   * `template` in ihrer Ebene, der sonst nichts sagt — und nennt sie über
+   * `allowsMethod`. Danach trägt die Instanz, was am Tisch abweicht: die
+   * gewürfelte Reihe, die Zuschläge je Figur. Nur die Leitung.
+   */
+  app.post<{ Params: { c: string }; Body: { template?: unknown } | null }>('/api/campaigns/:c/ability-methods', async (request, reply) => {
+    const user = await viewerOf(request);
+    const c = request.params.c;
+    if (rechtAn(user, c) !== 'manage') return reply.code(403).send({ error: 'Verfahren wählt die Leitung der Kampagne.' });
+    const vorlage = genericAbilityMethod(request.body?.template);
+    if (!vorlage) return reply.code(400).send({ error: 'Keine Vorgabe dieses Namens. Wähle eine aus der Liste unter Rules & options.' });
+    const stand = await roh();
+    const registry = await repo.getRegistry();
+    const kampagne = stand.map.get(c);
+    if (!kampagne || primaryInterface(kampagne) !== 'Campaign') return reply.code(404).send({ error: 'Keine Kampagne.' });
+    const ebene = await kampagnenEbene(stand.map, kampagne);
+    if (!ebene) return reply.code(409).send({ error: 'Diese Kampagne hat keine eigene Ebene, in die das Verfahren käme. Lege sie auf der Kampagnenseite an.' });
+    const neueId = (): string => `e_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
+    let id = neueId();
+    while (stand.map.has(id)) id = neueId();
+    const artikel: Entity = {
+      id,
+      interfaces: ['AbilityMethod'],
+      name: vorlage.name,
+      components: {
+        Identity: { name: vorlage.name, id: nextId(stand.alle, 'AbilityMethod') },
+        AbilityMethod: { method: vorlage.method, template: vorlage.id },
+        Status: { status: 'ready' },
+      },
+      relations: [{ id: `${id}~inLayer-1`, type: LAYER_RELATION, to: ebene.id, props: {} }],
+    };
+    const known = new Map(stand.alle.map((e) => [e.id, e.interfaces?.[0] ?? ''] as const));
+    known.set(id, 'AbilityMethod');
+    const issues = validateEntity(registry, artikel, { knownTypes: known });
+    if (issues.length) return reply.code(422).send({ error: 'Validierung fehlgeschlagen', issues });
+    const stored = await repo.putEntity(artikel);
+    const kante = { id: `${kampagne.id}~allowsMethod-${id.slice(2, 10)}`, type: 'allowsMethod', to: id, props: {} };
+    const ergebnis = await schreibeGeprueft({ ...kampagne, relations: [...(kampagne.relations ?? []), kante] });
+    if ('issues' in ergebnis) {
+      await repo.deleteEntity(id);
+      return reply.code(422).send({ error: 'Validierung fehlgeschlagen', issues: ergebnis.issues });
+    }
+    await repo.appendEvent('abilities.method_added', id, { template: vorlage.id, campaign: c, by: user?.id });
+    return reply.code(201).send(stored);
+  });
+
+  /**
    * **Einstellungen je Konto** (T-092): `GET` alle, `PUT …/:key` eine
    * (`{ value }`, `null` nimmt sie weg). Was die Seite sich merkt — ob die
    * Fassungen an den Feldern stehen und welche Ebenen —, gilt auf jedem
@@ -3193,7 +3245,8 @@ export function buildApp({
       name: entityName(p),
       pools: Object.fromEntries(
         methods.filter((m) => m.scope === 'party').flatMap((m) => {
-          const pool = partyPool(stand.map.get(p.id), m.id);
+          /* Am Tisch festgelegt (T-491): der Pool der Instanz gilt für jede Gruppe. */
+          const pool = fixedPool(m) ?? partyPool(stand.map.get(p.id), m.id);
           return pool ? [[m.id, pool] as const] : [];
         }),
       ),
@@ -3304,6 +3357,8 @@ export function buildApp({
     if (!leitet && rolle !== 'player') return reply.code(403).send({ error: 'Würfeln dürfen, wer in dieser Kampagne spielt oder leitet.' });
     const m = methods.find((x) => x.id === String(request.body?.method ?? ''));
     if (!m || m.method !== 'roll') return reply.code(400).send({ error: 'Kein erlaubtes Verfahren mit Würfeln.' });
+    const fest = fixedPool(m);
+    if (fest) return reply.code(409).send({ error: 'Dieses Verfahren hat seine Werte schon; sie werden nur noch verteilt.', pool: fest });
     const wurf = rollAbilityScores(m);
     if (!wurf) return reply.code(422).send({ error: `Kein Würfelausdruck: ${m.dice ?? '—'}` });
     const at = new Date().toISOString();
@@ -3752,13 +3807,13 @@ export function buildApp({
        T-082): ein Verweis im Abenteuer zeigt aufs Original, und in einer
        Kampagne, die es angepasst hat, ist die Fassung die Sache. Die
        Seite sieht an der Id, dass sie umgeleitet wurde. */
-    const entity = await geltend(gefunden, stand.map);
+    const entity = await messe('a.geltend', () => geltend(gefunden, stand.map));
     /* **Gilt ein älterer fertiger Stand?** (REQ-237, E-012) Wer den
        Arbeitsstand sieht — Verfasserin, Leitung —, bekommt ihn mit dem
        Datum des fertigen Stands (`refs.ready`), für das Band; mit
        `?stand=ready` den fertigen Stand selbst. Alle anderen bekommen ohnehin
        nur ihn (`sieve`) und erfahren nicht, dass es einen neueren gibt. */
-    const fertig = isReady(entity) ? undefined : (await fertigeStaende()).get(entity.id);
+    const fertig = isReady(entity) ? undefined : (await messe('a.fertig', () => fertigeStaende())).get(entity.id);
     let ready: { at: string; old: boolean } | undefined;
     let zeige = entity;
     if (fertig) {
@@ -3790,7 +3845,7 @@ export function buildApp({
     /* **Form und Stapel aus dem Inventarmodul** (T-394, E-165): gerechnet,
        nie gespeichert (D8); woher, sagt `refs.shape`. Nach dem Sieb, damit
        ein zurückgehaltener Gegenstand nichts verrät. */
-    const vorgabe = gesiebt ? await mitVorgabeform(gesiebt) : null;
+    const vorgabe = gesiebt ? await messe('a.form', () => mitVorgabeform(gesiebt)) : null;
     /* Ein Referenzgegenstand, den der Betrachter nicht sieht, wird nicht genannt — die Form gilt trotzdem. */
     if (vorgabe?.shape?.ref) {
       const r = stand.map.get(vorgabe.shape.ref);
@@ -3811,30 +3866,32 @@ export function buildApp({
     /* Die Namen, die der Artikel braucht, kommen mit (W7) — der Browser
        hält keinen Bestand mehr, aus dem er sie nachschlagen könnte. */
     /* „Im Buch lesen" (T-091): wohin die Quellenangabe führt, wenn seine Ebene Text hat. */
-    const reading = await leseZiel(einer);
-    const craft = await fertigungswert(request, einer, stand.map);
-    const shop = await ladenwaren(request, einer, stand.map);
+    const reading = await messe('a.lesen', () => leseZiel(einer));
+    const craft = await messe('a.craft', () => fertigungswert(request, einer, stand.map));
+    const shop = await messe('a.shop', () => ladenwaren(request, einer, stand.map));
     /* Die geltende Stufe und woher sie kommt (T-252), für das Kapitel
        „Admin" (T-277): sagt der Artikel keine, sagt es seine Gruppe. */
     const registry = await repo.getRegistry();
     const audience = effectiveAudience(stand.map, einer, campaignVisibility(stand.map, registry, kontoKampagne(stand.map, registry.settings ?? null)));
     /* Was aus einer Ergänzung kommt (T-142): das Element Shape schreibt die Form dorthin. */
-    const supplied = await ergaenzungen(einer);
+    const supplied = await messe('a.ergaenzt', () => ergaenzungen(einer));
     /* An einer Begegnung (T-215): die Haltung der Beteiligten zur Gruppe,
        gesiebt wie jeder Artikel, und für die Leitung die schon
        freigegebenen Hinweise. */
-    const encounter = await begegnungsBezug(request, einer, stand.map, registry);
+    const encounter = await messe('a.begegnung', () => begegnungsBezug(request, einer, stand.map, registry));
     /* Wem eine Kreatur (oder die Kreatur dieses Statblocks) folgt (T-497):
        Stufe und Übungsbonus des Anführers, für den Bogen. */
-    const follower = await gefolgeVon(request, einer, stand.map);
+    const follower = await messe('a.gefolge', () => gefolgeVon(request, einer, stand.map));
     /* Ausbau eines Gebäudes, an einer Karte die Abzeichen ihrer Marker (T-479). */
-    const development = await ausbauBezug({ repo, viewerOf, sieve }, request, einer, stand.map);
+    const development = await messe('a.ausbau', () => ausbauBezug({ repo, viewerOf, sieve }, request, einer, stand.map));
+    /* Der Abend einer Taverne (REQ-400): gerechnet beim Lesen, mit der Gasse ihrer Strasse. */
+    const tavern = await messe('a.taverne', () => tavernBezug({ repo, roh, sieve }, request, einer, stand.map));
     const refs = {
       audience,
       ...(Object.keys(supplied).length ? { supplied } : {}),
       ...(vorgabe?.shape ? { shape: vorgabe.shape } : {}),
-      ...(await bezuegeVon(request, einer)),
-      ...(await bilderVon(request, einer)),
+      ...(await messe('a.bezuege', () => bezuegeVon(request, einer))),
+      ...(await messe('a.bilder', () => bilderVon(request, einer))),
       ...(ready ? { ready } : {}),
       ...(vergleich ? { compare: true } : {}),
       ...(reading ? { reading } : {}),
@@ -3843,16 +3900,17 @@ export function buildApp({
       ...(encounter ? { encounter } : {}),
       ...(follower ? { follower } : {}),
       ...development,
+      ...tavern,
     };
     /* Ob „Adapt" angeboten wird (E-018, T-082) und in welche Ebenen
        (`adaptTo`, T-098): dieselbe Frage wie die Route, damit die Seite
        nichts anbietet, was der Server ablehnt. Wer den Artikel nicht
        schreibt, aber eine Zielebene hat, bekommt an „Edit" eine Fassung. */
-    const ziele = await anpassZiele(request, einer, stand.map);
+    const ziele = await messe('a.anpassen', () => anpassZiele(request, einer, stand.map));
     /* „Take into campaign" (E-026): wohin es gehängt werden kann. */
-    const nehmen = await uebernahmeZiele(request, einer, stand.map);
+    const nehmen = await messe('a.nehmen', () => uebernahmeZiele(request, einer, stand.map));
     const mitNehmen0 = nehmen.length ? { ...refs, takeInto: nehmen.map((x) => ({ id: x.id, name: entityName(x), type: primaryInterface(x) })) } : refs;
-    const freigabe = await freigabeAm(request, entity, stand.map, vergleich);
+    const freigabe = await messe('a.freigabe', () => freigabeAm(request, entity, stand.map, vergleich));
     const mitNehmen = freigabe ? { ...mitNehmen0, ...freigabe } : mitNehmen0;
     return {
       ...einer,
@@ -3911,14 +3969,20 @@ export function buildApp({
     if (!kampagne || !inStack(map, e, kampagne, registry)) return [];
     const ebene = await kampagnenEbene(map, kampagne);
     if (!ebene || layersOf(e).includes(ebene.id)) return [];
-    if (!user.isAdmin && !(await zielEbenen(user, map, kampagne)).some((l) => l.id === ebene.id)) return [];
+    if (!user.isAdmin && !(await jeAnfrage(`anpassZiele:${user.id}:${kampagne.id}`, async () =>
+      [await zielEbenen(user, map, kampagne), (await gewaehlteSchreibEbene(user, map, kampagne))?.id] as const,
+    ))[0].some((l) => l.id === ebene.id)) return [];
     /* Ein Teil darf auch in eine eigene Szene (E-028: „in eine Szene deiner Wahl"). */
     const zielArten = teil ? ['Arc', 'Scene'] : ['Arc'];
-    const arcs = [...map.values()]
-      .filter((x) => x.id !== e.id && layersOf(x).includes(ebene.id) && zielArten.some((a) => typeChain(registry, primaryInterface(x)).includes(a)))
-      .filter((x) => inStack(map, x, kampagne, registry))
-      .sort((a, b) => entityName(a).localeCompare(entityName(b), 'en'));
-    return [kampagne, ...arcs];
+    /* Die Arcs der Kampagnenebene hängen nicht am Artikel: je Anfrage einmal
+       über den Bestand (P2), nicht je Karte eines Boards. */
+    const alle = await jeAnfrage(`uebernahmeZiele:${kampagne.id}:${ebene.id}:${teil ? 'teil' : 'sprosse'}`, async () =>
+      [...map.values()]
+        .filter((x) => layersOf(x).includes(ebene.id) && zielArten.some((a) => typeChain(registry, primaryInterface(x)).includes(a)))
+        .filter((x) => inStack(map, x, kampagne, registry))
+        .sort((a, b) => entityName(a).localeCompare(entityName(b), 'en')),
+    );
+    return [kampagne, ...alle.filter((x) => x.id !== e.id)];
   }
 
   /**
@@ -4061,16 +4125,22 @@ export function buildApp({
        alle am Tisch, eine Überschreibung darin änderte den Artikel für alle. */
     const spieler = spielerEbenen(await repo.layerGrants());
     /* Die Schreibebene steht vorn (T-161) — die Maske wählt die erste vor. */
+    /* Die Liste hängt am Konto, nicht am Artikel: je Anfrage einmal (P2). */
     const ziele = async () => {
-      const liste = (await zielEbenen(user, map, kampagne)).filter((l) => !ebenen.includes(l.id) && !spieler.has(l.id));
-      const w = (await gewaehlteSchreibEbene(user, map, kampagne))?.id;
-      return [...liste.filter((l) => l.id === w), ...liste.filter((l) => l.id !== w)];
+      const [alle, gewaehlt] = await jeAnfrage(`anpassZiele:${user.id}:${kampagne.id}`, async () =>
+        [await zielEbenen(user, map, kampagne), (await gewaehlteSchreibEbene(user, map, kampagne))?.id] as const,
+      );
+      const liste = alle.filter((l) => !ebenen.includes(l.id) && !spieler.has(l.id));
+      return [...liste.filter((l) => l.id === gewaehlt), ...liste.filter((l) => l.id !== gewaehlt)];
     };
     if (user.isAdmin) {
       if (!ebenen.length) return [];
       return ziele();
     }
-    if ((await ownedBy(user, map.values())).has(e.id)) return [];
+    /* Aus dem Auge des Betrachters (T-398, P4): je Stand und Konto einmal
+       gerechnet. Hier stand `ownedBy` über den ganzen Bestand — je Artikel,
+       und im Sammelabruf eines Boards neunundzwanzigmal (auf dev ~20 s). */
+    if ((await augeVon(user, map, registry)).own.has(e.id)) return [];
     return ziele();
   }
 
@@ -4345,6 +4415,8 @@ export function buildApp({
   registerSpielinstanz(app, spielDeps);
   /* Ausbau eines Gebäudes (T-479): Vorschlag der Gruppe, Bestätigung und Ausbau durch die Leitung. */
   registerAusbau(app, { repo, viewerOf, roh, sieve, schreibeGeprueft: (e) => schreibeGeprueft(e) });
+  /* Besitzübersicht einer Strasse (REQ-400): Gebäudezeilen und Karte, gesiebt. */
+  registerBesitz(app, { repo, viewerOf, roh, sieve });
   /* Enhancements an einem Stück (T-300): +1, versilbert … */
   registerAufwertung(app, {
     repo,

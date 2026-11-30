@@ -155,6 +155,51 @@ export const relations: Record<string, RelationDef> = {
   },
 
   /**
+   * **Was vor einer Ausbaustufe erreicht sein muss** (REQ-400, D104): eine
+   * andere Stufe, irgendwo in derselben Strasse, Siedlung oder demselben
+   * Distrikt — „Pflasterung erst mit Steinmetz Stufe 1". Geprüft beim
+   * Lesen (`requirementsMet`); Sätze ohne Prüfung stehen in
+   * `BuildingStage.requirements`.
+   */
+  requires: {
+    type: 'requires',
+    label: 'requires',
+    inverseLabel: 'required by',
+    means: 'A building stage requires another stage to be reached first, by a building in the same street, district or settlement; the required stage lists what it unlocks.',
+    from: ['BuildingStage'],
+    to: ['Rule'],
+    props: {
+      type: 'object',
+      properties: {
+        note: { type: 'string', title: 'Note', description: 'Why, or where it must be reached — shown beside the requirement.' },
+      },
+    },
+  },
+
+  /**
+   * **Wem ein Gebäude gehört** (REQ-400, D104): einer Figur, der Gruppe
+   * oder einer Fraktion — gespeichert am Gebäude, die Gegenrichtung
+   * („owns") ist eine Abfrage. Wer den Laden *führt*, sagt weiter
+   * `shopkeeper`; wer das Viertel *hält*, `controls`. Für den
+   * Strassenkampf ist das dieselbe Kante: eine Fraktion, die ein Gebäude
+   * erobert, wird sein Besitzer.
+   */
+  ownedBy: {
+    type: 'ownedBy',
+    label: 'owned by',
+    inverseLabel: 'owns',
+    means: 'A building (a place) is owned by a creature, the party or a faction; the owner lists what it owns. Several owners share it.',
+    from: ['Place'],
+    to: ['Creature', 'Party', 'Faction'],
+    props: {
+      type: 'object',
+      properties: {
+        share: { type: 'string', title: 'Share', description: 'What part is theirs, if it is shared — half, the cellar, a silent partner.' },
+      },
+    },
+  },
+
+  /**
    * **Wirkungen zwischen Regeln** (D48): gelähmt *bewirkt* kampfunfähig,
    * kampfunfähig *verbietet* Reaktionen. Gespeichert wird vorwärts; die
    * Gegenfrage („was verbietet mir Reaktionen?") ist eine Abfrage.
@@ -430,6 +475,30 @@ export const relations: Record<string, RelationDef> = {
    * Server (`POST /api/abilities/roll`), und jeder Wurf steht im
    * Protokoll; wer gewürfelt hat, steht dort und nicht hier (REQ-199).
    */
+  /**
+   * **Mit welchem Verfahren eine Figur ihre Werte bekam** (T-491): der
+   * Assistent setzt die Kante, wenn das Verfahren ein Artikel ist. Beim
+   * Gruppenpool trägt sie den Zuschlag, der der Figur gilt (Name aus
+   * `AbilityMethod.adjustments`), und das Attribut dafür; die Zahl liest
+   * der Bogen beim Lesen am Verfahren (D8).
+   */
+  scoredWith: {
+    type: 'scoredWith',
+    label: 'scores from',
+    inverseLabel: 'characters scored',
+    means: 'A character got its ability scores with a method, and takes one of its adjustments on an ability; the method lists the characters scored with it.',
+    from: ['PlayerCharacter'],
+    to: ['AbilityMethod'],
+    cardinality: 'one',
+    props: {
+      type: 'object',
+      properties: {
+        adjustment: { type: 'string', title: 'Adjustment', description: 'The name of the adjustment from the method that applies to this character, if any.' },
+        ability: { type: 'string', title: 'On ability', enumRef: 'Ability', description: 'The ability the adjustment goes to.' },
+      },
+    },
+  },
+
   abilityPool: {
     type: 'abilityPool',
     label: 'rolled ability pool',
@@ -1297,8 +1366,10 @@ export const relations: Record<string, RelationDef> = {
     type: 'needs',
     label: 'needs',
     inverseLabel: 'used in',
-    means: 'A recipe needs an item — or any piece of a material group — in a quantity; the item lists the recipes that use it.',
-    from: ['Recipe'],
+    means: 'A recipe or a building stage needs an item — or any piece of a material group — in a quantity; the item lists the recipes and stages that use it.',
+    /* `BuildingStage` (REQ-400): die Ressourcen eines Ausbaus — dieselbe
+       Frage wie beim Rezept, also dieselbe Kante. */
+    from: ['Recipe', 'BuildingStage'],
     /* Eine Materialgruppe (T-197) steht für „irgendein Reagenz ab
        ungewöhnlich" — welches Stück, wählt man beim Start. */
     to: ['Item', 'MaterialGroup'],

@@ -9,6 +9,38 @@
       "link": "/play"
     },
     {
+      "id": "2026-11-30-crafting-dashboard",
+      "date": "2026-11-30",
+      "title": "Crafting: trades, recipe search, orders and materials on one page",
+      "text": "Crafting in the header shows the trades as tiles, the running crafting orders with their progress, a recipe search by trade, material, result, rarity and source, and creates a new recipe from an item or another recipe. GMs also see the materials the party carries against what the recipes need, with what is missing.",
+      "area": "Rules",
+      "link": "/crafting"
+    },
+    {
+      "id": "2026-11-30-holdings-of-a-street",
+      "date": "2026-11-30",
+      "title": "Holdings: a street with its map, buildings, owners and the tavern’s evening",
+      "text": "On a street with a map choose Holdings under View: the map in the middle, below it every building with its stage, bonus, owner and next stage — gold, materials with how much the party inventory holds, and requirements. Building stages are articles, owners an “owned by” edge, and a tavern works out its evening from its fields.",
+      "area": "World",
+      "link": "/handbook"
+    },
+    {
+      "id": "2026-11-30-session-board-chapters",
+      "date": "2026-11-30",
+      "title": "A session shows its board and its chapter; boards load faster",
+      "text": "A session now shows its board as a card at the top and the chapter it belongs to as a row you open to read the chapter right there. On a board, a card whose article is still loading shows its title and a spinner instead of “Not here”, and a board full of cards loads many times faster. In the designer, a Collection can show its articles as Expand rows.",
+      "area": "Story",
+      "link": "/story"
+    },
+    {
+      "id": "2026-11-30-group-pool",
+      "date": "2026-11-30",
+      "title": "A group pool for ability scores in any campaign",
+      "text": "Under Rules & options › Ability score methods, GMs can now tick Group pool: every character of the party assigns the same six scores — rolled once, or the ones your table rolled together. A method can carry adjustments per character, such as +1 for the best rolls; the player picks it in the character assistant and the sheet adds it.",
+      "area": "Campaign",
+      "link": "/handbook"
+    },
+    {
       "id": "2026-11-30-session-at-a-glance",
       "date": "2026-11-30",
       "title": "A session shows its people, places and maps at a glance",

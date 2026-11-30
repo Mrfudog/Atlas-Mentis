@@ -111,7 +111,7 @@ const LayoutWhenSchema = z.object({
 const LayoutElementSchema: z.ZodType<LayoutElement> = z.lazy(() =>
   z.object({
     id: z.string(),
-    el: z.enum(['heading', 'text', 'fields', 'prose', 'description', 'composed', 'usedBy', 'relations', 'image', 'linked', 'knowledge', 'map', 'sheet', 'turn', 'spells', 'campaign', 'inventory', 'crafting', 'wares', 'knowledgeContents', 'board', 'initiative', 'quests', 'timeline', 'live', 'table', 'prep', 'crawl', 'travel', 'stack', 'members', 'standing', 'statblock', 'spell', 'item', 'shape', 'stats', 'token', 'parts', 'rules', 'reader', 'contents', 'classOverview', 'originOverview', 'tabs', 'section', 'columns', 'tileGroup', 'carousel', 'collapsible', 'quote', 'badges', 'edgeTable', 'structure', 'collection', 'steps', 'builder', 'development']),
+    el: z.enum(['heading', 'text', 'fields', 'prose', 'description', 'composed', 'usedBy', 'relations', 'image', 'linked', 'knowledge', 'map', 'sheet', 'turn', 'spells', 'campaign', 'inventory', 'crafting', 'wares', 'knowledgeContents', 'board', 'initiative', 'quests', 'timeline', 'live', 'table', 'prep', 'crawl', 'travel', 'stack', 'members', 'standing', 'statblock', 'spell', 'item', 'shape', 'stats', 'token', 'parts', 'rules', 'reader', 'contents', 'classOverview', 'originOverview', 'tabs', 'section', 'columns', 'tileGroup', 'carousel', 'collapsible', 'quote', 'badges', 'edgeTable', 'structure', 'collection', 'steps', 'builder', 'development', 'buildings', 'tavern']),
     text: z.string().optional(),
     fields: z.union([z.literal('all'), z.array(z.string())]).optional(),
     except: z.array(z.string()).optional(),
@@ -140,7 +140,7 @@ const LayoutElementSchema: z.ZodType<LayoutElement> = z.lazy(() =>
     layout: z.enum(['tree', 'net']).optional(),
     /* Eine Sammlung (T-425): Arten, Darstellung, Ansicht je Treffer, Ordnung. */
     types: z.array(z.string()).optional(),
-    show: z.enum(['tiles', 'list', 'table']).optional(),
+    show: z.enum(['tiles', 'list', 'table', 'expand']).optional(),
     source: z.enum(['linked', 'filter', 'members']).optional(),
     filter: z
       .object({ tags: z.array(z.string()).optional(), fields: z.array(z.string()).optional(), q: z.string().optional() })
@@ -669,11 +669,13 @@ export function validateEntity(
     }
     if (relation.type === 'overrides' && options.knownTypes) {
       const ziel = options.knownTypes.get(relation.to);
-      if (ziel && ziel !== name) {
+      /* D105: dieselbe Art oder ein Untertyp — die Taverne der Kampagne darf
+         den Ort aus dem Buch ersetzen, denn sie ist einer; umgekehrt nicht. */
+      if (ziel && ziel !== name && !typeChain(registry, name).includes(ziel)) {
         issues.push({
           code: 'overrides_other_type',
           relation: relation.type,
-          message: `${name} replaces a ${ziel}; an override stays within one type`,
+          message: `${name} replaces a ${ziel}; an override stays within one type or a subtype of it`,
         });
       }
     }

@@ -137,6 +137,12 @@ test('a board fetches its cards in one request, not one per card', async ({ leit
     const einzeln = l.filter((x) => karten.some((k) => x.includes(`/api/entities/${k.id}`)));
     expect(einzeln, l.join('\n')).toEqual([]);
     expect(l.filter((x) => x.startsWith('GET /api/entities/batch')), l.join('\n')).toHaveLength(1);
+    /* Die Kurzfassung zuerst (REQ-399): Name und Art aller Karten in einer
+       Listenfrage, während der Sammelabruf noch läuft — nicht je Karte.
+       Eine zweite fragt danach, was an den Karten hängt (ihre Ebene). */
+    const listen = l.filter((x) => x.startsWith('GET /api/list?'));
+    expect(listen.length, l.join('\n')).toBeLessThanOrEqual(2);
+    for (const k of karten) expect(listen.filter((x) => x.includes(k.id)), l.join('\n')).toHaveLength(1);
     expect(doppelt(l), l.join('\n')).toEqual([]);
   }
 });
@@ -176,4 +182,39 @@ test('the layers popup asks for the own view once, only when it opens', async ({
   spielerin.off('request', mit);
   expect(offen.filter((x) => x === 'GET /api/me/view'), offen.join('\n')).toHaveLength(1);
   expect(offen.length, offen.join('\n')).toBeLessThanOrEqual(2);
+});
+
+/**
+ * **Die Besitzübersicht fragt einmal** (REQ-400): alle Gebäudezeilen einer
+ * Strasse kommen in einem Abruf, nicht je Gebäude; ohne die Ansicht
+ * „Holdings" wird sie gar nicht gefragt.
+ */
+test('the holdings of a street ask for all buildings in one request', async ({ spielerin, api, eindeutig }) => {
+  const fertig = { 'Status.status': 'ready' };
+  const strasse = await api.anlegen('leitung', 'Place', eindeutig('Counted alley'), { fields: fertig });
+  for (let i = 0; i < 5; i++) {
+    await api.anlegen('leitung', 'Place', eindeutig(`House ${i}`), { fields: { ...fertig, 'Place.stage': 1 }, relations: [{ type: 'partOf', to: strasse.id, props: { rank: i } }] });
+  }
+  const bild = await api.bild('leitung', eindeutig('counted'));
+  await api.anlegen('leitung', 'Map', eindeutig('Counted map'), { fields: { ...fertig, 'Image.image': bild }, relations: [{ type: 'mapOf', to: strasse.id, props: {} }] });
+
+  const ohne = await abrufe(spielerin, `/artikel/${strasse.id}`);
+  expect(ohne.filter((x) => x.includes('/holdings')), ohne.join('\n')).toHaveLength(0);
+  const mit = await abrufe(spielerin, `/artikel/${strasse.id}?view=holdings`);
+  await expect(spielerin.getByRole('region', { name: 'Buildings' }).locator('tbody tr')).toHaveCount(5);
+  expect(mit.filter((x) => x.startsWith(`GET /api/places/${strasse.id}/holdings`)), mit.join('\n')).toHaveLength(1);
+  expect(doppelt(mit.filter((x) => x.includes('/holdings') || x.startsWith('GET /api/entities'))), mit.join('\n')).toEqual([]);
+});
+
+test('the crafting dashboard asks once for trades, recipes, orders and materials (REQ-401)', async ({ leitung, api, eindeutig }) => {
+  const fertig = { 'Status.status': 'ready' };
+  const beruf = await api.anlegen('leitung', 'Trade', eindeutig('Counted craft'), { fields: fertig });
+  for (let i = 0; i < 4; i++) {
+    await api.anlegen('leitung', 'Recipe', eindeutig(`Counted recipe ${i}`), { fields: { ...fertig, 'Recipe.trade': beruf.name } });
+  }
+  const l = await abrufe(leitung, '/crafting');
+  await expect(leitung.getByRole('link', { name: `Trade ${beruf.name}` })).toContainText('4 recipes');
+  expect(l.filter((x) => x.startsWith('GET /api/crafting')), l.join('\n')).toEqual(['GET /api/crafting/overview']);
+  expect(l.filter((x) => x.startsWith('GET /api/entities')), l.join('\n')).toEqual([]);
+  expect(doppelt(l), l.join('\n')).toEqual([]);
 });

@@ -21,6 +21,9 @@ const registry: Registry = {
     },
     Encounter: { name: 'Encounter', schema: { type: 'object', properties: {} } },
     Spell: { name: 'Spell', schema: { type: 'object', properties: {} } },
+    Place: { name: 'Place', schema: { type: 'object', properties: {} } },
+    Shop: { name: 'Shop', extends: ['Place'], schema: { type: 'object', properties: {} } },
+    Tavern: { name: 'Tavern', extends: ['Place'], schema: { type: 'object', properties: {} } },
   },
   relations: {
     stageOf: { type: 'stageOf', from: ['Condition'], to: ['Condition'] },
@@ -98,5 +101,17 @@ describe('overrides bleibt in einer Art', () => {
   it('lehnt eine andere Art ab', () => {
     expect(validateEntity(registry, ueber('c-1'), { knownTypes: k }).map((i) => i.code))
       .toContain('overrides_other_type');
+  });
+
+  /* D105: eine Fassung darf genauer sein als das Original — die Taverne der
+     Kampagne ersetzt den Ort aus dem Buch, denn eine Taverne ist ein Ort. */
+  it('nimmt einen Untertyp des Originals (Tavern ersetzt Place)', () => {
+    const orte = new Map([['p-book', 'Place'], ['s-book', 'Shop']]);
+    const taverne = (to: string) => e('t-1', 'Tavern', { relations: [{ type: 'overrides', to }] as Entity['relations'] });
+    expect(validateEntity(registry, taverne('p-book'), { knownTypes: orte }).map((i) => i.code)).not.toContain('overrides_other_type');
+    /* Umgekehrt nicht: ein Ort ist keine Taverne, und ein Laden ist kein Obertyp der Taverne. */
+    const ort = e('p-1', 'Place', { relations: [{ type: 'overrides', to: 't-book' }] as Entity['relations'] });
+    expect(validateEntity(registry, ort, { knownTypes: new Map([['t-book', 'Tavern']]) }).map((i) => i.code)).toContain('overrides_other_type');
+    expect(validateEntity(registry, taverne('s-book'), { knownTypes: orte }).map((i) => i.code)).toContain('overrides_other_type');
   });
 });

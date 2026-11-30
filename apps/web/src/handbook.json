@@ -95,6 +95,7 @@
           "text": [
             "Give a story its shape with part of: an encounter group (a scene) is part of its chapter (an arc), an encounter part of its group, and part of the session in which you play it. Arc, scene and session list what hangs on them under Contains — the session only its own encounters, the chapter all of them.",
             "Create the session under Play, put the scene, the encounter and the map you need on it, and set what you prepare to ready when players may see it.",
+            "Make the session part of its chapter (an arc) and its running order board part of the session: the session's page then shows the board at the top — open it with its name — and the chapter as a row that opens to the chapter's full text, loaded only when you open it.",
             "An encounter carries what you prepare: where it happens (happens at → a place), the map it is fought on, its loot with quantity and chance, and its combatants. Add them under Edit › Relations — the picker offers Create “…” as … for anything that does not exist yet — and the encounter's page shows Place, Map and Loot as groups. Several of the same foe are added in one go in the tracker (Add a combatant, How many): each gets its own row.",
             "Open the session to see the evening at a glance: below what is running stand its scenes and encounters, the people in the scenes (features), who fights in the encounters, their places (happens at) and maps (fought on). Nothing to arrange — what you link to the scenes and encounters shows up there, and each name opens its article.",
             "To set the foes on the map before the session, press Prepare on map in the encounter's initiative tracker: the map opens with its combatants placed in the middle, hidden from the players until you start the encounter. Drag them where they lurk.",
@@ -232,7 +233,7 @@
             "Registry › Views lists every view; Design opens one in the view designer — from a type’s page with that type chosen, from an article with “Design this view” in Full edit. The preview stands on top; add elements from the groups of the bar below it (or find one by name), move them with ↑ ↓ → ← in the bar of the selected element or by dragging, duplicate, copy and paste them, undo and redo every step until you save, and give each its values — follow an edge to show fields of linked articles, such as the wares of the shop a creature keeps.",
             "Saving asks where the change goes: every article, every article of a type (preselected when you come from a type; saved as an adjustment — only the difference, so new fields of the view still come — wherever that can say it, otherwise as the type’s own arrangement), only this article, or a new view with a condition. The most specific view that applies wins — everywhere: the popup on a named article and on a map marker, the preview beside a list, a board card, the article page and the print ask the same question. Board cards and the View row above an article offer every one that applies.",
             "Every kind of article comes with views that fit it: the card (Quick) — also under the + of a search hit — shows the values you recognise it by at the top — level, school, casting time and range of a spell, phase of an encounter, kind of a map — then its description, and its picture last, where a popup or board tile cuts it off at the bottom when space runs out; the Handout adds what you hand the players with it, such as an item’s rarity or a place’s environment; a spell becomes a spell card. Change any of them in the designer.",
-            "For the rows of a random table use the element Table: its die column and Roll, which saves the roll in the rolls log and marks the row. To show the articles at the end of an edge in their own view — the scenes of a session —, use Collection: follow an edge (from a session: ← partOf), name the types, choose tiles, a list or a table (with the edge’s values and fields as columns), the view of each article, the order and whether to group by type. Or let it gather from a filter — types, tags, field conditions, text — like the Compendium. For a single linked article — the place a scene happens at — use Linked article and follow the edge: it shows the article in the view you choose; without an edge it stays the editable statblock or inventory of a creature. Elements marked “article page only” are drawn by the page and the print; a designed view shows a note in their place."
+            "For the rows of a random table use the element Table: its die column and Roll, which saves the roll in the rolls log and marks the row. To show the articles at the end of an edge in their own view — the scenes of a session —, use Collection: follow an edge (from a session: ← partOf), name the types, choose tiles, a list, a table (with the edge’s values and fields as columns) or expand — one row per article that opens to the article itself, in full unless you choose another view, loaded only when opened (“open at first” opens them all) —, the view of each article, the order and whether to group by type. Or let it gather from a filter — types, tags, field conditions, text — like the Compendium. For a single linked article — the place a scene happens at — use Linked article and follow the edge: it shows the article in the view you choose; without an edge it stays the editable statblock or inventory of a creature. Elements marked “article page only” are drawn by the page and the print; a designed view shows a note in their place."
           ]
         },
         {
@@ -425,6 +426,37 @@
             "Drag anywhere — over cards, texts, tokens or the empty canvas — to move the view; on a phone one finger pans. The wheel or two fingers zoom around where you point.",
             "Nothing under the hand reacts: no card or token is selected or moved, no link opens and nothing is saved. Players can use it as well as the GM.",
             "Working with another tool, hold Space to get the hand for a moment; let go and your tool is back. Press H again, Esc or Select to leave the hand."
+          ]
+        },
+        {
+          "heading": "Setting up the holdings of a street",
+          "text": [
+            "1. Make the street (or district, or settlement) a place, and on its map draw “map of” to it — the street now offers the view Holdings.",
+            "2. Hang each building on the street with “part of” and an order (rank). A tavern is created as Tavern, every other building as Place or Shop.",
+            "3. Create the stages as Building stage articles: bonus, gold, requirements as a sentence; draw “needs” to the materials with a quantity and “requires” to a stage that must be reached first. Hang them on the building (or on what it is run as) with “has stage” and the stage number; set the building’s Stage field.",
+            "4. Draw “owned by” from the building to its owner — a character, the party or a faction. Factions that hold it keep their “controls”.",
+            "5. On a tavern fill cook, kitchen bonus, drinks, appeal, reputation and contentment; leave Alley empty and the street computes it. The success of an evening appears on the tavern and in its row.",
+            "6. Players open the street, choose Holdings, and read the map and the rows; beside each material they see how much of it the party inventory holds (9 / 12) and jump to it, and below the rows the party’s resources. The party is the one that owns a building of the street, else the party of the campaign. The same stages serve every settlement, district or faction whose buildings name them."
+          ]
+        },
+        {
+          "heading": "Sharing ability scores with a group pool",
+          "text": [
+            "1. As GM, open the campaign under Rules & options › Ability score methods and tick Group pool. The campaign gets its own article for it in the campaign layer, based on the built-in method.",
+            "2. Open that article. Leave it as it is and the party rolls once in the character assistant (4d6, drop the lowest, six times). If your table already rolled, enter the six scores under Scores to assign: they are the pool, and nobody rolls again.",
+            "3. Optional: under Adjustments per character give names and numbers, such as {\"Best rolls\": 1, \"Worst rolls\": -1}.",
+            "4. Each player opens New article › Player character, picks the method in the ability step and assigns the scores, each once. Whoever got an adjustment picks it under the table, with the ability it goes to.",
+            "5. The sheet adds the adjustment and names its source; change it later with Edit on the character."
+          ]
+        },
+        {
+          "heading": "Crafting from the dashboard",
+          "text": [
+            "Open Crafting in the header. The tiles are the trades of the campaign; open one to see its tools, recipes and materials.",
+            "To find a recipe, type in the search or narrow by trade, material, result, rarity or source. A GM clicks recipes beside a material to see every recipe that needs it.",
+            "To make a new recipe, press + New recipe: choose the item it makes (or a recipe as template with Use as template), pick the trade, and Create and edit. Fill in check, time and materials on the recipe page.",
+            "To craft, open the recipe and press Start crafting; the order appears under Crafting orders with its progress until it is finished.",
+            "As GM, look at Materials before a downtime: short rows and Missing to craft once say what the party still has to buy or find; a holder’s name opens the inventory where it lies."
           ]
         },
         {

@@ -435,7 +435,7 @@ Körperplan des Inventarmoduls, tragende Ausrüstung als Behälter mit eigenem k
 
 ## EP-05 Kampagne & Sitzungen
 
-34 Stories · 122 Punkte · 18 steht · 5 teils · 11 offen — [[EP-05 Kampagne & Sitzungen]]
+35 Stories · 125 Punkte · 19 steht · 5 teils · 11 offen — [[EP-05 Kampagne & Sitzungen]]
 
 ### F-029 Kampagne
 
@@ -471,6 +471,7 @@ Sitzungen, Vorbereitungsseite, Unfertiges und Todos, Schnellerfassung, Sitzungsa
 | [[REQ-078]] | Vorbereitungsseite | Spielleitung | 2 | 5 | steht |
 | [[REQ-079]] | Schnelle Aktionen in der Sitzung | Spielleitung | 2 | 3 | teils |
 | [[REQ-282]] | Sitzungsansicht für das Spiel | Spielleitung | 2 | 3 | teils |
+| [[REQ-399]] | Sitzung zeigt Board und Kapitel, Board lädt sichtbar und schnell | Spielleitung | 2 | 3 | steht |
 | [[REQ-084]] | Ideen und Unfertiges | Spielleitung | 3 | 3 | steht |
 | [[REQ-188]] | Übersicht über alles Unfertige | Spielleitung | 3 | 2 | steht |
 | [[REQ-189]] | Gesammelte Todos | Spielleitung | 3 | 2 | steht |
@@ -536,7 +537,7 @@ Ein Modul, das aus einem Wurf auf eine Quest- oder Encounter-Tabelle Quest, Ques
 
 ## EP-06 Welt & Lore
 
-18 Stories · 68 Punkte · 8 steht · 2 teils · 6 offen · 2 ersetzt — [[EP-06 Welt & Lore]]
+19 Stories · 73 Punkte · 8 steht · 3 teils · 6 offen · 2 ersetzt — [[EP-06 Welt & Lore]]
 
 ### F-037 Bereich World
 
@@ -579,6 +580,7 @@ Läden mit Waren und Preisen, Fraktionspreise, andere Währungen. — [[F-040 L�
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
 | [[REQ-397]] | Strassenkarte: Gebäude mit Stufe wählen und ausbauen | Spieler | 1 | 5 | teils |
+| [[REQ-400]] | Besitzübersicht: Strasse mit Karte, Gebäuden, Ausbaustufen und Besitzern | Spieler | 1 | 5 | teils |
 | [[REQ-284]] | Läden mit Waren und Preisen | Spielleitung | 2 | 3 | steht |
 | [[REQ-285]] | Fraktionspreise | Spielleitung | 3 | 2 | teils |
 | [[REQ-185]] | Andere Währungen und Tausch | Spielleitung | 5 | 2 | offen |

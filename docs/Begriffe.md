@@ -2311,6 +2311,20 @@ Grundregeln. **Gewürfelt wird am Server**, weil nur so jeder Wurf im
 Protokoll steht; der Pool einer Gruppe steht an ihr (`abilityPool`), und
 neu würfelt ihn nur die Leitung — sonst würfelte die Gruppe, bis es passt.
 
+**Der Gruppenpool ist eine Vorgabe, die Werte eines Tisches eine Instanz**
+(T-491). Die Leitung wollte den Gruppenpool nicht nur für ihre Runde,
+sondern für jede Kampagne wählbar, und das Ergebnis ihrer Session 0 als
+Instanz davon. Also stehen die vier Grundformen als Vorgaben im Code, und
+wer eine wählt, bekommt einen Artikel mit `template`, der nur sagt, was an
+seinem Tisch anders ist — wie ein Statblock, der aus seiner Vorlage liest.
+Ein Würfelverfahren, das schon Werte trägt, ist gewürfelt: so steht das
+Ergebnis eines Abends am Verfahren und nicht an einer Gruppe, die es damals
+in der App noch nicht gab. **Ein Zuschlag je Figur ist eine Kante, keine
+Zahl am Statblock** (`scoredWith`): am Statblock stünde 19 statt 18, und
+niemand wüsste mehr, warum; an der Kante bleibt der Grundwert der Grundwert,
+der Bogen rechnet den Zuschlag beim Lesen dazu und nennt das Verfahren als
+Quelle, und ändert die Leitung ihn am Verfahren, folgt jede Figur.
+
 **Die Startausrüstung ist ein Verfahren wie die Attribute** (T-096,
 REQ-250). Die Leitung wollte drei Wege — nach den Regeln, mit Gold, oder
 frei mit eigenen Grenzen („200 gp, höchstens ein ungewöhnlicher magischer
@@ -3543,3 +3557,38 @@ Setzen, das die Leitung rückgängig machen müsste. Als Ereignis steht er
 neben dem Ort, die Leitung sieht ihn und bestätigt — erst dann ändert
 sich der Artikel.
 
+
+### Ausbaustufen sind Artikel, Besitz ist eine Kante, die Taverne rechnet (REQ-400, D104)
+
+**Warum die Stufe jetzt eine eigene Art hat:** an der Regel (D102) war der
+Bonus ihr Text und die Kosten ein Satz an der Kante. Die Besitzübersicht
+soll aber Goldpreis, Material und Voraussetzungen *nebeneinander* zeigen,
+und der Siedlungsbau will prüfen, ob „erst mit Steinmetz" schon gilt. Das
+sind Felder (`bonus`, `gold`, `requirements`) und Kanten (`needs` wie am
+Rezept, `requires`) — und eine Art, die eigene Felder trägt, ist eine
+Zeile und kein Wort. Sie steht unter `Rule`, damit jede Stufe von gestern
+an `hasStage` weiter gilt.
+
+**Warum Besitz eine Kante ist und kein Feld:** eine Schmiede gehört zwei
+Brüdern, eine Taverne der Gruppe, ein Lagerhaus nach der Schlacht den
+Zhentarim. Ein Feld trüge einen Namen als Text, der beim Umbenennen lügt;
+die Kante zeigt auf den Artikel, und „was besitzt die Gruppe?" ist die
+Rückfrage. `shopkeeper` bleibt daneben: wer hinter der Theke steht, ist
+nicht, wem das Haus gehört.
+
+**Warum der Erfolg der Taverne nicht `derived` ist:** eine Rechnung am
+Feld kennt nur die Karten desselben Artikels und schneidet auf ganze
+Zahlen ab. Der Abend braucht die Gasse — die Stufen der Nachbarn — und
+Bruchteile von Gold (0.6 gp am ersten Abend). Also rechnet der Server beim
+Lesen (`tavernAccount`), aus dem, was der Betrachter sieht, und schickt es
+als `refs.tavern` mit.
+
+### Eine Fassung darf genauer sein als das Original (D105)
+
+Eine Fassung (`overrides`) blieb bis dahin in ihrer Art, damit an der Stelle
+des Originals nichts Fremdes auftaucht — ein Zauber, der eine Kreatur
+ersetzt, wäre eine andere Sache und keine andere Fassung. Ein **Untertyp**
+ist aber dieselbe Sache, genauer gesagt: die Taverne der Kampagne ist der
+Ort aus dem Abenteuer, nur mit ihren Werten. Also darf die Fassung von der
+Art des Originals oder einer darunter sein (`typeChain`), nie umgekehrt
+und nie quer.

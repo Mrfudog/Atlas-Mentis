@@ -35,6 +35,19 @@ export interface AbilityMethod {
   scope: 'character' | 'party';
   /** Eine Vorgabe aus dem Code, kein Artikel. */
   builtIn?: true;
+  /**
+   * **Die Vorgabe, deren Instanz dieser Artikel ist** (T-491): ein
+   * Schlüssel aus `GENERIC_ABILITY_METHODS`. Was der Artikel nicht selbst
+   * sagt, liest er aus ihr — wie ein Statblock aus seiner Vorlage.
+   */
+  template?: string;
+  /**
+   * **Zuschläge je Figur** (T-491): Name → Zahl, etwa
+   * `{"Best rolls": 1, "Worst rolls": -1}`. Eine Figur nimmt höchstens
+   * einen (Kante `scoredWith`, `props.adjustment`) auf ein Attribut ihrer
+   * Wahl; gerechnet wird beim Lesen (D8).
+   */
+  adjustments?: Record<string, number>;
 }
 
 /**
@@ -56,14 +69,40 @@ export const DEFAULT_ABILITY_METHODS: readonly AbilityMethod[] = [
   },
 ];
 
+/**
+ * **Die Vorgaben, die jede Kampagne wählen kann** (T-491): die beiden
+ * Grundverfahren, das Würfeln je Figur und der **Gruppenpool** — alle
+ * Figuren einer Gruppe verteilen dieselbe Reihe, gewürfelt oder am Tisch
+ * festgelegt, je Figur auf Wunsch mit Zuschlag oder Abzug. Gewählt wird
+ * eine Vorgabe, indem die Kampagne eine **Instanz** davon anlegt (ein
+ * Artikel `AbilityMethod` mit `template`) und über `allowsMethod` nennt;
+ * die Instanz sagt nur, was abweicht — etwa die Werte aus Session 0.
+ */
+export const GENERIC_ABILITY_METHODS: readonly AbilityMethod[] = [
+  ...DEFAULT_ABILITY_METHODS,
+  { id: 'roll', name: 'Roll 4d6, drop lowest', method: 'roll', dice: '4d6kh3', count: 6, scope: 'character', builtIn: true },
+  { id: 'group-pool', name: 'Group pool', method: 'roll', dice: '4d6kh3', count: 6, scope: 'party', builtIn: true },
+];
+
+/** Die Vorgabe zu einem Schlüssel, oder `undefined`. */
+export function genericAbilityMethod(key: unknown): AbilityMethod | undefined {
+  return typeof key === 'string' ? GENERIC_ABILITY_METHODS.find((m) => m.id === key) : undefined;
+}
+
 const zahlen = (v: unknown): number[] =>
   Array.isArray(v) ? v.map(Number).filter((n) => Number.isFinite(n)) : [];
 
-/** Ein Artikel `AbilityMethod`, gelesen — `undefined`, wenn er keiner ist. */
+/**
+ * Ein Artikel `AbilityMethod`, gelesen — `undefined`, wenn er keiner ist.
+ * **Eine Instanz liest ihre Vorgabe darunter** (T-491): jedes Feld, das
+ * der Artikel nicht selbst trägt, kommt aus `template`.
+ */
 export function abilityMethodOf(e: Entity | undefined): AbilityMethod | undefined {
   const k = e?.components?.['AbilityMethod'];
   if (!e || !k) return undefined;
-  const method = k['method'];
+  const vorlage = genericAbilityMethod(k['template']);
+  const eigen = (f: string) => k[f] !== undefined && k[f] !== null && k[f] !== '';
+  const method = eigen('method') ? k['method'] : vorlage?.method;
   if (method !== 'array' && method !== 'pointBuy' && method !== 'roll') return undefined;
   const costs: Record<string, number> = {};
   if (k['costs'] && typeof k['costs'] === 'object') {
@@ -71,20 +110,100 @@ export function abilityMethodOf(e: Entity | undefined): AbilityMethod | undefine
       if (Number.isFinite(Number(w)) && Number.isFinite(Number(c))) costs[String(Number(w))] = Number(c);
     }
   }
-  const scores = zahlen(k['scores']);
+  const adjustments: Record<string, number> = {};
+  if (k['adjustments'] && typeof k['adjustments'] === 'object' && !Array.isArray(k['adjustments'])) {
+    for (const [name, n] of Object.entries(k['adjustments'] as Record<string, unknown>)) {
+      if (name.trim() && Number.isFinite(Number(n)) && Number(n) !== 0) adjustments[name.trim()] = Number(n);
+    }
+  }
+  const eigeneWerte = zahlen(k['scores']);
+  const scores = eigeneWerte.length ? eigeneWerte : (vorlage?.scores ?? []);
+  const budget = eigen('budget') && Number.isFinite(Number(k['budget'])) ? Number(k['budget']) : vorlage?.budget;
+  const kosten = Object.keys(costs).length ? costs : vorlage?.costs;
+  const dice = typeof k['dice'] === 'string' && k['dice'] ? k['dice'] : vorlage?.dice;
   const count = Number(k['count']);
+  const scope = k['scope'] === 'party' || k['scope'] === 'character' ? k['scope'] : (vorlage?.scope ?? 'character');
   return {
     id: e.id,
     /* Ein leerer Name oben fällt auf `Identity.name` zurück (T-096: sonst stand das Verfahren ohne Namen da). */
     name: entityName(e),
     method,
-    ...(scores.length ? { scores } : {}),
-    ...(Number.isFinite(Number(k['budget'])) && k['budget'] !== undefined ? { budget: Number(k['budget']) } : {}),
-    ...(Object.keys(costs).length ? { costs } : {}),
-    ...(typeof k['dice'] === 'string' && k['dice'] ? { dice: k['dice'] } : {}),
-    count: Number.isFinite(count) && count >= 1 ? Math.floor(count) : method === 'array' ? scores.length || 6 : 6,
-    scope: k['scope'] === 'party' ? 'party' : 'character',
+    ...(scores.length ? { scores: [...scores] } : {}),
+    ...(budget !== undefined ? { budget } : {}),
+    ...(kosten ? { costs: { ...kosten } } : {}),
+    ...(dice ? { dice } : {}),
+    count:
+      Number.isFinite(count) && count >= 1
+        ? Math.floor(count)
+        : (vorlage?.count ?? (method === 'array' ? scores.length || 6 : 6)),
+    scope,
+    ...(vorlage ? { template: vorlage.id } : {}),
+    ...(Object.keys(adjustments).length ? { adjustments } : {}),
   };
+}
+
+/**
+ * **Ist der Pool schon festgelegt?** (T-491): ein Würfelverfahren, das
+ * selbst Werte trägt, ist am Tisch gewürfelt worden — die Werte gelten
+ * als Pool, und niemand würfelt neu. So steht das Ergebnis einer Session 0
+ * an der Instanz und nicht an einer Gruppe, die es damals noch nicht gab.
+ */
+export function fixedPool(m: AbilityMethod): RolledScores | undefined {
+  return m.method === 'roll' && m.scores?.length ? { values: [...m.scores], rolls: [] } : undefined;
+}
+
+/** Ein Zuschlag dieses Verfahrens nach Namen; `undefined`, wenn es ihn nicht gibt. */
+export function methodAdjustment(m: AbilityMethod | undefined, name: unknown): number | undefined {
+  return typeof name === 'string' ? m?.adjustments?.[name] : undefined;
+}
+
+/** Die Kante `scoredWith` einer Figur: Verfahren, gewählter Zuschlag und das Attribut dafür. */
+export interface ScoredWith {
+  method: EntityId;
+  adjustment?: string;
+  ability?: string;
+}
+
+export function scoredWithOf(character: Entity | undefined): ScoredWith | undefined {
+  const r = (character?.relations ?? []).find((x) => x.type === 'scoredWith');
+  if (!r) return undefined;
+  const adj = r.props?.['adjustment'];
+  const ab = r.props?.['ability'];
+  return {
+    method: r.to,
+    ...(typeof adj === 'string' && adj ? { adjustment: adj } : {}),
+    ...(typeof ab === 'string' && ab ? { ability: ab } : {}),
+  };
+}
+
+/**
+ * **Die Kante `scoredWith` setzen oder wegnehmen** (T-491): eine Figur
+ * nennt das Verfahren, mit dem sie ihre Werte bekam, und — beim
+ * Gruppenpool — den Zuschlag, der ihr gilt, samt Attribut. Eine Vorgabe
+ * aus dem Code ist kein Artikel und bekommt keine Kante.
+ */
+export function withScoredWith(character: Entity, s: ScoredWith | null): Entity {
+  const rest = (character.relations ?? []).filter((r) => r.type !== 'scoredWith');
+  if (!s || genericAbilityMethod(s.method)) return { ...character, relations: rest };
+  const props: Record<string, unknown> = {};
+  if (s.adjustment) props['adjustment'] = s.adjustment;
+  if (s.adjustment && s.ability) props['ability'] = s.ability;
+  return { ...character, relations: [...rest, { id: `${character.id}~scoredWith`, type: 'scoredWith', to: s.method, props }] };
+}
+
+/**
+ * **Der Zuschlag einer Figur, gerechnet** (T-491, D8): Attribut, Zahl und
+ * woher — oder `undefined`, wenn sie keinen hat oder ihr Verfahren ihn
+ * nicht (mehr) kennt.
+ */
+export function abilityAdjustmentOf(
+  character: Entity | undefined,
+  byId: ReadonlyMap<EntityId, Entity>,
+): { ability: string; value: number; method: EntityId; name: string } | undefined {
+  const s = scoredWithOf(character);
+  if (!s?.adjustment || !s.ability) return undefined;
+  const value = methodAdjustment(abilityMethodOf(byId.get(s.method)), s.adjustment);
+  return value === undefined ? undefined : { ability: s.ability, value, method: s.method, name: s.adjustment };
 }
 
 /**
@@ -170,7 +289,7 @@ export function assignmentProblem(
     if (m.budget !== undefined && kosten > m.budget) return `That costs ${kosten} of ${m.budget} points.`;
     return null;
   }
-  const vorrat = [...(m.method === 'array' ? (m.scores ?? []) : (pool ?? []))];
+  const vorrat = [...(m.method === 'array' ? (m.scores ?? []) : (pool ?? fixedPool(m)?.values ?? []))];
   if (!vorrat.length) return m.method === 'roll' ? 'Roll first.' : 'This method names no scores.';
   for (const w of gesetzt) {
     const i = vorrat.indexOf(w);
@@ -199,7 +318,7 @@ export function assignScore(
 ): Record<string, number | undefined> {
   const neu: Record<string, number | undefined> = { ...scores, [ability]: value };
   if (value === undefined || m.method === 'pointBuy') return neu;
-  const vorrat = m.method === 'array' ? (m.scores ?? []) : (pool ?? []);
+  const vorrat = m.method === 'array' ? (m.scores ?? []) : (pool ?? fixedPool(m)?.values ?? []);
   const verfuegbar = vorrat.filter((w) => w === value).length;
   const andere = abilities.filter((a) => a !== ability && scores[a] === value);
   if (andere.length < verfuegbar || !andere.length) return neu;

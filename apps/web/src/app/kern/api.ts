@@ -11,7 +11,7 @@
  */
 
 import { Injectable, signal } from '@angular/core';
-import type { AbilityMethod, FollowerContext, DefaultShape, ShapeGroup, ShapeItem, Audience, AudienceSource, TransformStep, VisibilityRule, AssetMeta, Entity, EquipmentMethod, GlossaryEntry, GoldRoll, HitPointRule, AlignIssue, ChildGrid, LiftedGroup, PlacementSuggestion, MapLink, MapLinkDefaults, MapLinkShow, MapRules, MapToolGroup, MarkerView, PassageRules, Purchase, Registry, RegistryUsage, Relation, RollEntry, PlanStep, PlanTerrain, PlanTile, RolledScores, RuleSortState, StructureGraph, TokenLook, TrackerOp, TrackerView, TurnPlan, TurnPlanner, ZoneRuleSummary } from '@nw/model';
+import type { AbilityMethod, BuildingRow, StockEntry, TavernAccount, FollowerContext, DefaultShape, ShapeGroup, ShapeItem, Audience, AudienceSource, TransformStep, VisibilityRule, AssetMeta, Entity, EquipmentMethod, GlossaryEntry, GoldRoll, HitPointRule, AlignIssue, ChildGrid, LiftedGroup, PlacementSuggestion, MapLink, MapLinkDefaults, MapLinkShow, MapRules, MapToolGroup, MarkerView, PassageRules, Purchase, Registry, RegistryUsage, Relation, RollEntry, PlanStep, PlanTerrain, PlanTile, RolledScores, RuleSortState, StructureGraph, TokenLook, TrackerOp, TrackerView, TurnPlan, TurnPlanner, ZoneRuleSummary } from '@nw/model';
 
 export class ApiError extends Error {
   constructor(
@@ -305,6 +305,8 @@ export interface Bezuege {
   development?: Ausbau;
   /** An einer Karte (T-479): das Abzeichen je Marker-Ziel („Stage 2", „Lot"). */
   stages?: Record<string, string>;
+  /** An einer Taverne (REQ-400): der Abend, am Server gerechnet. */
+  tavern?: TavernAccount;
   /** An einer Begegnung (T-215): Haltungen der Beteiligten, freigegebene Hinweise. */
   encounter?: Begegnungsbezug;
   /** Wem die Kreatur (oder die Kreatur dieses Statblocks) folgt (T-497): Stufe und Übungsbonus des Anführers. */
@@ -386,6 +388,16 @@ export interface Ausbaustufe {
   bonus?: string;
   cost?: string;
   yield?: string;
+}
+
+/** Die Besitzübersicht eines Orts, wie der Server sie rechnet (`GET /api/places/:id/holdings`, REQ-400). */
+export interface Besitzuebersicht {
+  place: { id: string; name: string };
+  map?: { id: string; name: string };
+  alley: number | null;
+  rows: BuildingRow[];
+  /** Der Vorrat der Gruppe: ihr Inventar (Absprung) und je Grundartikel die Menge. */
+  party?: { id: string; name: string; inventory?: string; stock: StockEntry[] };
 }
 
 /** Der Ausbau eines Gebäudes, wie der Server ihn rechnet (`refs.development`, T-479). */
@@ -541,6 +553,37 @@ export type HandwerkUebersicht =
       stock?: Record<string, { qty: number; where: string[] }>;
       orders?: { id: string; name: string; recipe: { id: string; name: string } | null; progress: number; needed: number; outcome: string }[];
     };
+
+/** `GET /api/crafting/overview` — das Handwerks-Dashboard (REQ-401, vorgeschlagen). */
+export interface HandwerkDashboard {
+  campaign: { id: string; name: string } | null;
+  leitet: boolean;
+  /** Wie Blaupausen gelernt werden (T-280): `all`, `taught`, `rarity`. */
+  learning: string;
+  /** Die eigenen Figuren — wer fertigen kann. */
+  actors: { id: string; name: string }[];
+  trades: { id: string; name: string; tools: string[]; description: string; recipes: number }[];
+  recipes: (HandwerkRezept & { source: string })[];
+  orders: {
+    id: string;
+    name: string;
+    actor: { id: string; name: string } | null;
+    recipe: { id: string; name: string } | null;
+    progress: number;
+    needed: number;
+    unit: 'checks' | 'days';
+    outcome: string;
+    waiting: number;
+    started: string;
+  }[];
+  workshops: { id: string; name: string; stage: number; bonus: string; business?: string; trades: string[] }[];
+  /** Nur für die Leitung. */
+  materials?: {
+    rows: { item: string; name: string; stock: number; holders: { id: string; name: string; qty: number; inventory?: string }[]; recipes: number; most: number; total: number; short: boolean }[];
+    missing: { recipe: { id: string; name: string }; lacks: { item: string; name: string; need: number; have: number }[] }[];
+    groups: string[];
+  };
+}
 
 /** `GET /api/crafting/:id` — am Rezept oder am Auftrag (T-128), an Beruf, Werkzeug und Figur (T-196). */
 export type Handwerk =
@@ -1758,7 +1801,7 @@ export class Api {
   ruleArticles(): Promise<Entity[]> {
     return this.call<Entity[]>('/api/rule-articles');
   }
-  campaignRules(id: string): Promise<{ campaign: { id: string; name: string }; sorts: RuleSortState[]; missing?: number; choices?: Record<string, { id: string; name: string; does: string }[]> }> {
+  campaignRules(id: string): Promise<{ campaign: { id: string; name: string }; sorts: RuleSortState[]; missing?: number; choices?: Record<string, { id: string; name: string; does: string; generic?: string }[]> }> {
     return this.call(`/api/campaigns/${encodeURIComponent(id)}/rules`);
   }
   /** Die Vorgabeformen der laufenden Kampagne (T-394): Ebenen, Gruppen, je Gegenstand Form und Herkunft. */
@@ -1776,6 +1819,10 @@ export class Api {
   /** Regelset und Gruppen der laufenden Kampagne, mit den Inventaren, zwischen denen Sachen wandern (T-127). */
   inventory(): Promise<InventarLage> {
     return this.call('/api/inventory');
+  }
+  /** Das Handwerks-Dashboard (REQ-401): Berufe, Rezepte, Aufträge, Werkstätten, Material für die Leitung — ein Abruf. */
+  craftingOverview(): Promise<HandwerkDashboard> {
+    return this.call('/api/crafting/overview');
   }
   /** Das Handwerk an einem Rezept oder Auftrag (T-128). */
   crafting(id: string): Promise<Handwerk> {
@@ -1835,6 +1882,10 @@ export class Api {
     return this.call('/api/players');
   }
   /** Würfeln am Server — der Wurf steht im Protokoll (E-016 a). */
+  /** **Eine Vorgabe für die Attributswerte wählen** (T-491): legt ihre Instanz in der Kampagnenebene an und nennt sie. */
+  addAbilityMethod(campaign: string, template: string): Promise<Entity> {
+    return this.call(`/api/campaigns/${encodeURIComponent(campaign)}/ability-methods`, { method: 'POST', body: JSON.stringify({ template }) });
+  }
   rollAbilities(method: string, party?: string): Promise<RolledScores & { at: string }> {
     return this.call('/api/abilities/roll', { method: 'POST', body: JSON.stringify({ method, ...(party ? { party } : {}) }) });
   }
@@ -1951,6 +2002,11 @@ export class Api {
   /** Welche Karte auf dem Tisch liegt (`SessionState.activeMap`, T-115). */
   /** Eine Karte oder Begegnung in die Sitzung nehmen (T-289): als Instanz, die Sitzung zeigt danach darauf. */
   /** Was sich an dieses Stück hängen liesse, und ob man darf (T-300). */
+  /** Die Besitzübersicht eines Orts (REQ-400): Karte, Gasse und je Gebäude eine Zeile, gesiebt. */
+  holdings(place: string): Promise<Besitzuebersicht> {
+    return this.call(`/api/places/${encodeURIComponent(place)}/holdings`);
+  }
+
   /** Die Gruppe schlägt vor, was ein Bauplatz wird (T-479). */
   proposeBuilding(place: string, option: string): Promise<{ proposal: { option: string; name: string; by: string } }> {
     return this.call(`/api/places/${encodeURIComponent(place)}/development/propose`, { method: 'POST', body: JSON.stringify({ option }) });
