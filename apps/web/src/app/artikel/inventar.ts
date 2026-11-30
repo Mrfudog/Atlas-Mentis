@@ -554,24 +554,30 @@ interface Ziel {
       @if (hinweis(); as h) { <p class="fehler" role="alert">{{ h }}</p> }
     </div>
 
-    <!-- Wohin ein Stück wandern kann (REQ-183): wenige Ziele als Knöpfe — Gruppe, Mitglieder, Behälter —, viele als Auswahl. -->
+    <!-- Wohin ein Stück wandern kann (REQ-183): die Gruppe immer als Knopf, die übrigen Ziele
+         (Mitglieder, Behälter) als Knöpfe, solange es wenige sind, sonst als Auswahl. -->
     <ng-template #wohin let-p>
       @if (ziele(p).length && !p.reserviert) {
-        @if (ziele(p).length <= 4) {
-          <span class="wohin" role="group" [attr.aria-label]="'Move ' + p.name + ' to'">
-            <span class="wlbl">Move to</span>
-            @for (z of ziele(p); track z.id) {
-              <button type="button" class="klein" [class.gruppe]="z.label.startsWith('Party: ')" (click)="verschieben(p, z.id)">{{ z.label }}</button>
+        @let alle = ziele(p);
+        @let gruppen = gruppenZiele(alle);
+        @let rest = uebrigeZiele(alle);
+        <span class="wohin" role="group" [attr.aria-label]="'Move ' + p.name + ' to'">
+          <span class="wlbl">Move to</span>
+          @for (z of gruppen; track z.id) {
+            <button type="button" class="klein gruppe" (click)="verschieben(p, z.id)">{{ z.label }}</button>
+          }
+          @if (alle.length <= 4) {
+            @for (z of rest; track z.id) {
+              <button type="button" class="klein" (click)="verschieben(p, z.id)">{{ z.label }}</button>
             }
-          </span>
-        } @else {
-          <label>Move to
-            <select (change)="verschieben(p, $any($event.target).value); $any($event.target).value = ''">
-              <option value=""></option>
-              @for (z of ziele(p); track z.id) { <option [value]="z.id">{{ z.label }}</option> }
+          } @else if (rest.length) {
+            <select [attr.aria-label]="'Move ' + p.name + ' to another place'"
+                    (change)="verschieben(p, $any($event.target).value); $any($event.target).value = ''">
+              <option value="">{{ gruppen.length ? 'or …' : '' }}</option>
+              @for (z of rest; track z.id) { <option [value]="z.id">{{ z.label }}</option> }
             </select>
-          </label>
-        }
+          }
+        </span>
       }
     </ng-template>
 
@@ -793,6 +799,7 @@ interface Ziel {
     .wohin { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
     .wohin .wlbl { color: var(--dim); font-size: 0.85rem; }
     .wohin button.gruppe { border-color: var(--accent); }
+    .wohin select { min-height: 32px; min-width: 0; max-width: 11rem; }
     /* Am Telefon der Beutel in einer Zeile: vier gleiche Felder statt Umbruch nach dem dritten. */
     @media (max-width: 30rem) {
       .leiste .beutel { margin-left: 0; width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -1602,6 +1609,16 @@ export class Inventar {
   }
 
   /** Wohin dieser Stapel wandern kann: Gruppe, ihre Figuren, Behälter hier, eine Stufe hinauf. */
+  /** Die Truhen der Gruppen unter den Zielen — sie stehen immer als Knopf da. */
+  protected gruppenZiele(alle: Ziel[]): Ziel[] {
+    const truhen = new Set((this.lageDienst.lage()?.parties ?? []).map((g) => g.inventory));
+    return alle.filter((z) => truhen.has(z.id));
+  }
+  protected uebrigeZiele(alle: Ziel[]): Ziel[] {
+    const truhen = new Set((this.lageDienst.lage()?.parties ?? []).map((g) => g.inventory));
+    return alle.filter((z) => !truhen.has(z.id));
+  }
+
   protected ziele(p: Stueck): Ziel[] {
     const hier = this.inventar().id;
     const raus: Ziel[] = [];
