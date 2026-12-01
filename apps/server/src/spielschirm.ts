@@ -20,10 +20,13 @@ import type { User } from './auth.js';
 import type { Repository } from './repo.js';
 import {
   OWNED_BY_RELATION,
+  PARTY_RELATION,
   STAGE_RELATION,
   entityName,
   isLayer,
+  partiesOf,
   playDashboards,
+  sessionState,
   primaryInterface,
   typeChain,
   type Entity,
@@ -50,6 +53,33 @@ export interface PlayDashboards {
   dashboards: PlayDashboardEntry[];
   /** Nur, wenn eine Ebene `holdings` bringt: die Orte mit Gebäuden. */
   holdings?: { id: string; name: string; buildings: number }[];
+}
+
+/** Ein Artikel am Spieltisch: Id und Name, nichts darüber hinaus. */
+interface Kurz {
+  id: string;
+  name: string;
+}
+
+/**
+ * **Der Spieltisch** (Auftrag der Leitung 01.12.2026, REQ-409 vorgeschlagen):
+ * alles, was eine Sitzung am Tisch braucht, in **einem** Abruf (P1) —
+ * die laufende Sitzung mit Karte, Begegnung, Szene und Boards, die eigenen
+ * Figuren, die Gruppe mit allen Mitgliedern und ihrem Inventar und was der
+ * Gruppe gehört (Allee). Gezeichnet wird mit den Teilen der Artikelseite
+ * (Bogen, Zug, Inventar, Kurzansicht); die holt die Oberfläche erst, wenn
+ * ein Bereich offen ist.
+ */
+export interface PlayTable {
+  campaign: Kurz | null;
+  leads: boolean;
+  session: (Kurz & { map: Kurz | null; encounter: Kurz | null; scene: Kurz | null }) | null;
+  boards: Kurz[];
+  /** Die Figuren dieses Kontos in dieser Kampagne. */
+  characters: Kurz[];
+  parties: (Kurz & { inventory: Kurz | null; members: (Kurz & { own: boolean; type: string })[] })[];
+  /** Orte, die der Gruppe oder einer ihrer Figuren gehören (REQ-400), mit Stufe. */
+  holdings: (Kurz & { stage: number; owner: string; street: Kurz | null })[];
 }
 
 export function registerSpielschirm(app: FastifyInstance, deps: SpielschirmDeps): void {
@@ -94,4 +124,116 @@ export function registerSpielschirm(app: FastifyInstance, deps: SpielschirmDeps)
     }
     return reply.send(out);
   });
+
+  /**
+   * `GET /api/play/table` — der Spieltisch (siehe `PlayTable`). Welche
+   * Sitzung läuft, sagt `?session=`; sonst die jüngste mit Karte oder
+   * Begegnung, sonst die jüngste überhaupt (nach Weltzeit, dann Nummer) —
+   * dieselbe Regel wie `GET /api/play`. **Gesiebt wie jede Route**: ein
+   * Sieb über alles, was die Antwort nennt; was jemand nicht sieht, steht
+   * nicht da, auch nicht als Name.
+   */
+  app.get<{ Querystring: { session?: string } }>('/api/play/table', async (request, reply) => {
+    const user = await viewerOf(request);
+    if (!user) return reply.code(401).send({ error: 'Sign in first.' });
+    const stand = await roh();
+    const registry = await repo.getRegistry();
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
+    const rolle = kampagne ? user.roles?.[kampagne.id] : undefined;
+    const leads = !!user.isAdmin || rolle === 'gm' || rolle === 'co-gm';
+    const leer: PlayTable = { campaign: null, leads, session: null, boards: [], characters: [], parties: [], holdings: [] };
+    if (!kampagne) return reply.send(leer);
+
+    const typ = (e: Entity) => typeChain(registry, primaryInterface(e));
+    const zeit = (e: Entity) => {
+      const t = Number((e.components?.['Time'] as { sort?: unknown } | undefined)?.sort);
+      return Number.isFinite(t) ? t : Number.NEGATIVE_INFINITY;
+    };
+    const nummer = (e: Entity) => String((e.components?.['Identity'] as { id?: unknown } | undefined)?.id ?? '');
+
+    /* Die Kandidaten, roh: Gruppen der Kampagne, ihre Mitglieder, Inventare, Sitzungen, Boards, Besitz. */
+    const gruppen = partiesOf(stand.map, kampagne.id);
+    const gruppenIds = new Set(gruppen.map((g) => g.id));
+    const mitglieder = stand.alle.filter((e) => (e.relations ?? []).some((r) => r.type === PARTY_RELATION && gruppenIds.has(r.to)));
+    const mitgliedIds = new Set(mitglieder.map((m) => m.id));
+    const inventare = gruppen.map((g) => carries(g)).filter((x): x is string => !!x).map((i) => stand.map.get(i)).filter((x): x is Entity => !!x);
+    const sitzungen = stand.alle.filter((e) => typ(e).includes('Session'));
+    const traeger = new Set([...gruppenIds, ...mitgliedIds]);
+    const besitz = stand.alle.filter((e) => typ(e).includes('Place') && (e.relations ?? []).some((r) => r.type === OWNED_BY_RELATION && traeger.has(r.to)));
+    const strassen = besitz.flatMap((b) => (b.relations ?? []).filter((r) => r.type === 'partOf').map((r) => stand.map.get(r.to))).filter((x): x is Entity => !!x);
+
+    const gesiebt = await sieve(request, [...gruppen, ...mitglieder, ...inventare, ...sitzungen, ...besitz, ...strassen], stand.map);
+    const sieht = new Map(gesiebt.map((e) => [e.id, e]));
+    const kurz = (e: Entity | undefined): Kurz | null => (e && sieht.has(e.id) ? { id: e.id, name: entityName(e) } : null);
+
+    /* Die Sitzung am Tisch. */
+    const sichtbareSitzungen = sitzungen.filter((e) => sieht.has(e.id)).sort((a, b) => zeit(b) - zeit(a) || nummer(b).localeCompare(nummer(a)) || a.id.localeCompare(b.id));
+    const laeuft = (e: Entity) => {
+      const st = sessionState(e) as { activeMap?: unknown; activeEncounter?: unknown };
+      return typeof st.activeMap === 'string' || typeof st.activeEncounter === 'string';
+    };
+    const sitzung =
+      sichtbareSitzungen.find((e) => e.id === request.query.session) ?? sichtbareSitzungen.find(laeuft) ?? sichtbareSitzungen[0] ?? null;
+    let session: PlayTable['session'] = null;
+    let boards: Kurz[] = [];
+    if (sitzung) {
+      const st = sessionState(sitzung) as { activeMap?: unknown; activeEncounter?: unknown; activeScene?: unknown };
+      const ids = [st.activeMap, st.activeEncounter, st.activeScene].filter((x): x is string => typeof x === 'string');
+      /* Boards der Sitzung (`partOf`) und der Kampagne (das Startboard, T-342). */
+      const bretter = stand.alle.filter(
+        (e) => typ(e).includes('Board') && (e.relations ?? []).some((r) => r.type === 'partOf' && (r.to === sitzung.id || r.to === kampagne.id)),
+      );
+      const zweit = new Map((await sieve(request, [...ids.map((i) => stand.map.get(i)).filter((x): x is Entity => !!x), ...bretter], stand.map)).map((e) => [e.id, e]));
+      const k2 = (id: unknown): Kurz | null => (typeof id === 'string' && zweit.has(id) ? { id, name: entityName(zweit.get(id)) } : null);
+      session = { id: sitzung.id, name: entityName(sitzung), map: k2(st.activeMap), encounter: k2(st.activeEncounter), scene: k2(st.activeScene) };
+      boards = bretter.filter((b) => zweit.has(b.id)).map((b) => ({ id: b.id, name: entityName(b) })).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    }
+
+    /* Die eigenen Figuren: die das Konto führt und die in dieser Kampagne stehen. */
+    const eigene = new Set((user.actorIds ?? []).filter((id) => sieht.has(id) || stand.map.has(id)));
+    const characters = [...eigene]
+      .map((id) => stand.map.get(id))
+      .filter((e): e is Entity => !!e && (mitgliedIds.has(e.id) || !mitgliedIds.size))
+      .map((e) => ({ id: e.id, name: entityName(e) }));
+
+    const parties = gruppen
+      .filter((g) => sieht.has(g.id))
+      .map((g) => ({
+        id: g.id,
+        name: entityName(g),
+        inventory: kurz(stand.map.get(carries(g) ?? '')),
+        members: mitglieder
+          .filter((m) => sieht.has(m.id) && (m.relations ?? []).some((r) => r.type === PARTY_RELATION && r.to === g.id))
+          .map((m) => ({ id: m.id, name: entityName(m), own: eigene.has(m.id), type: primaryInterface(m) }))
+          .sort((a, b) => Number(b.own) - Number(a.own) || a.name.localeCompare(b.name, 'de')),
+      }));
+
+    const holdings = besitz
+      .filter((b) => sieht.has(b.id))
+      .map((b) => {
+        const wem = (b.relations ?? []).find((r) => r.type === OWNED_BY_RELATION && traeger.has(r.to) && sieht.has(r.to));
+        const strasse = (b.relations ?? []).find((r) => r.type === 'partOf' && sieht.has(r.to));
+        const stage = Number((b.components?.['Place'] as { stage?: unknown } | undefined)?.stage);
+        return {
+          id: b.id,
+          name: entityName(b),
+          stage: Number.isFinite(stage) ? stage : 0,
+          owner: wem ? entityName(stand.map.get(wem.to)) : '',
+          street: strasse ? { id: strasse.to, name: entityName(stand.map.get(strasse.to)) } : null,
+        };
+      })
+      .sort((a, b) => (a.street?.name ?? '').localeCompare(b.street?.name ?? '', 'de') || a.name.localeCompare(b.name, 'de'));
+
+    return reply.send({
+      campaign: { id: kampagne.id, name: entityName(kampagne) },
+      leads,
+      session,
+      boards,
+      characters,
+      parties,
+      holdings,
+    } satisfies PlayTable);
+  });
 }
+
+const carries = (e: Entity | undefined): string | null => (e?.relations ?? []).find((r) => r.type === 'carries')?.to ?? null;
