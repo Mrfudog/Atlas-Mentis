@@ -5,7 +5,7 @@
  * (`slotLimits`), und das Raster am Telefon gross genug zum Tippen.
  * Eigene kleine Testartikel, keine Regelwerksdaten.
  */
-import { test, expect } from './hilfen';
+import { test, expect, type Api } from './hilfen';
 import type { Locator, Page } from '@playwright/test';
 
 const klick = async (l: Locator) => {
@@ -15,7 +15,7 @@ const klick = async (l: Locator) => {
 const keinSeitwaertsScroll = async (seite: Page) =>
   expect(await seite.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 
-async function figurMitPfeilen(api: Parameters<Parameters<typeof test>[1]>[0]['api'], eindeutig: (n: string) => string, lauf: { campaign: { id: string } }) {
+async function figurMitPfeilen(api: Api, eindeutig: (n: string) => string, lauf: { campaign: { id: string } }) {
   const pfeil = await api.anlegen('spielerin', 'Item', eindeutig('Arrow'), { fields: { 'Item.itemType': 'ammunition', 'Item.rows': ['#'] } });
   const kette = await api.anlegen('spielerin', 'Item', eindeutig('Amulet'), { fields: { 'Item.itemType': 'wondrous item', 'Item.rows': ['#'] } });
   const getragen = await api.anlegen('spielerin', 'Inventory', eindeutig('Carried'), {

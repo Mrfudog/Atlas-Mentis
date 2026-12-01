@@ -68,6 +68,11 @@ export class ListenFilter {
     this.gesaet = null;
   }
 
+  /** Nach „Reset" (REQ-404): die Gruppe sät beim nächsten Mal wieder, auch dieselbe. */
+  vergiss(): void {
+    this.gesaet = null;
+  }
+
   /**
    * **Womit eine Filtergruppe anfängt** (T-137): Suche und Facetten,
    * einmal je Gruppe. Danach gehört der Filter wieder der Seite —

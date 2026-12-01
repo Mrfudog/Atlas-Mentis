@@ -104,7 +104,9 @@ die **Filterleiste** (`nw-filterleiste`: Zahl, Chips, Reset). Art, Suche,
 Sortierung und Facetten stehen in der Adresse — ein Link ist eine Liste.
 Jede **Zählung einer Übersicht** führt so in die gefilterte Liste
 (`groupKeyLink`): Visibility › Ebene › Art → `/compendium?type=…&f=@layer:…`,
-Layers › „N articles“ → die Ebene. Teil 1: Kompendium, Medien, Herkünfte,
+Layers › „N articles“ → die Ebene. Seit Teil 1b (D110) steht
+`@layer:<gruppe>` für die Ebenen der Gruppe und `@in:<ort>` für alles an
+einem Ort oder darin; „Reset“ nimmt die Filtergruppe mit. Teil 1: Kompendium, Medien, Herkünfte,
 Suche, Absprung aus Visibility und Layers. Bestandsaufnahme, Konzept und
 die übrigen Teile: `docs/vorschlaege/Filter-Baukasten.md`.
 

@@ -125,8 +125,20 @@ describe('Deeplinks', () => {
       queryParams: { f: ['@status:ready', '@tag:harbour'] },
     });
   });
+  it('Ebenengruppe wird Ebene, Ort und Region werden @in, Beziehung wird @has', () => {
+    expect(groupKeyLink(keyParts('layerGroup:grp_a|type:Spell'))).toEqual({ path: '/compendium', queryParams: { type: 'Spell', f: ['@layer:grp_a'] } });
+    expect(groupKeyLink(keyParts('region:pl_kueste|location:pl_hafen'))).toEqual({ path: '/compendium', queryParams: { f: ['@in:pl_kueste|pl_hafen'] } });
+    expect(groupKeyLink(keyParts('relation:memberOf>f_kult'))).toEqual({ path: '/compendium', queryParams: { f: ['@has:out.memberOf=f_kult'] } });
+    expect(groupKeyLink(keyParts('layer:a|layer:a'))).toEqual({ path: '/compendium', queryParams: { f: ['@layer:a'] } });
+  });
+  it('ein Artikel oder eine Collection allein führt auf seine Seite, in einer Kette nicht', () => {
+    expect(groupKeyLink(keyParts('article:npc_1'))).toEqual({ path: '/artikel/npc_1', queryParams: {} });
+    expect(groupKeyLink(keyParts('collection:col_1'))).toEqual({ path: '/artikel/col_1', queryParams: {} });
+    expect(groupKeyLink(keyParts('layer:a|article:npc_1'))).toBeNull();
+  });
   it('was die Liste nicht filtern kann, gibt keinen Link', () => {
-    expect(groupKeyLink(keyParts('layerGroup:grp_a'))).toBeNull();
+    expect(groupKeyLink(keyParts('relation:ohnePfeil'))).toBeNull();
+    expect(groupKeyLink(keyParts('mapKind:dungeon'))).toBeNull();
     expect(groupKeyLink(keyParts('layer:'))).toBeNull();
     expect(groupKeyLink(keyParts('area:registry'))).toBeNull();
     expect(groupKeyLink(keyParts('audience:gm'))).toBeNull();
@@ -140,6 +152,7 @@ describe('splitScopeFacets', () => {
   it('trennt Ebene, Marke und Stand vom Rest', () => {
     const r = splitScopeFacets({ [LAYER_REF]: { values: ['a'] }, [TAG_REF]: { values: ['t'] }, [STATUS_REF]: { values: ['ready'] }, 'X.y': { values: ['1'] } });
     expect(r).toEqual({ layer: ['a'], tag: ['t'], status: ['ready'], rest: { 'X.y': { values: ['1'] } } });
+    expect(splitScopeFacets({ '@in': { values: ['pl'] } })).toEqual({ in: ['pl'], rest: {} });
     expect(splitScopeFacets({})).toEqual({ rest: {} });
   });
 });

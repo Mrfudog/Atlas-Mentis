@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { MAP_TYPE, applyTransform, fromImage, stepsFromString, stepsToString, type Dimension, type TransformNode, type TransformStep } from '@nw/model';
+import { MAP_TYPE, applyTransform, groupKeyLink, keyParts, type ListLink, fromImage, stepsFromString, stepsToString, type Dimension, type TransformNode, type TransformStep } from '@nw/model';
 import { Api, type KartenZeile } from '../kern/api';
 import { Session } from '../kern/session';
 import { Bild, BildWahl } from '../artikel/bild';
@@ -95,6 +95,11 @@ import { PlayLeiste } from './play-leiste';
                 <b>{{ g.label }}</b>
                 <span class="zahl" [attr.aria-label]="g.count + (g.count === 1 ? ' map' : ' maps')">{{ g.count }}</span>
               </button>
+              <!-- Die Gruppe als Liste im Kompendium (REQ-404): Ort, Region, Ebene, Marke als Filter. -->
+              @if (absprung(g); as l) {
+                <a class="absprung" [routerLink]="l.path" [queryParams]="l.queryParams" title="Show these maps in the Compendium"
+                  [attr.aria-label]="'Show the ' + g.count + ' maps of ' + g.label + ' in the Compendium'">↗</a>
+              }
             </li>
           } @else if (p.zeile; as zeile) {
             <li [style.--tiefe]="p.tiefe" [class.pfad]="!p.treffer">
@@ -211,11 +216,24 @@ import { PlayLeiste } from './play-leiste';
       opacity: 0.55;
     }
     .liste li.gruppe {
+      display: flex;
+      align-items: center;
       padding: 0;
       border: 0;
       background: none;
     }
+    .gruppe .absprung {
+      flex: none;
+      padding: 0 0.6rem;
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+      color: var(--accent);
+      text-decoration: none;
+    }
     .gruppe .pfeil {
+      flex: 1;
       display: inline-flex;
       align-items: center;
       gap: 0.5rem;
@@ -350,6 +368,10 @@ export class Karten {
   ];
 
   /** Was die Liste zeichnet: ohne Gruppe der Baum, sonst Gruppen mit ihren Karten. */
+  /** Der Absprung einer Gruppe (REQ-404): ihr Schlüssel plus die Art Karte; Elternkarte hat keinen. */
+  protected absprung(g: TransformNode<KartenZeile>): ListLink | null {
+    return groupKeyLink([...keyParts(g.key), ['type', MAP_TYPE]]);
+  }
   protected readonly posten = computed(() => kartenPosten(this.gezeigt(), this.steps(), this.zu()));
 
   constructor() {
