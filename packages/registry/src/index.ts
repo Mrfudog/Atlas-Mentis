@@ -71,6 +71,10 @@ export const settings: Record<string, string> = {
      wie `slotDraw` und keine Zeile: sie ist das Blatt der Kampagne und
      rechnet nichts; die Werte kommen aus `DrawTime`. */
   handActions: 'drop:free action, stow:bonus action',
+  /* Wie viele Plätze eine Gruppe am Körper hat (Basil, 01.12.2026):
+     `neck:1` — eine Halskette, auch wenn `slotDraw` vier nennt. Eine
+     Hausregel ist eine andere Zahl; ohne Angabe gilt `slotDraw`. */
+  slotLimits: 'neck:1',
   /* Wie viele Stücke eine Figur zugleich eingestimmt haben darf
      (T-365, E-153 V5) — 3 in 5e; eine Hausregel ist eine andere Zahl. */
   attunementLimit: '3',
