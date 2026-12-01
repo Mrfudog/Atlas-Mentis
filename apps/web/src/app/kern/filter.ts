@@ -21,46 +21,20 @@
  */
 
 import { Injectable, signal } from '@angular/core';
-import { HAS_REF, isHasEdge, parseHasTerm } from '@nw/model';
+import { HAS_REF, facetTerms, isHasEdge, parseFacetTerms, parseHasTerm, type FacetValue } from '@nw/model';
 
-/** Ein Feldfilter: gewählte Werte (ODER) oder eine Spanne. */
-export type Feldfilter = { values?: string[]; min?: number; max?: number };
+/** Ein Feldfilter: gewählte Werte (ODER) oder eine Spanne — die Form aus dem Baukasten (REQ-404). */
+export type Feldfilter = FacetValue;
 
 /**
- * Die Facetten als Adresse (T-174) — dieselbe Form, die der Server liest:
- * `Typ.feld:a|b`, `Typ.feld:1..3`, `in.grants:<id>`. Sortiert, damit
- * dieselbe Wahl dieselbe Adresse ist.
+ * Die Facetten als Adresse (T-174) — dieselbe Form, die der Server liest
+ * (`facetTerms` in `@nw/model`, REQ-404): `Typ.feld:a|b`, `Typ.feld:1..3`,
+ * `@layer:<id>`. Sortiert, damit dieselbe Wahl dieselbe Adresse ist.
  */
-export function feldfilterAlsF(felder: Readonly<Record<string, Feldfilter>>): string[] {
-  const f: string[] = [];
-  for (const [ref, w] of Object.entries(felder)) {
-    if (w.values?.length) f.push(`${ref}:${w.values.join('|')}`);
-    else if (w.min !== undefined || w.max !== undefined) f.push(`${ref}:${w.min ?? ''}..${w.max ?? ''}`);
-  }
-  return f.sort();
-}
+export const feldfilterAlsF = (felder: Readonly<Record<string, Feldfilter>>): string[] => facetTerms(felder);
 
 /** Zurück aus der Adresse; was keine Form hat, fällt weg. */
-export function feldfilterAusF(f: readonly string[] | string | undefined | null): Record<string, Feldfilter> {
-  const raus: Record<string, Feldfilter> = {};
-  for (const s of typeof f === 'string' ? [f] : (f ?? [])) {
-    const punkt = s.indexOf(':');
-    if (punkt <= 0) continue;
-    const ref = s.slice(0, punkt);
-    const rest = s.slice(punkt + 1);
-    const spanne = /^(-?[\d.]*)\.\.(-?[\d.]*)$/.exec(rest);
-    if (spanne) {
-      const w: Feldfilter = {};
-      if (spanne[1] && Number.isFinite(Number(spanne[1]))) w.min = Number(spanne[1]);
-      if (spanne[2] && Number.isFinite(Number(spanne[2]))) w.max = Number(spanne[2]);
-      if (w.min !== undefined || w.max !== undefined) raus[ref] = w;
-    } else {
-      const values = rest.split('|').filter(Boolean);
-      if (values.length) raus[ref] = { values };
-    }
-  }
-  return raus;
-}
+export const feldfilterAusF = (f: readonly string[] | string | undefined | null): Record<string, Feldfilter> => parseFacetTerms(f);
 
 @Injectable({ providedIn: 'root' })
 export class ListenFilter {
