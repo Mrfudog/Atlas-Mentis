@@ -110,3 +110,23 @@ describe('materialMatches und Berufe in der Rezeptsuche', () => {
     expect(recipeMatches({ ...r, tradeIds: undefined }, { trade: 'armor' })).toBe(false);
   });
 });
+
+describe('bundleIndex und knows mit Index (1.12., P4)', () => {
+  it('findet Bündel je Information in einem Durchlauf; knows gibt dasselbe wie ohne Index', async () => {
+    const { bundleIndex, knows } = await import('../src/knowledge.js');
+    const info = e('i', 'Information');
+    const fremd = e('j', 'Information');
+    const buendel = e('b', 'Knowledge', {}, [kante('includes', 'i'), kante('includes', 'i'), kante('knownBy', 'f')]);
+    const figur = e('f', 'Creature');
+    const map = new Map([info, fremd, buendel, figur].map((x) => [x.id, x]));
+    const idx = bundleIndex(map.values());
+    expect(idx.get('i')?.map((x) => x.id)).toEqual(['b']);
+    expect(idx.get('j')).toBeUndefined();
+    expect(bundleIndex([])).toEqual(new Map());
+    for (const [i, wer] of [[info, 'f'], [fremd, 'f'], [info, 'andere']] as const) {
+      expect(knows(map, i, wer, idx)).toBe(knows(map, i, wer));
+    }
+    expect(knows(map, info, 'f', idx)).toBe(true);
+    expect(knows(map, fremd, 'f', idx)).toBe(false);
+  });
+});

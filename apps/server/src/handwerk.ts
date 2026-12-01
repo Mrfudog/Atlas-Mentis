@@ -88,6 +88,7 @@ import {
   type RollResult,
   type validateEntity,
   developmentOf,
+  bundleIndex,
   craftRulesFor,
   recipeInformations,
   recipeLearningApplies,
@@ -561,8 +562,13 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
     const order = Array.isArray(reihe) ? reihe.map(String) : undefined;
     const block = stand.alle.find((e) => (e.relations ?? []).some((r) => r.type === 'belongsTo' && r.to === figur.id));
     let uebungen: ReturnType<typeof proficienciesOf> | null = null;
+    /* Die Bündel einmal je Figur, nicht je Rezept (P4): ohne Index suchte
+       `knows` für jedes der 698 Rezepte den ganzen Bestand ab (133 s für
+       die Leitung auf dev). Lazy: ohne Information kein Durchlauf. */
+    let buendel: Map<string, Entity[]> | undefined;
+    const imBuendel = () => (buendel ??= bundleIndex(stand.alle));
     return (rezept) => {
-      const taught = recipeLearned(stand.map, rezept, (info) => knows(stand.map, info, figur.id));
+      const taught = recipeLearned(stand.map, rezept, (info) => knows(stand.map, info, figur.id, imBuendel()));
       if (rules.learning !== 'rarity') return blueprintKnown(rules, { taught, toolOk: false, rarity: '' }, order);
       uebungen ??= proficienciesOf(figur, block ? resolveInstance(stand.map, block) : undefined, stand.map);
       const tools = recipeTools(rezept, berufe);
