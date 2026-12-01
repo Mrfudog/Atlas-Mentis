@@ -532,7 +532,8 @@ export interface HandwerkRezept {
   time: string;
   days: number | null;
   checks: number | null;
-  yields: { id: string; name: string; rarity: string } | null;
+  /** `kind`: was das Ergebnis ist (Gegenstandstyp oder Art) — die Gruppe „Effect" (Handwerk 3). */
+  yields: { id: string; name: string; rarity: string; kind?: string } | null;
   needs: { item: string; name: string; qty: number }[];
   /** Ob die Figur es gelernt hat — nur an einer Figur, für Leitung und Führende. */
   learned?: boolean;

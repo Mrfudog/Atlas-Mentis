@@ -381,7 +381,8 @@
           "heading": "Crafting (recipes)",
           "text": [
             "On a recipe, “Start crafting” makes a crafting order. Its material stays reserved in the inventory of the character and the party until the order ends.",
-            "“Work a day” advances an order. Where the recipe asks for a check, “Roll check” rolls a d20 plus the crafter's bonus from their statblock (ability, tool proficiency) on the server, into the order's log; or enter a total you rolled at the table. The GM accepts or rejects the result. How long crafting takes and what it costs are the campaign's rules."
+            "“Work a day” advances an order. Where the recipe asks for a check, “Roll check” rolls a d20 plus the crafter's bonus from their statblock (ability, tool proficiency) on the server, into the order's log; or enter a total you rolled at the table. The GM accepts or rejects the result. How long crafting takes and what it costs are the campaign's rules.",
+            "On a trade, the recipes can be sorted by name, difficulty (DC), duration or number of ingredients and grouped by effect (what the result is), ingredient, DC or duration. A result is shown beside the recipe only when it has another name."
           ]
         },
         {
@@ -803,7 +804,7 @@
         {
           "heading": "Materials",
           "text": [
-            "The tab Materials lists every material in play and everything a recipe needs, with rarity, type, the trades that use it and the recipes. Search and filter by rarity, trade, type or whether a recipe uses it; the number of recipes leads back to the recipe search, filtered to that material."
+            "The tab Materials lists the materials in play — reagents, essences, ink, parchment, hides, building materials — not the weapons or tools a recipe asks for as a component, with rarity, type, the trades that use it and the recipes. Search and filter by rarity, trade, type or whether a recipe uses it; the number of recipes leads back to the recipe search, filtered to that material."
           ]
         },
         {
