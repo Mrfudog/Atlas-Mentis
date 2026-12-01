@@ -1838,6 +1838,17 @@ export class Api {
   setShapeItem(id: string, patch: Record<string, unknown>): Promise<{ layer: string }> {
     return this.call(`/api/inventory/shapes/items/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(patch) });
   }
+  /** Bilder per Name zuweisen — der Vorschlag (Basil, 01.12.2026): je Bild die Gegenstände gleichen Namens oder Alias. */
+  matchShapeImages(assets: string[]): Promise<BildZuordnung> {
+    return this.call('/api/inventory/shapes/match-images', { method: 'POST', body: JSON.stringify({ assets }) });
+  }
+  /** Inventarbilder in eine Formebene schreiben: `shapeItems: [{id: Gegenstand, image: Bild}]`, mit den übrigen Werten zusammengelegt. */
+  assignShapeImages(layer: string | null, pairs: { item: string; asset: string }[]): Promise<{ layer: string; items: { added: number; changed: number } }> {
+    return this.call('/api/inventory/shapes', {
+      method: 'PUT',
+      body: JSON.stringify({ ...(layer ? { layer } : {}), shapeItems: pairs.map((x) => ({ id: x.item, image: x.asset })) }),
+    });
+  }
   /** Regelset und Gruppen der laufenden Kampagne, mit den Inventaren, zwischen denen Sachen wandern (T-127). */
   inventory(): Promise<InventarLage> {
     return this.call('/api/inventory');
@@ -2972,6 +2983,15 @@ export interface Quelleninhalt {
   layers?: { id: string; name: string; group?: true; articles: number; inPlay: boolean }[];
   removes?: number;
   onlyInPlay?: true;
+}
+
+/** Der Vorschlag „per Name zuweisen" (`POST /api/inventory/shapes/match-images`). */
+export interface BildZuordnung {
+  matches: { asset: string; name: string; key: string; candidates: { id: string; name: string; layers: string[] }[] }[];
+  unique: number;
+  ambiguous: number;
+  unmatched: number;
+  missing: number;
 }
 
 /** Die Übersicht der Vorgabeformen (T-394, `GET /api/inventory/shapes`). */
