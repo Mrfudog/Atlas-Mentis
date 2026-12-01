@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-01-play-table",
+      "date": "2026-12-01",
+      "title": "Play the whole session from Play",
+      "text": "Under the map, Play now shows your character with its sheet and quick rolls, the party with every member (folded, open one for their card), the party inventory, what the party owns and the boards of the session. Crafting in Play loads again with a whole rule book in play.",
+      "area": "Play",
+      "link": "/play"
+    },
+    {
       "id": "2026-12-01-visibility-defaults-release",
       "date": "2026-12-01",
       "title": "Load or release a layer like a module; share a group through a tag or collection",

@@ -14,6 +14,15 @@
           ]
         },
         {
+          "heading": "At the table",
+          "text": [
+            "Under the map stands the table of the session: the session with its scene and encounter, its boards, your character, the party and what it owns. Everything folds; a folded member costs nothing to load.",
+            "Your character shows its sheet — hit points with damage and healing, spell slots, hit dice — and under Actions and quick rolls every action with its roll. The GM chooses whose sheet to show.",
+            "The party lists every member; open one for their card. Party inventory opens the chest as on the party’s page, with moving between character and party. Holdings lists what the party or a member owns, with its stage and street; the street opens Play › Holdings.",
+            "Players see the same table with less in it: what is hidden from them is not there, not even its name."
+          ]
+        },
+        {
           "heading": "Which map you see",
           "text": [
             "Play shows the map the session has as “Map on the table”. Switch the session at the top; “All maps” opens any other map without changing what the table sees.",
@@ -218,7 +227,9 @@
             "Each image names its resolution, aspect ratio, size and layer. Tags stand as badges: × removes one, “+ tag” adds one; select several images to tag them together.",
             "“Use as…” turns an image into a map (with a grid suggested from its resolution), a creature's token or a prop, and links to the result.",
             "Delete removes the selected images — or one image with 🗑 — but only those in your write layer; images from other layers are deselected, and the message says how many. Undo right after brings them back, and for 30 days they wait in Deleted; to delete the others, switch your write layer in the header.",
-            "Upload images opens your device's file menu: on a phone Files, OneDrive and other storage as well as photos and the camera. Any file can be chosen; it is checked afterwards — JPEG, PNG, WebP, GIF and AVIF go up, anything else (HEIC, SVG, PDF …) says what to do instead. Animated GIF and WebP are kept as they are.", "Pick “Into layer” first to choose where the new images go — one of the layers you write in; it starts at your write layer.", "Several files go up one after another. The list under the button shows each file as waiting, uploading, done or failed, with the reason; a failed file does not stop the others. “Retry failed” sends only those again. A file kept online only in OneDrive cannot be read by the browser — make it available offline first."
+            "Upload images opens your device's file menu: on a phone Files, OneDrive and other storage as well as photos and the camera. Any file can be chosen; it is checked afterwards — JPEG, PNG, WebP, GIF and AVIF go up, anything else (HEIC, SVG, PDF …) says what to do instead. Animated GIF and WebP are kept as they are.",
+            "Pick “Into layer” first to choose where the new images go — one of the layers you write in; it starts at your write layer.",
+            "Several files go up one after another. The list under the button shows each file as waiting, uploading, done or failed, with the reason; a failed file does not stop the others. “Retry failed” sends only those again. A file kept online only in OneDrive cannot be read by the browser — make it available offline first."
           ]
         }
       ]
