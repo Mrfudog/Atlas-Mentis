@@ -260,3 +260,33 @@ describe('knowledge', () => {
     expect(visibleFields(registry, entities, baron, ALL)).toEqual(ALL);
   });
 });
+
+/* Bug 01.12.2026 (Play › Crafting lud endlos): `bundlesWith` liest einen
+   Index je Bestand statt den ganzen Bestand je Frage. */
+describe('bundlesWith uses one index per stock', () => {
+  const info = (id: string): Entity => ({ id, interfaces: ['Information'], name: id, components: {}, relations: [] });
+  const buendel = (id: string, ...to: string[]): Entity => ({
+    id, interfaces: ['Knowledge'], name: id, components: {},
+    relations: to.map((t, i) => ({ id: `${id}~${i}`, type: 'includes', to: t, props: {} })),
+  });
+
+  it('finds every bundle, once even with a doubled edge, and none for an unknown id', () => {
+    const m = new Map([info('a'), info('b'), buendel('k1', 'a', 'a'), buendel('k2', 'a', 'b')].map((e) => [e.id, e]));
+    expect(bundlesWith(m, 'a').map((b) => b.id)).toEqual(['k1', 'k2']);
+    expect(bundlesWith(m, 'b').map((b) => b.id)).toEqual(['k2']);
+    expect(bundlesWith(m, 'zzz')).toEqual([]);
+    /* Die Antwort ist eine Kopie: wer sie ändert, ändert den Index nicht. */
+    bundlesWith(m, 'a').pop();
+    expect(bundlesWith(m, 'a')).toHaveLength(2);
+  });
+
+  it('a new stock (a new map, as after every write) is read again', () => {
+    const m1 = new Map([info('a'), buendel('k1', 'a')].map((e) => [e.id, e]));
+    expect(bundlesWith(m1, 'a').map((b) => b.id)).toEqual(['k1']);
+    const m2 = new Map([info('a'), buendel('k1'), buendel('k3', 'a')].map((e) => [e.id, e]));
+    expect(bundlesWith(m2, 'a').map((b) => b.id)).toEqual(['k3']);
+    /* Dieselbe Map, gewachsen: auch dann neu. */
+    m2.set('k4', buendel('k4', 'a'));
+    expect(bundlesWith(m2, 'a').map((b) => b.id)).toEqual(['k3', 'k4']);
+  });
+});

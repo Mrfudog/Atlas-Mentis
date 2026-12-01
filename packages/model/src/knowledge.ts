@@ -299,10 +299,31 @@ export function knows(
  * nur vorwärts gespeichert wird.
  */
 export function bundlesWith(entities: ReadonlyMap<EntityId, Entity>, infoId: EntityId): Entity[] {
-  const out: Entity[] = [];
-  for (const e of entities.values())
-    if (edges(e, INCLUDES_RELATION).includes(infoId)) out.push(e);
-  return out;
+  return [...(buendelIndex(entities).get(infoId) ?? [])];
+}
+
+/**
+ * **Die Bündel je Information, einmal je Bestand** (P4, Bug 01.12.2026):
+ * `knows()` fragt `bundlesWith` je Information — im Handwerks-Dashboard je
+ * Rezept und je Figur am Tisch. Lief jede Frage über den ganzen Bestand,
+ * waren das auf dev 700 Rezepte × Figuren × 150 000 Artikel, und Play ›
+ * Crafting lud endlos. Der Bestand ist je Schreibstand eine neue Map;
+ * gemerkt wird wie bei `ruleInformations` je Map und Grösse.
+ */
+const buendelCache = new WeakMap<ReadonlyMap<EntityId, Entity>, { size: number; by: Map<EntityId, Entity[]> }>();
+function buendelIndex(entities: ReadonlyMap<EntityId, Entity>): Map<EntityId, Entity[]> {
+  const da = buendelCache.get(entities);
+  if (da && da.size === entities.size) return da.by;
+  const by = new Map<EntityId, Entity[]>();
+  for (const e of entities.values()) {
+    for (const id of new Set(edges(e, INCLUDES_RELATION))) {
+      const l = by.get(id);
+      if (l) l.push(e);
+      else by.set(id, [e]);
+    }
+  }
+  buendelCache.set(entities, { size: entities.size, by });
+  return by;
 }
 
 /** Die Informationen in einem Bündel, in der Reihenfolge seiner Kanten. */
