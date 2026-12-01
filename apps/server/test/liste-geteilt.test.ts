@@ -42,11 +42,14 @@ const turm = artikel('pl_turm', 'Place', 'ly_buch');
 /* In der Kampagne: Lif hat die Leitung der Figur gezeigt, Embric ist vorbereitet. */
 const lif = artikel('cr_lif', 'Creature', 'ly_kampagne', { Visibility: { revealedTo: ['pc'] } });
 const embric = artikel('cr_embric', 'Creature', 'ly_kampagne');
+/* Krentz: in der gespielten Sitzung genannt, aber nur für die Leitung. */
+const krentz = artikel('cr_krentz', 'Creature', 'ly_kampagne', { Visibility: { audience: 'gm' } });
 const hof = artikel('pl_hof', 'Place', 'ly_kampagne');
 /* Ein Gerücht, das die Gruppe kennt. */
 const geruecht = artikel('pl_geruecht', 'Place', 'ly_buch', {}, [kante('k', 'knownBy', 'band')]);
 const s1 = artikel('s1', 'Session', 'ly_kampagne', { Status: { status: 'ready' } }, [
   kante('f1', 'features', 'cr_volo'),
+  kante('f3', 'features', 'cr_krentz'),
   kante('h1', 'happensAt', 'pl_taverne'),
 ]);
 const s2 = artikel('s2', 'Session', 'ly_kampagne', { Status: { status: 'idea' } }, [kante('f2', 'features', 'cr_nihil')]);
@@ -54,8 +57,8 @@ const s2 = artikel('s2', 'Session', 'ly_kampagne', { Status: { status: 'idea' } 
 async function aufbau() {
   return tisch({
     kampagne: 'camp_nebel',
-    artikel: [ebene('ly_kampagne'), ebene('ly_buch'), runde, pc, band, volo, xan, nihil, taverne, turm, lif, embric, hof, geruecht, s1, s2],
-    konten: { Mira: { roles: { camp_nebel: 'gm' } }, Sela: { roles: { camp_nebel: 'player' }, actorIds: ['pc'] } },
+    artikel: [ebene('ly_kampagne'), ebene('ly_buch'), runde, pc, band, volo, xan, nihil, taverne, turm, lif, embric, krentz, hof, geruecht, s1, s2],
+    konten: { Mira: { roles: { camp_nebel: 'gm' } }, Ugo: { roles: { camp_nebel: 'co-gm' } }, Sela: { roles: { camp_nebel: 'player' }, actorIds: ['pc'] }, Tom: { roles: { camp_nebel: 'player' } } },
   });
 }
 type T = Awaited<ReturnType<typeof aufbau>>;
@@ -71,7 +74,7 @@ describe('/api/list: shared (REQ-346)', () => {
 
   it('die Leitung sieht auch, was ihre geplante Sitzung bringt', async () => {
     const t = await aufbau();
-    expect(await liste(t, 'Mira', 'type=Creature&notype=PlayerCharacter&shared=pc,band')).toEqual(['cr_lif', 'cr_nihil', 'cr_volo']);
+    expect(await liste(t, 'Mira', 'type=Creature&notype=PlayerCharacter&shared=pc,band')).toEqual(['cr_krentz', 'cr_lif', 'cr_nihil', 'cr_volo']);
   });
 
   it('Orte: aus der Sitzung, gewusst, oder in der genannten Ebene', async () => {
@@ -84,5 +87,29 @@ describe('/api/list: shared (REQ-346)', () => {
     const t = await aufbau();
     expect(await liste(t, 'Sela', 'type=Place')).toEqual(['pl_geruecht', 'pl_hof', 'pl_taverne', 'pl_turm']);
     expect(await liste(t, 'Sela', 'type=Creature&notype=PlayerCharacter&shared=niemand')).toEqual(['cr_volo']);
+  });
+});
+
+describe('x-view-as: actor:<figur> (REQ-346)', () => {
+  const alsFigur = async (t: T, wer: string, figur: string) => {
+    const r = await t.als(wer, 'GET', '/api/list?limit=50&type=Creature&notype=PlayerCharacter&shared=pc,band', { viewAs: `actor:${figur}` });
+    return { code: r.statusCode, ids: r.statusCode === 200 ? (r.json() as { rows: { id: string }[] }).rows.map((x) => x.id).sort() : [] };
+  };
+
+  it('die Leitung sieht im Reiter, was die Figur kennt — ohne Krentz (gm) und ohne die geplante Sitzung', async () => {
+    const t = await aufbau();
+    expect(await alsFigur(t, 'Mira', 'pc')).toEqual({ code: 200, ids: ['cr_lif', 'cr_volo'] });
+    expect(await alsFigur(t, 'Ugo', 'pc')).toEqual({ code: 200, ids: ['cr_lif', 'cr_volo'] });
+  });
+
+  it('auch für eine Figur, die kein Konto führt', async () => {
+    const t = await aufbau();
+    await t.repo.putEntity({ ...pc, id: 'pc2', relations: [kante('l2', 'inLayer', 'ly_kampagne'), kante('m2', 'memberOfParty', 'band')] });
+    expect(await alsFigur(t, 'Mira', 'pc2')).toEqual({ code: 200, ids: ['cr_lif', 'cr_volo'] });
+  });
+
+  it('Spielende nehmen keine Figurensicht ein', async () => {
+    const t = await aufbau();
+    expect((await alsFigur(t, 'Tom', 'pc')).code).toBe(403);
   });
 });

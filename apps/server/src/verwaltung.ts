@@ -1103,6 +1103,26 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
     return { user, ziel };
   }
 
+  /**
+   * **Vorschläge beim Dazunehmen** (REQ-241): Konten, deren Name mit dem
+   * Getippten beginnt oder es enthält — ab zwei Zeichen, höchstens zehn,
+   * ohne gesperrte und ohne die, die schon am Tisch sitzen. Nur Name und
+   * Id: die Kontoliste der Installation bleibt bei der Verwaltung, und wer
+   * leitet, konnte einen Namen ohnehin schon ausprobieren.
+   */
+  app.get<{ Params: { c: string }; Querystring: { q?: string } }>('/api/campaigns/:c/members/suggest', async (request, reply) => {
+    const ok = await aendern(request, reply);
+    if (!ok) return reply;
+    const q = foldName(String(request.query.q ?? ''));
+    if (q.length < 2) return { accounts: [] };
+    const c = request.params.c;
+    const treffer = (await repo.listUsers())
+      .filter((u) => !u.disabledAt && !u.roles?.[c] && foldName(u.name).includes(q))
+      .sort((a, b) => Number(!foldName(a.name).startsWith(q)) - Number(!foldName(b.name).startsWith(q)) || a.name.localeCompare(b.name))
+      .slice(0, 10);
+    return { accounts: treffer.map((u) => ({ id: u.id, name: u.name })) };
+  });
+
   /** Ein Konto dazunehmen, das es schon gibt — beim Namen, oder (für die
    *  Verwaltung aus der Kontoliste) bei der Id. */
   app.post<{ Params: { c: string }; Body: { name?: string; user?: string; role?: string } }>(

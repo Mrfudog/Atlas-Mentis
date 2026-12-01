@@ -2548,6 +2548,10 @@ export class Api {
   members(campaign: string): Promise<Mitglieder> {
     return this.call<Mitglieder>(`/api/campaigns/${encodeURIComponent(campaign)}/members`);
   }
+  /** **Vorschläge beim Dazunehmen** (REQ-241): Konten nach Namen, ab zwei Zeichen, ohne die am Tisch. */
+  suggestMembers(campaign: string, q: string): Promise<{ accounts: { id: string; name: string }[] }> {
+    return this.call(`/api/campaigns/${encodeURIComponent(campaign)}/members/suggest?q=${encodeURIComponent(q)}`, {}, false);
+  }
   addMember(
     campaign: string,
     wer: { name?: string; user?: string },
