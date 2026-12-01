@@ -255,3 +255,37 @@ dass genau diese Zelle dort liegt (`grabAnchor`, `placeByAnchor`). Aus
 ## Ziehstufe und Kosten der Hände in der Seite (T-350)
 
 Stand 29.10.2026. Jedes Stück nennt seine Ziehstufe die Kette hinauf (`drawStage`); ein eingebettetes Inventar bekommt die Stufe seines Behälters mit. Die Hände nennen die Kosten aus `handActions`.
+
+## Stapel, Körperzeile, Bilder aus dem Inventar-Layer (01.12.2026)
+
+Basils Wünsche nach dem Design-Durchgang:
+
+- **Stapel teilen und zusammenführen.** „Split off“ mit Anzahl nimmt Stück
+  auf eine neue Kante ohne Platz (`splitHeld`); „Merge with …“ oder ein
+  Stapel, auf einen gleichen gezogen, führt zusammen (`mergeHeld`). Gleich
+  heisst derselbe Gegenstand oder Stücke derselben Vorlage ohne Eigenes
+  (`sameKindHeld`, wie `receivePiece` stapelt). Reserviertes und
+  Getragenes bleiben, wie sie sind.
+- **Körper.** Schultern, Rüstung und Beine teilen sich eine Zeile
+  (`BodyGroup.row`), die Halskette ist eine — `slotLimits: neck:1`, an
+  der Kampagne unter Rules & options änderbar (Migration 180).
+- **Raster am Telefon.** Eine Zelle darf bis 2.9rem wachsen, soweit der
+  Kasten reicht (vorher höchstens 2.1rem, rund 34 px; jetzt rund 45 px
+  bei 390 px Breite).
+- **Bilder aus dem Inventar-Layer.** Das Inventar ist ein eigener Layer
+  als Ruleset und bringt die Bilder mit, weil sie der Form entsprechen
+  müssen. Ein Wert je Gegenstand in `ShapeDefaults` nennt das Bild
+  (`image`); es gilt wie `Item.inventoryImage`, solange der Gegenstand
+  keines nennt, und der Gegenstand im fremden Buch bleibt unberührt.
+
+```mermaid
+flowchart LR
+  U[Bilder hochladen<br/>Into layer: Inventar] --> V[Assign to items…]
+  V --> M[match-images:<br/>Name/Alias ohne Base]
+  M --> W[Leitung wählt, wo mehrdeutig]
+  W --> P[PUT /api/inventory/shapes<br/>shapeItems: id, image]
+  P --> L[(Inventar-Layer<br/>ShapeDefaults)]
+  L --> R[withDefaultShape beim Lesen<br/>→ Item.inventoryImage]
+  R --> G[Bild im Raster]
+```
+

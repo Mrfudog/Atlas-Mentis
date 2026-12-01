@@ -2716,6 +2716,24 @@ Longsword aussieht: er erbt dessen Form, und wer die Form des Longswords
 ändert, ändert sie mit. Ein Wert am Gegenstand selbst schlägt alles —
 er ist die Ausnahme, und die Seite sagt bei jeder Form, woher sie kommt.
 
+**Das Bild gehört zur Form, also zum Inventar-Layer** (Basil, 01.12.2026).
+Ein Inventarbild muss die Felder füllen, die die Form belegt — ein Bild
+für ein drei Felder langes Schwert passt nicht auf eine anders gemalte
+Form. Darum trägt der Inventar-Layer neben der Form auch das Bild, als
+Wert je Gegenstand (`image`). Eine Fassung des Longswords nur für ein
+Bild wäre eine zweite Wahrheit über das Schwert, die bei der nächsten
+Korrektur im Buch veraltet; der Wert im Layer ist ein Beitrag, kein
+Ersatz. Über eine Referenz wird das Bild nicht vererbt: ein „+1
+Longsword“ erbt die Form, aber nicht das Bild des gewöhnlichen.
+
+**Teilen und Zusammenführen sind zwei Kanten und eine** (Basil,
+01.12.2026). Ein Stapel ist eine `holds`-Kante mit `qty`; geteilt wird er
+in zwei Kanten auf denselben Gegenstand, zusammengeführt in eine. Gleich
+sind zwei Stapel, wenn sie denselben Gegenstand halten oder zwei Stücke
+derselben Vorlage, die nichts Eigenes tragen — dieselbe Regel, nach der
+ein Kauf auf einen losen Stapel wächst. Ein „+1 Dagger“ ist kein Dolch
+mehr und stapelt nicht mit ihm.
+
 **Fallen lassen heisst nicht weggeben** (D58). Ein Schwert, das mitten im
 Kampf aus der Hand fällt, gehört der Figur weiter und liegt zu ihren
 Füssen; nach dem Kampf hebt sie es auf. Darum bleibt die `holds`-Kante,

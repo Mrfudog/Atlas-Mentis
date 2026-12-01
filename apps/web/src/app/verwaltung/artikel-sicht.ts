@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { Audience, AudienceSource } from '@nw/model';
 import {
   Api,
@@ -13,6 +13,8 @@ import {
 import type { EbenenWechsel } from '../kern/api';
 import { Stapel } from '../kern/stapel';
 import { Mitlaeufer } from './mitlaeufer';
+import { Filterleiste } from '../muster/filterleiste';
+import { sichtChips, sichtFrageAus, sichtFrageParams } from './artikel-sicht-adresse';
 
 /** Die Stufen, wie die Übersicht sie nennt — `campaign` heisst am Tisch „Table". */
 const STUFEN: { key: Audience; label: string }[] = [
@@ -49,7 +51,7 @@ const SEITE = 50;
  */
 @Component({
   selector: 'nw-kampagnen-artikel',
-  imports: [RouterLink, Mitlaeufer],
+  imports: [RouterLink, Mitlaeufer, Filterleiste],
   template: `
     <section class="artikel" aria-labelledby="artikel-titel">
       <h2 id="artikel-titel">Articles and their layers</h2>
@@ -100,6 +102,15 @@ const SEITE = 50;
           </button>
         </span>
       </div>
+      <!-- Dieselbe Leiste wie jede Liste (REQ-404): Zahl, Chips, Reset. -->
+      <nw-filterleiste
+        [anzahl]="liste()?.total ?? null"
+        [einheit]="['article', 'articles']"
+        [chips]="chips()"
+        beschriftung="Active filters of the article list"
+        (weg)="chipWeg($event)"
+        (zuruecksetzen)="zuruecksetzen()"
+      />
       @if (fehler(); as f) {
         <p class="fehler" role="alert">{{ f }}</p>
       }
@@ -531,15 +542,35 @@ export class KampagnenArtikel {
   private zeit: ReturnType<typeof setTimeout> | null = null;
   private lauf = 0;
 
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+
   constructor() {
     effect(() => {
       const c = this.kampagne();
       const sort = this.sortierung();
       untracked(() => {
-        this.frage.set({ sort });
+        /* Der Filter aus der Adresse (REQ-404): ein geteilter Link, oder zurück vom Artikel. */
+        this.frage.set(sichtFrageAus(this.route.snapshot.queryParams, sort));
         void this.laden(c);
       });
     });
+  }
+
+  /** Die Chips der Leiste, mit den Namen aus der Antwort. */
+  protected readonly chips = computed(() => {
+    const f = this.liste()?.facets;
+    return sichtChips(this.frage(), {
+      layer: (id) => f?.layers.find((l) => l.id === id)?.name ?? id,
+      type: (k) => f?.types.find((t) => t.key === k)?.label ?? k,
+      level: (a) => STUFEN.find((s) => s.key === a)?.label ?? a,
+    });
+  });
+  protected chipWeg(ref: string): void {
+    this.setze(ref === 'q' ? { q: '' } : ref === 'layer' ? { layer: '' } : ref === 'type' ? { type: '' } : { level: '' });
+  }
+  protected zuruecksetzen(): void {
+    this.setze({ q: '', layer: '', type: '', level: '' });
   }
 
   protected readonly darf = computed(() => this.liste()?.may === 'manage');
@@ -558,6 +589,8 @@ export class KampagnenArtikel {
   /** Ein Filter ändert sich: die Suche wartet kurz, alles andere lädt sofort. */
   protected setze(teil: Partial<SichtArtikelFrage>): void {
     this.frage.set({ ...this.frage(), ...teil });
+    /* Ohne Verlaufsschritt in die Adresse (REQ-404): teilbar, zurück vom Artikel bleibt er. */
+    void this.router.navigate([], { queryParams: sichtFrageParams(this.frage(), this.sortierung()), queryParamsHandling: 'merge', replaceUrl: true });
     if (this.zeit) clearTimeout(this.zeit);
     const c = this.kampagne();
     if ('q' in teil) this.zeit = setTimeout(() => void this.laden(c), 250);

@@ -823,6 +823,8 @@ export interface Liste {
     partsHidden: number;
     /** **Hinzugefügt von** (T-382): je Konto, `∅` für unbekannt. */
     addedBy?: { id: string; name: string; count: number }[];
+    /** Die Namen der gewählten Orte und Ebenen(gruppen) (REQ-404), für die Chips. */
+    named?: Record<string, string>;
     /** **Beziehungen und Felder** (T-389): wonach `@has` fragt, je mit Zahl; je gewählter Kante die Ziele. */
     has?: {
       choices: { ref: string; label: string; kind: 'edge' | 'field'; count: number }[];
@@ -1859,6 +1861,17 @@ export class Api {
   /** Was das Untermodul über einen Gegenstand sagt: Gruppe, Referenz, eigene Form, Stapel (`rows: []` heisst keine Form). */
   setShapeItem(id: string, patch: Record<string, unknown>): Promise<{ layer: string }> {
     return this.call(`/api/inventory/shapes/items/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(patch) });
+  }
+  /** Bilder per Name zuweisen — der Vorschlag (Basil, 01.12.2026): je Bild die Gegenstände gleichen Namens oder Alias. */
+  matchShapeImages(assets: string[]): Promise<BildZuordnung> {
+    return this.call('/api/inventory/shapes/match-images', { method: 'POST', body: JSON.stringify({ assets }) });
+  }
+  /** Inventarbilder in eine Formebene schreiben: `shapeItems: [{id: Gegenstand, image: Bild}]`, mit den übrigen Werten zusammengelegt. */
+  assignShapeImages(layer: string | null, pairs: { item: string; asset: string }[]): Promise<{ layer: string; items: { added: number; changed: number } }> {
+    return this.call('/api/inventory/shapes', {
+      method: 'PUT',
+      body: JSON.stringify({ ...(layer ? { layer } : {}), shapeItems: pairs.map((x) => ({ id: x.item, image: x.asset })) }),
+    });
   }
   /** Regelset und Gruppen der laufenden Kampagne, mit den Inventaren, zwischen denen Sachen wandern (T-127). */
   inventory(): Promise<InventarLage> {
@@ -2999,6 +3012,15 @@ export interface Quelleninhalt {
   layers?: { id: string; name: string; group?: true; articles: number; inPlay: boolean }[];
   removes?: number;
   onlyInPlay?: true;
+}
+
+/** Der Vorschlag „per Name zuweisen" (`POST /api/inventory/shapes/match-images`). */
+export interface BildZuordnung {
+  matches: { asset: string; name: string; key: string; candidates: { id: string; name: string; layers: string[] }[] }[];
+  unique: number;
+  ambiguous: number;
+  unmatched: number;
+  missing: number;
 }
 
 /** Die Übersicht der Vorgabeformen (T-394, `GET /api/inventory/shapes`). */

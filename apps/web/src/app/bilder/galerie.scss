@@ -396,3 +396,47 @@ h1 {
     grid-column: 1 / -1;
   }
 }
+
+/* Bilder per Name zuweisen (Basil, 01.12.2026). */
+.zuweisung {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  margin: 0.5rem 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  p {
+    margin: 0;
+  }
+  select {
+    min-height: 40px;
+    max-width: 100%;
+  }
+}
+.zuliste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+    gap: 0.5rem;
+    align-items: center;
+  }
+  li.offen .bname {
+    color: var(--warn, #a60);
+  }
+  .bname {
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 760px) {
+    li {
+      grid-template-columns: 1fr;
+    }
+  }
+}
