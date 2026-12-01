@@ -64,3 +64,30 @@ test('the image filter lives in the address', async ({ leitung, spielerin, api, 
   await leiste.getByRole('button', { name: 'Reset' }).click();
   await expect(seite).not.toHaveURL(/q=/);
 });
+
+test('a place filter lists what stands there, and Reset goes back to the default group', async ({ leitung, spielerin, api, lauf, eindeutig }, info) => {
+  const telefon = info.project.name === 'phone';
+  const seite = telefon ? spielerin : leitung;
+  const wort = eindeutig('Fo').replace(/\s+/g, '-');
+  const ebene = [{ type: 'inLayer', to: lauf.campaign.layer }];
+  const fertig = { 'Status.status': 'ready' };
+  const kueste = await api.anlegen('leitung', 'Place', `${wort} Coast`, { fields: fertig, relations: ebene });
+  const stadt = await api.anlegen('leitung', 'Place', `${wort} Town`, { fields: fertig, relations: [...ebene, { type: 'partOf', to: kueste.id }] });
+  const hafen = await api.anlegen('leitung', 'Place', `${wort} Harbour`, { fields: fertig, relations: [...ebene, { type: 'partOf', to: stadt.id }] });
+  const gruft = await api.anlegen('leitung', 'Place', `${wort} Crypt`, { fields: { ...fertig, 'Visibility.audience': 'gm' }, relations: [...ebene, { type: 'partOf', to: stadt.id }] });
+
+  await seite.goto(`/compendium?f=${encodeURIComponent(`@in:${kueste.id}`)}`);
+  const leiste = seite.locator('nw-filterleiste');
+  await expect(leiste.getByText(`In: ${kueste.name}`)).toBeVisible();
+  const tabelle = seite.getByRole('table');
+  await expect(tabelle.getByText(stadt.name)).toBeVisible();
+  await expect(tabelle.getByText(hafen.name)).toBeVisible();
+  await expect(tabelle.getByText(kueste.name, { exact: true })).toHaveCount(0);
+  if (telefon) await expect(tabelle.getByText(gruft.name)).toHaveCount(0);
+  else await expect(tabelle.getByText(gruft.name)).toBeVisible();
+
+  /* Reset nimmt auch eine gewählte Filtergruppe weg (Leitung, 01.12.2026). */
+  await seite.goto(`/compendium?view=all&f=${encodeURIComponent(`@in:${kueste.id}`)}`);
+  await leiste.getByRole('button', { name: 'Reset' }).click();
+  await expect(seite).not.toHaveURL(/view=|f=/);
+});

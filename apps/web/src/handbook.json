@@ -505,9 +505,9 @@
           "heading": "Filtering a list and sharing it",
           "text": [
             "Open a list — Compendium, World, Story, Rules or Images — and narrow it: type a search, pick a type, tick filters in the sidebar (on a phone under Filters).",
-            "Each filter shows as a chip above the list with the number of matches. × on a chip removes that filter; Reset removes all of them.",
+            "Each filter shows as a chip above the list with the number of matches. × on a chip removes that filter; Reset removes all of them and goes back to the page's default filter group.",
             "Copy the address: search, sort and filters are in it, so whoever opens it sees the same list — each with only what they may see.",
-            "From an overview, follow a count: under Campaign › Visibility the number of a group (a book, then Items) opens the Compendium with exactly those articles; under Layers, “N articles” does the same for one layer."
+            "From an overview, follow a count: under Campaign › Visibility the number of a group (a book or a group of books, then Items) opens the Compendium with exactly those articles; under Layers, “N articles” does the same for one layer, and under Maps ↗ beside a location or region opens the maps there."
           ]
         }
       ]

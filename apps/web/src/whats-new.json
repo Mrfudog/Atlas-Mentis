@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-01-filter-places-groups",
+      "date": "2026-12-01",
+      "title": "Jump from layer groups and places into the list; Reset goes back to the default",
+      "text": "Counts of a layer group or a relation under Campaign › Visibility now open the filtered Compendium too, and ↗ beside a location or region under Maps lists the maps there. Reset now also returns to the page's default filter group.",
+      "area": "Compendium",
+      "link": "/maps"
+    },
+    {
       "id": "2026-12-01-visibility-defaults-release",
       "date": "2026-12-01",
       "title": "Load or release a layer like a module; share a group through a tag or collection",
