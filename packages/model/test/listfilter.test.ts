@@ -19,6 +19,9 @@ import {
   listLink,
   listStateFromParams,
   listStateParams,
+  plainQueryChips,
+  plainQueryFrom,
+  plainQueryParams,
   parseFacetTerms,
   splitScopeFacets,
   toggleFacetValue,
@@ -154,5 +157,30 @@ describe('splitScopeFacets', () => {
     expect(r).toEqual({ layer: ['a'], tag: ['t'], status: ['ready'], rest: { 'X.y': { values: ['1'] } } });
     expect(splitScopeFacets({ '@in': { values: ['pl'] } })).toEqual({ in: ['pl'], rest: {} });
     expect(splitScopeFacets({})).toEqual({ rest: {} });
+  });
+});
+
+describe('plainQuery (Crafting, REQ-404 Teil 2)', () => {
+  const form = { keys: ['text', 'trade', 'rarity'] as const, textKey: 'text' as const };
+  it('liest Text aus q und Felder aus @-Facetten', () => {
+    expect(plainQueryFrom({ q: 'sword', f: ['@trade:tr_smith', '@colour:red'] }, form)).toEqual({ text: 'sword', trade: 'tr_smith' });
+    expect(plainQueryFrom({ q: ' ' }, form)).toEqual({});
+  });
+  it('schreibt Leeres als null und kehrt um', () => {
+    expect(plainQueryParams({}, form)).toEqual({ q: null, f: null });
+    const p = plainQueryParams({ text: ' x ', trade: '-', rarity: '' }, form);
+    expect(p).toEqual({ q: 'x', f: ['@trade:-'] });
+    expect(plainQueryFrom(p, form)).toEqual({ text: 'x', trade: '-' });
+  });
+  it('eigene Parameter für einen zweiten Reiter', () => {
+    const m = { ...form, qParam: 'mq', fParam: 'mf' };
+    expect(plainQueryParams({ rarity: 'rare' }, m)).toEqual({ mq: null, mf: ['@rarity:rare'] });
+    expect(plainQueryFrom({ mf: '@rarity:rare', f: '@trade:x' }, m)).toEqual({ rarity: 'rare' });
+  });
+  it('Chips in der Reihenfolge der Felder', () => {
+    expect(plainQueryChips({ rarity: 'rare', text: 'x' }, form, (k, v) => `${k}: ${v}`)).toEqual([
+      { ref: 'text', text: '“x”' },
+      { ref: 'rarity', text: 'rarity: rare' },
+    ]);
   });
 });
