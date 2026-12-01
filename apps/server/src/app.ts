@@ -4890,7 +4890,12 @@ export function buildApp({
     erwartet: number | null,
   ): Promise<FastifyReply> {
     const stand = await roh();
-    const jetzt = stand.map.get(id) ?? (await repo.getEntity(id));
+    /* **Frisch aus dem Speicher** (REQ-192): der Bestand im Zwischenspeicher
+       kann einen Augenblick hinter dem Schreiben des anderen Geräts liegen —
+       dann nannte die Antwort die alte Revision, und die Maske führte gegen
+       einen Stand zusammen, der schon nicht mehr galt. Der Durchstich traf
+       das Rennen (zwei Geräte zugleich). */
+    const jetzt = (await repo.getEntity(id)) ?? stand.map.get(id);
     const [gesiebt] = jetzt ? await sieve(request, [jetzt], stand.map) : [];
     const current = gesiebt ? { ...gesiebt, refs: await bezuegeVon(request, gesiebt) } : null;
     return reply.code(409).send({
