@@ -2109,7 +2109,11 @@ export function buildApp({
       /* Herkunft (T-382): Zeiten aus dem ungesiebten Bestand, wer hinzufügte
          neben dem Konto. Nur für Zeilen, die ohnehin dastehen. */
       const [creators, konten] = await Promise.all([repo.creators(), repo.listUsers()]);
+      /* Statblöcke je Kreatur, ungesiebt und einmal gesammelt (REQ-405): nur für das Bild der Zeile. */
+      const boegenJe = new Map<string, Entity[]>();
+      for (const e of stand.alle) for (const r of e.relations ?? []) if (r.type === 'belongsTo') (boegenJe.get(r.to) ?? boegenJe.set(r.to, []).get(r.to)!).push(e);
       const herkunft = {
+        statblocks: (id: string) => boegenJe.get(id) ?? [],
         times: (id: string) => {
           const e = stand.map.get(id);
           return e ? { createdAt: e.createdAt, updatedAt: e.updatedAt } : undefined;

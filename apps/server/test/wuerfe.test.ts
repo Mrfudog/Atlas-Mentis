@@ -131,11 +131,13 @@ describe('GET /api/rolls — das Log am Artikel (T-172)', () => {
     await wirf('Gwen', { expr: '1d6', subject: 'cr_wolf', label: 'erst' });
     await wirf('Gwen', { expr: '+4', subject: 'sb_wolf', label: 'Bite' });
     await wirf('Gwen', { expr: '1d4', subject: 'pc_rook' });
-    const r = (await log('Sela', 'subject=cr_wolf')).json() as { entries: RollEntry[]; people: { name: string }[] };
+    const r = (await log('Gwen', 'subject=cr_wolf')).json() as { entries: RollEntry[]; people: { name: string }[] };
     expect(r.entries.map((e) => e.label)).toEqual(['Bite', 'erst']);
     expect(r.entries[0]!.subjectName).toBe('Wolf stats');
+    /* Der Statblock ist für Spielende verborgen (REQ-405): seine Würfe stehen nicht in ihrem Log. */
+    expect(((await log('Sela', 'subject=cr_wolf')).json() as { entries: RollEntry[] }).entries.map((e) => e.label)).toEqual(['erst']);
     expect(r.people.map((p) => p.name)).toEqual(['Gwen']);
-    const sb = (await log('Sela', 'subject=sb_wolf')).json() as { entries: RollEntry[] };
+    const sb = (await log('Gwen', 'subject=sb_wolf')).json() as { entries: RollEntry[] };
     expect(sb.entries.map((e) => e.label)).toEqual(['Bite']);
   });
 

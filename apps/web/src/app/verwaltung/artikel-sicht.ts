@@ -26,6 +26,7 @@ const HERKUNFT: Record<AudienceSource, string> = {
   article: 'own setting',
   campaign: 'campaign rule',
   layer: 'layer default',
+  type: 'type default',
   default: 'default',
 };
 const SEITE = 50;

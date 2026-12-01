@@ -20,7 +20,8 @@ const in_ = (x: string) => ({ id: `${x}~in`, type: 'inLayer', to: 'ly_a', props:
 const BESTAND: Entity[] = [
   { id: 'ly_a', name: 'Runde A', interfaces: ['Layer'], components: { ...id('Runde A', 'layer-0001'), Layer: { kind: 'campaign', order: 50 } }, relations: [] },
   { id: 'camp_a', name: 'Aus Nebel wacht', interfaces: ['Campaign'], components: id('Aus Nebel wacht', 'campaign-0001'), relations: [{ id: 'camp_a~ac', type: 'activates', to: 'ly_a', props: { order: 10 } }] },
-  { id: 'sc_alter', name: 'Der Alte', interfaces: ['Scene'], components: id('Der Alte', 'scene-0001'), relations: [in_('sc_alter')] },
+  /* Szenen sind seit REQ-405 Leitung (SB-3 a); diese zeigt sich der Spielerin ausdrücklich. */
+  { id: 'sc_alter', name: 'Der Alte', interfaces: ['Scene'], components: { ...id('Der Alte', 'scene-0001'), Visibility: { audience: 'public' } }, relations: [in_('sc_alter')] },
   { id: 'sc_falle', name: 'Die Falle', interfaces: ['Scene'], components: id('Die Falle', 'scene-0002'), relations: [in_('sc_falle')] },
   {
     id: 'brd',

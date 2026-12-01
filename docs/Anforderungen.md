@@ -1,6 +1,6 @@
 # Anforderungen — was gefordert war und was steht
 
-Stand 2026-11-30. Jede Story aus dem Vault (`VTT/Stories/`, gegliedert in Epics und Features), mit dem Stand im Repo.
+Stand 2026-12-01. Jede Story aus dem Vault (`VTT/Stories/`, gegliedert in Epics und Features), mit dem Stand im Repo.
 Erzeugt von `packages/registry/scripts/anforderungen.mjs`; der Stand ist ein Urteil und steht in der Story-Notiz
 (`stand`, `standNotiz`) — wer ihn anders sieht, ändert die Notiz und lässt das Skript laufen.
 
@@ -12,12 +12,12 @@ Erzeugt von `packages/registry/scripts/anforderungen.mjs`; der Stand ist ein Urt
 | **ersetzt** | anders gelöst als gefordert, mit Absicht — die Anmerkung sagt wie |
 | **verworfen** | entschieden gegen die Anforderung |
 
-Zusammen: 196 steht · 68 teils · 123 offen · 10 ersetzt · 6 verworfen — 403 Stories in 84 Features und 12 Epics.
+Zusammen: 196 steht · 69 teils · 123 offen · 10 ersetzt · 6 verworfen — 404 Stories in 84 Features und 12 Epics.
 
 | Epic | Stories | Stand |
 |---|---|---|
 | [EP-01 Inhaltsgerüst](#ep-01-inhaltsgerüst) | 56 | 33 steht · 10 teils · 7 offen · 4 ersetzt · 2 verworfen |
-| [EP-02 Zugang & Betrieb](#ep-02-zugang--betrieb) | 51 | 28 steht · 8 teils · 12 offen · 1 ersetzt · 2 verworfen |
+| [EP-02 Zugang & Betrieb](#ep-02-zugang--betrieb) | 52 | 28 steht · 9 teils · 12 offen · 1 ersetzt · 2 verworfen |
 | [EP-03 Kreaturen & Figuren](#ep-03-kreaturen--figuren) | 30 | 19 steht · 2 teils · 8 offen · 1 ersetzt |
 | [EP-04 Spielererlebnis](#ep-04-spielererlebnis) | 44 | 7 steht · 14 teils · 23 offen |
 | [EP-05 Kampagne & Sitzungen](#ep-05-kampagne--sitzungen) | 36 | 20 steht · 5 teils · 11 offen |
@@ -158,7 +158,7 @@ Konten, Rollen je Kampagne, Sichtbarkeit und Wissen, Schreibrechte, API-Tokens, 
 
 **Erklärt in:** [Zugang.md](../docs/Zugang.md), [Wissen.md](../docs/Wissen.md), [Betrieb.md](../docs/Betrieb.md), [Architektur.md](../docs/Architektur.md)
 
-**Offen mit Prio 1–3:** REQ-041 Wer was schreiben darf (teils) · REQ-088 Massenänderungen an Wissen und Rechten (teils) · REQ-229 Konten in der Seite verwalten (offen) · REQ-242 Felder der eigenen Figur sperren (offen) · REQ-268 Dev-Token aus der Werkbank erzeugen (teils) · REQ-269 Ankündigen, wann produktiv gearbeitet werden kann (teils) · REQ-270 Artikel von dev nach prod übernehmen (teils) · REQ-271 Konflikte bei der Übernahme nebeneinander lösen (offen) · REQ-354 Wissenspunkte bei eigener Herkunft und eigenem Hintergrund (offen) · REQ-367 Ebene eines Artikels im Bearbeiten ändern, als erstes Feld (teils) · REQ-368 Artikel mit ihrer Ebene in Layers und Visibility der Kampagne, einzeln und mehrfach entscheiden (teils) · REQ-371 Informationen selbst definieren: benannte Auswahl aus Feldern, Textteilen und Beziehungen (offen) · REQ-372 Regeln lernen, wenn sie vorkommen (offen) · REQ-381 Ein Rahmen für alle Werkbank-Seiten (offen) · REQ-392 Featureseiten im Projektbrett (offen) · REQ-393 Demo-Video der Seite (teils)
+**Offen mit Prio 1–3:** REQ-041 Wer was schreiben darf (teils) · REQ-088 Massenänderungen an Wissen und Rechten (teils) · REQ-229 Konten in der Seite verwalten (offen) · REQ-242 Felder der eigenen Figur sperren (offen) · REQ-268 Dev-Token aus der Werkbank erzeugen (teils) · REQ-269 Ankündigen, wann produktiv gearbeitet werden kann (teils) · REQ-270 Artikel von dev nach prod übernehmen (teils) · REQ-271 Konflikte bei der Übernahme nebeneinander lösen (offen) · REQ-354 Wissenspunkte bei eigener Herkunft und eigenem Hintergrund (offen) · REQ-367 Ebene eines Artikels im Bearbeiten ändern, als erstes Feld (teils) · REQ-368 Artikel mit ihrer Ebene in Layers und Visibility der Kampagne, einzeln und mehrfach entscheiden (teils) · REQ-371 Informationen selbst definieren: benannte Auswahl aus Feldern, Textteilen und Beziehungen (offen) · REQ-372 Regeln lernen, wenn sie vorkommen (offen) · REQ-381 Ein Rahmen für alle Werkbank-Seiten (offen) · REQ-392 Featureseiten im Projektbrett (offen) · REQ-393 Demo-Video der Seite (teils) · REQ-405 Sichtbarkeit je Art, Freigabe je Ebene und über Collections (teils)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 
@@ -203,6 +203,7 @@ Konten, Rollen je Kampagne, Sichtbarkeit und Wissen, Schreibrechte, API-Tokens, 
 | REQ-368 | Artikel mit ihrer Ebene in Layers und Visibility der Kampagne, einzeln und mehrfach entscheiden | 2 | **teils** | T-387: Liste mit Ebene, Filter, Sortierung, Sichtbarkeit je Artikel und für eine Auswahl stehen; Ebene wechseln aus der Liste wartet auf E-161, Vorrang je Artikel auf E-111, Artikel in fremden Ebenen auf E-162 |
 | REQ-371 | Informationen selbst definieren: benannte Auswahl aus Feldern, Textteilen und Beziehungen | 2 | **offen** |  |
 | REQ-372 | Regeln lernen, wenn sie vorkommen | 3 | **offen** |  |
+| REQ-405 | Sichtbarkeit je Art, Freigabe je Ebene und über Collections | 1 | **teils** | Vorgabe je Art (`InterfaceDef.defaultAudience`, Statblock, Szene, Gefahr `gm`; Statblock einer Spielerfigur und ihres Gefolges folgt ihr), Freigabe je Ebene (`release`: loaded, released, all) an der Kampagne, Merkmal `collection:<id>` in den Regeln; Migration 179. Offen: Vorgabe je Art im Register bearbeiten (heute nur über Migration und Seed), Absprung aus Visibility kommt mit REQ-404. |
 
 ### F-013 Schreibrechte & Freigabe
 
@@ -1059,6 +1060,7 @@ Offene und teilweise Stories mit Priorität 1 bis 3, nach Priorität:
 - **REQ-361** (1, teils, Oberfläche & Navigation) — Lange Seiten: Bereiche klappen und springen — *Klappleiste `nw-klappleiste` auf Kampagnenseite (Layers, auch im Ebenen-Popup) und in der Leseansicht (T-220); seit T-359 auch Filter in Kompendium/Bereichen, Artikelseite (Admin/Log gemerkt), Register-Typseite und Assistent; offen: Klappstand von Facetten und Registergruppen am Konto*
 - **REQ-397** (1, teils, Welt & Lore) — Strassenkarte: Gebäude mit Stufe wählen und ausbauen — *T-479 (Nacht 29./30.11.): `Place.stage`, `Place.business`, Kanten `hasStage` (Stufe, Kosten, Ertrag) und `buildOption`; Element `development` in Kurzansicht und Seite; Abzeichen je Marker (`refs.stages`); Vorschlag der Gruppe als Ereignis, Bestätigung und Ausbau durch die Leitung (`apps/server/src/ausbau.ts`). Offen: Rabatt und Handwerksbonus aus der Stufe als Wirkung (T-470), Truppen (REQ-469 im Vault mindlab).*
 - **REQ-400** (1, teils, Welt & Lore) — Besitzübersicht: Strasse mit Karte, Gebäuden, Ausbaustufen und Besitzern — *Ansicht `holdings` (Karte über `mapOf`, Element `buildings`), `GET /api/places/:id/holdings`, Art `BuildingStage` (Bonus, Gold, Voraussetzungen; `needs`, `requires`), Kante `ownedBy`, Art `Tavern` mit `refs.tavern` (Erfolg je Abend, Gasse aus der Strasse), Migration 175. Offen: Abbuchen von Gold und Material beim Ausbau, Ruf je Laden als Wirkung (Rabatt, Werkstatt), Truppen (REQ-469 im Vault mindlab), Plätze als Grenze der Gäste.*
+- **REQ-405** (1, teils, Zugang & Betrieb) — Sichtbarkeit je Art, Freigabe je Ebene und über Collections — *Vorgabe je Art (`InterfaceDef.defaultAudience`, Statblock, Szene, Gefahr `gm`; Statblock einer Spielerfigur und ihres Gefolges folgt ihr), Freigabe je Ebene (`release`: loaded, released, all) an der Kampagne, Merkmal `collection:<id>` in den Regeln; Migration 179. Offen: Vorgabe je Art im Register bearbeiten (heute nur über Migration und Seed), Absprung aus Visibility kommt mit REQ-404.*
 - **REQ-041** (2, teils, Zugang & Betrieb) — Wer was schreiben darf — *Verwaltung oder eigene Figur (+ carries/holds/crafting); die Leitung fehlt in `mayWrite`*
 - **REQ-072** (2, offen, Spielererlebnis) — Eigene Notizen — *`Notes` an Artikeln; kein eigener Notizartikel je Spieler*
 - **REQ-079** (2, teils, Kampagne & Sitzungen) — Schnelle Aktionen in der Sitzung — *Wissen zuteilen im Seitenpanel; kein Ein-Tipp-Knopf in der Sitzung*

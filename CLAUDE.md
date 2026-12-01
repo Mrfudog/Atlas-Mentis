@@ -265,7 +265,13 @@ wiederkommen, werden sie neu geschrieben.
   (`VisibilityRules.visibilityRules`, je Gruppe ein Schlüssel der
   Transformationen wie `layer:dnd|type:Spell`, die genaueste zuerst, auch
   zeigen/verbergen je Träger), sonst die Vorgabe der Ebene
-  (`Layer.defaultAudience`, die engste), sonst `public`. Gelesen wird beim
+  (`Layer.defaultAudience`, die engste), sonst die **Vorgabe der Art**
+  (`InterfaceDef.defaultAudience`, REQ-405: Statblock, Szene, Gefahr `gm`;
+  der Statblock einer Spielerfigur und ihres Gefolges folgt ihr, Eigenes
+  sieht man immer), sonst `public`. **Eine Ebene gibt die Kampagne frei
+  wie ein Modul** (`release` an `layer:<id>`: `loaded`, `released` — die
+  Art entscheidet —, `all`); eine genauere Regel geht vor, und eine Regel
+  darf eine Marke oder eine Collection nennen (`collection:<id>`). Gelesen wird beim
   Lesen (`Viewer.campaignRules`, vom Server mitgegeben), nichts wandert in
   die Artikel; ein ausdrücklich gesetztes `audience`, auch `public`, ist
   ein eigenes Feld und schlägt jede Regel. Gesetzt wird auf der

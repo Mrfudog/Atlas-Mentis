@@ -28,7 +28,8 @@ const BESTAND: Entity[] = [
   { id: 'ly_a', name: 'Runde A', interfaces: ['Layer'], components: { ...id('Runde A', 'layer-0001'), Layer: { kind: 'campaign', order: 50 } }, relations: [] },
   { id: 'camp_a', name: 'Aus Nebel wacht', interfaces: ['Campaign'], components: id('Aus Nebel wacht', 'campaign-0001'), relations: [{ id: 'camp_a~ac', type: 'activates', to: 'ly_a', props: { order: 10 } }] },
   { id: 'ses_1', name: 'Session 1', interfaces: ['Session'], components: id('Session 1', 'session-0001'), relations: [in_('ses_1')] },
-  { id: 'sc_alter', name: 'Der Alte', interfaces: ['Scene'], components: id('Der Alte', 'scene-0001'), relations: [in_('sc_alter'), teil('sc_alter', 'ses_1')] },
+  /* Szenen sind seit REQ-405 Leitung (SB-3 a); diese zeigt sich der Spielerin ausdrücklich. */
+  { id: 'sc_alter', name: 'Der Alte', interfaces: ['Scene'], components: { ...id('Der Alte', 'scene-0001'), Visibility: { audience: 'public' } }, relations: [in_('sc_alter'), teil('sc_alter', 'ses_1')] },
   {
     id: 'sc_geheim', name: 'Die Miene', interfaces: ['Scene'],
     components: { ...id('Die Miene', 'scene-0002'), Visibility: { audience: 'gm' } },

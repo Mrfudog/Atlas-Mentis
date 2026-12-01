@@ -28,7 +28,8 @@ function bestand(): Entity[] {
     { id: 'pc_rook', name: 'Rook', interfaces: ['PlayerCharacter'], components: { ...ident('Rook', 'playercharacter-0001'), PlayerCharacter: { level: 1 } },
       relations: [im('pc_rook'), { id: 'pc_rook_m', type: 'memberOfParty', to: 'pt_a', props: {} }] },
     { id: 'arc_1', name: 'The mill', interfaces: ['Arc'], components: ident('The mill', 'arc-0001'), relations: [im('arc_1'), teil('arc_1', 'camp_a')] },
-    { id: 'sc_1', name: 'At the wheel', interfaces: ['Scene'], components: ident('At the wheel', 'scene-0001'), relations: [im('sc_1'), teil('sc_1', 'arc_1')] },
+    /* Szenen sind seit REQ-405 Leitung (SB-3 a); die laufende zeigt sich hier ausdrücklich. */
+    { id: 'sc_1', name: 'At the wheel', interfaces: ['Scene'], components: { ...ident('At the wheel', 'scene-0001'), Visibility: { audience: 'public' } }, relations: [im('sc_1'), teil('sc_1', 'arc_1')] },
     { id: 'se_1', name: 'Evening one', interfaces: ['Session'], components: { ...ident('Evening one', 'session-0001'), Time: { sort: 1 }, Session: { activeScene: 'sc_1' } },
       relations: [im('se_1'), teil('se_1', 'camp_a')] },
     { id: 'se_2', name: 'Evening two', interfaces: ['Session'], components: { ...ident('Evening two', 'session-0002'), Time: { sort: 2 } },

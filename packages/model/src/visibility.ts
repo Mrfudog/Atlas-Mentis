@@ -55,6 +55,10 @@ export const ACTIVATES_RELATION = 'activates';
  */
 export type Audience = 'public' | 'campaign' | 'players' | 'gm';
 
+/** Die drei Stufen, mit denen eine Kampagne eine Ebene freigibt (REQ-405). */
+export type LayerRelease = 'loaded' | 'released' | 'all';
+export const LAYER_RELEASES: readonly LayerRelease[] = ['loaded', 'released', 'all'];
+
 /**
  * Was ein Konto in **einer** Kampagne ist. Es steht am Konto und nicht in
  * einem Artikel — am Server in `campaign_member`, im Prototyp in der
@@ -115,6 +119,15 @@ export interface Viewer {
 export interface VisibilityRule {
   id: string;
   audience?: Audience;
+  /**
+   * **Die Freigabe einer Ebene** (REQ-405, wie ein Modul in Fantasy
+   * Grounds), nur an einem Schlüssel `layer:<id>`: `loaded` — geladen, nur
+   * die Leitung sieht es; `released` — freigegeben, was die Art offen
+   * lässt, Statblocks, Szenen und anderes mit Vorgabe `gm` nicht
+   * (`defaultAudience`); `all` — alles, auch das, für die Spielenden.
+   * Eine genauere Regel (`layer:<id>|type:Statblock`) geht vor.
+   */
+  release?: LayerRelease;
   /** Träger, die die Gruppe sehen, was die Stufe auch sagt. */
   show?: readonly EntityId[];
   /** Träger, die sie nicht sehen. */
@@ -157,6 +170,19 @@ function regelFuer(ctx: CampaignVisibility, article: Entity, spricht: (r: Visibi
 }
 
 /**
+ * **Die Stufe, die eine Regel sagt** (REQ-405): ihre `audience`, sonst die
+ * Freigabe der Ebene — `loaded` heisst nur die Leitung, `all` alle am
+ * Tisch, die spielen. `released` sagt keine eigene Stufe: dann gilt die
+ * Vorgabe der Art (`undefined` hier, der Aufrufer fragt die Art).
+ */
+function regelStufe(r: VisibilityRule): Audience | undefined {
+  if (r.audience) return r.audience;
+  if (r.release === 'loaded') return 'gm';
+  if (r.release === 'all') return 'players';
+  return undefined;
+}
+
+/**
  * **Den Eintrag eines Artikels ändern** (T-401): dieselbe Änderung wie am
  * Feld (`applyVisibilityChange` — Stufe, je Träger zeigen oder verbergen,
  * folgen), nur im Regelwerk der Kampagne. Sagt er danach nichts mehr,
@@ -187,6 +213,8 @@ export interface CampaignVisibility {
   campaign: EntityId;
   rules: readonly VisibilityRule[];
   dims: readonly Dimension<Entity>[];
+  /** **Die Vorgabe je Art** (REQ-405, `typeDefaultAudience`): unter Regel und Ebene, über `public`. */
+  typeAudience?: (article: Entity) => Audience | undefined;
 }
 
 /** Die Karte an der Kampagne, die die Regeln trägt. */
@@ -207,10 +235,12 @@ export function visibilityRulesOf(campaign: Entity | undefined): VisibilityRule[
     Array.isArray(x) ? x.filter((y): y is string => typeof y === 'string') : undefined;
   return roh.flatMap((r): VisibilityRule[] => {
     if (!r || typeof r !== 'object' || typeof (r as { id?: unknown }).id !== 'string') return [];
-    const o = r as { id: string; audience?: unknown; show?: unknown; hide?: unknown };
+    const o = r as { id: string; audience?: unknown; show?: unknown; hide?: unknown; release?: unknown };
     const show = ids(o.show);
     const hide = ids(o.hide);
-    return [{ id: o.id, ...(istStufe(o.audience) ? { audience: o.audience } : {}), ...(show?.length ? { show } : {}), ...(hide?.length ? { hide } : {}) }];
+    /* Die Freigabe gilt nur an einer Ebene (REQ-405). */
+    const release = o.id.startsWith('layer:') && !o.id.includes('|') && LAYER_RELEASES.includes(o.release as LayerRelease) ? (o.release as LayerRelease) : undefined;
+    return [{ id: o.id, ...(istStufe(o.audience) ? { audience: o.audience } : {}), ...(release ? { release } : {}), ...(show?.length ? { show } : {}), ...(hide?.length ? { hide } : {}) }];
   });
 }
 
@@ -232,7 +262,7 @@ export function layerDefaultAudience(entities: ReadonlyMap<EntityId, Entity>, ar
 }
 
 /** Woher die Stufe kommt — die Übersicht sagt es je Zelle. */
-export type AudienceSource = 'article' | 'campaign' | 'layer' | 'default';
+export type AudienceSource = 'article' | 'campaign' | 'layer' | 'type' | 'default';
 
 /**
  * **Die geltende Stufe eines Artikels und woher sie kommt** (T-252):
@@ -248,11 +278,16 @@ export function effectiveAudience(
   const eigen = (article.components?.[VISIBILITY_COMPONENT] as { audience?: unknown } | undefined)?.audience;
   if (istStufe(eigen)) return { audience: eigen, source: 'article' };
   if (ctx) {
-    const r = regelFuer(ctx, article, (x) => !!x.audience);
-    if (r?.audience) return { audience: r.audience, source: 'campaign', rule: r.id };
+    const r = regelFuer(ctx, article, (x) => !!x.audience || !!x.release);
+    const stufe = r ? regelStufe(r) : undefined;
+    if (r && stufe) return { audience: stufe, source: 'campaign', rule: r.id };
+    /* „Released" sagt: die Art entscheidet, nicht die Vorgabe der Ebene. */
+    if (r?.release === 'released') return { audience: ctx.typeAudience?.(article) ?? 'public', source: ctx.typeAudience?.(article) ? 'type' : 'campaign', rule: r.id };
   }
   const ebene = layerDefaultAudience(entities, article);
   if (ebene) return { audience: ebene, source: 'layer' };
+  const art = ctx?.typeAudience?.(article);
+  if (art) return { audience: art, source: 'type' };
   return { audience: 'public', source: 'default' };
 }
 
@@ -511,16 +546,23 @@ export function articleVisible(
      Regel, die nur Rook etwas zeigt, sagt über Bram nichts, und für ihn
      gilt die nächst gröbere. */
   const ctx = v.campaignRules;
+  /* **Die Vorgabe der Art gilt nicht für Eigenes** (REQ-405): wer einen
+     Statblock für sein Tier anlegt, sieht ihn — sonst verschwände, was
+     man eben geschrieben hat. */
+  const artStufe = (): Audience | undefined => (enthaelt(v.own, article.id) ? undefined : ctx?.typeAudience?.(article));
   if (!istStufe(vis.audience) && ctx) {
     /* Zuerst der Eintrag dieses Artikels (T-401), dann die genaueste Gruppe. */
-    const r = regelFuer(ctx, article, (x) => !!x.audience || nennt(x.show) || nennt(x.hide));
+    const r = regelFuer(ctx, article, (x) => !!x.audience || !!x.release || nennt(x.show) || nennt(x.hide));
     if (r) {
       if (nennt(r.hide)) return false;
       if (nennt(r.show)) return true;
-      if (r.audience) return audienceAllows(r.audience, tableRole(v, ctx.campaign));
+      const regel = regelStufe(r);
+      if (regel) return audienceAllows(regel, tableRole(v, ctx.campaign));
+      /* „Released": die Vorgabe der Art, in der Rolle dieser Kampagne. */
+      if (r.release === 'released') return audienceAllows(artStufe() ?? 'public', tableRole(v, ctx.campaign));
     }
   }
-  const stufe = istStufe(vis.audience) ? vis.audience : (layerDefaultAudience(entities, article) ?? 'public');
+  const stufe = istStufe(vis.audience) ? vis.audience : (layerDefaultAudience(entities, article) ?? artStufe() ?? 'public');
   if (stufe === 'public') return true;
   /* **Die Rolle in der Kampagne, der der Artikel gehört.** Liegt er in der
      Ebene einer Runde, zählt nur die Rolle dort — die Leitung der anderen

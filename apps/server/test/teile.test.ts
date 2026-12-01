@@ -42,7 +42,8 @@ const BESTAND: Entity[] = [
   { id: 'sc_cave', name: 'Reed Cave', interfaces: ['Scene'], components: { ...id('Reed Cave', 'scene-0001'), ...gm }, relations: [in_('sc_cave'), teil('sc_cave', 'arc_k1'), teil('sc_cave', 'arc_k1_chapter', 3)] },
   { id: 'ra_drip', name: 'Water drips.', interfaces: ['ReadAloudText'], components: { ...id('Water drips.', 'readaloudtext-0001'), ...gm, ReadAloud: { readaloud: [{ id: 'read', value: 'Water drips.' }] } }, relations: [in_('ra_drip'), teil('ra_drip', 'sc_cave', 1)] },
   { id: 'arc_eigen', name: 'Session zero', interfaces: ['Arc'], components: id('Session zero', 'arc-0002'), relations: [in_('arc_eigen', 'ly_a'), teil('arc_eigen', 'camp_a')] },
-  { id: 'sc_eigen', name: 'At the inn', interfaces: ['Scene'], components: id('At the inn', 'scene-0002'), relations: [in_('sc_eigen', 'ly_a'), teil('sc_eigen', 'arc_eigen')] },
+  /* Szenen sind seit REQ-405 Leitung (SB-3 a); diese zeigt sich der Spielerin ausdrücklich. */
+  { id: 'sc_eigen', name: 'At the inn', interfaces: ['Scene'], components: { ...id('At the inn', 'scene-0002'), Visibility: { audience: 'public' } }, relations: [in_('sc_eigen', 'ly_a'), teil('sc_eigen', 'arc_eigen')] },
 ];
 
 async function aufbau() {

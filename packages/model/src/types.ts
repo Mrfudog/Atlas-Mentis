@@ -331,6 +331,27 @@ export interface InterfaceDef {
    */
   area?: 'world' | 'story' | 'rules' | 'play';
   /**
+   * **Die Vorgabe der Sichtbarkeit dieser Art** (REQ-405): was ein Artikel
+   * dieser Art sieht, wenn weder er selbst, noch eine Regel der Kampagne,
+   * noch seine Ebene etwas sagt. Ein Statblock ist Werkzeug der Leitung,
+   * eine Szene ihre Vorbereitung — darum `gm`, und eine Ebene mit der
+   * Stufe „Released" lässt genau diese weg. Geerbt die `extends`-Kette
+   * hoch wie `area`; ohne Angabe `public`.
+   */
+  defaultAudience?: 'public' | 'campaign' | 'players' | 'gm';
+  /**
+   * **Wann die Vorgabe nicht gilt** (REQ-405): hängt der Artikel über
+   * diese Kante an einem Artikel dieser Arten, folgt er dessen Vorgabe —
+   * der Statblock einer Spielerfigur ist so offen wie die Figur, mit
+   * `through: 'follows'` auch der ihres Gefolges.
+   */
+  defaultAudienceExcept?: {
+    relation: string;
+    types: string[];
+    /** Auch, wenn das Ziel über diese Kante einer solchen Art folgt — der Statblock eines Gefolgsmanns (`follows`). */
+    through?: string;
+  };
+  /**
    * **Die Anordnung wohnt am Typ**, nicht an der Ansicht: eine Kreatur
    * ordnet ihre `full` anders als ein Rezept, und das steht bei der
    * Kreatur. Untertypen erben sie, bis einer etwas Eigenes sagt; sagt
