@@ -270,6 +270,9 @@ export function knows(
   entities: ReadonlyMap<EntityId, Entity>,
   info: Entity,
   viewerId?: EntityId | readonly EntityId[],
+  /** Die Bündel je Information, einmal gesucht (`bundleIndex`) — wer viele
+   *  Informationen fragt, sucht sonst je Frage den ganzen Bestand ab (P4). */
+  bundles?: ReadonlyMap<EntityId, readonly Entity[]>,
 ): boolean {
   if (!viewerId) return true;
   const holders = knowledgeHolders(entities, viewerId);
@@ -290,7 +293,7 @@ export function knows(
   const direkt = (e: Entity): boolean =>
     (e.relations ?? []).some((r) => r.type === KNOWN_BY_RELATION && erreicht(r));
   if (direkt(info)) return true;
-  for (const buendel of bundlesWith(entities, info.id)) if (direkt(buendel)) return true;
+  for (const buendel of bundles ? (bundles.get(info.id) ?? []) : bundlesWith(entities, info.id)) if (direkt(buendel)) return true;
   return false;
 }
 
@@ -302,6 +305,26 @@ export function bundlesWith(entities: ReadonlyMap<EntityId, Entity>, infoId: Ent
   const out: Entity[] = [];
   for (const e of entities.values())
     if (edges(e, INCLUDES_RELATION).includes(infoId)) out.push(e);
+  return out;
+}
+
+/**
+ * **Alle Bündel je Information, in einem Durchlauf** — für den, der viele
+ * Informationen nacheinander fragt (`knows` mit `bundles`): die Leitung
+ * auf dem Handwerks-Dashboard fragt je Figur jedes Rezept, und
+ * `bundlesWith` je Frage lief 5 × 698 Mal über den ganzen Bestand
+ * (133 s auf dev, 1.12.). Nicht zwischengespeichert: der Aufrufer hält
+ * den Index so lange wie seinen Bestand, eine Anfrage lang.
+ */
+export function bundleIndex(entities: Iterable<Entity>): Map<EntityId, Entity[]> {
+  const out = new Map<EntityId, Entity[]>();
+  for (const e of entities) {
+    for (const id of edges(e, INCLUDES_RELATION)) {
+      const l = out.get(id) ?? [];
+      if (!l.includes(e)) l.push(e);
+      out.set(id, l);
+    }
+  }
   return out;
 }
 
