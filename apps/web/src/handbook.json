@@ -132,6 +132,22 @@
           ]
         },
         {
+          "heading": "Giving items their inventory images",
+          "text": [
+            "Name the image files like the items, with or without “Base” at the end (Salt-Base.png for Salt). An item may also carry the name as an alias.",
+            "Open Images, choose the inventory layer under Into layer and upload all files at once.",
+            "Press Assign … to items under the upload list (or select images and choose Assign to items…). Items with the same name are already picked; pick one where several fit, search one where none does.",
+            "Choose the inventory layer and press Assign. The image shows in the grid of every inventory; the item in its book is not changed."
+          ]
+        },
+        {
+          "heading": "Splitting and merging stacks",
+          "text": [
+            "Pick a stack in the inventory. Under the list, set Split off to how many you want to take and press Split; they stand in the list until you place them.",
+            "To merge, pick one stack and press Merge with … next to a stack of the same item — or drag it onto that stack in the grid or the list. The stack you merge into keeps its place."
+          ]
+        },
+        {
           "heading": "Changing one campaign decision",
           "text": [
             "Open the campaign page; the Overview shows Decisions: the layers in play, compare layers, members and roles, and every rule of Rules & options, one row each.",
