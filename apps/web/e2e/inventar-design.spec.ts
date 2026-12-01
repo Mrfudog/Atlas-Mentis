@@ -134,3 +134,69 @@ test('the inventory reads like the design and moves a piece from figure to party
   }
   await bild(s, 'gruppe-voll', projekt);
 });
+
+/**
+ * **Vorsehen und Verschieben** (Basil, 01.12.): seit #487 legte „Party: …"
+ * ein Stück gleich in die Truhe; vorher stand es in der Liste der Gruppe,
+ * und die Gruppe räumte es ein. Beides gibt es jetzt: „Party: …" legt an
+ * den ersten freien Platz, „Set aside" gibt es der Gruppe ohne Platz.
+ */
+test('a piece can be set aside for the party without a place, or moved into its chest', async ({ leitung, spielerin, api, eindeutig, lauf }) => {
+  const fertig = { 'Status.status': 'ready' };
+  const item = (name: string, rows: string[]) =>
+    api.anlegen('spielerin', 'Item', eindeutig(name), { fields: { 'Item.itemType': 'adventuring gear', 'Item.rows': rows } });
+  const fackel = await item('Torch', ['#']);
+  const seil = await item('Rope', ['#', '#']);
+  const getragen = await api.anlegen('spielerin', 'Inventory', eindeutig('Carried'), {
+    relations: [
+      { type: 'holds', to: fackel.id, props: { gx: 0, gy: 0, tier: 'pack' } },
+      { type: 'holds', to: seil.id, props: { gx: 1, gy: 0, tier: 'pack' } },
+    ],
+  });
+  const truhe = await api.anlegen('leitung', 'Inventory', eindeutig('Party chest'), { fields: fertig });
+  const gruppe = await api.anlegen('leitung', 'Party', eindeutig('Lanterns'), {
+    fields: fertig,
+    relations: [
+      { type: 'partyOf', to: lauf.campaign.id },
+      { type: 'carries', to: truhe.id },
+    ],
+  });
+  const figur = await api.anlegen('spielerin', 'PlayerCharacter', eindeutig('Wren'), {
+    relations: [
+      { type: 'carries', to: getragen.id },
+      { type: 'memberOfParty', to: gruppe.id },
+    ],
+  });
+  await api.anlegen('spielerin', 'Statblock', eindeutig('Wren stats'), {
+    fields: { 'Statblock.size': 'medium', 'Abilities.str': 12 },
+    relations: [{ type: 'belongsTo', to: figur.id }],
+  });
+
+  const s = spielerin;
+  await s.goto(`/artikel/${figur.id}?tab=gear`);
+  const carried = s.getByRole('region', { name: 'Carried' });
+  await expect(carried).toContainText(fackel.name);
+
+  /* Die Fackel nur vorsehen: sie geht der Gruppe ohne Platz. */
+  await klick(carried.getByRole('button', { name: fackel.name, exact: true }));
+  const wohin = carried.getByRole('group', { name: `Move ${fackel.name} to` });
+  await expect(wohin.getByRole('button', { name: `Party: ${gruppe.name}` })).toBeVisible();
+  await klick(wohin.getByRole('button', { name: `Set aside for ${gruppe.name}` }));
+  await expect(carried.locator('.kachel', { hasText: fackel.name })).toHaveCount(0);
+
+  /* Das Seil verschieben: es liegt in der Truhe. */
+  await klick(carried.getByRole('button', { name: seil.name, exact: true }));
+  await klick(carried.getByRole('group', { name: `Move ${seil.name} to` }).getByRole('button', { name: `Party: ${gruppe.name}` }));
+  await expect(carried.locator('.kachel', { hasText: seil.name })).toHaveCount(0);
+
+  /* Beide Rollen sehen an der Gruppe: das Seil im Raster, die Fackel in der Liste, nicht im Raster. */
+  for (const seite of [s, leitung]) {
+    await seite.goto(`/artikel/${gruppe.id}`);
+    const t = seite.getByRole('region', { name: 'Carried' }).first();
+    await expect(t.locator('.kachel', { hasText: seil.name })).toHaveCount(1);
+    await expect(t.locator('.kachel', { hasText: fackel.name })).toHaveCount(0);
+    const zeile = t.locator('.posten > li', { hasText: fackel.name });
+    await expect(zeile).toContainText('not in the grid');
+    await keinSeitwaertsScroll(seite);
+  }
+});
