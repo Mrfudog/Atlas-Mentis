@@ -122,6 +122,15 @@
           ]
         },
         {
+          "heading": "Uploading many images at once",
+          "text": [
+            "Open Images. Under Upload, choose the class (image, map, token, prop) and under Into layer the layer the new images belong in — for item pictures, the layer your items and inventory live in.",
+            "Press Upload images and select all files. They go up one after another; the list below shows each as waiting, uploading, done or failed, with what to do.",
+            "When some failed, fix the cause (a file kept online only in OneDrive: make it available offline) and press Retry failed — only those go again.",
+            "To find what you just uploaded, open When & who in the filters: Added › Today, and tick your name under Added by."
+          ]
+        },
+        {
           "heading": "Changing one campaign decision",
           "text": [
             "Open the campaign page; the Overview shows Decisions: the layers in play, compare layers, members and roles, and every rule of Rules & options, one row each.",
@@ -202,7 +211,7 @@
             "On your turn open Combat: Your turn lists what you can do, by action type. Mark what you used; New turn clears it. A locked row says why — stow or drop something to free a hand.",
             "To cast, open Spells and press Cast: it uses the lowest free slot, starts concentration where the spell asks for it and marks the action used. Slots come back on a long rest — click the pips in the header.",
             "To pack, open the Inventory tab. Tap a piece on the cell you want to hold it by, then tap a free cell: it lands with that cell there. Rotate and Mirror turn it; Not stowed holds what you just got until you put it into the grid.",
-            "To give loot to the party, pick the piece in the list under the grid and press “Party: …” under Move to. It lies in the first free spot of the party’s chest; on the party’s page anyone at the table can move it on to a character the same way."
+            "To give loot to the party, pick the piece in the list under the grid and press “Party: …” under Move to. It lies in the first free spot of the party’s chest — or press “Set aside” to give it to the party without a place, for the party to stow later; on the party’s page anyone at the table can move it on to a character the same way."
           ]
         },
         {
