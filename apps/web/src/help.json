@@ -323,7 +323,8 @@
             "Each spell names its source. One cast with another ability than the header — a cantrip of your origin, say — shows that ability with its save DC and attack.",
             "Crafting lists your blueprints: what you know or all of them, ready now, almost, by tool. Pick one for its workbench — materials from you and your party, then Start crafting. Your running orders stand below with their checks as circles.",
             "Campaign shows what the campaign brought to your character: handouts (letters, maps, pictures and knowledge you hold), sessions, quests, people, encounters, maps and places. It only holds what the server lets you see.",
-            "A row counts when the GM revealed it to the character or the party, when they know it, when it lies in the campaign’s own layer, or when a session you can see links it. People you met is only whom such a session names or the GM revealed — not everyone in an open adventure book."
+            "A row counts when the GM revealed it to the character or the party, when they know it, when it lies in the campaign’s own layer, or when a session you can see links it. People you met is only whom such a session names or the GM revealed — not everyone in an open adventure book.",
+            "A GM opening a character’s Campaign tab sees it as that character’s player would — without what only the GM may see, such as people marked GM. A character nobody plays yet is shown as a player holding only it."
           ]
         },
         {
@@ -613,6 +614,7 @@
             "Decisions on the Overview lists everything the campaign has decided, one row each: layers in play, compare layers, members and roles, and every rule. Change opens the tab where just that decision is made again — for a rule, at its system. Installation settings show where they stand; the admin changes them.",
             "Each decision says whether it is decided, a default or still open, and what a change does: ability score methods and starting equipment apply to characters made from now on, while most rules are read at once and nothing stored is rewritten.",
             "Characters are given per campaign: a character given under Members is that member’s only in this campaign.",
+            "Under Members, Add an existing account suggests accounts as you type two letters or more — those already at the table are left out.",
             "The page opens on your running campaign — the one in the header — and follows when you switch there. Each account has its own: switching changes it for you only. If you pick another campaign here, the Overview says it is not your running one; “Switch to this campaign” makes it yours, if you have a role in it. A new campaign can be picked in the header at once.",
             "Rules & options shows the campaign’s choices by system. Every system, rule and option is a rule article — its name opens it. Whoever may change the campaign picks “Use this” beside an option to switch it right there. GMs see how many rules of the app still lack an article; those are not listed.",
             "Where several may be allowed — ability score methods, starting equipment, substitutions — each has a tick: tick or untick it right there. With none ticked, the defaults apply.",

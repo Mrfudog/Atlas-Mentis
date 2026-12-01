@@ -62,7 +62,7 @@ const ABSCHNITTE: readonly Abschnitt[] = [
             {{ a.label }} <small>{{ zeilen()[a.id]?.length ?? '…' }}</small>
           </button>
         }
-        <small class="fuss">{{ leitung() ? 'What came to the table for this character. As GM you also see what players do not: unready articles and secrets.' : 'Only what your character has seen or been given.' }}</small>
+        <small class="fuss">{{ leitung() ? 'What this character knows — as its player sees it, without what only the GM sees.' : 'Only what your character has seen or been given.' }}</small>
       </nav>
       <div class="inhalt">
         @let liste = zeilen()[aktiv()];
@@ -156,11 +156,16 @@ export class FigurKampagne {
 
   private async laden(traeger: ReadonlySet<string>, ebenen: readonly string[]): Promise<void> {
     const raus: Record<string, ListenZeile[]> = {};
+    /* **In der Sicht der Figur** (REQ-346): die Leitung sähe sonst alles,
+       auch was `audience: gm` trägt — der Reiter zeigt aber, was *diese
+       Figur* kennt. Der Server rechnet die Sicht ihres Kontos, oder eines
+       Spielers, der nur sie führt. */
+    const sicht: RequestInit = this.leitung() ? { headers: { 'x-view-as': `actor:${this.artikel().id}` } } : {};
     await Promise.all(
       ABSCHNITTE.map(async (a) => {
         const shared = [...traeger, ...(a.begegnet ? [] : ebenen)];
         try {
-          const listen = await Promise.all(a.fragen.map((f) => this.api.list({ limit: 60, ...f, shared })));
+          const listen = await Promise.all(a.fragen.map((f) => this.api.list({ limit: 60, ...f, shared }, sicht)));
           raus[a.id] = listen.flatMap((l, i) =>
             a.gewusst && a.fragen[i]!.rel?.includes('knownBy')
               ? l.rows.filter((z) => (z.rels?.['knownBy'] ?? []).some((t) => traeger.has(t)))

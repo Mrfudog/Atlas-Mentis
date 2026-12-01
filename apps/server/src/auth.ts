@@ -287,6 +287,8 @@ export function isLeitung(user: User | null): boolean {
 /** Der Anfragekopf, mit dem die Leitung die Sicht eines Mitglieds einnimmt
  *  (REQ-241, E-019 a). Die Oberfläche setzt ihn je Tab. */
 export const VIEW_AS_HEADER = 'x-view-as';
+/** **Die Sicht einer Figur** statt eines Kontos (REQ-346): `x-view-as: actor:<id>`. */
+export const FIGUR_SICHT = 'actor:';
 
 /**
  * **Wer wessen Sicht einnehmen darf** (REQ-241, E-019 a): die Leitung
