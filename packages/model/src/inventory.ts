@@ -24,6 +24,7 @@
  * Stücks (`holds.props.reservedFor`, für den Handwerksauftrag T-128).
  */
 import type { Entity, EntityId, Relation } from './types.js';
+import { followsTemplate, templateOf } from './instance.js';
 
 
 /** Ein Zeichen, das kein Feld ist — wie in `Item.rows` und `Inventory.grid`. */
@@ -636,6 +637,85 @@ export function moveHeld(
     ? ziel.map((r) => (r === da ? { ...r, props: { ...(r.props ?? {}), qty: (Number(r.props?.['qty']) || 1) + n } } : r))
     : [...ziel, { id: opts.newId, type: 'holds', to: kante.to, props }];
   return { from: { ...from, relations: rest }, to: { ...to, relations: neu } };
+}
+
+/**
+ * **Einen Stapel teilen** (Basil, 01.12.2026): `n` Stück gehen auf eine
+ * neue Kante `newId` desselben Gegenstands, ohne Lage — sie stehen in der
+ * Liste, bis jemand sie einräumt; der Rest bleibt, wo er lag. Reserviertes
+ * und Getragenes teilt man nicht, und ein Stapel aus einem Stück hat
+ * nichts zu teilen.
+ */
+export type SplitRefusal = 'missing' | 'reserved' | 'worn' | 'qty';
+export function splitHeld(
+  relations: readonly Relation[],
+  edgeId: string,
+  n: number,
+  newId: string,
+): Relation[] | { refused: SplitRefusal } {
+  const kante = relations.find((r) => r.id === edgeId && r.type === 'holds');
+  if (!kante) return { refused: 'missing' };
+  if (reservedFor(kante)) return { refused: 'reserved' };
+  if (kante.props?.['slot']) return { refused: 'worn' };
+  const alle = Math.max(1, Number(kante.props?.['qty']) || 1);
+  const weg = Math.trunc(n);
+  if (!Number.isFinite(weg) || weg < 1 || weg >= alle) return { refused: 'qty' };
+  const props: Record<string, unknown> = { ...(kante.props ?? {}), qty: weg };
+  for (const k of [...LAGE, 'grip', 'attuned']) delete props[k];
+  if (props['tier'] === 'worn' || props['tier'] === undefined) props['tier'] = 'pack';
+  const raus: Relation[] = [];
+  for (const r of relations) {
+    raus.push(r.id === edgeId ? { ...r, props: { ...(r.props ?? {}), qty: alle - weg } } : r);
+    if (r.id === edgeId) raus.push({ id: newId, type: 'holds', to: kante.to, props });
+  }
+  return raus;
+}
+
+/**
+ * **Gleicher Art?** Zwei Stapel lassen sich zusammenführen, wenn sie
+ * denselben Gegenstand halten oder zwei Stücke derselben Vorlage, die
+ * beide nichts Eigenes tragen (`followsTemplate`, wie `receivePiece`
+ * stapelt) — ein „+1 Dagger" stapelt nicht auf einen Dolch. Reserviertes
+ * und Getragenes nie.
+ */
+export function sameKindHeld(a: Relation, b: Relation, entities: ReadonlyMap<EntityId, Entity>): boolean {
+  if (a.id === b.id || a.type !== 'holds' || b.type !== 'holds') return false;
+  if (reservedFor(a) || reservedFor(b) || a.props?.['slot'] || b.props?.['slot']) return false;
+  if (a.to === b.to) return true;
+  const ea = entities.get(a.to);
+  const eb = entities.get(b.to);
+  if (!ea || !eb) return false;
+  const va = templateOf(entities, ea)?.id ?? null;
+  const vb = templateOf(entities, eb)?.id ?? null;
+  const gleich = (e: Entity, v: EntityId | null) => (v ? followsTemplate(entities, e) : true);
+  const ka = va ?? ea.id;
+  const kb = vb ?? eb.id;
+  return ka === kb && gleich(ea, va) && gleich(eb, vb);
+}
+
+/**
+ * **Zwei Stapel zusammenführen**: `from` geht in `into` auf — die Menge
+ * zählt zusammen, `into` behält Lage, Drehung und Stand. Hielt `from` ein
+ * anderes Stück derselben Vorlage, kommt es als `leftover` zurück: es
+ * trägt nichts Eigenes, und der Aufrufer darf es löschen.
+ */
+export type MergeRefusal = 'missing' | 'different';
+export function mergeHeld(
+  relations: readonly Relation[],
+  fromId: string,
+  intoId: string,
+  entities: ReadonlyMap<EntityId, Entity>,
+): { relations: Relation[]; leftover: EntityId | null } | { refused: MergeRefusal } {
+  const von = relations.find((r) => r.id === fromId);
+  const nach = relations.find((r) => r.id === intoId);
+  if (!von || !nach) return { refused: 'missing' };
+  if (!sameKindHeld(von, nach, entities)) return { refused: 'different' };
+  const summe = Math.max(1, Number(von.props?.['qty']) || 1) + Math.max(1, Number(nach.props?.['qty']) || 1);
+  const raus = relations
+    .filter((r) => r.id !== fromId)
+    .map((r) => (r.id === intoId ? { ...r, props: { ...(r.props ?? {}), qty: summe } } : r));
+  const leftover = von.to !== nach.to && !raus.some((r) => r.to === von.to) ? von.to : null;
+  return { relations: raus, leftover };
 }
 
 /**

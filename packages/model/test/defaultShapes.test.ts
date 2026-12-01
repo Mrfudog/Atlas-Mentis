@@ -168,6 +168,40 @@ describe('withDefaultShape', () => {
   });
 });
 
+describe('the inventory image from the layer (Basil, 01.12.2026)', () => {
+  const mitBild = indexShapeDefaults({
+    groups: DATEN.groups,
+    items: [...DATEN.items.filter((e) => e.id !== 'arrow'), { id: 'arrow', group: 'AM', image: 'e_pfeilbild' }, { id: 'lone', image: 'e_lose' }],
+  });
+
+  it('puts the image of the entry into Item.inventoryImage, next to the shape', () => {
+    const { entity, shape } = withDefaultShape(item('arrow'), mitBild, lookup);
+    expect(shape.image).toBe('e_pfeilbild');
+    expect(entity.components?.['Item']).toMatchObject({ rows: ['#', '#'], inventoryImage: 'e_pfeilbild' });
+  });
+
+  it('gives an image also without a shape, and never overrides the own one', () => {
+    expect(withDefaultShape(item('lone'), mitBild, lookup).entity.components?.['Item']).toEqual({ inventoryImage: 'e_lose' });
+    expect(withDefaultShape(item('lone', { inventoryImage: 'e_eigen' }), mitBild, lookup).entity.components?.['Item']).toEqual({ inventoryImage: 'e_eigen' });
+  });
+
+  it('does not pass an image on through a reference', () => {
+    const ref = indexShapeDefaults({ groups: [], items: [{ id: 'base', rows: ['#'], image: 'e_base' }, { id: 'copy', ref: 'base' }] });
+    const lk = { item: (id: string) => (id === 'base' ? item('base') : undefined) };
+    expect(defaultShapeOf(item('copy'), ref, lk).image).toBeUndefined();
+  });
+
+  it('is read from the card and not stored back when the mask sends it unchanged (D8)', () => {
+    const d = shapeDefaultsOf({ id: 'ly', interfaces: ['Layer'], components: { ShapeDefaults: { shapeItems: [{ id: 'a', image: 'e_x' }, { id: 'b', image: '' }] } } });
+    expect(d.items).toEqual([{ id: 'a', image: 'e_x' }, { id: 'b' }]);
+    const shape = defaultShapeOf(item('lone'), mitBild, lookup);
+    const zurueck = stripDefaultShape(item('lone', { inventoryImage: 'e_lose', note: 'x' }), item('lone', {}), shape);
+    expect(zurueck.components?.['Item']).toEqual({ note: 'x' });
+    const eigen = stripDefaultShape(item('lone', { inventoryImage: 'e_lose' }), item('lone', { inventoryImage: 'e_lose' }), shape);
+    expect(eigen.components?.['Item']).toEqual({ inventoryImage: 'e_lose' });
+  });
+});
+
 describe('shapeDefaultsOf', () => {
   it('liest die Karte und lässt Unlesbares weg', () => {
     const ebene: Entity = {

@@ -16,7 +16,8 @@ import {
   type FilterChip,
 } from '@nw/model';
 import { Filterleiste } from '../muster/filterleiste';
-import { Api, ApiError, type BulkAntwort, type Liste, type ListenZeile, type SchreibOption } from '../kern/api';
+import { Api, ApiError, type BulkAntwort, type Liste, type BildZuordnung, type ListenZeile, type SchreibOption } from '../kern/api';
+import { Wahl } from '../artikel/wahl';
 import type { Feldfilter } from '../kern/filter';
 import { Zeitfilter } from '../artikel/zeitfilter';
 import { KurzLink } from '../kern/kurzansicht';
@@ -74,7 +75,7 @@ export function hochladeFehler(e: unknown): string {
  */
 @Component({
   selector: 'nw-galerie',
-  imports: [Bild, KurzLink, RouterLink, Filterleiste, Zeitfilter],
+  imports: [Bild, KurzLink, RouterLink, Filterleiste, Zeitfilter, Wahl],
   template: `
     <div class="seite">
       <aside class="filter" aria-label="Filter images">
@@ -173,6 +174,9 @@ export function hochladeFehler(e: unknown): string {
                 @if (!laedt() && gescheitert().length) {
                   <button type="button" class="klein" (click)="nochmal()">Retry {{ gescheitert().length }} failed</button>
                 }
+                @if (!laedt() && session.leitung() && hochgeladen().length) {
+                  <button type="button" class="klein" (click)="zuweisenAuf(hochgeladen())">Assign {{ hochgeladen().length }} to items…</button>
+                }
                 @if (!laedt()) {
                   <button type="button" class="leise klein" (click)="hochladungen.set([])">Clear list</button>
                 }
@@ -213,7 +217,49 @@ export function hochladeFehler(e: unknown): string {
             @if (session.darfAnlegen() || session.leitung()) {
               <button type="button" class="gefahr" (click)="loeschen(auswahl())" [disabled]="arbeitet()" title="Delete the selected images in your write layer; the others are deselected">Delete</button>
             }
+            @if (session.leitung()) {
+              <button type="button" (click)="zuweisenAuf(auswahl())" [disabled]="arbeitet()" title="Use the selected images as inventory images of the items with the same name">Assign to items…</button>
+            }
             <button type="button" class="leise" (click)="auswahl.set([])">Clear selection</button>
+          </div>
+        }
+        <!-- Bilder per Name zuweisen (Basil, 01.12.2026): Vorschlag nach Name oder Alias, die Leitung
+             bestätigt; geschrieben wird als Beitrag des Inventar-Layers, nicht in den Gegenstand. -->
+        @if (zuweisung(); as zw) {
+          <div class="zuweisung" role="dialog" aria-label="Assign images to items">
+            <b>Assign as inventory images</b>
+            <p class="dim">Each image goes to the item with the same name (without “Base”). The image is stored in the inventory layer, the item itself stays as it is.</p>
+            @if (!zw.antwort) {
+              <p class="dim">Looking for items…</p>
+            } @else {
+              @if (formEbenen().length) {
+                <label>Into layer
+                  <select (change)="formEbene.set($any($event.target).value)" aria-label="Inventory layer for the images">
+                    @for (l of formEbenen(); track l.id) { <option [value]="l.id" [selected]="l.id === formEbene()">{{ l.name }}</option> }
+                  </select>
+                </label>
+              } @else {
+                <p class="fehler" role="alert">No inventory layer you write is on in this campaign. Turn on Inventory on the campaign page, or ask the administration for its layer.</p>
+              }
+              <ul class="zuliste" aria-label="Images and items">
+                @for (m of zw.antwort.matches; track m.asset) {
+                  <li [class.offen]="!wahlFuer(m.asset)">
+                    <span class="bname">{{ m.name }}</span>
+                    @if (m.candidates.length > 1) {
+                      <select [attr.aria-label]="'Item for ' + m.name" (change)="waehleFuer(m.asset, $any($event.target).value)">
+                        <option value="">{{ m.candidates.length }} items fit — pick one</option>
+                        @for (c of m.candidates; track c.id) { <option [value]="c.id" [selected]="wahlFuer(m.asset) === c.id">{{ c.name }}{{ c.layers.length ? ' · ' + c.layers.join(', ') : '' }}</option> }
+                      </select>
+                    } @else {
+                      <nw-wahl [wert]="wahlFuer(m.asset) ?? ''" (wertChange)="waehleFuer(m.asset, $event)" [arten]="['Item']" [label]="'Item for ' + m.name" [anlegbar]="false" />
+                    }
+                  </li>
+                }
+              </ul>
+              <span class="dim">{{ zugeordnet().length }} of {{ zw.antwort.matches.length }} have an item.</span>
+              <button type="button" (click)="zuweisen()" [disabled]="arbeitet() || !zugeordnet().length || !formEbenen().length">Assign {{ zugeordnet().length }}</button>
+            }
+            <button type="button" class="leise" (click)="zuweisung.set(null)">Close</button>
           </div>
         }
         @if (tokenFuer(); as ids) {
@@ -364,6 +410,16 @@ export class Galerie {
   protected readonly hochladungen = signal<Hochladung[]>([]);
   protected readonly STAND_TEXT: Record<Hochladung['stand'], string> = { waiting: 'waiting', uploading: 'uploading…', done: 'done', failed: 'failed' };
   protected readonly gescheitert = computed(() => this.hochladungen().filter((h) => h.stand === 'failed'));
+  /** Was dieser Lauf hochgeladen hat — für „Assign to items". */
+  protected readonly hochgeladen = computed(() => this.hochladungen().flatMap((h) => (h.stand === 'done' && h.id ? [h.id] : [])));
+  /** Die Zuweisung an Gegenstände: Vorschlag des Servers und je Bild die Wahl. */
+  protected readonly zuweisung = signal<{ ids: string[]; antwort: BildZuordnung | null; wahl: Record<string, string> } | null>(null);
+  protected readonly formEbenen = signal<{ id: string; name: string }[]>([]);
+  protected readonly formEbene = signal('');
+  protected readonly zugeordnet = computed(() => {
+    const z = this.zuweisung();
+    return z ? Object.entries(z.wahl).filter(([, item]) => !!item).map(([asset, item]) => ({ asset, item })) : [];
+  });
   protected readonly hochZaehler = computed(() => {
     const h = this.hochladungen();
     const fertig = h.filter((x) => x.stand === 'done').length;
@@ -626,6 +682,49 @@ export class Galerie {
       await this.hole(this.frage(), 0);
     } catch (e) {
       this.problem.set(e instanceof ApiError ? e.message : 'Undo failed.');
+    }
+  }
+
+  protected wahlFuer(asset: string): string | null {
+    return this.zuweisung()?.wahl[asset] || null;
+  }
+  protected waehleFuer(asset: string, item: string | null): void {
+    const z = this.zuweisung();
+    if (z) this.zuweisung.set({ ...z, wahl: { ...z.wahl, [asset]: item ?? '' } });
+  }
+
+  /** „Assign to items…": der Server schlägt je Bild vor, eindeutige sind vorgewählt. */
+  protected async zuweisenAuf(ids: string[]): Promise<void> {
+    if (!ids.length) return;
+    this.problem.set(null);
+    this.zuweisung.set({ ids, antwort: null, wahl: {} });
+    try {
+      const [antwort, formen] = await Promise.all([this.api.matchShapeImages(ids), this.api.shapeOverview(true)]);
+      const ebenen = formen.layers.filter((l) => l.writable).map((l) => ({ id: l.id, name: l.name }));
+      this.formEbenen.set(ebenen);
+      if (!ebenen.some((l) => l.id === this.formEbene())) this.formEbene.set(formen.target ?? ebenen[0]?.id ?? '');
+      const wahl = Object.fromEntries(antwort.matches.filter((m) => m.candidates.length === 1).map((m) => [m.asset, m.candidates[0]!.id]));
+      this.zuweisung.set({ ids, antwort, wahl });
+    } catch (e) {
+      this.zuweisung.set(null);
+      this.problem.set(e instanceof ApiError ? e.message : 'The items could not be looked up — reload and try again.');
+    }
+  }
+
+  protected async zuweisen(): Promise<void> {
+    const paare = this.zugeordnet();
+    if (!paare.length) return;
+    this.arbeitet.set(true);
+    this.problem.set(null);
+    try {
+      const r = await this.api.assignShapeImages(this.formEbene() || null, paare);
+      const ebene = this.formEbenen().find((l) => l.id === r.layer)?.name ?? 'the inventory layer';
+      this.ergebnis.set({ text: `Assigned ${paare.length} ${paare.length === 1 ? 'image' : 'images'} in ${ebene} (${r.items.added} new, ${r.items.changed} changed).`, lauf: null });
+      this.zuweisung.set(null);
+    } catch (e) {
+      this.problem.set(e instanceof ApiError ? e.message : 'Assigning failed — reload and try again.');
+    } finally {
+      this.arbeitet.set(false);
     }
   }
 

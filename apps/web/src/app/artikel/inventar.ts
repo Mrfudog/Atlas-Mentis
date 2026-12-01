@@ -21,6 +21,9 @@ import {
   itemShape,
   loadStage,
   moveHeld,
+  mergeHeld,
+  sameKindHeld,
+  splitHeld,
   parseContainerTemplate,
   pieceInShape,
   pieceZone,
@@ -330,6 +333,7 @@ interface Ziel {
                 <button type="button" class="stueck" [class.zieht]="zug()?.key === p.key"
                         [attr.aria-pressed]="p.key === wahl()"
                         [title]="darf() && regel() === 'grid' ? 'Drag it into the grid, or pick it and tap a cell' : p.name"
+                        [attr.data-stueck]="p.key"
                         (pointerdown)="ziehAn($event, p)" (click)="klickVor(p)">
                   <span class="punkt" [style.background]="p.farbe"></span>{{ p.name }}
                   @if (p.qty !== 1) { <span class="qty">×{{ p.qty }}</span> }
@@ -337,6 +341,7 @@ interface Ziel {
                 <a class="auf" [routerLink]="['/artikel', p.item]" [nwQuick]="p.item" aria-label="Open article">↗</a>
                 @if (darf()) {
                   <button type="button" class="klein" (click)="verstauen(p)">Stow</button>
+                  <ng-container *ngTemplateOutlet="stapel; context: { $implicit: p }" />
                   <ng-container *ngTemplateOutlet="wohin; context: { $implicit: p }" />
                   <button type="button" class="klein" (click)="wegAuf(p, 'discard')">Discard</button>
                   <button type="button" class="klein" (click)="wegAuf(p, 'sell')">Sell</button>
@@ -374,7 +379,7 @@ interface Ziel {
         }
         <div class="raster" role="grid" [attr.aria-label]="'Grid of ' + name()" [attr.data-inv]="inventar().id"
              [style.grid-template-columns]="'repeat(' + kiste().w + ', var(--zelle))'"
-             [style.--zelle]="'min(2.1rem, calc((100cqw - ' + (kiste().w * 2 + 2) + 'px) / ' + kiste().w + '))'">
+             [style.--zelle]="'min(var(--zellmax, 2.1rem), calc((100cqw - ' + (kiste().w * 2 + 2) + 'px) / ' + kiste().w + '))'">
           @for (z of zellen(); track z.key) {
             <button type="button" class="zelle" [attr.data-x]="z.x" [attr.data-y]="z.y"
                     [class.zu]="!z.offen && !formModus() && !blattRaster()" [class.gesperrt]="!z.offen && !formModus() && blattRaster()"
@@ -448,7 +453,7 @@ interface Ziel {
               <span class="punkt" [style.background]="p.farbe"></span>
               <span class="kopf">
               <span class="titel">
-              <button type="button" class="nennen" (click)="waehle(p.key)" [attr.aria-pressed]="p.key === wahl()">{{ p.name }}</button>
+              <button type="button" class="nennen" [attr.data-stueck]="p.key" (click)="waehle(p.key)" [attr.aria-pressed]="p.key === wahl()">{{ p.name }}</button>
               @if (p.qty !== 1) { <span class="qty">×{{ p.qty }}</span> }
               </span>
               <span class="angaben">
@@ -474,6 +479,7 @@ interface Ziel {
             @if (p.key === wahl() && darf()) {
               <li class="aktionen">
                 <label>Qty <input type="number" min="1" [value]="p.qty" (change)="menge(p, $any($event.target).value)" [disabled]="!!p.reserviert" /></label>
+                <ng-container *ngTemplateOutlet="stapel; context: { $implicit: p }" />
                 <label>Reach
                   <select (change)="setze(p, { tier: $any($event.target).value })">
                     @for (t of tiers; track t) { <option [value]="t" [selected]="t === p.tier">{{ t }}</option> }
@@ -553,6 +559,23 @@ interface Ziel {
       }
       @if (hinweis(); as h) { <p class="fehler" role="alert">{{ h }}</p> }
     </div>
+
+    <!-- Stapel teilen und zusammenführen (Basil, 01.12.2026): teilen mit Anzahl, zusammen mit
+         jedem Stapel gleicher Art in diesem Inventar — auch durch Ziehen auf den anderen Stapel. -->
+    <ng-template #stapel let-p>
+      @if (!p.reserviert && !p.slot) {
+        <span class="stapel" role="group" [attr.aria-label]="'Stack of ' + p.name">
+          @if (p.qty > 1) {
+            <label>Split off <input type="number" min="1" [max]="p.qty - 1" [value]="teilMenge(p)"
+                                    (change)="teilen.set({ key: p.key, n: +$any($event.target).value })" [attr.aria-label]="'How many of ' + p.name + ' to split off'" /></label>
+            <button type="button" class="klein" (click)="teilenAus(p)">Split</button>
+          }
+          @for (g of gleiche(p); track g.key) {
+            <button type="button" class="klein" (click)="zusammen(p, g)" [title]="'Adds ' + p.qty + ' to that stack; it keeps its place'">Merge with {{ g.name }} ×{{ g.qty }}{{ g.wo }}</button>
+          }
+        </span>
+      }
+    </ng-template>
 
     <!-- Wohin ein Stück wandern kann (REQ-183): die Gruppe immer als Knopf, die übrigen Ziele
          (Mitglieder, Behälter) als Knöpfe, solange es wenige sind, sonst als Auswahl. -->
@@ -808,9 +831,15 @@ interface Ziel {
     .wohin .wlbl { color: var(--dim); font-size: 0.85rem; }
     .wohin button.gruppe { border-color: var(--accent); }
     .wohin button.vorsehen { border-style: dashed; }
+    .stapel { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+    .stapel input { width: 3.6rem; min-height: 32px; }
     .wohin select { min-height: 32px; min-width: 0; max-width: 11rem; }
     /* Am Telefon der Beutel in einer Zeile: vier gleiche Felder statt Umbruch nach dem dritten. */
     @media (max-width: 30rem) {
+      /* Am Telefon darf eine Zelle grösser werden, so weit der Kasten reicht (Basil, 01.12.2026):
+         zum Tippen sind 2.1rem zu klein, und Platz ist meist da. */
+      .raster { --zellmax: 2.9rem; }
+      .bereiche.an > .bereich { padding: 0.45rem 0.35rem; }
       .leiste .beutel { margin-left: 0; width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
       .leiste .beutel input { width: 100%; min-width: 0; }
     }
@@ -1355,17 +1384,19 @@ export class Inventar {
     if (!this.lage()) return [];
     const wahl = this.wahlStueck();
     const sd = this.slotDraw();
-    const gruppen = bodyPlaces(sd);
+    /* `slotLimits` (Basil, 01.12.2026): eine Halskette, wenn die Kampagne es sagt. */
+    const gruppen = bodyPlaces(sd, parsePairs(this.settings()['slotLimits']));
     const amPlatz = new Map(this.stuecke().filter((s) => s.slot && !s.offen).map((s) => [s.slot, s] as const));
     const bekannt = new Set(gruppen.flatMap((g) => g.places.map((x) => x.slot)));
     const raus = gruppen.map((g) => ({
       key: g.key,
       label: g.label,
+      row: g.row,
       places: g.places.map((x) => this.platzSicht(x.slot, x.draw, amPlatz.get(x.slot) ?? null, wahl)),
     }));
     const andere = [...amPlatz.values()].filter((s) => !bekannt.has(s.slot) && !HAND_SLOTS.includes(s.slot) && !BELT_SLOTS.includes(s.slot));
     if (andere.length) {
-      raus.push({ key: 'other', label: 'Other places', places: andere.map((s) => this.platzSicht(s.slot, sd[s.slot] ?? null, s, wahl)) });
+      raus.push({ key: 'other', label: 'Other places', row: 'other', places: andere.map((s) => this.platzSicht(s.slot, sd[s.slot] ?? null, s, wahl)) });
     }
     return raus;
   });
@@ -1753,6 +1784,16 @@ export class Inventar {
     el.addEventListener('pointercancel', ende);
   }
 
+  /** Das Stück unter dem Finger: ein Eintrag der Listen oder eine belegte Zelle dieses Rasters. */
+  private stueckUnter(unter: HTMLElement | null): Stueck | null {
+    if (!unter || !this.host.nativeElement.contains(unter)) return null;
+    const eintrag = unter.closest<HTMLElement>('[data-stueck]');
+    if (eintrag) return this.stuecke().find((s) => s.key === eintrag.dataset['stueck']) ?? null;
+    const zelle = unter.closest<HTMLElement>('[data-x]');
+    if (zelle?.closest<HTMLElement>('.raster')?.dataset['inv'] !== this.inventar().id) return null;
+    return this.zellen().find((c) => c.x === Number(zelle.dataset['x']) && c.y === Number(zelle.dataset['y']))?.stueck ?? null;
+  }
+
   /** Wo das gezogene Stück losgelassen wurde: eine Hand (T-244), eine Zelle dieses Rasters, sonst nichts. */
   private fallen(p: Stueck, x: number, y: number): void {
     const unter = document.elementFromPoint(x, y) as HTMLElement | null;
@@ -1761,6 +1802,9 @@ export class Inventar {
       if (heldPlaceOf(p.kante.props) !== hand.dataset['hand']) this.ausruesten(p, hand.dataset['hand'] as HandPlace);
       return;
     }
+    /* Auf einen Stapel gleicher Art gezogen: zusammenführen (Basil, 01.12.2026) — in der Liste oder im Raster. */
+    const anderer = this.stueckUnter(unter);
+    if (anderer && anderer.key !== p.key && sameKindHeld(p.kante, anderer.kante, this.bestand.voll())) return void this.zusammen(p, anderer);
     const zelle = unter?.closest<HTMLElement>('[data-x]');
     const raster = zelle?.closest<HTMLElement>('.raster');
     if (!zelle || !raster || raster.dataset['inv'] !== this.inventar().id || !this.host.nativeElement.contains(raster)) return;
@@ -1768,6 +1812,49 @@ export class Inventar {
     const { gx, gy } = placeByAnchor(Number(zelle.dataset['x']), Number(zelle.dataset['y']), defaultAnchor(p.rows, p.rot ?? 0, !!p.flip));
     if (!fitsAt(this.kiste(), this.stuecke(), p, gx, gy)) return void this.hinweis.set(`${p.name} doesn’t fit there.`);
     void this.setze(p, { gx, gy, rot: p.rot ?? 0, slot: undefined, grip: undefined, tier: 'pack', unstowed: undefined });
+  }
+
+  /** Wie viel „Split off" vorschlägt: die gewählte Zahl, sonst die Hälfte. */
+  protected readonly teilen = signal<{ key: string; n: number } | null>(null);
+  protected teilMenge(p: Stueck): number {
+    const t = this.teilen();
+    return t?.key === p.key ? t.n : Math.max(1, Math.floor(p.qty / 2));
+  }
+
+  /** **Teilen** (Basil, 01.12.2026): `n` Stück gehen als eigener Stapel in die Liste, der Rest bleibt liegen. */
+  protected async teilenAus(p: Stueck): Promise<void> {
+    const inv = this.inventar();
+    const r = splitHeld(inv.relations ?? [], p.key, this.teilMenge(p), `${inv.id}~holds-${Date.now().toString(36)}`);
+    if ('refused' in r) {
+      const warum = {
+        qty: `Split off between 1 and ${p.qty - 1} of ${p.name}.`,
+        reserved: `${p.name} is reserved for a crafting order — release it first.`,
+        worn: `Take ${p.name} off first, then split it.`,
+        missing: 'It is gone — reload.',
+      };
+      return void this.hinweis.set(warum[r.refused]);
+    }
+    this.teilen.set(null);
+    await this.schreiben([{ ...inv, relations: r }]);
+  }
+
+  /** Die anderen Stapel gleicher Art in diesem Inventar (`sameKindHeld`) — dorthin lässt sich zusammenführen. */
+  protected gleiche(p: Stueck): { key: string; name: string; qty: number; wo: string; s: Stueck }[] {
+    const voll = this.bestand.voll();
+    return this.stuecke()
+      .filter((s) => s.key !== p.key && sameKindHeld(p.kante, s.kante, voll))
+      .map((s) => ({ key: s.key, name: s.name, qty: s.qty, wo: this.liegtIm(s) ? ' (in the grid)' : s.offen ? ' (not stowed)' : '', s }));
+  }
+
+  /** **Zusammenführen**: `p` geht in den anderen Stapel auf, der seinen Platz behält. */
+  protected async zusammen(p: Stueck, ziel: { key: string; name: string }): Promise<void> {
+    const inv = this.inventar();
+    const r = mergeHeld(inv.relations ?? [], p.key, ziel.key, this.bestand.voll());
+    if ('refused' in r) {
+      return void this.hinweis.set(r.refused === 'different' ? `${p.name} and ${ziel.name} are not the same kind — only equal stacks merge.` : 'It is gone — reload.');
+    }
+    this.wahl.set(null);
+    await this.schreiben([{ ...inv, relations: r.relations }]);
   }
 
   protected herausnehmen(p: Stueck): void {

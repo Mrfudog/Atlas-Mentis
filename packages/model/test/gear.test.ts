@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { assembleCarry, legacyCarrySheet } from '../src/carrySheet.js';
 import { drawStage } from '../src/inventory.js';
 import {
-  applyWear, attunedCount, attunementCheck, attunementLimit, bodyPlaceCheck, bodyPlaces, drawReason, explainCarry, wearProps,
+  applyWear, attunedCount, attunementCheck, attunementLimit, bodyPlaceCheck, bodyPlaces, drawReason, explainCarry, slotLimit, wearProps,
 } from '../src/gear.js';
 
 const ALT = { carrySquares: 'tiny:3, small:4, medium:5, large:6', carryZones: '0-1:bonus action, 2-4:action, 5-8:turn, 9-10:round' };
@@ -71,6 +71,23 @@ describe('Die Körperplätze aus dem Modul (T-365, E-153 V5)', () => {
     ]);
     expect(g.find((x) => x.key === 'ringR')!.label).toBe('Rings · right hand');
     expect(g[0]!.places[0]!.draw).toBe('action');
+  });
+
+  it('stellt einzelne Plätze hintereinander in eine Zeile (Schultern, Rüstung, Beine)', () => {
+    const g = bodyPlaces({ shoulders: 'bonus action', armor: '-', legs: 'action', ringR1: 'action', ringR2: 'action', neck1: 'action', tail: 'action' });
+    expect(g.map((x) => [x.key, x.row])).toEqual([
+      ['shoulders', 'shoulders'], ['armor', 'shoulders'], ['legs', 'shoulders'], ['ringR', 'ringR'], ['neck', 'neck'], ['tail', 'neck'],
+    ]);
+  });
+
+  it('begrenzt eine Gruppe nach slotLimits — eine Halskette, Unsinn gilt nicht', () => {
+    const g = bodyPlaces(SLOTDRAW, { neck: '1' });
+    expect(g.find((x) => x.key === 'neck')!.places.map((p) => p.slot)).toEqual(['neck1']);
+    expect(bodyPlaces(SLOTDRAW, { neck: 'viele' }).find((x) => x.key === 'neck')!.places).toHaveLength(2);
+    expect(bodyPlaces(SLOTDRAW, { neck: '' }).find((x) => x.key === 'neck')!.places).toHaveLength(2);
+    expect(bodyPlaces(SLOTDRAW, { neck: 0 }).some((x) => x.key === 'neck')).toBe(false);
+    expect(slotLimit({ ringR: '2' }, 'ringR')).toBe(2);
+    expect(slotLimit({}, 'ringR')).toBe(Number.POSITIVE_INFINITY);
   });
 
   it('ein neuer Platz in der Einstellung ist ein neuer Platz, ohne Code', () => {

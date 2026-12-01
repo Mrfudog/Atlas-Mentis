@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-01-inventory-stacks-body-images",
+      "date": "2026-12-01",
+      "title": "Inventory: split and merge stacks, one row for the body, images from the inventory layer",
+      "text": "Split a stack by a number or merge equal stacks — with a button or by dragging one onto the other. Shoulders, armor and legs share a row, a campaign sets how many necklaces (one by default), and the grid is larger on a phone. GMs assign uploaded images to items by name; the image comes from the inventory layer and the item stays unchanged.",
+      "area": "Inventory",
+      "link": "/handbook"
+    },
+    {
       "id": "2026-12-01-filter-bar-everywhere",
       "date": "2026-12-01",
       "title": "Crafting, Maps and the campaign's article list: filters as chips, in the link",

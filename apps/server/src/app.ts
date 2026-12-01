@@ -1521,6 +1521,8 @@ export function buildApp({
     if (/^\/api\/entities\/[^/]+\/enhancements(\/[^/]+)?$/.test(url) && (request.method === 'POST' || request.method === 'DELETE')) return;
     /* Die Vorgabeformen (T-394): die Route prüft die Ebene selbst (`vorgabeformen.ts`). */
     if (/^\/api\/inventory\/shapes(\/(groups|items)\/[^/]+)?$/.test(url) && request.method === 'PUT') return;
+    /* Bilder per Name zuweisen — nur ein Vorschlag, gesiebt, schreibt nichts (Basil, 01.12.2026). */
+    if (url === '/api/inventory/shapes/match-images' && request.method === 'POST') return;
     /* Den eigenen Lesestand merken (T-091): die Route schreibt nur am Konto. */
     if (/^\/api\/read\/[^/]+\/position$/.test(url) && request.method === 'PUT') return;
     /* „ready" per Knopf (REQ-237): die Route prüft je Artikel (`maySetReady`). */
@@ -2455,7 +2457,8 @@ export function buildApp({
     const vf = await vorgabeformen();
     if (!vf) return { entity: e };
     const { entity, shape } = withDefaultShape(e, vf.idx, vf);
-    if (shape.source === 'unset') return { entity };
+    /* Ein Bild aus dem Inventar-Layer zählt auch ohne Form (Basil, 01.12.2026). */
+    if (shape.source === 'unset' && !shape.image) return { entity };
     /* Der Name der Gruppe für die Herkunft am Element Shape. */
     const groupName = shape.group ? vf.idx.groups.get(shape.group)?.name : undefined;
     return { entity, shape: groupName ? { ...shape, groupName } : shape };

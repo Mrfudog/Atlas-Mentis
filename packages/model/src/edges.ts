@@ -145,7 +145,7 @@ export const EDGE_READERS: readonly EdgeReader[] = [
     area: 'stack',
     does: 'lists an item’s properties beside its shape in Item shapes, so the GM recognises which group it belongs to (T-394)',
     uses: {
-      [S + 'vorgabeformen.ts']: ['hasProperty'],
+      [S + 'vorgabeformen.ts']: ['hasProperty', 'inLayer', 'instanceOf'],
     },
   },
   {
