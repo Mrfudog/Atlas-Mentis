@@ -48,7 +48,7 @@ test('Play is the table: character, party with folding members, party inventory 
   const mitglied = amTisch.locator('li', { hasText: lauf.figur.name }).first();
   await expect(mitglied).toBeVisible();
   await expect(amTisch.getByText(verborgen.name)).toBeVisible();
-  await mitglied.locator('summary').click();
+  await mitglied.locator('summary').first().click();
   /* Aufgeklappt: die Kurzansicht des Mitglieds, erst jetzt geholt. */
   await expect(mitglied.locator('nw-vorschau')).toBeVisible();
   await expect(amTisch.getByRole('link', { name: haus.name })).toBeVisible();
@@ -59,11 +59,11 @@ test('Play is the table: character, party with folding members, party inventory 
   const ihrer = spielerin.getByRole('region', { name: 'At the table' });
   await expect(ihrer.getByRole('heading', { name: 'Your character' })).toBeVisible();
   await expect(ihrer.getByLabel('Character sheet header')).toBeVisible();
-  await ihrer.getByText('Actions and quick rolls').click();
+  await ihrer.locator('details.figur > details.zug > summary').first().click();
   await expect(ihrer.locator('li', { hasText: lauf.figur.name }).first()).toContainText('you');
   await expect(ihrer.getByText(verborgen.name)).toHaveCount(0);
   await expect(ihrer.getByRole('link', { name: haus.name })).toBeVisible();
   await expect(ihrer.getByRole('link', { name: keller.name })).toHaveCount(0);
-  await ihrer.getByText('Party inventory').click();
-  await expect(ihrer.locator('details.inventar nw-verlinkt')).toBeVisible();
+  await ihrer.locator('details.gruppe > details.inventar > summary').first().click();
+  await expect(ihrer.locator('details.gruppe > details.inventar nw-verlinkt').first()).toBeVisible();
 });
