@@ -3798,7 +3798,7 @@ export const fieldGroups = {
           editOnly: true,
           facet: false,
           title: 'Item shapes',
-          description: 'Per item: its group, its reference item, its own shape or stack size.',
+          description: 'Per item: its group, its reference item, its own shape or stack size, and the inventory image that fits the shape.',
           items: { type: 'object' },
           entry: {
             type: 'object',
@@ -3809,6 +3809,8 @@ export const fieldGroups = {
               ref: { type: 'string', format: 'link', title: 'Reference item', target: { interfaces: ['Item'] } },
               rows: { type: 'array', format: 'grid', title: 'Shape', items: { type: 'string' } },
               stackSize: { type: 'number', min: 1, title: 'Stack size' },
+              /* Das Inventarbild als Beitrag dieser Ebene (Basil, 01.12.2026). */
+              image: { type: 'string', format: 'asset', title: 'Inventory image', description: 'An image that fits the shape; shown in the grid unless the item names its own.' },
             },
           },
         },

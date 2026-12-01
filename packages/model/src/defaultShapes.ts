@@ -67,6 +67,13 @@ export interface ShapeItem {
   /** Die eigene Form; `null` heisst ausdrücklich keine. */
   rows?: string[] | null;
   stackSize?: number | null;
+  /**
+   * **Das Inventarbild** (Basil, 01.12.2026): ein Asset, das der Form
+   * entspricht — der Beitrag des Inventar-Layers zu einem Gegenstand, der
+   * in einem fremden Buch steht. Gilt wie `Item.inventoryImage`, solange
+   * der Gegenstand selbst keines nennt.
+   */
+  image?: EntityId | null;
 }
 
 export interface ShapeDefaults {
@@ -101,6 +108,8 @@ export interface DefaultShape {
   ref?: EntityId;
   /** Woher der Stapel kommt, wenn nicht von derselben Stelle wie die Form. */
   stackSource?: 'item' | 'own';
+  /** Das Inventarbild aus dem Untermodul, wenn es eines nennt. */
+  image?: EntityId;
 }
 
 /** Die Karte, die das Untermodul trägt. */
@@ -166,6 +175,7 @@ function eintragLesen(roh: unknown): ShapeItem | null {
     const s = zahl(o['stackSize']);
     if (s !== null) e.stackSize = s;
   }
+  if (typeof o['image'] === 'string' && o['image']) e.image = o['image'];
   return e;
 }
 
@@ -259,7 +269,11 @@ function gold(e: Entity | undefined): number | null {
  * Ergänzungen schon darübergelegt).
  */
 export function defaultShapeOf(entity: Entity, idx: ShapeIndex, lookup: ShapeLookup): DefaultShape {
-  return aufloesen(entity, idx, lookup, 0, new Set());
+  const form_ = aufloesen(entity, idx, lookup, 0, new Set());
+  /* Das Bild nennt nur der Eintrag des Gegenstands selbst — eine Referenz
+     gibt ihre Form weiter, ihr Bild zeigte aber etwas anderes. */
+  const bild = idx.items.get(entity.id)?.image;
+  return bild ? { ...form_, image: bild } : form_;
 }
 
 function aufloesen(entity: Entity, idx: ShapeIndex, lookup: ShapeLookup, tiefe: number, gesehen: Set<EntityId>): DefaultShape {
@@ -331,6 +345,10 @@ export function withDefaultShape(entity: Entity, idx: ShapeIndex, lookup: ShapeL
     neu['stackSize'] = shape.stackSize;
     geaendert = true;
   }
+  if (shape.image && !karte['inventoryImage']) {
+    neu['inventoryImage'] = shape.image;
+    geaendert = true;
+  }
   if (!geaendert) return { entity, shape };
   return { entity: { ...entity, components: { ...(entity.components ?? {}), Item: neu } } as Entity, shape };
 }
@@ -382,6 +400,10 @@ export function stripDefaultShape(sent: Entity, stored: Entity | null | undefine
   }
   if (shape.stackSize !== null && 'stackSize' in k && zahl(vorher['stackSize']) === null && zahl(k['stackSize']) === shape.stackSize) {
     delete neu['stackSize'];
+    geaendert = true;
+  }
+  if (shape.image && k['inventoryImage'] === shape.image && !vorher['inventoryImage']) {
+    delete neu['inventoryImage'];
     geaendert = true;
   }
   if (!geaendert) return sent;
