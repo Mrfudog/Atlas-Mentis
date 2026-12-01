@@ -909,6 +909,13 @@ wiederkommen, werden sie neu geschrieben.
   beim Wechsel auf eine **andere** Seite; von einem Artikel auf seine Liste
   zurückzugehen behält ihn. Ihn auch dort zu leeren hiesse, ihn jedes Mal
   neu zu setzen.
+  **Ein Filter ist eine Facette in `f=`** (REQ-404, D109): jede Liste
+  liest und schreibt sie nur über `packages/model/src/listfilter.ts`
+  (`parseFacetTerms`, `facetTerms`, `filterDefs`), zeigt sie in der
+  `nw-filterleiste` (Zahl, Chips, Reset) und hält Art, Suche, Sortierung
+  und Facetten in der Adresse; eine Zählung in einer Übersicht ist ein
+  Link in die gefilterte Liste (`groupKeyLink`). Ein neuer Filter ist
+  ein neuer Bezug, kein neuer Parameter.
   **Filtergruppen** (T-137) sind gespeicherte Filter einer Seite, als
   Unterreiter (`?view=<id>`) und in der Kopfleiste (▾) erreichbar; die der
   Kampagne pflegt die Leitung, eigene jedes Konto (`list_filter`, nicht im

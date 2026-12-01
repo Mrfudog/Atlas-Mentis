@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { KurzLink } from '../kern/kurzansicht';
 import { Stapelfolge } from './stapelfolge';
 import { Klappleiste } from '../muster/klappleiste';
-import { areaOf } from '@nw/model';
+import { LAYER_REF, areaOf, facetTerms } from '@nw/model';
 import { Api, ApiError, type Ebenenauswahl, type KampagnenEbene, type KampagnenEbenen } from '../kern/api';
 import { Bestand } from '../kern/bestand';
 import { Session } from '../kern/session';
@@ -339,7 +339,14 @@ export function auswahlGilt(set: Pick<Ebenenauswahl, 'layers' | 'off'>, layers: 
                 @if (l.kind) {
                   {{ l.kind }} ·
                 }
-                {{ zahl(l.articles) }} {{ l.articles === 1 ? 'article' : 'articles' }}
+                <!-- Aufgeschaltet führt die Zahl in die Liste dieser Ebene (REQ-404); ausgeschaltet stünde dort nichts (T-207). -->
+                @if (l.active && l.articles) {
+                  <a [routerLink]="'/compendium'" [queryParams]="{ f: ebenenFilter(l.id) }" title="Show the articles of this layer in the Compendium"
+                    >{{ zahl(l.articles) }} {{ l.articles === 1 ? 'article' : 'articles' }}</a
+                  >
+                } @else {
+                  {{ zahl(l.articles) }} {{ l.articles === 1 ? 'article' : 'articles' }}
+                }
                 @if (l.alsoIn.length) {
                   · also in {{ l.alsoIn.join(', ') }}
                 }
@@ -997,6 +1004,11 @@ export function auswahlGilt(set: Pick<Ebenenauswahl, 'layers' | 'off'>, layers: 
   `,
 })
 export class KampagnenEbenenListe {
+  /** `f=@layer:<id>` — der Absprung aus der Zählung (REQ-404). */
+  protected ebenenFilter(id: string): string[] {
+    return facetTerms({ [LAYER_REF]: { values: [id] } });
+  }
+
   readonly kampagne = input.required<string>();
   /** Im Popup der Kopfleiste (T-143): ohne eigenen Kasten und Überschrift. */
   readonly kompakt = input(false);

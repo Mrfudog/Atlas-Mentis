@@ -214,6 +214,7 @@
         {
           "text": [
             "All images you can see. Filter by kind, tag, layer, or “unused” for images nothing refers to yet.",
+            "Search and filters stay in the address, so a copied link opens the same images; the bar above the grid shows how many match, a chip per filter and Reset.",
             "Each image names its resolution, aspect ratio, size and layer. Tags stand as badges: × removes one, “+ tag” adds one; select several images to tag them together.",
             "“Use as…” turns an image into a map (with a grid suggested from its resolution), a creature's token or a prop, and links to the result.",
             "Delete removes the selected images — or one image with 🗑 — but only those in your write layer; images from other layers are deselected, and the message says how many. Undo right after brings them back, and for 30 days they wait in Deleted; to delete the others, switch your write layer in the header.",
@@ -452,6 +453,7 @@
         {
           "text": [
             "World, Story and Rules are areas; the Compendium holds everything. Narrow the list in the sidebar by type, tag and status; the columns come from each type's overview — a place shows its type and environment, a quest its progress and reward, a faction its kind.",
+            "Every filter you set stands as a chip above the table; × removes it, Reset removes them all (type, search and filters — columns and filter group stay). Search, sort and filters stay in the address, so a copied link opens the same list. A link from another page, such as a count under Campaign › Visibility, can arrive with a layer set: it narrows the list to that layer and shows as a chip.",
             "Above the filters, Expand all and Collapse all open and close every filter; ‹ and › go from one to the next. Which filters stand open is kept for your account, for each page and type.",
             "“Columns” picks what the table shows: any field of the type (also calculated ones), its edges, and what every row has — type, source, layers, tags, status, ID. Drag or use ↑↓ to order them.",
             "The choice is kept per page and type for your account and in the address, so a shared link shows the same table. “Reset to default” drops your choice: the campaign default shows, else the type's columns. The GM can make a choice the campaign default for everyone without their own.",
@@ -622,6 +624,7 @@
             "“Order in play” lists every layer and group in play, top first: the higher one counts where two bring a version of the same article. Drag a row by its handle (or use ↑ ↓); a group moves as a block. Drag a book out of its group, or use “Own place”, to give it its own place; “Back into …” returns it.",
             "Each row says what its place does: which articles it replaces, and where its versions lose.",
             "Visibility shows who sees what, per group: rows are groups (layer, then type — change the steps above the table), columns are Public, Table, each player and GM, each cell how many articles of the group that column sees.",
+            "The count of a group is a link: it opens the Compendium with that group's layer, type, area, tag or status set as a filter (Visibility › a book › Items → the items of that book). Groups the list cannot filter by — layer group, place — have no link. Under Layers, “N articles” of a layer in play opens its articles the same way.",
             "Pick an audience for a group, click a player's cell to show or hide the group for that player only, ↺ goes back to the layer's default. Articles with their own setting win over the group; “own” lists them, and “Follow the group” removes their setting.",
             "Below the groups, under Layers and under Visibility, “Articles and their layers” lists every article in play with its layer, the layer's publisher, its visibility and where that comes from (own setting, campaign rule, layer default). Filter by name, layer, type and visibility, sort by name, layer, type or visibility.",
             "An article in a layer you do not write — a rulebook several campaigns share — can be set here too: what you choose becomes a rule of this campaign for that one article (“campaign (this article)”), and the book stays as it is. Such a rule wins over every group; the article’s own setting still wins over it. ↺ removes it.",

@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-01-filter-bar",
+      "date": "2026-12-01",
+      "title": "Lists: one filter bar, filters in the link, counts that jump to the list",
+      "text": "The Compendium and Images show every filter as a chip with the number of matches and a Reset. Search, sort and filters now stay in the address, so a copied link opens the same list. Under Campaign › Visibility and Layers, a count is a link into the Compendium with that layer and type already set.",
+      "area": "Compendium",
+      "link": "/compendium"
+    },
+    {
       "id": "2026-11-30-crafting-learning-materials",
       "date": "2026-11-30",
       "title": "Crafting: every trade of a recipe, recipe learning, all materials, links to help sections",

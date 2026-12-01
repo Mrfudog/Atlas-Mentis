@@ -15,7 +15,7 @@ Epic: [[EP-11 Oberfläche & Navigation]]
 ## Stories
 
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
-5 Stories · 15 Punkte · 4 steht · 1 offen
+6 Stories · 23 Punkte · 4 steht · 1 teils · 1 offen
 
 | Story | Rolle | Prio | Stand |
 |---|---|---|---|
@@ -24,6 +24,7 @@ Epic: [[EP-11 Oberfläche & Navigation]]
 | [[REQ-318]] Ein Ebenenfilter, global und speicherbar | Spielleitung | 2 | steht |
 | [[REQ-386]] Suche und Filter in den Modulen | Spielleitung | 2 | offen |
 | [[REQ-396]] Globalfilter mit Campaign view und My view | Spieler | 1 | steht |
+| [[REQ-404]] Ein Filter-Baukasten für alle Listen, mit Absprung aus jeder Zählung | Spielleitung | 2 | teils |
 <!-- stories:ende -->
 
 ## Wann und von wem (T-382)
@@ -91,3 +92,27 @@ flowchart LR
 
 Offen (im PR genannt): ob ein Co-GM den Stapel der Kampagne für alle
 schalten darf — heute nein (403).
+
+## Filter-Baukasten (REQ-404, D109)
+
+Seit 01.12.2026 filtert jede Liste über **eine Form**: Facetten in `f=`
+(`Typ.feld:a|b`, `Typ.feld:1..3`, `@layer:…`, `@tag:…`, `@status:…`,
+`@added`, `@by`, `@has`), gelesen und geschrieben nur über
+`packages/model/src/listfilter.ts`. Eine Seite nimmt die gemeinsamen
+Filter (`BASE_FILTERS`) und erweitert sie (`filterDefs`); darüber steht
+die **Filterleiste** (`nw-filterleiste`: Zahl, Chips, Reset). Art, Suche,
+Sortierung und Facetten stehen in der Adresse — ein Link ist eine Liste.
+Jede **Zählung einer Übersicht** führt so in die gefilterte Liste
+(`groupKeyLink`): Visibility › Ebene › Art → `/compendium?type=…&f=@layer:…`,
+Layers › „N articles“ → die Ebene. Teil 1: Kompendium, Medien, Herkünfte,
+Suche, Absprung aus Visibility und Layers. Bestandsaufnahme, Konzept und
+die übrigen Teile: `docs/vorschlaege/Filter-Baukasten.md`.
+
+```mermaid
+flowchart LR
+  U[Übersicht: Zählung] -->|groupKeyLink| A[Adresse: type, q, sort, f=]
+  A -->|listStateFromParams| Z[Zustand der Liste]
+  Z --> L[nw-filterleiste: Zahl, Chips, Reset]
+  Z -->|f=| S[GET /api/list: parseFacetTerms]
+  S -->|gesiebte Zeilen und Facetten| Z
+```
