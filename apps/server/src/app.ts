@@ -2133,7 +2133,11 @@ export function buildApp({
       /* Herkunft (T-382): Zeiten aus dem ungesiebten Bestand, wer hinzufügte
          neben dem Konto. Nur für Zeilen, die ohnehin dastehen. */
       const [creators, konten] = await Promise.all([repo.creators(), repo.listUsers()]);
+      /* Statblöcke je Kreatur, ungesiebt und einmal gesammelt (REQ-405): nur für das Bild der Zeile. */
+      const boegenJe = new Map<string, Entity[]>();
+      for (const e of stand.alle) for (const r of e.relations ?? []) if (r.type === 'belongsTo') (boegenJe.get(r.to) ?? boegenJe.set(r.to, []).get(r.to)!).push(e);
       const herkunft = {
+        statblocks: (id: string) => boegenJe.get(id) ?? [],
         times: (id: string) => {
           const e = stand.map.get(id);
           return e ? { createdAt: e.createdAt, updatedAt: e.updatedAt } : undefined;
@@ -4260,6 +4264,11 @@ export function buildApp({
         if (!schema) continue;
         const karte: Record<string, unknown> = {};
         for (const [k, p] of Object.entries(schema.properties ?? {})) {
+          /* **Keine Stufe aus der Feldvorgabe** (REQ-405): `audience: public`
+             ausdrücklich geschrieben schlug jede Regel der Kampagne, jede
+             Vorgabe der Ebene und der Art — ein neuer Statblock war für alle
+             offen. Sagt der Artikel nichts, sagt es seine Gruppe. */
+          if (t === 'Visibility' && k === 'audience') continue;
           if (!p.derived && p.default !== undefined && !optionen.ohneVorgabe?.includes(`${t}.${k}`)) karte[k] = structuredClone(p.default);
         }
         if (Object.keys(karte).length || (schema.required ?? []).length) components[t] = karte;

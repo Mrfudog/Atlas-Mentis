@@ -19,6 +19,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { inKampagne } from './figurenzuteilung.js';
 import {
+  LAYER_RELEASES,
+  type LayerRelease,
   AUDIENCE_ORDER,
   applyTransform,
   applyVisibilityChange,
@@ -277,7 +279,7 @@ export function registerSichtbarkeit(app: FastifyInstance, deps: SichtbarkeitDep
    * Listen die Freigaben. Sagt eine Regel danach nichts mehr, fällt sie
    * weg („zurück zur Vorgabe der Ebene").
    */
-  app.put<{ Params: { c: string }; Body: { id?: unknown; audience?: unknown; show?: unknown; hide?: unknown; revision?: unknown } }>(
+  app.put<{ Params: { c: string }; Body: { id?: unknown; audience?: unknown; release?: unknown; show?: unknown; hide?: unknown; revision?: unknown } }>(
     '/api/campaigns/:c/visibility/rules',
     async (request, reply) => {
       const z = await zugang(request, reply, true);
@@ -289,6 +291,11 @@ export function registerSichtbarkeit(app: FastifyInstance, deps: SichtbarkeitDep
       if (b.audience !== undefined && b.audience !== null && !STUFEN.includes(b.audience as Audience)) {
         return nein(reply, 400, `audience: eine von ${STUFEN.join(', ')} oder null.`);
       }
+      /* Die Freigabe einer Ebene (REQ-405): nur an `layer:<id>`. */
+      if (b.release !== undefined && b.release !== null) {
+        if (!LAYER_RELEASES.includes(b.release as LayerRelease)) return nein(reply, 400, `release: eine von ${LAYER_RELEASES.join(', ')} oder null.`);
+        if (!b.id.startsWith('layer:') || b.id.includes('|')) return nein(reply, 400, 'release gilt nur für eine Ebene (layer:<id>).');
+      }
       /* T-449: auf den frischen Stand gerechnet und gegen seine Revision
          geschrieben; kommt eine zweite Regel dazwischen, einmal neu. */
       const regelId = b.id;
@@ -299,6 +306,8 @@ export function registerSichtbarkeit(app: FastifyInstance, deps: SichtbarkeitDep
         const neu: VisibilityRule = { ...(alt ?? { id: regelId }) };
         if (b.audience === null) delete neu.audience;
         else if (b.audience !== undefined) neu.audience = b.audience as Audience;
+        if (b.release === null) delete neu.release;
+        else if (b.release !== undefined) neu.release = b.release as LayerRelease;
         const show = liste(b.show);
         const hide = liste(b.hide);
         if (show !== undefined) {
@@ -309,7 +318,7 @@ export function registerSichtbarkeit(app: FastifyInstance, deps: SichtbarkeitDep
           if (hide.length) neu.hide = hide;
           else delete neu.hide;
         }
-        const sagt = !!(neu.audience || neu.show?.length || neu.hide?.length);
+        const sagt = !!(neu.audience || neu.release || neu.show?.length || neu.hide?.length);
         const danach = [...regeln.filter((r) => r.id !== b.id), ...(sagt ? [neu] : [])];
         const geschrieben: Entity = {
           ...kampagne,

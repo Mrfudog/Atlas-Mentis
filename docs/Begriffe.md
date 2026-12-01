@@ -1323,6 +1323,18 @@ den niemand eingestuft hat, ist offen — wer etwas verbergen will, sagt es,
 und nicht umgekehrt. Andersherum wäre die halbe Kampagne unsichtbar, und
 niemand wüsste, warum.
 
+**Ausser die Art sagt es** (REQ-405). Eine Falle — und wo die Verwaltung
+es einschaltet, ein Statblock — ist Werkzeug der Leitung; sie einzeln zu verbergen
+hiesse, tausende Artikel anzufassen und beim nächsten Import wieder. Darum
+trägt die Art eine Vorgabe (`defaultAudience`), und sie steht **unter**
+allem, was jemand bewusst gesagt hat: dem Feld, der Regel der Kampagne,
+der Ebene. Der Statblock einer Spielerfigur ist ihr Bogen und so offen wie
+sie. Und eine Ebene lädt man wie ein Modul: **Loaded** für die Leitung,
+**Released** für die Spielenden ohne das, was die Art zurückhält, **All**
+mit allem. Was eine Gruppe von Spielenden braucht (die Tiergestalten eines
+Druiden), gibt man über eine Marke oder eine regelbasierte Collection frei
+— so kommt auch die Tiergestalt mit, die morgen eingelesen wird.
+
 Die vier Stufen von aussen nach innen:
 
 - **`public`** — jedes Konto.

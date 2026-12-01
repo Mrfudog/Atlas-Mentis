@@ -177,6 +177,32 @@ export function collectionMemberIds(
     .map((e) => e.id);
 }
 
+/**
+ * **In welchen Collections ein Artikel steht** (REQ-405): nach ihrer Regel
+ * oder von Hand (`inCollection`), ohne `exclude` — dieselbe Frage wie
+ * `collectionMemberIds`, aber vom Artikel aus und ohne Obergrenze. So wird
+ * eine Collection ein Merkmal der Sichtbarkeit (`collection:<id>`): eine
+ * regelbasierte Collection „Druid: wild shapes" freigeben gibt jede
+ * Tiergestalt frei, auch die, die morgen dazukommt.
+ */
+export function collectionsOf(
+  registry: Pick<Registry, 'interfaces'>,
+  entities: ReadonlyMap<string, Entity>,
+): (e: Entity) => string[] {
+  const sammlungen: { c: Entity; regel: CollectionQuery | null }[] = [];
+  for (const e of entities.values()) {
+    if (typeChain(registry, primaryInterface(e)).includes('Collection')) sammlungen.push({ c: e, regel: collectionRuleQuery(e) });
+  }
+  return (e) => {
+    if (!sammlungen.length || isInstance(e)) return [];
+    const vonHand = new Map<string, boolean>();
+    for (const r of e.relations ?? []) if (r.type === IN_COLLECTION) vonHand.set(r.to, r.props?.['exclude'] === true);
+    return sammlungen
+      .filter(({ c, regel }) => c.id !== e.id && vonHand.get(c.id) !== true && (vonHand.get(c.id) === false || (!!regel && passtZurRegel(registry, regel, e))))
+      .map(({ c }) => c.id);
+  };
+}
+
 /** Trifft die Regel diesen Artikel? Eine Bedingung, die sich nicht lesen lässt, gilt nicht. */
 function passtZurRegel(registry: Pick<Registry, 'interfaces'>, q: CollectionQuery, e: Entity): boolean {
   if (q.of?.length) {

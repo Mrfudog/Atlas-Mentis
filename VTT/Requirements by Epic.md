@@ -137,7 +137,7 @@ Was eine Kante bedeutet und bewirkt; Typdiagramm und Graph. — [[F-008 Kanten v
 
 ## EP-02 Zugang & Betrieb
 
-51 Stories · 165 Punkte · 28 steht · 8 teils · 12 offen · 1 ersetzt · 2 verworfen — [[EP-02 Zugang & Betrieb]]
+52 Stories · 170 Punkte · 28 steht · 9 teils · 12 offen · 1 ersetzt · 2 verworfen — [[EP-02 Zugang & Betrieb]]
 
 ### F-010 Anmeldung & Konten
 
@@ -174,6 +174,7 @@ Wer einen Artikel sieht (audience, revealedTo, hiddenFrom) und welche Felder dar
 | [[REQ-351]] | Wissen über Herkunft, Hintergrund, Klasse und Talent | Spielleitung | 1 | 3 | steht |
 | [[REQ-352]] | Reiter Knowledge am Artikel | Spielleitung | 1 | 3 | steht |
 | [[REQ-353]] | Die Seite eines Wissens zeigt alles, was es vereint | Spieler | 1 | 3 | steht |
+| [[REQ-405]] | Sichtbarkeit je Art, Freigabe je Ebene und über Collections | Spielleitung | 1 | 5 | teils |
 | [[REQ-040]] | Wissen zuteilen | Spielleitung | 2 | 3 | steht |
 | [[REQ-156]] | Sichtbarkeit vererben | – | 2 | 2 | verworfen |
 | [[REQ-177]] | Einzelne Felder freigeben | Spielleitung | 2 | 3 | steht |

@@ -1052,12 +1052,37 @@ und deren `Faction` (`memberOf`) — einen Schritt weit.
 
 `hiddenFrom` schlägt `revealedTo` schlägt `audience`. **Sagt der Artikel
 keine Stufe, sagt es seine Gruppe** (T-252, E-098): erst die Regel der
-laufenden Kampagne, dann die Vorgabe seiner Ebene, dann `public`.
+laufenden Kampagne, dann die Vorgabe seiner Ebene, dann die **Vorgabe
+seiner Art** (REQ-405), dann `public`.
 
 | Wo | Feld | Bedeutung |
 |---|---|---|
 | Kampagne | `VisibilityRules.visibilityRules` | je Gruppe eine Regel `{id, audience?, show?, hide?}` — `id` ist der Schlüssel der Gruppe aus den Transformationen (`layer:dnd\|type:Spell`, T-253), `show`/`hide` nennen Träger |
 | Ebene | `Layer.defaultAudience` | die Vorgabe für ihre Artikel (nicht die Sichtbarkeit der Ebene selbst); liegt ein Artikel in mehreren Ebenen, gilt die engste |
+| Art | `InterfaceDef.defaultAudience` (Spalte `default_audience`, Migration 179) | die Vorgabe der Art, geerbt die `extends`-Kette hoch; `defaultAudienceExcept` nennt eine Kante und Arten, an denen sie nicht gilt (`belongsTo` → `PlayerCharacter`, über `follows` auch das Gefolge) |
+| Kampagne, je Ebene | `VisibilityRules.visibilityRules[].release` an `layer:<id>` | die Freigabe wie ein Modul: `loaded` (nur Leitung), `released` (die Art entscheidet, auch gegen eine Vorgabe der Ebene), `all` (alles, auch Statblocks) |
+
+**Vorgabe je Art und Freigabe je Ebene** (REQ-405, Leitung 1.12.2026):
+Die Gefahr ist `gm`. Szenen nicht: Sitzung, Ablauf und Leseansicht
+zeigen sie den Spielenden; ob sie bei der Leitung bleiben, sagt eine
+umstellbare Regel `type:Scene` der Kampagne. Am Statblock steht nur die Ausnahme bereit
+(der einer Spielerfigur und, über `follows`, der ihres Gefolges folgt
+ihr); seine Vorgabe `gm` schaltet die Verwaltung ein, denn ein
+verborgener Statblock verbirgt auch sein Token auf der Karte. **Ein neuer
+Artikel trägt keine Stufe aus der Feldvorgabe**: `audience: public`
+ausdrücklich geschrieben schlug jede Regel und jede Vorgabe. **Eigenes sieht man immer**: die
+Vorgabe der Art gilt nicht für Artikel in `Viewer.own`. Die Begegnung
+trägt keine Vorgabe, weil ihre Spielinstanz der Tracker der Spielenden
+ist. Das Bild einer Kreatur aus ihrem Statblock bleibt sichtbar, auch
+wenn der Statblock es nicht ist (`ListProvenance.statblocks`); das Bild
+selbst siebt der Server weiter. Eine Ebene „wie ein Modul in Fantasy
+Grounds": **Loaded** heisst geladen, die Spielenden sehen nichts;
+**Released** gibt frei, was die Art offen lässt; **All** teilt alles.
+Eine genauere Regel (`layer:<id>|type:Statblock`) geht der Freigabe vor.
+Das Merkmal **Collection** (`collection:<id>`, `collectionsOf`) gibt die
+Mitglieder einer Collection frei, nach ihrer Regel und von Hand: eine
+regelbasierte Collection „Druid: wild shapes" teilt jede Tiergestalt,
+auch die, die morgen dazukommt.
 
 **Ein Eintrag je Artikel** (T-401, E-162 a, REQ-401): `article:<id>` im
 selben Regelwerk. So entscheidet die Leitung über einen einzelnen Artikel
@@ -1078,7 +1103,8 @@ flowchart LR
   F["Feld am Artikel<br/>Visibility"] -->|sagt nichts| E["Eintrag der Kampagne<br/>article:&lt;id&gt;"]
   E -->|sagt nichts| M["Merkmal, genaueste zuerst<br/>layer|type, relation, tag …"]
   M -->|sagt nichts| L["Vorgabe der Ebene<br/>Layer.defaultAudience"]
-  L -->|sagt nichts| P["public"]
+  L -->|sagt nichts| T["Vorgabe der Art<br/>InterfaceDef.defaultAudience"]
+  T -->|sagt nichts| P["public"]
 ```
 
 Von mehreren Regeln gilt **die genaueste, die für diesen Betrachter etwas
@@ -1092,7 +1118,7 @@ trifft nie. Gesetzt wird in der Übersicht der Kampagnenseite (Reiter
 Visibility, `GET /api/campaigns/:c/visibility`, `PUT …/visibility/rules`,
 `POST …/visibility/follow`), die je Gruppe und Spalte zählt, woher die
 Stufe kommt (`effectiveAudience`: `article`, `campaign`, `layer`,
-`default`), und Artikel mit eigenem Feld als Ausnahmen zeigt.
+`type`, `default`), und Artikel mit eigenem Feld als Ausnahmen zeigt.
 **Ein ausdrücklich gesetztes `audience`, auch `public`, ist ein eigenes
 Feld** und schlägt jede Regel — „Follow the group" nimmt es weg. Die
 Stufen sind die Zeile `Audience` (seit drei Felder sie brauchen).
@@ -2947,7 +2973,7 @@ Erzeugt aus `packages/registry` — nicht von Hand ändern:
 [Artikeltypen.md](Artikeltypen.md) neu.
 
 <!-- register:anfang -->
-Stand 2026-11-30: 68 Artikelarten, 28 Grundtypen, 83 Kantenarten, 9 Aufzählungszeilen, 14 Einheiten, 6 Variablen.
+Stand 2026-12-01: 68 Artikelarten, 28 Grundtypen, 83 Kantenarten, 9 Aufzählungszeilen, 14 Einheiten, 6 Variablen.
 
 ### Grundtypen
 

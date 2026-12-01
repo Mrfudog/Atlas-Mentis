@@ -144,6 +144,11 @@ export interface ListProvenance {
   creators?: ReadonlyMap<string, string>;
   /** Konto-Id → Name. */
   users?: ReadonlyMap<string, string>;
+  /** **Die Statblöcke einer Kreatur, ungesiebt** (REQ-405): nur für ihr
+   *  Bild. Ein Statblock ist für Spielende oft verborgen (Vorgabe der Art),
+   *  das Porträt der Kreatur gehört aber zu ihr — ob das Bild selbst
+   *  sichtbar ist, prüft `bildVon` weiter über das Gesiebte. */
+  statblocks?: (creatureId: string) => Entity[];
 }
 
 export interface ListIndex {
@@ -239,8 +244,9 @@ export function buildListIndex(
      Version zu nennen, und die Statblöcke einer Kreatur — beides aus dem
      Gesiebten, also nichts, was der Betrachter nicht sähe. */
   const byId = new Map(visible.map((e) => [e.id, e]));
-  const statblocks = (id: string) =>
-    (ein.get(id) ?? []).filter((k) => k.type === 'belongsTo').map((k) => byId.get(k.from)).filter((x): x is Entity => !!x);
+  const statblocks =
+    herkunft.statblocks ??
+    ((id: string) => (ein.get(id) ?? []).filter((k) => k.type === 'belongsTo').map((k) => byId.get(k.from)).filter((x): x is Entity => !!x));
 
   const rows: IndexZeile[] = [];
   for (const e of visible) {

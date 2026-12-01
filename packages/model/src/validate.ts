@@ -197,6 +197,9 @@ export const InterfaceDefSchema = z.object({
   markerView: z.enum(['symbol', 'name', 'image', 'card']).optional(),
   /* Das Icon der Art (T-461): ein Name aus dem Katalog, geerbt. */
   icon: z.string().optional(),
+  /* Vorgabe der Sichtbarkeit je Art (REQ-405, Migration 179). */
+  defaultAudience: z.enum(['public', 'campaign', 'players', 'gm']).optional(),
+  defaultAudienceExcept: z.object({ relation: z.string(), types: z.array(z.string()), through: z.string().optional() }).optional(),
 });
 
 export const EnumDefSchema = z.object({
