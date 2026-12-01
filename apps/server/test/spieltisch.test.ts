@@ -38,6 +38,7 @@ const artikel: Entity[] = [
   art('sess_now', 'Session', 'Session 2', { components: { Time: { sort: 2 }, Session: { activeMap: 'map_a', activeScene: 'scene_a' } } }),
   art('board_a', 'Board', 'Clues', { relations: [{ id: 'b~1', type: 'partOf', to: 'sess_now', props: {} }] }),
   art('board_gm', 'Board', 'GM notes', { components: geheim, relations: [{ id: 'bg~1', type: 'partOf', to: 'sess_now', props: {} }] }),
+  art('board_camp', 'Board', 'Alpha campaign board', { relations: [{ id: 'bc~1', type: 'partOf', to: 'camp_a', props: {} }] }),
   art('street', 'Place', 'Lantern Row'),
   art('tavern', 'Place', 'The Lantern', { components: { Place: { stage: 2 } }, relations: [{ id: 't~1', type: 'ownedBy', to: 'party', props: {} }, { id: 't~2', type: 'partOf', to: 'street', props: {} }] }),
   art('cellar', 'Place', 'Hidden cellar', { components: geheim, relations: [{ id: 'ce~1', type: 'ownedBy', to: 'pc_rook', props: {} }] }),
@@ -57,7 +58,8 @@ describe('GET /api/play/table', () => {
       id: 'sess_now', name: 'Session 2',
       map: { id: 'map_a', name: 'Harbour map' }, encounter: null, scene: { id: 'scene_a', name: 'At the docks' },
     });
-    expect(a.boards.map((b) => b.name)).toEqual(['Clues', 'GM notes']);
+    /* Die der Sitzung zuerst, dann das der Kampagne — die Bühne nimmt das erste. */
+    expect(a.boards.map((b) => `${b.name}:${b.of}`)).toEqual(['Clues:session', 'GM notes:session', 'Alpha campaign board:campaign']);
     expect(a.characters).toEqual([]);
     expect(a.parties).toHaveLength(1);
     expect(a.parties[0]).toMatchObject({ id: 'party', name: 'Lantern Band', inventory: { id: 'inv', name: 'Band chest' } });
@@ -74,7 +76,7 @@ describe('GET /api/play/table', () => {
     expect(a.leads).toBe(false);
     expect(a.characters).toEqual([{ id: 'pc_sela', name: 'Sela' }]);
     expect(a.parties[0]!.members.map((m) => `${m.name}${m.own ? '*' : ''}`)).toEqual(['Sela*', 'Rook']);
-    expect(a.boards.map((b) => b.name)).toEqual(['Clues']);
+    expect(a.boards.map((b) => b.name)).toEqual(['Clues', 'Alpha campaign board']);
     expect(a.holdings.map((h) => h.id)).toEqual(['tavern']);
     const text = JSON.stringify(a);
     for (const nie of ['Hidden ally', 'GM notes', 'Hidden cellar']) expect(text).not.toContain(nie);
@@ -84,7 +86,7 @@ describe('GET /api/play/table', () => {
     const t = await tisch({ kampagne: 'camp_a', artikel, konten });
     const a = await t.json<PlayTable>('Mira', 'GET', '/api/play/table?session=sess_old');
     expect(a.session).toMatchObject({ id: 'sess_old', map: null, scene: null });
-    expect(a.boards).toEqual([]);
+    expect(a.boards.map((b) => b.of)).toEqual(['campaign']);
     expect((await t.als(null, 'GET', '/api/play/table')).statusCode).toBe(401);
   });
 });

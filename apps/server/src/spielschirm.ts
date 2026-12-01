@@ -74,7 +74,8 @@ export interface PlayTable {
   campaign: Kurz | null;
   leads: boolean;
   session: (Kurz & { map: Kurz | null; encounter: Kurz | null; scene: Kurz | null }) | null;
-  boards: Kurz[];
+  /** Boards der Sitzung zuerst (`of: 'session'`), dann das der Kampagne — die Bühne von Play nimmt das erste. */
+  boards: (Kurz & { of: 'session' | 'campaign' })[];
   /** Die Figuren dieses Kontos in dieser Kampagne. */
   characters: Kurz[];
   parties: (Kurz & { inventory: Kurz | null; members: (Kurz & { own: boolean; type: string })[] })[];
@@ -175,7 +176,7 @@ export function registerSpielschirm(app: FastifyInstance, deps: SpielschirmDeps)
     const sitzung =
       sichtbareSitzungen.find((e) => e.id === request.query.session) ?? sichtbareSitzungen.find(laeuft) ?? sichtbareSitzungen[0] ?? null;
     let session: PlayTable['session'] = null;
-    let boards: Kurz[] = [];
+    let boards: PlayTable['boards'] = [];
     if (sitzung) {
       const st = sessionState(sitzung) as { activeMap?: unknown; activeEncounter?: unknown; activeScene?: unknown };
       const ids = [st.activeMap, st.activeEncounter, st.activeScene].filter((x): x is string => typeof x === 'string');
@@ -186,7 +187,11 @@ export function registerSpielschirm(app: FastifyInstance, deps: SpielschirmDeps)
       const zweit = new Map((await sieve(request, [...ids.map((i) => stand.map.get(i)).filter((x): x is Entity => !!x), ...bretter], stand.map)).map((e) => [e.id, e]));
       const k2 = (id: unknown): Kurz | null => (typeof id === 'string' && zweit.has(id) ? { id, name: entityName(zweit.get(id)) } : null);
       session = { id: sitzung.id, name: entityName(sitzung), map: k2(st.activeMap), encounter: k2(st.activeEncounter), scene: k2(st.activeScene) };
-      boards = bretter.filter((b) => zweit.has(b.id)).map((b) => ({ id: b.id, name: entityName(b) })).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+      const vonSitzung = (b: Entity) => (b.relations ?? []).some((r) => r.type === 'partOf' && r.to === sitzung.id);
+      boards = bretter
+        .filter((b) => zweit.has(b.id))
+        .map((b) => ({ id: b.id, name: entityName(b), of: vonSitzung(b) ? ('session' as const) : ('campaign' as const) }))
+        .sort((a, b) => Number(a.of === 'campaign') - Number(b.of === 'campaign') || a.name.localeCompare(b.name, 'de'));
     }
 
     /* Die eigenen Figuren: die das Konto führt und die in dieser Kampagne stehen. */
