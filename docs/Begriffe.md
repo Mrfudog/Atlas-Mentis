@@ -3703,3 +3703,13 @@ Frage („weiss sie es?") und kein zweites Feld.
 der Holzschnitzer wie der Zauberstabmacher. Der Beruf, den das Rezept
 nennt, steht vorn; dazu zählt jeder, der sein Werkzeug führt — gerechnet,
 damit ein neuer Beruf seine Rezepte bekommt, ohne dass jemand sie anfasst.
+
+### Eine Ausbaustufe ist ein Rezept, ohne dass sie eines wird (Handwerk 3b)
+
+Die Stufen der Allee verlangen Gold und Material wie ein Rezept, und die
+Leitung will sie unter den Rezepten eines Berufs sehen. Eine Kopie als
+`Recipe` wäre die zweite Stelle für dieselben Kosten — ändert jemand die
+Stufe, stimmt das Rezept nicht mehr. Also hängt die Stufe mit `partOf` am
+Beruf, und die Rezeptliste liest sie mit. Ergebnis und Probe hat sie
+nicht; gebaut wird sie weiter in der Besitzübersicht.
+

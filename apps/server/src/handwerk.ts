@@ -99,6 +99,8 @@ import {
   LAYER_RELATION,
   materialBalance,
   isRawMaterial,
+  recipeHours,
+  resolvedStack,
   partiesOf as gruppenDerKampagne,
   workshopTrades,
   type BoardHolding,
@@ -542,20 +544,101 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
   }
 
   /** **Ein Beruf:** seine Werkzeuge, seine Rezepte und was sie an Material brauchen. */
+  /**
+   * **Ausbaustufen als Rezepte eines Berufs** (Handwerk 3b, Leitung 1.12.):
+   * eine Stufe (`BuildingStage`, REQ-400), die mit `partOf` an einem Beruf
+   * hängt, steht in seiner Rezeptliste — mit ihrem Material (`needs`) und
+   * ihrem Gold, ohne Probe und Ergebnis. Die Stufe bleibt die eine Stelle
+   * für Kosten und Voraussetzungen; ein Rezept daneben wäre die zweite.
+   */
+  async function stufenZeilen(request: FastifyRequest, berufe: Entity[], stand: Stand, registry: Registry) {
+    const ids = new Set(berufe.map((b) => b.id));
+    const roh_ = stand.alle.filter(
+      (e) => typeChain(registry, primaryInterface(e)).includes('BuildingStage') && (e.relations ?? []).some((r) => r.type === 'partOf' && ids.has(r.to)),
+    );
+    const stufen = await sieve(request, roh_, stand.map);
+    const ziele = new Set<string>();
+    for (const st of stufen) for (const k of st.relations ?? []) if (k.type === 'needs') ziele.add(k.to);
+    const sichtbar = new Map(
+      (await sieve(request, [...ziele].map((i) => stand.map.get(i)).filter((x): x is Entity => !!x), stand.map)).map((e) => [e.id, e]),
+    );
+    return stufen.map((st) => {
+      const tradeIds = (st.relations ?? []).filter((r) => r.type === 'partOf' && ids.has(r.to)).map((r) => r.to);
+      const beruf = berufe.find((b) => b.id === tradeIds[0]);
+      const karte = (st.components?.['BuildingStage'] ?? {}) as Record<string, unknown>;
+      const gold = typeof karte['gold'] === 'number' ? karte['gold'] : null;
+      return {
+        id: st.id,
+        name: entityName(st),
+        trade: beruf ? entityName(beruf) : '',
+        ...(beruf ? { tradeId: beruf.id } : {}),
+        tradeIds,
+        tools: beruf ? tradeTools(beruf) : [],
+        ability: '',
+        dc: null as number | null,
+        time: '',
+        days: null as number | null,
+        checks: null as number | null,
+        yields: null,
+        needs: (st.relations ?? [])
+          .filter((k) => k.type === 'needs' && sichtbar.has(k.to))
+          .map((k) => ({ item: k.to, name: entityName(sichtbar.get(k.to)) || k.to, qty: Math.max(1, Number(k.props?.['qty']) || 1) })),
+        /** Eine Ausbaustufe, kein Rezept: ohne Probe, mit Gold. */
+        stage: true as const,
+        ...(gold !== null ? { gold } : {}),
+      };
+    });
+  }
+
+  /**
+   * **Wie der Beruf funktioniert** (Handwerk 3b, nach dem Aufbau des KCC):
+   * die Regel, aus der er stammt (`variantOf` auf einen Regelartikel, etwa
+   * das Kapitel des Buchs), und was seine Rezepte verlangen — Attribute,
+   * Spanne des DC, Spanne der Dauer. Gerechnet aus den gezeigten Zeilen.
+   */
+  async function berufAnleitung(request: FastifyRequest, beruf: Entity, zeilen: { ability: string; dc: number | null; time: string; days: number | null }[], stand: Stand) {
+    const quelleId = (beruf.relations ?? []).find((r) => r.type === 'variantOf')?.to;
+    const [quelle] = quelleId && stand.map.get(quelleId) ? await sieve(request, [stand.map.get(quelleId)!], stand.map) : [];
+    const dcs = zeilen.map((z) => z.dc).filter((x): x is number => x !== null);
+    const stunden = zeilen.map((z) => recipeHours(z)).filter((x): x is number => x !== null);
+    return {
+      ...(quelle ? { rule: { id: quelle.id, name: entityName(quelle) } } : {}),
+      abilities: [...new Set(zeilen.map((z) => z.ability).filter(Boolean))].sort(),
+      dc: dcs.length ? { min: Math.min(...dcs), max: Math.max(...dcs) } : null,
+      hours: stunden.length ? { min: Math.min(...stunden), max: Math.max(...stunden) } : null,
+    };
+  }
+
   async function berufSicht(request: FastifyRequest, beruf: Entity, stand: Stand, registry: Registry) {
     const { rezepte, berufe } = handwerksArtikel(stand, registry);
     const gesiebt = await sieve(request, recipesOfTrade(rezepte, beruf), stand.map);
-    const zeilen = await rezeptZeilen(request, recipesOfTrade(gesiebt, beruf), berufe, stand);
+    const zeilen = [
+      ...(await rezeptZeilen(request, recipesOfTrade(gesiebt, beruf), berufe, stand)),
+      ...(await stufenZeilen(request, [beruf], stand, registry)),
+    ];
     /* Das Material aus dem, was die Zeilen zeigen — nicht aus dem Rohbestand. */
     const namen = new Map(zeilen.flatMap((z) => z.needs.map((n) => [n.item, n.name] as const)));
     /* Nur eigentliche Materialien (Handwerk 3); ein Schwert als Bestandteil steht in der Zutatenliste des Rezepts. */
     const materials = materialsOf(gesiebt)
       .filter((m) => namen.has(m.item) && echtesMaterial(registry, stand.map.get(m.item)))
       .map((m) => ({ ...m, name: namen.get(m.item) ?? m.item }));
+    /* Das Material der Ausbaustufen zählt mit (Handwerk 3b). */
+    const stufenStoffe = new Map<string, { item: string; name: string; recipes: number; qty: number }>();
+    for (const z of zeilen) {
+      if (!('stage' in z)) continue;
+      for (const n of z.needs) {
+        if (!echtesMaterial(registry, stand.map.get(n.item))) continue;
+        const m = materials.find((x) => x.item === n.item) ?? stufenStoffe.get(n.item) ?? { item: n.item, name: n.name, recipes: 0, qty: 0 };
+        m.recipes += 1;
+        m.qty += n.qty;
+        if (!materials.includes(m as (typeof materials)[number])) stufenStoffe.set(n.item, m);
+      }
+    }
     return {
       trade: { id: beruf.id, name: entityName(beruf), tools: await werkzeugVerweise(request, tradeTools(beruf), stand, registry) },
+      guide: await berufAnleitung(request, beruf, zeilen, stand),
       recipes: zeilen,
-      materials,
+      materials: [...materials, ...stufenStoffe.values()].sort((a, b) => b.recipes - a.recipes || a.name.localeCompare(b.name)),
     };
   }
 
@@ -736,14 +819,18 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
     const kennerDerLeitung = leitung && rules.learning !== 'all'
       ? [...figuren].map((id) => ({ id, k: kenntnis(stand.map.get(id)!, stand, registry, kampagne, berufe) }))
       : [];
-    const recipes = (await rezeptZeilen(request, bekannt, sichtbareBerufe, stand)).map((z) => {
-      const roh_ = stand.map.get(z.id) ?? nachId.get(z.id)!;
-      return {
-        ...z,
-        source: quelle(nachId.get(z.id)!),
-        ...(leitung && rules.learning !== 'all' ? { knownBy: kennerDerLeitung.filter((x) => x.k(roh_)).map((x) => x.id) } : {}),
-      };
-    });
+    const recipes = [
+      ...(await rezeptZeilen(request, bekannt, sichtbareBerufe, stand)).map((z) => {
+        const roh_ = stand.map.get(z.id) ?? nachId.get(z.id)!;
+        return {
+          ...z,
+          source: quelle(nachId.get(z.id)!),
+          ...(leitung && rules.learning !== 'all' ? { knownBy: kennerDerLeitung.filter((x) => x.k(roh_)).map((x) => x.id) } : {}),
+        };
+      }),
+      /* Ausbaustufen eines Berufs (Handwerk 3b): man lernt sie nicht, man baut sie. */
+      ...(await stufenZeilen(request, sichtbareBerufe, stand, registry)).map((z) => ({ ...z, source: '' })),
+    ];
 
     const beschreibung = (e: Entity): string => {
       const d = e.components?.['Description']?.['description'];
@@ -884,10 +971,47 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
           trades: [...new Set([...(x?.trades ?? []), ...genannt])],
         };
       })
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .sort((a, b) => a.name.localeCompare(b.name))
+      /* Gleicher Name, gleiche Art: ein Eintrag (Handwerk 3b) — ein Regelwerk bringt „Parts" zweimal. */
+      .reduce<{ item: string; name: string; rarity?: string; kind?: string; recipes: string[]; trades: string[]; also?: string[] }[]>((raus, m) => {
+        const da = raus.find((x) => x.name.toLowerCase() === m.name.toLowerCase() && (x.kind ?? '') === (m.kind ?? '') && (x.rarity ?? '') === (m.rarity ?? ''));
+        if (!da) return [...raus, m];
+        da.recipes = [...new Set([...da.recipes, ...m.recipes])];
+        da.trades = [...new Set([...da.trades, ...m.trades])];
+        da.also = [...(da.also ?? []), m.item];
+        return raus;
+      }, []);
+
+    /* **Das Konzept zuerst** (Handwerk 3b, Aufbau wie das KCC): je Ebene im
+       Stapel, die Crafting nach Play bringt, ihre Einleitung — die Regel,
+       deren Name „Introduction" oder „Overview" sagt — und ihre übrigen
+       Regeln als Verweise. Der Text kommt aus der Ebene (auf dev das
+       Regelwerk), nie aus dem Repository. */
+    const konzept = [];
+    for (const ebene of kampagne ? resolvedStack(stand.map, kampagne) : []) {
+      const play = ebene.components?.['Layer']?.['play'];
+      if (!Array.isArray(play) || !play.includes('crafting')) continue;
+      const regelnRoh = stand.alle.filter(
+        (e) => primaryInterface(e) === 'Rule' && (e.relations ?? []).some((r) => r.type === LAYER_RELATION && r.to === ebene.id),
+      );
+      const regeln = (await sieve(request, regelnRoh, stand.map)).sort((a, b) => entityName(a).localeCompare(entityName(b)));
+      const intro = regeln.find((r) => /introduction|overview/i.test(entityName(r)));
+      const text = (e: Entity | undefined) => {
+        const d = e?.components?.['Description']?.['description'];
+        return typeof d === 'string' ? d.trim() : '';
+      };
+      if (!intro && !text(ebene) && !regeln.length) continue;
+      konzept.push({
+        layer: { id: ebene.id, name: entityName(ebene) },
+        text: text(intro) || text(ebene),
+        ...(intro ? { intro: { id: intro.id, name: entityName(intro) } } : {}),
+        rules: regeln.filter((r) => r !== intro).map((r) => ({ id: r.id, name: entityName(r) })),
+      });
+    }
 
     return {
       campaign: kampagne ? { id: kampagne.id, name: entityName(kampagne) } : null,
+      concept: konzept,
       leitet: leitung,
       learning: rules.learning,
       /** Gilt die Ebene „Recipe learning"? (Handwerk 2) */

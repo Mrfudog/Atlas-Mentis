@@ -1,6 +1,6 @@
 import { Component, computed, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { arrangeRecipes, yieldDiffers, type FilterChip, type RecipeGroup, type RecipeSort } from '@nw/model';
+import { arrangeRecipes, hoursLabel, yieldDiffers, type FilterChip, type RecipeGroup, type RecipeSort } from '@nw/model';
 import type { HandwerkRezept, HandwerkUebersicht } from '../kern/api';
 import { KurzLink } from '../kern/kurzansicht';
 import { Filterleiste } from '../muster/filterleiste';
@@ -21,6 +21,18 @@ import { Filterleiste } from '../muster/filterleiste';
     <section class="uebersicht" [attr.aria-label]="s.kind === 'trade' ? 'Trade overview' : 'Can craft'">
       @switch (s.kind) {
         @case ('trade') {
+          <!-- Wie der Beruf funktioniert (Handwerk 3b, Aufbau wie im KCC): Regel, Werkzeug, Proben, Dauer. -->
+          @if (s.guide; as gd) {
+            <section class="anleitung" aria-label="How this trade works">
+              <h3>How it works</h3>
+              <dl>
+                @if (gd.abilities.length) { <dt>Check</dt><dd>{{ gd.abilities.join(', ').toUpperCase() }} with the trade’s tool</dd> }
+                @if (gd.dc; as dc) { <dt>Difficulty</dt><dd>DC {{ dc.min === dc.max ? dc.min : dc.min + '–' + dc.max }}</dd> }
+                @if (gd.hours; as h) { <dt>Time</dt><dd>{{ dauer(h.min) }}{{ h.min === h.max ? '' : ' to ' + dauer(h.max) }} per recipe</dd> }
+              </dl>
+              @if (gd.rule; as rg) { <p><a [routerLink]="['/artikel', rg.id]" [nwQuick]="rg.id">Read the rules: {{ rg.name }}</a></p> }
+            </section>
+          }
           <h3>Recipes</h3>
           <p class="kopf">
             @if (s.trade.tools.length) {
@@ -101,6 +113,7 @@ import { Filterleiste } from '../muster/filterleiste';
             <li [class.ungelernt]="r.learned === false">
               <span class="name">
                 <a [routerLink]="['/artikel', r.id]" [nwQuick]="r.id">{{ r.name }}</a>
+                @if (r.stage) { <small class="marke">building stage</small> }
                 @if (r.learned === true) { <small class="marke">learned</small> }
                 @if (r.learned === false) { <small class="marke">not learned</small> }
               </span>
@@ -112,7 +125,7 @@ import { Filterleiste } from '../muster/filterleiste';
                   <small class="ertrag">{{ y.rarity }}</small>
                 }
               }
-              <span class="probe">{{ probe(r) }}</span>
+              <span class="probe">{{ probe(r) }}@if (r.gold !== undefined) { {{ probe(r) ? ' · ' : '' }}{{ r.gold }} gp }</span>
               @if (s.kind !== 'trade' && r.trade) {
                 <span class="beruf">@if (r.tradeId) { <a [routerLink]="['/artikel', r.tradeId]">{{ r.trade }}</a> } @else { {{ r.trade }} }</span>
               }
@@ -146,6 +159,9 @@ import { Filterleiste } from '../muster/filterleiste';
     h3, h4 { margin: .8rem 0 .4rem; }
     h4 small { font-weight: normal; }
     .untergruppe { margin: .9rem 0 .2rem; font-size: 1em; color: var(--heading); }
+    .anleitung dl { display: grid; grid-template-columns: max-content 1fr; gap: .15rem .8rem; margin: .3rem 0; }
+    .anleitung dt { font-weight: 600; }
+    .anleitung dd { margin: 0; }
     .untergruppe small { font-weight: normal; }
     .hinweis, small { color: var(--dim); }
     .kopf { margin: .2rem 0 .6rem; }
@@ -179,6 +195,10 @@ export class Handwerksuebersicht {
   protected geordnet(zeilen: HandwerkRezept[]) {
     const g = this.gefiltert(zeilen);
     return g.length ? arrangeRecipes(g, this.sortierung(), this.gruppierung()) : [];
+  }
+
+  protected dauer(h: number): string {
+    return hoursLabel(h);
   }
 
   protected anders(r: HandwerkRezept): boolean {

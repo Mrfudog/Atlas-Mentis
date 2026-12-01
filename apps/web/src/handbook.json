@@ -536,6 +536,20 @@
           ]
         },
         {
+          "heading": "Building stages as recipes",
+          "text": [
+            "To show the stages of a street’s buildings among the recipes of a trade, open a building stage, add the edge “part of” to the trade (for example Construction) and save.",
+            "The stage then stands on the trade’s page and in the recipe search, marked building stage, with its gold and the materials it needs. Developing the building still happens on the street’s holdings."
+          ]
+        },
+        {
+          "heading": "Giving a trade its rules text",
+          "text": [
+            "To make a trade’s page explain itself, write its text into the trade’s description and add the edge “variant of” to the rule it comes from, such as the book’s chapter on the trade.",
+            "How it works then links to that rule and sums up the check, DC and time of the trade’s recipes."
+          ]
+        },
+        {
           "heading": "More to come",
           "text": [
             "Further workflows are being written; until then each page’s help in the chapter Pages describes its steps."

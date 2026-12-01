@@ -537,6 +537,9 @@ export interface HandwerkRezept {
   needs: { item: string; name: string; qty: number }[];
   /** Ob die Figur es gelernt hat — nur an einer Figur, für Leitung und Führende. */
   learned?: boolean;
+  /** Eine Ausbaustufe als Rezept ihres Berufs (Handwerk 3b): ohne Probe, mit Gold. */
+  stage?: true;
+  gold?: number;
 }
 export interface HandwerkWerkzeug {
   name: string;
@@ -547,6 +550,13 @@ export type HandwerkUebersicht =
   | {
       kind: 'trade';
       trade: { id: string; name: string; tools: HandwerkWerkzeug[] };
+      /** Wie der Beruf funktioniert (Handwerk 3b): die Regel, aus der er stammt, und was seine Rezepte verlangen. */
+      guide?: {
+        rule?: { id: string; name: string };
+        abilities: string[];
+        dc: { min: number; max: number } | null;
+        hours: { min: number; max: number } | null;
+      };
       recipes: HandwerkRezept[];
       materials: { item: string; name: string; recipes: number; qty: number }[];
     }
@@ -597,6 +607,8 @@ export interface Spieltisch {
 /** `GET /api/crafting/overview` — das Handwerks-Dashboard (REQ-401, vorgeschlagen). */
 export interface HandwerkDashboard {
   campaign: { id: string; name: string } | null;
+  /** Das Konzept zuerst (Handwerk 3b): je Ebene, die Crafting bringt, ihre Einleitung und ihre Regeln. */
+  concept?: { layer: { id: string; name: string }; text: string; intro?: { id: string; name: string }; rules: { id: string; name: string }[] }[];
   leitet: boolean;
   /** Wie Blaupausen gelernt werden (T-280): `all`, `taught`, `rarity`. */
   learning: string;
@@ -605,7 +617,7 @@ export interface HandwerkDashboard {
   /** Die Figuren am Tisch — nur für die Leitung, zum Beibringen. */
   table?: { id: string; name: string }[];
   /** Alle Materialien (Handwerk 2): jedes Material im Stapel und was ein sichtbares Rezept braucht. */
-  catalog: { item: string; name: string; rarity?: string; kind?: string; recipes: string[]; trades: string[] }[];
+  catalog: { item: string; name: string; rarity?: string; kind?: string; recipes: string[]; trades: string[]; also?: string[] }[];
   /** Die eigenen Figuren — wer fertigen kann. */
   actors: { id: string; name: string }[];
   trades: { id: string; name: string; tools: string[]; description: string; recipes: number }[];

@@ -382,7 +382,8 @@
           "text": [
             "On a recipe, “Start crafting” makes a crafting order. Its material stays reserved in the inventory of the character and the party until the order ends.",
             "“Work a day” advances an order. Where the recipe asks for a check, “Roll check” rolls a d20 plus the crafter's bonus from their statblock (ability, tool proficiency) on the server, into the order's log; or enter a total you rolled at the table. The GM accepts or rejects the result. How long crafting takes and what it costs are the campaign's rules.",
-            "On a trade, the recipes can be sorted by name, difficulty (DC), duration or number of ingredients and grouped by effect (what the result is), ingredient, DC or duration. A result is shown beside the recipe only when it has another name."
+            "On a trade, the recipes can be sorted by name, difficulty (DC), duration or number of ingredients and grouped by effect (what the result is), ingredient, DC or duration. A result is shown beside the recipe only when it has another name.",
+            "A trade explains itself: its text, How it works (check, DC and time of its recipes, a link to the rule it comes from) and its recipes. A building stage that is part of the trade stands among them, with its gold and materials instead of a check."
           ]
         },
         {
@@ -775,6 +776,7 @@
         {
           "heading": "Trades",
           "text": [
+            "The page starts with how crafting works: the introduction of the layer that brings crafting to Play, with links to its other rules. Below it the trades.",
             "Crafting stands in the bar of Play when a layer of the campaign brings it (In Play on the layer, such as a crafting book).",
             "Everything about crafting in the running campaign on one page, in two tabs: Overview and Materials. Trades are tiles, drawn from the Trade articles — open one for its page with tools, recipes and materials. + New trade creates a Trade article; a new trade needs no code.",
             "A recipe belongs to the trade it names and to every trade practised with the tool it asks for, so one recipe can count for two trades. A tile shows a workshop of the party’s holdings when its name or bonus names the trade or one of its tools.",
