@@ -20,6 +20,7 @@ import { ueberschriftAnker } from '../kern/hilfe';
 import { Api, ApiError, type HandwerkDashboard } from '../kern/api';
 import { KurzLink } from '../kern/kurzansicht';
 import { Wahl } from '../artikel/wahl';
+import { Text } from '../artikel/text';
 import { PlayLeiste } from '../karten/play-leiste';
 
 type Rezept = HandwerkDashboard['recipes'][number];
@@ -47,7 +48,7 @@ const MATERIAL_FORM: PlainQueryForm<keyof MaterialQuery> = { keys: ['text', 'rar
 
 @Component({
   selector: 'nw-handwerk',
-  imports: [Filterleiste, PlayLeiste, RouterLink, KurzLink, Wahl],
+  imports: [Filterleiste, PlayLeiste, RouterLink, KurzLink, Wahl, Text],
   template: `
     <div class="wrap">
       <!-- Play als Sammlung der Dashboards der aufgeschalteten Ebenen (D106). -->
@@ -70,6 +71,19 @@ const MATERIAL_FORM: PlainQueryForm<keyof MaterialQuery> = { keys: ['text', 'rar
           <a routerLink="/crafting" [queryParams]="{ tab: 'materials' }" queryParamsHandling="merge" [class.an]="reiter() === 'materials'" [attr.aria-current]="reiter() === 'materials' ? 'page' : null">Materials ({{ d.catalog.length }})</a>
         </nav>
         @if (reiter() === 'overview') {
+        <!-- Das Konzept zuerst, dann die Berufe (Handwerk 3b, Aufbau wie im KCC). Der Text kommt aus der Ebene, nie aus dem Code. -->
+        @for (k of d.concept ?? []; track k.layer.id) {
+          <section class="konzept" [attr.aria-label]="'How crafting works: ' + k.layer.name">
+            <details open>
+              <summary><h2>How crafting works <small>{{ k.layer.name }}</small></h2></summary>
+              @if (k.text) { <nw-text [text]="k.text" /> }
+              <p class="weiter">
+                @if (k.intro; as i) { <a [routerLink]="['/artikel', i.id]">{{ i.name }}</a> }
+                @for (r of k.rules; track r.id) { <a [routerLink]="['/artikel', r.id]" [nwQuick]="r.id">{{ r.name }}</a> }
+              </p>
+            </details>
+          </section>
+        }
         <section aria-labelledby="h-berufe">
           <h2 id="h-berufe">Trades <a class="hilfe" routerLink="/handbook" [fragment]="hilfe('page-crafting', 'Trades')" aria-label="Help on trades">?</a></h2>
           <div class="kacheln">
@@ -229,7 +243,7 @@ const MATERIAL_FORM: PlainQueryForm<keyof MaterialQuery> = { keys: ['text', 'rar
                     <small class="ertrag">{{ y.rarity }}</small>
                   }
                 }
-                <span class="probe">{{ probe(r) }}</span>
+                <span class="probe">@if (r.stage) { <small class="marke">building stage</small> }{{ probe(r) }}@if (r.gold !== undefined) { {{ r.gold }} gp }</span>
                 <!-- Alle Berufe des Rezepts (Handwerk 2): der genannte und die mit seinem Werkzeug. -->
                 @if (r.tradeIds.length) {
                   <span class="beruf">
@@ -237,7 +251,7 @@ const MATERIAL_FORM: PlainQueryForm<keyof MaterialQuery> = { keys: ['text', 'rar
                   </span>
                 } @else if (r.trade) { <span class="beruf">{{ r.trade }}</span> }
                 @if (r.source) { <span class="quelle">{{ r.source }}</span> }
-                <button type="button" class="leise klein" (click)="oeffneNeu(r)" [attr.aria-label]="'Use ' + r.name + ' as template'">Use as template</button>
+                @if (!r.stage) { <button type="button" class="leise klein" (click)="oeffneNeu(r)" [attr.aria-label]="'Use ' + r.name + ' as template'">Use as template</button> }
                 <!-- Wer es kennt, und Beibringen (Handwerk 2) — nur die Leitung. -->
                 @if (r.knownBy && d.table; as tisch) {
                   <span class="kenner">
@@ -389,6 +403,12 @@ const MATERIAL_FORM: PlainQueryForm<keyof MaterialQuery> = { keys: ['text', 'rar
     .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .8rem; }
     .kachel { display: flex; flex-direction: column; gap: .25rem; padding: .8rem; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; color: var(--ink); text-decoration: none; min-width: 0; overflow-wrap: anywhere; }
     a.kachel:hover { background: var(--hover); }
+    .konzept { margin: 1rem 0 0; }
+    .konzept summary { cursor: pointer; list-style-position: outside; }
+    .konzept summary h2 { display: inline; border: none; }
+    .konzept summary small { font-size: .6em; color: var(--dim); font-weight: normal; }
+    .konzept .weiter { display: flex; flex-wrap: wrap; gap: .2rem .9rem; font-size: .9em; }
+    .marke { margin-right: .4rem; color: var(--dim); }
     .reiter { display: flex; gap: .2rem; margin: 1rem 0 0; border-bottom: 1px solid var(--line); }
     .reiter a { padding: .35rem .8rem; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; color: var(--ink); text-decoration: none; }
     .reiter a.an { background: var(--surface); border-color: var(--line); font-weight: 600; margin-bottom: -1px; }

@@ -282,9 +282,9 @@ export const EDGE_READERS: readonly EdgeReader[] = [
     key: 'craftingDashboard',
     label: 'Crafting dashboard',
     area: 'character',
-    does: 'gathers the crafting of the running campaign on one page (REQ-401): trades with their recipes, the recipes a player’s character knows, the running orders, the party’s workshops with a bonus that names a trade (buildings it owns), and for the GM the free materials of the party and its characters against what the recipes need; a new recipe copies the needs and yields of a template or yields the chosen item; the GM teaches a recipe by giving a character (knownBy) an information about the whole recipe, kept in the campaign layer',
+    does: 'gathers the crafting of the running campaign on one page (REQ-401): trades with their recipes, the recipes a player’s character knows, the running orders, the party’s workshops with a bonus that names a trade (buildings it owns), and for the GM the free materials of the party and its characters against what the recipes need; a new recipe copies the needs and yields of a template or yields the chosen item; the GM teaches a recipe by giving a character (knownBy) an information about the whole recipe, kept in the campaign layer; a building stage that is part of a trade is one of its recipes (gold and materials, no check), and a trade that is a variant of a rule names it under How it works (Handwerk 3b)',
     uses: {
-      [S + 'handwerk.ts']: ['knownBy', 'ownedBy'],
+      [S + 'handwerk.ts']: ['knownBy', 'ownedBy', 'partOf', 'variantOf'],
       [W + 'handwerk/handwerk.ts']: ['needs', 'yields'],
     },
   },

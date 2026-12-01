@@ -78,3 +78,21 @@ Auftrag der Leitung vom 1.12. Story über die Zentrale.
 - **Materialien** sind die Art `Material` ohne den Typ `component` (`isRawMaterial`, am Server `echtesMaterial`), dazu Materialgruppen. Der Kibbles-Import legte Waffen, Seile und Flaschen, die ein Rezept als Bestandteil verlangt, als `Material` mit `component` an; sie stehen weiter in der Zutatenliste ihres Rezepts, aber nicht mehr im Reiter Materials, im Bestand der Leitung und in der Materialliste eines Berufs.
 - **Name nur einmal:** das Ergebnis steht neben dem Rezept nur, wenn es anders heisst (`yieldDiffers`; „recipe" und eine Mehrzahl zählen nicht) — am Beruf und im Dashboard.
 - **Sortieren und gruppieren** am Beruf (`arrangeRecipes`): nach Name, DC, Dauer (`recipeHours`, ein Tag zu acht Stunden) oder Zahl der Zutaten; gruppiert nach Effekt (was das Ergebnis ist: Gegenstandstyp oder Art), Zutat (ein Rezept unter jeder), DC oder Dauer. Mit der Filterleiste aus REQ-404.
+
+## Handwerk 3b: Aufbau wie das KCC, Ausbaustufen als Rezepte (1.12.2026)
+
+Ergänzung der Leitung vom 1.12. Story über die Zentrale.
+
+- **Konzept zuerst:** Die Seite Crafting zeigt oben die Einleitung jeder Ebene im Stapel, die Crafting nach Play bringt (`Layer.play`). Das ist die Regel, deren Name „Introduction“ oder „Overview“ sagt, mit Verweisen auf die übrigen Regeln der Ebene. Danach folgen die Kacheln. Der Text kommt aus der Ebene (auf dev das Kibbles-Regelwerk), nie aus dem Repo.
+- **Der Beruf erklärt sich:** Die Beschreibung trägt den Flavor. Darunter steht „How it works“: Attribut, DC- und Zeitspanne der Rezepte sowie die Regel, aus der der Beruf stammt (`variantOf`). Danach folgen die Rezepte, sortier- und gruppierbar.
+- **Ausbaustufen als Rezepte:** Eine `BuildingStage` mit `partOf` an einem Beruf steht in seiner Rezeptliste, mit Gold und Material, ohne Probe. Die Stufe bleibt die eine Stelle für Kosten und Voraussetzungen (REQ-400). Kampagnenspezifische Stufen und der Beruf liegen in der Kampagnenebene.
+- **Gleichnamige Materialien einmal:** Der Katalog fasst Einträge mit gleichem Namen, Typ und gleicher Seltenheit zusammen (`also`).
+
+```mermaid
+flowchart LR
+  L[Ebene mit Layer.play crafting] --> I[Regel Introduction]
+  I --> C[/crafting: Konzept, dann Berufe/]
+  T[Trade] -->|variantOf| R[Regel des Berufs]
+  S[BuildingStage] -->|partOf| T
+  T --> P[/Berufsseite: Flavor, How it works, Rezepte + Stufen/]
+```

@@ -319,3 +319,70 @@ describe('Handwerk 3: nur eigentliche Materialien, Ergebnisart', () => {
   });
 });
 
+
+/* Handwerk 3b (Leitung 1.12.): Aufbau wie das KCC — Konzept aus der
+   Ebene, Anleitung am Beruf aus seiner Regel, Ausbaustufen als Rezepte
+   eines Berufs, gleichnamige Materialien einmal. Erfundene Texte. */
+describe('Handwerk 3b: Konzept, Anleitung, Ausbaustufen, Dubletten', () => {
+  beforeEach(async () => {
+    const registry = { ...seedRegistry, settings: { ...(seedRegistry.settings ?? {}), [CAMPAIGN_SETTING]: 'k' } };
+    const inEbene = (id: string) => [{ id: `${id}~l`, type: 'inLayer', to: 'buch', props: {} }];
+    const zusatz: Entity[] = [
+      { ...art('buch', 'Layer', 'Herb Book', 'layer-0009'), components: { Identity: { name: 'Herb Book', id: 'layer-0009' }, Layer: { kind: 'book', play: ['crafting'] } } },
+      art('intro', 'Rule', 'Crafting: Introduction', 'rule-0001', { components: { Description: { description: 'Gather, then brew.' } }, relations: inEbene('intro') }),
+      art('kap', 'Rule', 'Crafting: Herbalism', 'rule-0002', { components: { Description: { description: 'Herbalists brew.' } }, relations: inEbene('kap') }),
+      art('beruf', 'Trade', 'Herbalism', 'trade-0001', {
+        components: { Trade: { tools: ['Herb Kit'] }, Description: { description: 'Herbalists brew.' } },
+        relations: [{ id: 'b~v', type: 'variantOf', to: 'kap', props: {} }],
+      }),
+      art('stufe', 'BuildingStage', 'Herb garden II', 'buildingstage-0001', {
+        components: { BuildingStage: { bonus: 'Herbs +1', gold: 120 } },
+        relations: [{ id: 'st~p', type: 'partOf', to: 'beruf', props: {} }, { id: 'st~n', type: 'needs', to: 'kraut', props: { qty: 4 } }],
+      }),
+      art('p1', 'Material', 'Parts', 'material-0101', { components: { Material: { materialType: 'parts' } } }),
+      art('p2', 'Material', 'Parts', 'material-0102', { components: { Material: { materialType: 'parts' } } }),
+    ];
+    repo = new InMemoryRepository(registry, [...bestand(), ...zusatz]);
+    app = buildApp({ repo });
+    const k = (await repo.getEntity('k'))!;
+    await repo.putEntity({ ...k, relations: [...(k.relations ?? []), { id: 'k~buch', type: 'activates', to: 'buch', props: {} }] });
+    for (const id of ['salbe', 'geheim']) {
+      const r = (await repo.getEntity(id))!;
+      await repo.putEntity({ ...r, components: { ...r.components, Recipe: { ...(r.components['Recipe'] ?? {}), trade: 'Herbalism', ability: 'int', time: id === 'salbe' ? '2 hours' : '1 day' } } });
+    }
+    await repo.putUser({ id: 'u_l', name: 'leitung', passwordHash: await hashPassword(PW), isAdmin: false, actorIds: [], roles: { k: 'gm' } });
+    await repo.putUser({ id: 'u_s', name: 'spielerin', passwordHash: await hashPassword(PW), isAdmin: false, actorIds: ['f'], roles: { k: 'player' } });
+    cookies['l'] = await anmelden('leitung');
+    cookies['s'] = await anmelden('spielerin');
+  });
+
+  it('die Crafting-Seite bringt zuerst das Konzept der Ebene, die Crafting bringt', async () => {
+    for (const wer of ['l', 's']) {
+      const s = (await get(wer, '/api/crafting/overview')).json();
+      expect(s.concept).toEqual([
+        { layer: { id: 'buch', name: 'Herb Book' }, text: 'Gather, then brew.', intro: { id: 'intro', name: 'Crafting: Introduction' }, rules: [{ id: 'kap', name: 'Crafting: Herbalism' }] },
+      ]);
+    }
+  });
+
+  it('der Beruf erklärt sich: Regel, Attribut, DC- und Zeitspanne; die Ausbaustufe steht unter seinen Rezepten', async () => {
+    const r = await get('s', '/api/crafting/beruf');
+    expect(r.statusCode, r.body).toBe(200);
+    const b = r.json();
+    expect(b.guide).toEqual({ rule: { id: 'kap', name: 'Crafting: Herbalism' }, abilities: ['int'], dc: { min: 12, max: 12 }, hours: { min: 2, max: 8 } });
+    const stufe = b.recipes.find((x: { id: string }) => x.id === 'stufe');
+    expect(stufe).toMatchObject({ stage: true, gold: 120, tradeId: 'beruf', dc: null, needs: [{ item: 'kraut', qty: 4 }] });
+    expect(b.materials.find((m: { item: string }) => m.item === 'kraut').recipes).toBe(3);
+  });
+
+  it('im Dashboard zählt die Stufe für ihren Beruf; gleichnamige Materialien stehen einmal', async () => {
+    const s = (await get('l', '/api/crafting/overview')).json();
+    expect(s.trades.find((t: { id: string }) => t.id === 'beruf').recipes).toBe(3);
+    const stufe = s.recipes.find((x: { id: string }) => x.id === 'stufe');
+    expect(stufe).toMatchObject({ stage: true, tradeIds: ['beruf'], source: '' });
+    expect(stufe.knownBy).toBeUndefined();
+    const parts = s.catalog.filter((m: { name: string }) => m.name === 'Parts');
+    expect(parts).toHaveLength(1);
+    expect(parts[0].also).toEqual(['p2']);
+  });
+});

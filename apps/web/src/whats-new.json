@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-01-crafting-concept-trades",
+      "date": "2026-12-01",
+      "title": "Crafting starts with how it works; trades explain themselves",
+      "text": "The Crafting page now opens with the introduction of the crafting rules, then the trades. A trade’s page says how it works — check, DC, time and a link to its rules — and lists building stages of the street as recipes, with their gold and materials. Materials with the same name appear once.",
+      "area": "Rules",
+      "link": "/crafting"
+    },
+    {
       "id": "2026-12-01-play-alley",
       "date": "2026-12-01",
       "title": "Play › Alley: run the tavern and develop the street",
