@@ -7,6 +7,7 @@ import { Initiative } from './initiative';
 import { Karte } from './karte';
 import { Zugplaner } from './zugplaner';
 import { PlayLeiste } from './play-leiste';
+import { SpieltischTeil } from './spieltisch';
 
 /**
  * **Play › Map** (T-115, CLAUDE.md „Play ist ein Schirm"): die Karte, die
@@ -26,7 +27,7 @@ import { PlayLeiste } from './play-leiste';
  */
 @Component({
   selector: 'nw-play',
-  imports: [PlayLeiste, RouterLink, Initiative, Karte, Zugplaner],
+  imports: [SpieltischTeil, PlayLeiste, RouterLink, Initiative, Karte, Zugplaner],
   /* Würfe auf diesem Schirm gehören zur Sitzung am Tisch (T-172). */
   providers: [WurfZiel],
   template: `
@@ -111,6 +112,10 @@ import { PlayLeiste } from './play-leiste';
             }
           </ul>
         </section>
+      }
+      <!-- Der Spieltisch (01.12.2026): Figur, Gruppe, Inventar, Besitz und Boards der Sitzung. -->
+      @if (tisch() && !fehler()) {
+        <nw-spieltisch [sitzung]="tisch()?.session ?? null" />
       }
     </div>
   `,
