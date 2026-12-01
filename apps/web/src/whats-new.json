@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-01-crafting-materials-trades",
+      "date": "2026-12-01",
+      "title": "Crafting: only real materials, recipes sorted and grouped on a trade",
+      "text": "The tab Materials and a trade’s material list now show only materials — reagents, ink, hides, building materials — not the weapons or tools a recipe uses as components. On a trade, sort the recipes by DC, duration or ingredients and group them by effect, ingredient, DC or duration; a recipe’s name no longer appears twice.",
+      "area": "Rules",
+      "link": "/crafting?tab=materials"
+    },
+    {
       "id": "2026-12-01-play-table",
       "date": "2026-12-01",
       "title": "Play is a game board: the board in the middle, everything you need below",

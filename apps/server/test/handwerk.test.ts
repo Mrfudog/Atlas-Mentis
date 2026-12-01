@@ -20,7 +20,7 @@ const holds = (id: string, to: string, qty: number) => ({ id, type: 'holds', to,
 
 function bestand(kampagne: Record<string, unknown> = {}): Entity[] {
   return [
-    art('kraut', 'Item', 'Moonleaf', 'item-0001'),
+    art('kraut', 'Material', 'Moonleaf', 'item-0001', { components: { Material: { materialType: 'herb' } } }),
     art('moerser', 'Item', 'Mortar', 'item-0002'),
     art('trank', 'Item', 'Draught', 'item-0003'),
     art('salbe', 'Recipe', 'Draught recipe', 'recipe-0001', {

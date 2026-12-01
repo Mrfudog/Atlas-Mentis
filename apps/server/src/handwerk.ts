@@ -98,6 +98,7 @@ import {
   KNOWN_BY_RELATION,
   LAYER_RELATION,
   materialBalance,
+  isRawMaterial,
   partiesOf as gruppenDerKampagne,
   workshopTrades,
   type BoardHolding,
@@ -486,7 +487,13 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
           days: zahlOder(karte['days']),
           checks: zahlOder(karte['checks']),
           yields: ertrag
-            ? { id: ertrag.to, name: name(ertrag.to) || ertrag.to, rarity: String(sichtbar.get(ertrag.to)?.components?.['Item']?.['rarity'] ?? '') }
+            ? {
+                id: ertrag.to,
+                name: name(ertrag.to) || ertrag.to,
+                rarity: String(sichtbar.get(ertrag.to)?.components?.['Item']?.['rarity'] ?? ''),
+                /* Was das Ergebnis ist (Handwerk 3, Gruppe „Effect"): Gegenstandstyp, sonst die Art. */
+                kind: ergebnisArt(sichtbar.get(ertrag.to)),
+              }
             : null,
           needs: (r.relations ?? [])
             .filter((k) => k.type === 'needs' && sichtbar.has(k.to))
@@ -495,6 +502,30 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /** Was ein Ergebnis ist: `Item.itemType` (Trank, Werkzeug …), sonst die Art, wenn sie mehr sagt als „Item". */
+  function ergebnisArt(e: Entity | undefined): string {
+    if (!e) return '';
+    const t = e.components?.['Item']?.['itemType'];
+    if (typeof t === 'string' && t.trim()) return t.trim();
+    const art = primaryInterface(e);
+    return art === 'Item' ? '' : art;
+  }
+
+  /**
+   * **Ein eigentliches Material** (Handwerk 3): die Art `Material` ohne den
+   * Typ `component` — Reagenzien, Tinte, Baumaterial, Häute; dazu eine
+   * Materialgruppe (T-197), die für jedes passende Stück steht. Waffen,
+   * Seile und Flaschen, die ein Rezept als Bestandteil verlangt, nicht.
+   */
+  function echtesMaterial(registry: Registry, e: Entity | undefined): boolean {
+    if (!e) return false;
+    const kette = typeChain(registry, primaryInterface(e));
+    if (kette.includes(MATERIAL_GROUP)) return true;
+    if (!kette.includes('Material')) return false;
+    const typ = e.components?.['Material']?.['materialType'];
+    return isRawMaterial(typeof typ === 'string' ? typ : '');
   }
 
   /** Werkzeuge beim Namen, mit Id, wo dieser Betrachter einen Artikel dazu sieht. */
@@ -517,8 +548,9 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
     const zeilen = await rezeptZeilen(request, recipesOfTrade(gesiebt, beruf), berufe, stand);
     /* Das Material aus dem, was die Zeilen zeigen — nicht aus dem Rohbestand. */
     const namen = new Map(zeilen.flatMap((z) => z.needs.map((n) => [n.item, n.name] as const)));
+    /* Nur eigentliche Materialien (Handwerk 3); ein Schwert als Bestandteil steht in der Zutatenliste des Rezepts. */
     const materials = materialsOf(gesiebt)
-      .filter((m) => namen.has(m.item))
+      .filter((m) => namen.has(m.item) && echtesMaterial(registry, stand.map.get(m.item)))
       .map((m) => ({ ...m, name: namen.get(m.item) ?? m.item }));
     return {
       trade: { id: beruf.id, name: entityName(beruf), tools: await werkzeugVerweise(request, tradeTools(beruf), stand, registry) },
@@ -788,7 +820,8 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
         for (const h of stand.map.get(inv)?.relations ?? []) if (h.type === 'holds') for (const i of insideOf(h.to, stand.map)) inventare.add(i);
       }
       const bedarfe = gesiebt.map((r) => ({ id: r.id, name: entityName(r), needs: bedarf(stand.map.get(r.id) ?? r, stand.map) }));
-      const gebraucht = new Set(bedarfe.flatMap((b) => b.needs.map((n) => n.item)));
+      /* Nur eigentliche Materialien (Handwerk 3): ein Schwert als Bestandteil zählt hier nicht. */
+      const gebraucht = new Set(bedarfe.flatMap((b) => b.needs.map((n) => n.item)).filter((i) => echtesMaterial(registry, stand.map.get(i))));
       const sichtbareStoffe = new Set(
         (await sieve(request, [...gebraucht].map((i) => stand.map.get(i)).filter((x): x is Entity => !!x), stand.map)).map((e) => e.id),
       );
@@ -815,13 +848,16 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
       materials = { rows: bilanz.rows, missing, groups };
     }
 
-    /* **Die Materialien** (Handwerk 2): jedes Material im Stapel und alles,
-       was ein sichtbares Rezept braucht — mit Seltenheit, Materialart, den
-       Rezepten, die es brauchen, und deren Berufen. Für jeden, gesiebt; wie
-       viel davon da ist, sieht weiter nur die Leitung (oben). */
+    /* **Die Materialien** (Handwerk 2, 3): jedes eigentliche Material im
+       Stapel — Reagenzien, Tinte, Baumaterial, Häute; keine Waffe, die ein
+       Rezept als Bestandteil nennt (`echtesMaterial`) — mit Seltenheit,
+       Materialart, den Rezepten, die es brauchen, und deren Berufen. Für
+       jeden, gesiebt; wie viel davon da ist, sieht nur die Leitung (oben). */
     const stoffIds = new Set<string>();
-    for (const r of recipes) for (const n of r.needs) stoffIds.add(n.item);
-    for (const e of stand.alle) if (typeChain(registry, primaryInterface(e)).includes('Material') && !(e.relations ?? []).some((k) => k.type === 'instanceOf')) stoffIds.add(e.id);
+    for (const e of stand.alle) {
+      if ((e.relations ?? []).some((k) => k.type === 'instanceOf')) continue;
+      if (typeChain(registry, primaryInterface(e)).includes('Material') && echtesMaterial(registry, e)) stoffIds.add(e.id);
+    }
     const stoffe = await sieve(request, [...stoffIds].map((i) => stand.map.get(i)).filter((x): x is Entity => !!x), stand.map);
     const brauchen = new Map<string, { recipes: string[]; trades: Set<string> }>();
     for (const r of recipes) {

@@ -25,7 +25,7 @@ function bestand(): Entity[] {
     art('beruf', 'Trade', 'Herbalism', 'trade-0001', {
       components: { Trade: { tools: ['Herb Kit'] }, Description: { description: 'Brewing draughts and salves from leaves and roots.' } },
     }),
-    art('kraut', 'Item', 'Moonleaf', 'item-0001'),
+    art('kraut', 'Material', 'Moonleaf', 'item-0001', { components: { Material: { materialType: 'herb' } } }),
     art('moerser', 'Item', 'Mortar', 'item-0002'),
     art('trank', 'Item', 'Draught', 'item-0003', { components: { Item: { rarity: 'uncommon' } } }),
     art('salbe', 'Recipe', 'Draught recipe', 'recipe-0001', {
@@ -257,3 +257,65 @@ describe('Handwerk 2: Berufe, Rezepte lernen, Materialien', () => {
     expect(s.table).toBeUndefined();
   });
 });
+
+/* Handwerk 3 (Leitung 1.12.): die Materialübersicht zeigt nur eigentliche
+   Materialien, kein Schwert, das ein Rezept als Bestandteil verlangt; das
+   Ergebnis eines Rezepts sagt, was es ist (Gruppe „Effect"). */
+describe('Handwerk 3: nur eigentliche Materialien, Ergebnisart', () => {
+  beforeEach(async () => {
+    const registry = { ...seedRegistry, settings: { ...(seedRegistry.settings ?? {}), [CAMPAIGN_SETTING]: 'k' } };
+    const zusatz: Entity[] = [
+      art('schwert', 'Material', '+1 Sword', 'material-0010', { components: { Material: { materialType: 'component' } } }),
+      art('seil', 'Item', 'Rope', 'item-0020'),
+      art('tinte', 'Material', 'Ink', 'material-0011', { components: { Material: { materialType: 'ink' } } }),
+      art('trankart', 'Item', 'Potion of Mist', 'item-0021', { components: { Item: { itemType: 'potion' } } }),
+      art('veredeln', 'Recipe', 'Ennobling', 'recipe-0010', {
+        components: { Recipe: { trade: 'Herbalism' } },
+        relations: [
+          { id: 've~1', type: 'needs', to: 'schwert', props: { qty: 1 } },
+          { id: 've~2', type: 'needs', to: 'seil', props: { qty: 1 } },
+          { id: 've~3', type: 'needs', to: 'tinte', props: { qty: 2 } },
+          { id: 've~4', type: 'yields', to: 'trankart', props: {} },
+        ],
+      }),
+    ];
+    repo = new InMemoryRepository(registry, [...bestand(), ...zusatz]);
+    app = buildApp({ repo });
+    await repo.putUser({ id: 'u_l', name: 'leitung', passwordHash: await hashPassword(PW), isAdmin: false, actorIds: [], roles: { k: 'gm' } });
+    await repo.putUser({ id: 'u_s', name: 'spielerin', passwordHash: await hashPassword(PW), isAdmin: false, actorIds: ['f'], roles: { k: 'player' } });
+    cookies['l'] = await anmelden('leitung');
+    cookies['s'] = await anmelden('spielerin');
+  });
+
+  it('der Katalog und der Bestand nennen keine Bestandteile und keine gewöhnlichen Gegenstände', async () => {
+    const l = (await get('l', '/api/crafting/overview')).json();
+    const ids = l.catalog.map((m: { item: string }) => m.item).sort();
+    expect(ids).toEqual(['kraut', 'tinte']);
+    expect(l.catalog.find((m: { item: string }) => m.item === 'tinte').recipes).toEqual(['veredeln']);
+    const bestand = l.materials.rows.map((m: { item: string }) => m.item);
+    expect(bestand).toContain('tinte');
+    expect(bestand).not.toContain('schwert');
+    expect(bestand).not.toContain('seil');
+    expect(bestand).not.toContain('moerser');
+    // Die Zutatenliste des Rezepts behält alles, was es verlangt.
+    const r = l.recipes.find((x: { id: string }) => x.id === 'veredeln');
+    expect(r.needs.map((n: { item: string }) => n.item).sort()).toEqual(['schwert', 'seil', 'tinte']);
+    expect(r.yields).toMatchObject({ id: 'trankart', kind: 'potion' });
+    // Die Spielerin sieht denselben Katalog ohne Bestand.
+    const s = (await get('s', '/api/crafting/overview')).json();
+    expect(s.catalog.map((m: { item: string }) => m.item).sort()).toEqual(['kraut', 'tinte']);
+    expect(s.materials).toBeUndefined();
+  });
+
+  it('an der Berufsseite trägt das Ergebnis seine Art (für die Gruppe „Effect")', async () => {
+    await repo.putEntity(art('beruf9', 'Trade', 'Herbalism', 'trade-0009', { components: { Trade: { tools: ['Herb Kit'] } } }));
+    const r = await get('s', '/api/crafting/beruf9');
+    expect(r.statusCode, r.body).toBe(200);
+    const z = r.json().recipes.find((x: { id: string }) => x.id === 'veredeln');
+    expect(z.yields).toMatchObject({ name: 'Potion of Mist', kind: 'potion' });
+    expect(z.needs.map((n: { name: string }) => n.name).sort()).toEqual(['+1 Sword', 'Ink', 'Rope']);
+    // Die Materialliste des Berufs nennt nur eigentliche Materialien.
+    expect(r.json().materials.map((m: { item: string }) => m.item).sort()).toEqual(['kraut', 'tinte']);
+  });
+});
+

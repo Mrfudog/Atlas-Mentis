@@ -241,3 +241,136 @@ export function workshopTrades(w: WorkshopInput, trades: readonly TradeWords[]):
   };
   return trades.filter((t) => woerter(t).some((x) => heu.includes(x))).map((t) => t.id);
 }
+
+// ------------------------------------------------- Handwerk 3 (Leitung 1.12.)
+
+/**
+ * **Ist ein Gegenstand ein eigentliches Material?** (Handwerk 3) Die
+ * Materialübersicht zeigt Reagenzien, Tinte, Baumaterial, Häute — nicht
+ * Waffen, Seile oder Flaschen, die ein Rezept als Bestandteil verlangt.
+ * Der Kibbles-Import legte solche Bestandteile als `Material` mit dem Typ
+ * `component` an; sie stehen weiter in der Zutatenliste ihres Rezepts.
+ */
+export const COMPONENT_MATERIAL_TYPE = 'component';
+export function isRawMaterial(materialType: string | undefined | null): boolean {
+  return (materialType ?? '').trim().toLowerCase() !== COMPONENT_MATERIAL_TYPE;
+}
+
+const vergleichsname = (s: string | undefined | null): string =>
+  (s ?? '')
+    .toLowerCase()
+    .replace(/\(recipe\)|\brecipe\b|\bblueprint\b/g, '')
+    .replace(/[^a-z0-9]+/g, '')
+    .replace(/s$/, '');
+
+/**
+ * **Steht das Ergebnis neben dem Rezept, oder ist es dasselbe Wort?**
+ * (Handwerk 3) „Adamantine Ingot → Adamantine Ingot" sagt nichts Neues;
+ * angezeigt wird das Ergebnis nur, wenn es anders heisst — „recipe" und
+ * eine Mehrzahl-Endung zählen nicht als Unterschied.
+ */
+export function yieldDiffers(recipeName: string, yieldName: string | undefined | null): boolean {
+  if (!yieldName) return false;
+  return vergleichsname(recipeName) !== vergleichsname(yieldName);
+}
+
+/** Stunden je Einheit, für „2 hours", „1 day", „30 minutes". Ein Tag ist ein Arbeitstag zu acht Stunden. */
+const EINHEIT_STUNDEN: Record<string, number> = { minute: 1 / 60, min: 1 / 60, hour: 1, hr: 1, h: 1, day: 8, workday: 8, week: 40 };
+
+/**
+ * **Die Dauer eines Rezepts in Stunden** (Handwerk 3), zum Sortieren und
+ * Gruppieren: aus `time` („2 hours", „1 day and 4 hours"), sonst aus den
+ * Arbeitstagen (`days` × 8). Ohne Angabe `null` — nicht 0, sonst stünde
+ * das Unbekannte als Schnellstes oben.
+ */
+export function recipeHours(r: { time?: string | null; days?: number | null }): number | null {
+  const t = (r.time ?? '').toLowerCase();
+  let summe = 0;
+  let gefunden = false;
+  for (const m of t.matchAll(/(\d+(?:[.,]\d+)?)\s*(minutes?|mins?|hours?|hrs?|h|days?|workdays?|weeks?)\b/g)) {
+    const zahl = Number(m[1]!.replace(',', '.'));
+    const einheit = m[2]!.replace(/s$/, '');
+    const f = EINHEIT_STUNDEN[einheit];
+    if (f === undefined || !Number.isFinite(zahl)) continue;
+    summe += zahl * f;
+    gefunden = true;
+  }
+  if (gefunden) return Math.round(summe * 100) / 100;
+  return typeof r.days === 'number' && Number.isFinite(r.days) && r.days > 0 ? r.days * 8 : null;
+}
+
+/** Eine Zeile, die sich sortieren und gruppieren lässt. */
+export interface ArrangeableRecipe {
+  id: string;
+  name: string;
+  dc: number | null;
+  time?: string | null;
+  days?: number | null;
+  needs: readonly { item: string; name: string }[];
+  /** Was das Ergebnis ist (Art oder Gegenstandstyp) — die Gruppe „Effect". */
+  yields?: { name: string; kind?: string } | null;
+}
+
+export const RECIPE_SORTS = ['name', 'dc', 'duration', 'ingredients'] as const;
+export type RecipeSort = (typeof RECIPE_SORTS)[number];
+export const RECIPE_GROUPS = ['', 'effect', 'ingredient', 'dc', 'duration'] as const;
+export type RecipeGroup = (typeof RECIPE_GROUPS)[number];
+
+/** Eine Gruppe der Berufsübersicht. */
+export interface RecipeGroupRows<R> {
+  key: string;
+  label: string;
+  rows: R[];
+}
+
+/** Die Dauer als Wort: „2 hours", „1 day". */
+export function hoursLabel(h: number | null): string {
+  if (h === null) return 'No duration';
+  if (h < 1) return `${Math.round(h * 60)} minutes`;
+  if (h % 8 === 0 && h >= 8) return `${h / 8} day${h === 8 ? '' : 's'}`;
+  return `${h} hour${h === 1 ? '' : 's'}`;
+}
+
+/**
+ * **Sortieren und gruppieren** (Handwerk 3): nach Name, Schwierigkeit
+ * (DC), Dauer oder Zahl der Zutaten; gruppiert nach Effekt (was das
+ * Ergebnis ist), Zutat (ein Rezept steht unter jeder seiner Zutaten), DC
+ * oder Dauer. Was keinen Wert hat, steht zuletzt — in seiner eigenen
+ * Gruppe. Gleichstand ordnet der Name.
+ */
+export function arrangeRecipes<R extends ArrangeableRecipe>(rows: readonly R[], sort: RecipeSort = 'name', group: RecipeGroup = ''): RecipeGroupRows<R>[] {
+  const nachName = (a: R, b: R) => a.name.localeCompare(b.name);
+  const zahl = (v: number | null) => (v === null ? Number.POSITIVE_INFINITY : v);
+  const vergleich: Record<RecipeSort, (a: R, b: R) => number> = {
+    name: nachName,
+    dc: (a, b) => zahl(a.dc) - zahl(b.dc) || nachName(a, b),
+    duration: (a, b) => zahl(recipeHours(a)) - zahl(recipeHours(b)) || nachName(a, b),
+    ingredients: (a, b) => a.needs.length - b.needs.length || nachName(a, b),
+  };
+  const sortiert = [...rows].sort(vergleich[sort] ?? nachName);
+  if (!group) return [{ key: '', label: '', rows: sortiert }];
+  const gruppen = new Map<string, { label: string; rang: number; rows: R[] }>();
+  const dazu = (key: string, label: string, rang: number, r: R) => {
+    const g = gruppen.get(key) ?? { label, rang, rows: [] };
+    g.rows.push(r);
+    gruppen.set(key, g);
+  };
+  for (const r of sortiert) {
+    if (group === 'effect') {
+      const k = (r.yields?.kind ?? '').trim();
+      dazu(k.toLowerCase() || '~', k || 'No result type', k ? 0 : 1, r);
+    } else if (group === 'ingredient') {
+      if (!r.needs.length) dazu('~', 'No ingredients', 1, r);
+      for (const n of r.needs) dazu(n.item, n.name, 0, r);
+    } else if (group === 'dc') {
+      dazu(r.dc === null ? '~' : String(r.dc), r.dc === null ? 'No DC' : `DC ${r.dc}`, r.dc ?? Number.POSITIVE_INFINITY, r);
+    } else if (group === 'duration') {
+      const h = recipeHours(r);
+      dazu(h === null ? '~' : String(h), hoursLabel(h), h ?? Number.POSITIVE_INFINITY, r);
+    }
+  }
+  return [...gruppen.entries()]
+    .map(([key, g]) => ({ key, label: g.label, rows: g.rows, rang: g.rang }))
+    .sort((a, b) => (group === 'dc' || group === 'duration' ? a.rang - b.rang : a.rang - b.rang || a.label.localeCompare(b.label)))
+    .map(({ key, label, rows }) => ({ key, label, rows }));
+}

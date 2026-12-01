@@ -21,7 +21,7 @@ test('crafting dashboard: GM sees trades, all recipes and materials; the player 
   const beruf = await api.anlegen('leitung', 'Trade', eindeutig('Glowcraft'), {
     fields: { ...fertig, 'Trade.tools': ['Glow kit'], 'Description.description': 'Making light from moss.' },
   });
-  const moos = await api.anlegen('leitung', 'Item', eindeutig('Glow moss'), { fields: fertig });
+  const moos = await api.anlegen('leitung', 'Material', eindeutig('Glow moss'), { fields: { ...fertig, 'Material.materialType': 'reagent' } });
   const lampe = await api.anlegen('leitung', 'Item', eindeutig('Moss lamp'), { fields: { ...fertig, 'Item.rarity': 'uncommon' } });
   const wissen = await api.anlegen('leitung', 'Information', eindeutig('Lamp lore'), {
     fields: fertig,
