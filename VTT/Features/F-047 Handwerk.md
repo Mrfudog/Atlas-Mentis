@@ -70,3 +70,25 @@ flowchart LR
   R[Recipe.trade + Recipe.tool] -->|tradesOfRecipe| D
   D --> M[Reiter Materials]
 ```
+
+## Rückfragen zu Handwerk 2 (offen, 1.12.2026)
+
+Gestellt nach #496; die Antworten gehören hierher oder in die Stories, die die Zentrale anlegt. Testlink für alle: <https://dev.ttrpg.fuchsbau.io/crafting>.
+
+1. **Zählt ein Rezept für jeden Beruf mit demselben Werkzeug?** Heute ja (`tradesOfRecipe`): Rezepte mit Calligrapher's Supplies zählen für Scrollscribing *und* Runecarving, solche mit Woodcarver's Tools für Woodcarving *und* Wand Whittling.
+   - a) So lassen — ein Werkzeug öffnet alle Berufe, die es führen. *(Empfehlung: entspricht „die nötigen Trades zuweisen" ohne zweite Liste am Rezept.)*
+   - b) Nur der genannte Beruf zählt; das Werkzeug zählt nur für die Probe.
+   - c) Eine Liste von Berufen am Rezept, von Hand gepflegt.
+2. **Wie entstehen die 13 Berufe auf dev?** Das Skript `scripts/berufe-aus-rezepten.mjs --write` wurde mit 403 abgewiesen: `ready` setzt nur die Leitung, das Konto `claude` ist es nicht. Nichts wurde angelegt.
+   - a) `claude` bekommt in „Aus Nebel wacht…" die Rolle GM, dann läuft das Skript erneut. *(Empfehlung: ein Lauf, danach sofort sichtbar.)*
+   - b) Anlegen im Stand `idea`; die Leitung hebt sie in der Werkbank auf `ready`.
+   - c) Die Leitung lässt das Skript selbst laufen.
+3. **Braucht „gewöhnlich ab Beginn" eine Werkzeug-Übung?** Heute ja, wie die bisherige Seltenheitsregel; Rezepte ohne Werkzeug (Enchanting) kennt man ohne Übung.
+   - a) Mit Übung. *(Empfehlung: nur wer das Werkzeug führt, kennt seine Grundrezepte.)*
+   - b) Ohne Übung — jedes gewöhnliche Rezept ist bekannt.
+4. **Kommt Recipe learning mit dem ganzen Regelsystem Crafting?** Heute ja: wer Crafting aufschaltet, bekommt beide Mechaniken; Recipe learning lässt sich ausnehmen.
+   - a) So lassen. *(Empfehlung: ein Klick für die Runde, die Kibbles spielt.)*
+   - b) Recipe learning einzeln einschalten.
+5. **Beschreibungen der Berufe aus dem Buch?** Das Skript bringt nur Namen und Werkzeuge. Text aus dem Buch geht nur über das Paket ausserhalb des Repos (`scripts/regelwerk.mjs`).
+   - a) Mit dem Paket nachziehen (wer das Paket hat). *(Empfehlung.)*
+   - b) Ohne Beschreibung lassen.
