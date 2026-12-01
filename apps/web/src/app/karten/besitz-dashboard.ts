@@ -94,7 +94,7 @@ export class BesitzDashboard {
 
   protected readonly bringt = computed(() => !!this.schirm.da()?.dashboards.some((d) => d.key === 'holdings'));
   protected readonly orte = computed(() => this.schirm.da()?.holdings ?? []);
-  protected readonly gewaehlt = computed(() => {
+  protected readonly gewaehlt = computed<{ id: string; name: string; buildings: number } | null>(() => {
     const o = this.orte();
     return o.find((x) => x.id === this.place()) ?? o[0] ?? null;
   });

@@ -1,9 +1,11 @@
-import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { Entity } from '@nw/model';
 import { Api, ApiError, type Spieltisch } from '../kern/api';
 import { Live } from '../kern/live';
 import { Bestand } from '../kern/bestand';
+import { Spielschirm } from '../kern/spielschirm';
+import { DASHBOARD_ZIELE } from './play-leiste';
 import { Vorschau } from '../artikel/vorschau';
 import { Verlinkt } from '../artikel/verlinkt';
 import { Bogen } from '../bogen/kopf';
@@ -38,14 +40,6 @@ import { Zug } from '../bogen/zug';
             @if (s.encounter; as en) { · Encounter <a [routerLink]="['/artikel', en.id]">{{ en.name }}</a> }
           </p>
         }
-        @if (t.boards.length) {
-          <nav class="bretter" aria-label="Boards of the session">
-            @for (b of t.boards; track b.id) {
-              <a [routerLink]="['/boards', b.id]">{{ b.name }}</a>
-            }
-          </nav>
-        }
-
         <div class="raster">
           <!-- Die eigene Figur: Bogen und Zug wie auf ihrer Seite. -->
           <details class="bereich figur" [open]="true">
@@ -126,6 +120,37 @@ import { Zug } from '../bogen/zug';
               </ul>
             </details>
           }
+          <!-- Die Dashboards der Ebenen als Kacheln (D106) — dieselben wie in der Leiste oben. -->
+          @if (dashboards().length) {
+            <details class="bereich dashboards" [open]="true">
+              <summary><h2>Dashboards</h2></summary>
+              <div class="kacheln">
+                @for (d of dashboards(); track d.key) {
+                  <a class="kachel" [routerLink]="d.weg" [attr.title]="d.von">{{ d.label }}</a>
+                }
+              </div>
+            </details>
+          }
+
+          <!-- **Die Leitung sieht dasselbe und mehr** (kein zweites Layout): Szene und Sitzung
+               ungesiebt (Geheimnisse, Ablauf, Notizen), mit dem Weg zum Bearbeiten. -->
+          @if (t.leads && t.session; as s) {
+            @if (s.scene; as sc) {
+              <details class="bereich gm" [open]="true">
+                <summary><h2>Scene</h2> <small class="nur-gm">GM</small></summary>
+                <nw-vorschau [id]="sc.id" [eingebettet]="true" [rueck]="false" />
+                <a class="ganz" [routerLink]="['/artikel', sc.id]" [queryParams]="{ edit: 1 }">Edit the scene</a>
+              </details>
+            }
+            <details class="bereich gm" [open]="!s.scene">
+              <summary><h2>Session</h2> <small class="nur-gm">GM</small></summary>
+              <nw-vorschau [id]="s.id" [eingebettet]="true" [rueck]="false" />
+              <p class="steuerung">
+                <a [routerLink]="['/artikel', s.id]" [queryParams]="{ edit: 1 }">Set map, encounter and scene</a>
+                <a routerLink="/maps">All maps</a>
+              </p>
+            </details>
+          }
         </div>
       </section>
     } @else {
@@ -176,6 +201,47 @@ import { Zug } from '../bogen/zug';
       display: flex;
       align-items: baseline;
       gap: 0.5rem;
+    }
+    .bereich {
+      background: var(--paper, transparent);
+      box-shadow: 0 1px 0 var(--line);
+    }
+    .bereich.gm {
+      border-color: var(--accent);
+      border-style: dashed;
+    }
+    .nur-gm {
+      padding: 0 0.35rem;
+      border-radius: 4px;
+      background: var(--accent);
+      color: var(--bg);
+    }
+    .kacheln {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+    .kachel {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 3.5rem;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--chip);
+      color: var(--ink);
+      font-family: var(--caps);
+      text-decoration: none;
+    }
+    .kachel:hover {
+      background: var(--hover);
+    }
+    .steuerung {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem 1rem;
+      margin: 0.5rem 0 0;
     }
     .bereich > summary h2 {
       display: inline;
@@ -235,6 +301,12 @@ export class SpieltischTeil {
   private readonly bestand = inject(Bestand);
   /** Die Sitzung, die Play gerade zeigt (`?session=`); ohne die laufende. */
   readonly sitzung = input<string | null>(null);
+  /** Was geholt wurde — Play nimmt daraus die Boards der Bühne und die Rolle. */
+  readonly geladen = output<Spieltisch>();
+  private readonly schirm = inject(Spielschirm);
+  protected readonly dashboards = computed(() =>
+    (this.schirm.da()?.dashboards ?? []).map((d) => ({ key: d.key, ...DASHBOARD_ZIELE[d.key], von: `From ${d.layers.map((l) => l.name).join(', ')}` })),
+  );
 
   protected readonly tisch = signal<Spieltisch | null>(null);
   protected readonly fehler = signal<string | null>(null);
@@ -295,7 +367,9 @@ export class SpieltischTeil {
 
   private async laden(sitzung: string | null): Promise<void> {
     try {
-      this.tisch.set(await this.api.playTable(sitzung));
+      const t = await this.api.playTable(sitzung);
+      this.tisch.set(t);
+      this.geladen.emit(t);
       this.fehler.set(null);
     } catch (e) {
       this.fehler.set(e instanceof ApiError ? e.message : 'The table could not be loaded — reload the page.');

@@ -1,11 +1,12 @@
 import { Component, DestroyRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { Api, type Tisch } from '../kern/api';
+import { Api, type Spieltisch, type Tisch } from '../kern/api';
 import { Live } from '../kern/live';
 import { WurfZiel } from '../kern/wurfziel';
 import { Initiative } from './initiative';
 import { Karte } from './karte';
 import { Zugplaner } from './zugplaner';
+import { Board } from '../boards/board';
 import { PlayLeiste } from './play-leiste';
 import { SpieltischTeil } from './spieltisch';
 
@@ -27,7 +28,7 @@ import { SpieltischTeil } from './spieltisch';
  */
 @Component({
   selector: 'nw-play',
-  imports: [SpieltischTeil, PlayLeiste, RouterLink, Initiative, Karte, Zugplaner],
+  imports: [Board, SpieltischTeil, PlayLeiste, RouterLink, Initiative, Karte, Zugplaner],
   /* Würfe auf diesem Schirm gehören zur Sitzung am Tisch (T-172). */
   providers: [WurfZiel],
   template: `
@@ -35,7 +36,7 @@ import { SpieltischTeil } from './spieltisch';
       <!-- Play als Sammlung der Dashboards der aufgeschalteten Ebenen (D106). -->
       <nw-play-leiste />
       <header class="kopf">
-        <h1>Play</h1>
+        <h1>Play @if (tischDaten(); as td) { <span class="rolle" [class.gm]="td.leads">{{ td.leads ? 'GM' : 'Player' }}</span> }</h1>
         @if (tisch(); as t) {
           <div class="wahl">
             @if (t.sessions.length) {
@@ -65,57 +66,77 @@ import { SpieltischTeil } from './spieltisch';
         <p class="leer" role="alert">{{ f }}</p>
       } @else if (!tisch()) {
         <p class="leer">Loading…</p>
-      } @else if (karteId(); as id) {
-        <!-- **Eine Leiste** (T-325): Zugplan und Tracker stehen in der Werkzeugleiste
-             der Karte — der Zugplan als Werkzeug „Plan turn“, der Tracker als Panel.
-             Gezeichnet werden sie hier; die Karte gibt ihnen den Platz. Der Zugplan
-             sagt der Karte, was sie zeigt, und die Karte meldet zurück, was angetippt wurde. -->
-        <nw-karte
-          #karte
-          [id]="id"
-          ort="play"
-          [sitzung]="tisch()?.session ?? null"
-          [gross]="true"
-          [planung]="zp.planung()"
-          [zugplan]="zp.da()"
-          [zugZahl]="zp.wartet()"
-          [initiative]="!!tisch()?.encounter"
-          (planTipp)="zp.tipp($event)"
-          (planWarnungen)="zp.warnungen.set($event)"
-          (insSpiel)="genommen()"
-        >
-          <nw-zugplaner nwZug #zp [karte]="id" />
-          @if (tisch()?.encounter; as enc) {
-            <nw-initiative nwInitiative [begegnung]="enc" />
+      } @else {
+        <!-- **Die Bühne** (Auftrag der Leitung 01.12.2026): das Board der Sitzung gross in der
+             Mitte, die Karte daneben umschaltbar; darunter die Panels des Spieltischs. -->
+        <section class="spielbuehne" aria-label="Stage">
+          @if (bretter().length || karteId()) {
+            <nav class="spielbuehne-wahl" aria-label="On the stage">
+              @for (b of bretter(); track b.id) {
+                <button type="button" [class.an]="buehne() === b.id" [attr.aria-pressed]="buehne() === b.id" (click)="zeige(b.id)">
+                  <span aria-hidden="true">▦</span> {{ b.name }}
+                </button>
+              }
+              @if (karteId()) {
+                <button type="button" [class.an]="buehne() === 'map'" [attr.aria-pressed]="buehne() === 'map'" (click)="zeige('map')">
+                  <span aria-hidden="true">⌖</span> Map @if (tisch()?.encounter) { <span class="live">fight</span> }
+                </button>
+              } @else {
+                <span class="leer kein-plan">No map is on the table.</span>
+              }
+            </nav>
           }
-        </nw-karte>
-      } @else if (tisch()?.encounter; as enc) {
-        <!-- Der Initiative-Tracker (T-022) ohne Karte: die Begegnung, die die Sitzung führt. -->
-        <nw-initiative class="tracker" [begegnung]="enc" />
-      }
-      @if (tisch() && !fehler() && !karteId()) {
-        <section class="ohne">
-          <p>
-            No map is on the table.
-            @if (tisch()?.session) {
-              Set <i>Map on the table</i> on the
-              <a [routerLink]="['/artikel', tisch()!.session]">session</a> — or open one here:
-            } @else {
-              There is no session with a map yet. Open one here:
-            }
-          </p>
-          <ul>
-            @for (m of tisch()?.maps ?? []; track m.id) {
-              <li><a [routerLink]="['/play']" [queryParams]="{ map: m.id }">{{ m.name }}</a></li>
-            } @empty {
-              <li class="leer">No maps yet. A map is an image with a grid — <a routerLink="/maps">create one under Maps</a>.</li>
-            }
-          </ul>
+          @if (buehne() === 'map' && karteId(); as id) {
+            <nw-karte
+              #karte
+              [id]="id"
+              ort="play"
+              [sitzung]="tisch()?.session ?? null"
+              [gross]="true"
+              [planung]="zp.planung()"
+              [zugplan]="zp.da()"
+              [zugZahl]="zp.wartet()"
+              [initiative]="!!tisch()?.encounter"
+              (planTipp)="zp.tipp($event)"
+              (planWarnungen)="zp.warnungen.set($event)"
+              (insSpiel)="genommen()"
+            >
+              <nw-zugplaner nwZug #zp [karte]="id" />
+              @if (tisch()?.encounter; as enc) {
+                <nw-initiative nwInitiative [begegnung]="enc" />
+              }
+            </nw-karte>
+          } @else if (brettId(); as b) {
+            <nw-board class="brett" [id]="b" [eingebettet]="true" />
+          } @else {
+            <section class="ohne">
+              <p>
+                No map is on the table.
+                @if (tisch()?.session) {
+                  Set <i>Map on the table</i> on the
+                  <a [routerLink]="['/artikel', tisch()!.session]">session</a> — or open one here:
+                } @else {
+                  There is no session with a map yet. Open one here:
+                }
+              </p>
+              <ul>
+                @for (m of tisch()?.maps ?? []; track m.id) {
+                  <li><a [routerLink]="['/play']" [queryParams]="{ map: m.id }">{{ m.name }}</a></li>
+                } @empty {
+                  <li class="leer">No maps yet. A map is an image with a grid — <a routerLink="/maps">create one under Maps</a>.</li>
+                }
+              </ul>
+            </section>
+          }
         </section>
-      }
-      <!-- Der Spieltisch (01.12.2026): Figur, Gruppe, Inventar, Besitz und Boards der Sitzung. -->
-      @if (tisch() && !fehler()) {
-        <nw-spieltisch [sitzung]="tisch()?.session ?? null" />
+        @if (buehne() !== 'map' && tisch()?.encounter; as enc) {
+          <!-- Läuft ein Kampf und steht das Board vorn, steht die Initiative gleich darunter. -->
+          <div class="panel-initiative">
+            <nw-initiative class="tracker" [begegnung]="enc" />
+          </div>
+        }
+        <!-- Der Spieltisch: Figur, Gruppe, Inventar, Besitz, Dashboards; die Leitung dazu Szene und Sitzung. -->
+        <nw-spieltisch [sitzung]="tisch()?.session ?? null" (geladen)="tischDaten.set($event)" />
       }
     </div>
   `,
@@ -158,6 +179,68 @@ import { SpieltischTeil } from './spieltisch';
     .tracker {
       margin-top: 0.75rem;
     }
+    /* HUD: Rolle als Marke im Titel. */
+    .rolle {
+      display: inline-block;
+      margin-left: 0.5rem;
+      padding: 0.1rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      vertical-align: middle;
+      background: var(--chip);
+      color: var(--ink);
+      font-family: inherit;
+    }
+    .rolle.gm {
+      background: var(--accent);
+      color: var(--bg);
+    }
+    .spielbuehne {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.5rem;
+      background: var(--paper, transparent);
+    }
+    .spielbuehne-wahl {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-bottom: 0.5rem;
+    }
+    .spielbuehne-wahl button {
+      min-height: 36px;
+      padding: 0.25rem 0.75rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: none;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .spielbuehne-wahl button.an {
+      background: var(--chip);
+      font-weight: 700;
+    }
+    .kein-plan {
+      align-self: center;
+      font-size: 0.9em;
+    }
+    .live {
+      margin-left: 0.3rem;
+      padding: 0 0.35rem;
+      border-radius: 4px;
+      background: var(--accent);
+      color: var(--bg);
+      font-size: 0.75em;
+    }
+    /* Das Board als Bühne: gross, aber nie höher als der Bildschirm. */
+    .brett {
+      display: block;
+      height: min(70vh, 720px);
+      overflow: hidden;
+    }
+    .panel-initiative {
+      margin-top: 1rem;
+    }
     /* Vollbild der Karte (T-203): die ganze Seite, damit der Zugplan dabei bleibt — ohne Kopf. */
     .seite:fullscreen {
       background: var(--bg);
@@ -187,6 +270,29 @@ export class Play {
   protected readonly tisch = signal<Tisch | null>(null);
   protected readonly fehler = signal<string | null>(null);
   protected readonly karteId = computed(() => this.map() || this.tisch()?.map || null);
+  /** Was der Spieltisch geholt hat (`GET /api/play/table`): die Boards der Bühne und die Rolle. */
+  protected readonly tischDaten = signal<Spieltisch | null>(null);
+  protected readonly bretter = computed(() => this.tischDaten()?.boards ?? []);
+  /** Von Hand gewählt: ein Board oder die Karte; sonst gilt die Vorgabe. */
+  private readonly gewaehlt = signal<string | null>(null);
+  /**
+   * **Was auf der Bühne steht:** die Wahl, solange es sie gibt; sonst die
+   * Karte, wenn eine auf dem Tisch liegt oder die Adresse sie nennt; sonst
+   * das erste Board (das der Sitzung vor dem der Kampagne).
+   */
+  protected readonly buehne = computed<string | null>(() => {
+    const w = this.gewaehlt();
+    const b = this.bretter();
+    if (w === 'map' && this.karteId()) return 'map';
+    if (w && b.some((x) => x.id === w)) return w;
+    /* Eine Karte auf dem Tisch ist, worauf man gerade schaut (die Leitung hat sie hingelegt). */
+    if (this.karteId()) return 'map';
+    return b[0]?.id ?? (this.karteId() ? 'map' : null);
+  });
+  protected readonly brettId = computed(() => {
+    const x = this.buehne();
+    return x && x !== 'map' ? x : null;
+  });
 
   constructor() {
     const ziel = inject(WurfZiel);
@@ -244,6 +350,10 @@ export class Play {
       .catch((e: Error) => {
         if (n === this.lauf) this.fehler.set(e.message);
       });
+  }
+
+  protected zeige(was: string): void {
+    this.gewaehlt.set(was);
   }
 
   protected sitzung(id: string): void {
