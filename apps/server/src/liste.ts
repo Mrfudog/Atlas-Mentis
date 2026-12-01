@@ -51,8 +51,13 @@ import {
   layoutFor,
   listColumns,
   inTimeWindow,
+  GROUP_RELATION,
   HAS_REF,
+  IN_REF,
   LAYER_REF,
+  LOCATION_RELATIONS,
+  PLACE_PARENT_RELATIONS,
+  PLACE_TYPE,
   STATUS_REF,
   TAG_REF,
   parseFacetTerms,
@@ -457,8 +462,11 @@ export interface ListQuery {
    *  zählt ein Artikel als `ready` (D72). */
   status?: string[] | undefined;
   q?: string | undefined;
-  /** Nur diese Ebenen (`NO_LAYER` für „keine"); leer heisst alle. */
+  /** Nur diese Ebenen (`NO_LAYER` für „keine"); leer heisst alle. Eine
+   *  Ebenengruppe steht für ihre Mitglieder (REQ-404, E-022 b). */
   layer?: string[] | undefined;
+  /** Nur, was an diesen Orten oder an einem Ort darin steht (`@in`, REQ-404). */
+  in?: string[] | undefined;
   /** Ohne diese Ebenen: ein Artikel fällt weg, wenn **alle** seine Ebenen
    *  abgewählt sind — so arbeitet die Seitenleiste (ein Häkchen weg nimmt
    *  eine Ebene heraus). */
@@ -599,6 +607,8 @@ export interface ListResult {
     /** Mit `usable` (T-180): für wen, wie viele die Figur nicht erfüllt
      *  und wie viele unbekannt in der Liste bleiben. */
     usable?: { id: string; name: string; hidden: number; unknown: number };
+    /** Die Namen der gewählten Orte und Ebenen(gruppen) (REQ-404), für die Chips — nur Sichtbares. */
+    named?: Record<string, string>;
   };
 }
 
@@ -696,7 +706,8 @@ export function queryList(idx: ListIndex, q: ListQuery): ListResult {
   const ohneTypen = q.notype?.length ? new Set(q.notype) : null;
   const staende = q.status?.length ? new Set(q.status) : null;
   const typSet = q.type?.length ? new Set(q.type) : null;
-  const ebenen = q.layer?.length ? new Set(q.layer) : null;
+  const ebenen = q.layer?.length ? mitGruppenmitgliedern(idx, q.layer) : null;
+  const orte = q.in?.length ? orteDarin(idx, q.in) : null;
   const ohneEbenen = q.nolayer?.length ? new Set(q.nolayer) : null;
   const nurIds = q.ids?.length ? new Set(q.ids) : null;
   const nurNamen = q.name?.length ? new Set(q.name) : null;
@@ -764,6 +775,7 @@ export function queryList(idx: ListIndex, q: ListQuery): ListResult {
     if (such && !z.such.includes(such)) continue;
     if (nurNamen && !z.such.split('\n').some((t) => nurNamen.has(t))) continue;
     if (marken && !marken.every((t) => z.tags.includes(t))) continue;
+    if (orte && !z.relations.some((r) => ORTSKANTEN.has(r.type) && orte.has(r.to) && r.to !== z.id)) continue;
     if (hatGrund.length && !hatGrund.every((t) => matchesHas(t, faktenVon(z)))) continue;
     if (q.added && !inTimeWindow(z.createdAt, q.added)) continue;
     if (q.changed && !inTimeWindow(z.updatedAt, q.changed)) continue;
@@ -970,6 +982,9 @@ export function queryList(idx: ListIndex, q: ListQuery): ListResult {
         : {}),
     })),
     facets: {
+      ...(q.in?.length || q.layer?.length
+        ? { named: Object.fromEntries([...(q.in ?? []), ...(q.layer ?? [])].filter((id) => idx.names.has(id)).map((id) => [id, idx.names.get(id)!])) }
+        : {}),
       types: typen,
       layers: [...ebenenZahl.entries()]
         .map(([id, count]) => ({ id, count, name: id === NO_LAYER ? 'No layer' : (idx.names.get(id) ?? id) }))
@@ -1225,7 +1240,7 @@ export function parseListQuery(raw: Record<string, unknown>): ListQuery {
      Facette hebt keine Grenze auf. So trägt ein Deeplink aus einer
      Übersicht seine Ebene in derselben Form wie jede andere Wahl. */
   const umfang = splitScopeFacets(fields);
-  for (const k of [LAYER_REF, TAG_REF, STATUS_REF]) delete fields[k];
+  for (const k of [LAYER_REF, TAG_REF, STATUS_REF, IN_REF]) delete fields[k];
   const schnitt = (a: string[] | undefined, b: string[] | undefined): string[] | undefined =>
     a && b ? (a.filter((x) => b.includes(x)).length ? a.filter((x) => b.includes(x)) : ['∅∅']) : (a ?? b);
   /* **Zeit und Autor als Facetten** (T-382): `f=@added:7d`, `f=@by:<id>|<id>`
@@ -1243,6 +1258,7 @@ export function parseListQuery(raw: Record<string, unknown>): ListQuery {
     status: schnitt(liste(raw['status']), umfang.status),
     q: typeof raw['q'] === 'string' ? raw['q'] : undefined,
     layer: schnitt(liste(raw['layer']), umfang.layer),
+    ...(umfang.in ? { in: umfang.in } : {}),
     nolayer: liste(raw['nolayer']),
     ids: liste(raw['ids']),
     /* Ein Name darf ein Komma tragen: je Name ein `name=`, nicht getrennt. */
@@ -1264,6 +1280,48 @@ export function parseListQuery(raw: Record<string, unknown>): ListQuery {
     fields,
     ...(cols ? { columns: cols } : {}),
   };
+}
+
+/** Über welche Kanten ein Artikel an einem Ort steht oder ein Ort in einem grösseren liegt (`locationPath`). */
+const ORTSKANTEN = new Set([...LOCATION_RELATIONS, ...PLACE_PARENT_RELATIONS]);
+
+/**
+ * **Eine Ebenengruppe steht für ihre Mitglieder** (REQ-404, E-022 b):
+ * `@layer:<gruppe>` aus der Zählung „Layer group“ nimmt jede Ebene, die
+ * über `partOf` in ihr liegt, auch eine Gruppe in der Gruppe. Ein Durchlauf
+ * je Abfrage und nur mit Ebenenfilter (P3).
+ */
+function mitGruppenmitgliedern(idx: ListIndex, layers: readonly string[]): Set<string> {
+  const raus = new Set(layers);
+  const ebenenZeilen = idx.rows.filter((z) => idx.types.get(z.type)?.chain.includes('Layer'));
+  for (let neu = true; neu; ) {
+    neu = false;
+    for (const z of ebenenZeilen) {
+      if (raus.has(z.id)) continue;
+      if (z.relations.some((r) => r.type === GROUP_RELATION && raus.has(r.to))) {
+        raus.add(z.id);
+        neu = true;
+      }
+    }
+  }
+  return raus;
+}
+
+/** Die Orte und jeder Ort darin (`partOf`, transitiv), für `@in` (REQ-404). */
+function orteDarin(idx: ListIndex, orte: readonly string[]): Set<string> {
+  const raus = new Set(orte);
+  const ortZeilen = idx.rows.filter((z) => idx.types.get(z.type)?.chain.includes(PLACE_TYPE));
+  for (let neu = true; neu; ) {
+    neu = false;
+    for (const z of ortZeilen) {
+      if (raus.has(z.id)) continue;
+      if (z.relations.some((r) => PLACE_PARENT_RELATIONS.includes(r.type) && raus.has(r.to))) {
+        raus.add(z.id);
+        neu = true;
+      }
+    }
+  }
+  return raus;
 }
 
 /** Die Bedingungen von `f=@has:…` (T-389); Unsinn fällt weg. */

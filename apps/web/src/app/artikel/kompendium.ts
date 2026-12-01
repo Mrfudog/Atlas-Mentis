@@ -1,6 +1,6 @@
 import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { BASE_COLUMNS, LAYER_REF, columnChoices, filterChips, filterDefs, plainText, typeIcon, type ColumnChoice, type FilterChip, type FilterDef } from '@nw/model';
+import { BASE_COLUMNS, IN_REF, LAYER_REF, columnChoices, filterChips, filterDefs, plainText, typeIcon, type ColumnChoice, type FilterChip, type FilterDef } from '@nw/model';
 import { Api, type ListenFrage, type Liste, type ListenZeile } from '../kern/api';
 import { Stapel } from '../kern/stapel';
 import { QuelleText } from '../kern/quellen';
@@ -559,6 +559,8 @@ export class Kompendium {
   private letzteSuche = '';
   /** Was diese Seite zuletzt als `f` in die Adresse schrieb — das liest sie nicht als neue Wahl. */
   private geschrieben = '';
+  /** Ob die Adresse schon einmal gelesen wurde — vorher schreibt die Seite nichts hinein. */
+  private readonly adresseGelesen = signal(false);
   /**
    * Dasselbe für Suche und Sortierung (REQ-404) — eine Menge, weil die
    * Adresse beim schnellen Tippen hinterherläuft: „a" kommt an, wenn schon
@@ -614,6 +616,7 @@ export class Kompendium {
           this.filter.sortierung.set(sort);
           this.filter.blatt.set(0);
         }
+        this.adresseGelesen.set(true);
         const aus = feldfilterAusF(roh);
         const k = feldfilterAlsF(aus).join('\n');
         if (!k || k === this.geschrieben || k === feldfilterAlsF(this.filter.felder()).join('\n')) return;
@@ -624,6 +627,9 @@ export class Kompendium {
     /* Und umgekehrt: jede Wahl steht in der Adresse, ohne einen Schritt
        im Verlauf — zurück führt zur vorigen Seite, nicht zum vorigen Häkchen. */
     effect(() => {
+      /* Erst wenn die Adresse einmal gelesen ist (REQ-404): sonst schriebe
+         der leere Anfangsstand einen geteilten Link leer, bevor er gilt. */
+      if (!this.adresseGelesen()) return;
       const f = feldfilterAlsF(this.filter.felder());
       const q = this.filter.suche().trim();
       const sort = this.filter.sortierung();
@@ -960,7 +966,8 @@ export class Kompendium {
     const l = this.liste();
     const ebenen = new Map((l?.facets.layers ?? []).map((x) => [x.id, x.name]));
     const eigene: FilterDef[] = [
-      { ref: LAYER_REF, label: 'Layer', kind: 'layer', valueLabel: (v) => ebenen.get(v) ?? v },
+      { ref: LAYER_REF, label: 'Layer', kind: 'layer', valueLabel: (v) => ebenen.get(v) ?? l?.facets.named?.[v] ?? v },
+      { ref: IN_REF, label: 'In', kind: 'collection', valueLabel: (v) => l?.facets.named?.[v] ?? v },
       ...(l?.facets.fields ?? []).map(
         (facette): FilterDef => ({
           ref: facette.ref,
@@ -991,12 +998,18 @@ export class Kompendium {
     else this.feldWeg(ref);
   }
 
-  /** „Reset" (REQ-404): Art, Suche und Facetten weg — Spalten und Gruppe bleiben, sie sind keine Filter. */
+  /**
+   * „Reset" (REQ-404): Art, Suche und Facetten weg, und die Filtergruppe
+   * zurück auf die Vorgabe der Seite (Leitung, 01.12.2026). Die Spalten
+   * bleiben — sie sind keine Filter. Die Vorgabe sät ihren Filter danach
+   * wie beim Betreten.
+   */
   protected zuruecksetzen(): void {
     this.filter.suche.set('');
     this.filter.felder.set({});
     this.filter.blatt.set(0);
-    if (this.type()) void this.router.navigate([], { queryParams: { type: null }, queryParamsHandling: 'merge' });
+    this.filter.vergiss();
+    void this.router.navigate([], { queryParams: { type: null, view: null, q: null, f: null }, queryParamsHandling: 'merge' });
   }
 
   protected zelle(wert: unknown, art: string): string {

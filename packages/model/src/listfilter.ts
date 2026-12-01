@@ -32,6 +32,12 @@ export type FacetMap = Readonly<Record<string, FacetValue>>;
 export const LAYER_REF = '@layer';
 export const TAG_REF = '@tag';
 export const STATUS_REF = '@status';
+/**
+ * **Wo ein Artikel steht** (REQ-404): `@in:<ort>` nimmt, was an diesem Ort
+ * oder an einem Ort darin steht — über `mapOf` und `partOf`, wie
+ * `locationPath`. Für die Zählungen nach Ort und Region.
+ */
+export const IN_REF = '@in';
 
 /**
  * Die Facetten aus der Adresse (`f=…`, einmal oder mehrfach). Was keine
@@ -128,6 +134,7 @@ export const BASE_FILTERS: readonly FilterDef[] = [
   { ref: LAYER_REF, label: 'Layer', kind: 'layer', anyType: true },
   { ref: TAG_REF, label: 'Tag', kind: 'tag', anyType: true },
   { ref: STATUS_REF, label: 'Status', kind: 'multi', anyType: true },
+  { ref: IN_REF, label: 'In', kind: 'collection', anyType: true },
   { ref: '@added', label: 'Added', kind: 'date', anyType: true },
   { ref: '@changed', label: 'Changed', kind: 'date', anyType: true },
   { ref: '@by', label: 'Added by', kind: 'person', anyType: true },
@@ -245,11 +252,13 @@ export function splitScopeFacets(facets: FacetMap): {
   layer?: string[];
   tag?: string[];
   status?: string[];
+  in?: string[];
   rest: Record<string, FacetValue>;
 } {
-  const { [LAYER_REF]: l, [TAG_REF]: t, [STATUS_REF]: s, ...rest } = facets;
+  const { [LAYER_REF]: l, [TAG_REF]: t, [STATUS_REF]: s, [IN_REF]: o, ...rest } = facets;
   return {
     ...(l?.values?.length ? { layer: l.values } : {}),
+    ...(o?.values?.length ? { in: o.values } : {}),
     ...(t?.values?.length ? { tag: t.values } : {}),
     ...(s?.values?.length ? { status: s.values } : {}),
     rest,
@@ -262,22 +271,38 @@ const BEREICHSSEITEN: readonly string[] = ['world', 'story', 'rules', 'play'];
 /**
  * **Ein Gruppenschlüssel als Deeplink** (REQ-404): eine Zeile einer
  * gruppierten Übersicht (`layer:strixhaven|type:Item`, die Schlüssel der
- * Transformationen) wird zur gefilterten Liste — Ebene, Marke und Stand
- * als Facette, die Art als `type`, der Bereich als Seite. Eine Dimension,
- * die die Liste nicht filtern kann (Ebenengruppe, Ort, Sichtbarkeit),
- * gibt `null`: ein Link, der mehr zeigt als die Zählung, wäre falsch.
+ * Transformationen) wird zur gefilterten Liste — Ebene und Ebenengruppe,
+ * Marke, Stand, Ort und Region, Beziehung als Facette, die Art als `type`,
+ * der Bereich als Seite; ein einzelner Artikel oder eine Collection führt
+ * auf seine Seite. Eine Dimension, die die Liste nicht filtern kann
+ * (Sichtbarkeit, Name, Kartenart), gibt `null`: ein Link, der mehr zeigt
+ * als die Zählung, wäre falsch.
  * „Ohne Wert" (`NONE`) ebenso — „ohne Ebene" ist keine Facette.
  */
 export function groupKeyLink(parts: readonly (readonly [string, string])[]): ListLink | null {
   let facets: Record<string, FacetValue> = {};
   let type: string | undefined;
   let page: ListPage = 'compendium';
+  const dazu = (ref: string, value: string) => {
+    facets = withFacet(facets, ref, { values: [...facetValues(facets, ref).filter((v) => v !== value), value] });
+  };
   for (const [dim, value] of parts) {
     if (!value) return null;
-    if (dim === 'layer') facets = withFacet(facets, LAYER_REF, { values: [...facetValues(facets, LAYER_REF), value] });
-    else if (dim === 'tag') facets = withFacet(facets, TAG_REF, { values: [...facetValues(facets, TAG_REF), value] });
+    /* Ein einzelner Artikel oder eine Collection ist eine Seite für sich:
+       der Link führt hin, nicht in eine Liste mit einer Zeile. */
+    if ((dim === 'article' || dim === 'collection') && parts.length === 1) return { path: `/artikel/${value}`, queryParams: {} };
+    /* Eine Ebenengruppe ist eine Ebene, die Ebenen enthält (E-022 b): der
+       Server nimmt `@layer:<gruppe>` als ihre Mitglieder. */
+    if (dim === 'layer' || dim === 'layerGroup') dazu(LAYER_REF, value);
+    else if (dim === 'tag') dazu(TAG_REF, value);
     else if (dim === 'status') facets = withFacet(facets, STATUS_REF, { values: [value] });
-    else if (dim === 'type') {
+    else if (dim === 'location' || dim === 'region') dazu(IN_REF, value);
+    else if (dim === 'relation') {
+      /* `memberOf>f_kult` → hat die Kante memberOf zu f_kult (T-389). */
+      const i = value.indexOf('>');
+      if (i <= 0) return null;
+      dazu('@has', `out.${value.slice(0, i)}=${value.slice(i + 1)}`);
+    } else if (dim === 'type') {
       if (type && type !== value) return null;
       type = value;
     } else if (dim === 'area') {

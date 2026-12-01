@@ -84,6 +84,7 @@ die das Kompendium seit T-174 kennt:
 | `@layer:<id>\|<id>` | **neu:** Ebene; grenzt innerhalb des Stapels ein |
 | `@tag:<marke>` | **neu:** Marke; mehrere gelten zusammen |
 | `@status:ready` | **neu:** Vorbereitungsstand |
+| `@in:<ort>` | **neu (1b):** steht an diesem Ort oder an einem Ort darin |
 | `@added:7d`, `@changed:…`, `@by:<konto>` | Wann und von wem (T-382) |
 | `@has:out.memberOf=<id>\|!Item.rows` | Beziehungen und Felder (T-389) |
 
@@ -172,19 +173,26 @@ Definitionen zeichnet.
 | Teil | Inhalt | Stand |
 |---|---|---|
 | **1** | Baukasten in `packages/model`; der Server liest `f=` über ihn (`@layer`, `@tag`, `@status`); Kompendium mit Suche und Sortierung in der Adresse, Leiste, Reset; Medien ganz in der Adresse mit Leiste; Herkünfte und Suche auf die gemeinsame Form; Absprung aus Visibility (Zählung je Zeile) und aus Layers („N articles“) | dieser Pull Request |
+| **1b** | Entscheide der Leitung (Abschnitt 4): Reset mit Filtergruppe, `@layer` mit Ebenengruppe, `@in` nach Ort, Links aus Ebenengruppe, Beziehung, Artikel und Collection in Visibility, ↗ an den Gruppen unter Maps | zweiter Pull Request |
 | 2 | Medien: Zeit und Person aus dem parallelen Lauf als `@added`/`@by` übernehmen. Visibility: Filter der neuen Ansicht aus dem parallelen Lauf übernehmen. „Articles and their layers“ in die Adresse. Absprung aus Crafting („N without a trade“, Berufskacheln) und Werkbank-Prüfungen | offen |
 | 3 | Karten und Crafting auf den Server (`/api/list` oder dieselbe Form an ihrer Route) und die Leiste; Formen, Handwerksübersicht | offen |
 | 4 | Seitenleiste aus den Definitionen zeichnen (`nw-facetten`); Transformationsschritte und Werkbank-`where` auf die Facettenform abbilden, wo es geht (REQ-386: Suche und Facetten als Filterschritt der Kette) | offen |
 
-## 4. Offene Fragen an die Leitung
+## 4. Entscheide der Leitung (01.12.2026)
 
-1. **Ebene im Kompendium.** T-186 sagt, dass die Ebenen dem Stapel gehören
-   und das Kompendium keinen Ebenenfilter hat. Der Absprung braucht aber
-   einen. Umgesetzt ist er als **Facette, die nur eingrenzt**: Sie steht als
-   Chip da und lässt sich mit × entfernen, eine Wahl in der Seitenleiste
-   gibt es nicht. Soll sie auch in die Seitenleiste, wie bei den Medien?
-2. **„Reset“ im Kompendium** nimmt Art, Suche und Facetten weg. Spalten und
-   Filtergruppe bleiben, weil sie keine Filter sind. Soll es auch die
-   Filtergruppe auf die Vorgabe zurücksetzen?
-3. **Gruppenzählungen ohne Link** (Ebenengruppe, Ort, Region): Soll die
-   Liste dafür einen Filter bekommen (`@layerGroup`, `@in` über `partOf`)?
+1. **Ebene im Kompendium:** Der Ebenenfilter bleibt so, wie er steht,
+   also als Facette, die nur eingrenzt, und als Chip.
+2. **„Reset“** setzt auch die Filtergruppe auf die Vorgabe der Seite
+   zurück. Die Spalten bleiben, weil sie keine Filter sind. Umgesetzt in Teil 1b.
+3. **Filter für Ebenengruppe und Ort**, umgesetzt in Teil 1b:
+   - `@layer:<gruppe>` steht für jede Ebene, die über `partOf` in der Gruppe
+     liegt, auch für eine Gruppe in der Gruppe (`mitGruppenmitgliedern`).
+   - `@in:<ort>` nimmt, was an diesem Ort oder an einem Ort darin steht, über
+     `mapOf` und `partOf` wie `locationPath` (`orteDarin`). Der Ort selbst
+     zählt nicht.
+   - `groupKeyLink` macht daraus die Links für „Layer group“, „Location“
+     und „Region“. Dazu kommt `relation` als `@has:out.<kante>=<ziel>`. Ein
+     einzelner Artikel und eine Collection führen auf ihre Seite.
+   - Unter Maps steht neben jeder Gruppe ↗.
+   - Die Antwort nennt die gewählten Orte und Gruppen (`facets.named`),
+     damit der Chip einen Namen statt einer Id zeigt.
