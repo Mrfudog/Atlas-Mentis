@@ -19,6 +19,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { User } from './auth.js';
 import type { Repository } from './repo.js';
 import {
+  tavernInputs,
   OWNED_BY_RELATION,
   PARTY_RELATION,
   STAGE_RELATION,
@@ -102,9 +103,10 @@ export function registerSpielschirm(app: FastifyInstance, deps: SpielschirmDeps)
     if (dashboards.some((d) => d.key === 'holdings')) {
       const ort = (e: Entity) => typeChain(registry, primaryInterface(e)).includes('Place');
       /* Ein Gebäude zählt, wenn es eine Stufe, einen Ausbau oder einen
-         Besitzer nennt — dieselbe Frage wie die Zeilen der Übersicht. */
+         Besitzer nennt oder eine Taverne ist (Play › Alley, REQ-406) —
+         dieselbe Frage wie die Zeilen der Übersicht. */
       const gebaeude = stand.alle.filter(
-        (e) => ort(e) && (e.relations ?? []).some((r) => r.type === STAGE_RELATION || r.type === OWNED_BY_RELATION),
+        (e) => ort(e) && (!!tavernInputs(e) || (e.relations ?? []).some((r) => r.type === STAGE_RELATION || r.type === OWNED_BY_RELATION)),
       );
       const je = new Map<string, Entity[]>();
       for (const g of gebaeude) {

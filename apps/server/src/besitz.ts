@@ -27,7 +27,9 @@ import {
   REQUIRES_RELATION,
   SHOPKEEPER_RELATION,
   STAGE_RELATION,
+  WORKS_AT_RELATION,
   buildingRows,
+  staffOf,
   businessOf,
   inventoriesOf,
   partiesOf,
@@ -35,16 +37,25 @@ import {
   withStock,
   entityName,
   primaryInterface,
+  rollDice,
+  rollTableOf,
+  rowForRoll,
+  tableRole,
   tavernInputs,
   typeChain,
   type BuildingRow,
   type Entity,
   type StockEntry,
+  type RollEntry,
   type TavernAccount,
+  type TavernWeek,
 } from '@nw/model';
+import { getRandomValues } from 'node:crypto';
 import type { User } from './auth.js';
+import type { ChangeFeed } from './live.js';
 import type { Repository } from './repo.js';
 import { kontoKampagne } from './kampagne.js';
+import { leitetTisch, tischSitzung, wurfEintragen } from './wuerfe.js';
 
 const PLACE = 'Place';
 const MAP = 'Map';
@@ -58,6 +69,8 @@ type Sieb = (request: FastifyRequest, entities: Entity[], bestand?: Map<string, 
 
 export interface BesitzDeps {
   repo: Repository;
+  /** Für den Wochenwurf: der Eintrag geht an den Tisch (T-116). */
+  feed?: ChangeFeed;
   viewerOf: (request: FastifyRequest) => Promise<User | null>;
   roh: () => Promise<Stand>;
   sieve: Sieb;
@@ -143,10 +156,13 @@ export async function besitzuebersicht(deps: Omit<BesitzDeps, 'viewerOf'>, reque
   const gebaeudeIds = new Set(gebaeude.map((g) => g.id));
   const karten: Entity[] = [];
   const haelt = new Map<string, Entity[]>();
+  /* Wer in den Gebäuden arbeitet (`worksAt`, Play › Alley) — im selben Durchlauf. */
+  const leute = new Set<Entity>();
   for (const e of stand.alle) {
     for (const r of e.relations ?? []) {
       if (r.type === 'mapOf' && r.to === id && typeChain(registry, primaryInterface(e)).includes(MAP)) karten.push(e);
       if (r.type === CONTROLS_RELATION && gebaeudeIds.has(r.to)) haelt.set(r.to, [...(haelt.get(r.to) ?? []), e]);
+      if (r.type === WORKS_AT_RELATION && gebaeudeIds.has(r.to)) leute.add(e);
     }
   }
   const ziele = new Set<string>();
@@ -171,7 +187,7 @@ export async function besitzuebersicht(deps: Omit<BesitzDeps, 'viewerOf'>, reque
     }
   }
   if (gruppe) ziele.add(gruppe.id);
-  const kandidaten = [ort, ...gebaeude, ...karten, ...[...ziele].map((z) => stand.map.get(z)).filter((x): x is Entity => !!x)];
+  const kandidaten = [ort, ...gebaeude, ...karten, ...leute, ...[...ziele].map((z) => stand.map.get(z)).filter((x): x is Entity => !!x)];
   /* Ein Sieb für alles (P1). */
   const sichtbar = new Map((await deps.sieve(request, kandidaten, stand.map)).map((x) => [x.id, x]));
   const gesehen = sichtbar.get(id);
@@ -179,7 +195,9 @@ export async function besitzuebersicht(deps: Omit<BesitzDeps, 'viewerOf'>, reque
   const get = (x: string) => sichtbar.get(x);
   const sichtbareGebaeude = gebaeude.map((g) => sichtbar.get(g.id)).filter((x): x is Entity => !!x);
   const halter = new Map([...haelt].map(([g, fs]) => [g, fs.map((f) => sichtbar.get(f.id)).filter((x): x is Entity => !!x)]));
-  const { rows, alley } = buildingRows(gesehen, sichtbareGebaeude, get, entityName, halter);
+  const sichtbareLeute = [...leute].map((l) => sichtbar.get(l.id)).filter((x): x is Entity => !!x);
+  const personal = new Map(sichtbareGebaeude.map((g) => [g.id, staffOf(g.id, sichtbareLeute, entityName)]));
+  const { rows, alley } = buildingRows(gesehen, sichtbareGebaeude, get, entityName, halter, personal);
   const karte = karten.map((k) => sichtbar.get(k.id)).find((x): x is Entity => !!x);
   const sichtbareGruppe = gruppe ? sichtbar.get(gruppe.id) : undefined;
   const sichtbareInventare = inventare.filter((i) => sichtbar.has(i));
@@ -215,7 +233,95 @@ export async function tavernBezug(deps: Omit<BesitzDeps, 'viewerOf'>, request: F
   return rows[0]?.tavern ? { tavern: rows[0].tavern } : {};
 }
 
+/** Was der Wochenwurf zurückgibt: die Bilanz, das Ereignis und der Eintrag im Würfellog. */
+export interface Tavernenwoche {
+  tavern: { id: string; name: string };
+  week: TavernWeek;
+  /** Das Ereignis der Woche, wenn die Taverne eine Tabelle hat (`tableFor`), die der Würfelnde sieht. */
+  event?: { table: { id: string; name: string }; die: string; total: number; row: number; text: string };
+  entry: RollEntry;
+}
+
+function zufall(): number {
+  return getRandomValues(new Uint32Array(1))[0]! / 2 ** 32;
+}
+
+/** Gold mit Vorzeichen, wie im Log: „+12.5 gp", „−3 gp". */
+function gold(n: number): string {
+  return `${n < 0 ? '−' : '+'}${Math.abs(Math.round(n * 100) / 100)} gp`;
+}
+
+/**
+ * **Die Woche der Taverne würfeln** (Play › Alley, REQ-406): rechnet die
+ * Bilanz, wie der Würfelnde sie sieht, würfelt das Ereignis auf der
+ * Tabelle der Taverne (`tableFor`, die erste sichtbare) und trägt beides
+ * als **einen** Wurf ins Log der Taverne ein (`event_log`, T-172) — mit
+ * der Bilanz als Zeile (`note`). Geschrieben wird kein Artikel: die Kasse
+ * und die Stufen der Angestellten trägt die Leitung nach (Rückfrage R1).
+ */
+export async function tavernenwoche(
+  deps: Omit<BesitzDeps, 'viewerOf'> & { feed: ChangeFeed },
+  request: FastifyRequest,
+  user: User,
+  id: string,
+  body: { hidden?: unknown },
+): Promise<{ code: number; error?: string; week?: Tavernenwoche }> {
+  const stand = await deps.roh();
+  const registry = await deps.repo.getRegistry();
+  const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
+  const kid = kampagne?.id ?? null;
+  const rolle = kid ? tableRole({ roles: user.roles ?? {} }, kid) : null;
+  const leitet = leitetTisch(user, kid);
+  if (!leitet && rolle !== 'player') return { code: 403, error: 'Only who plays or runs this campaign rolls its tavern week. Ask the GM for a role at the table.' };
+  const roh = stand.map.get(id);
+  if (!roh || !tavernInputs(roh)) return { code: 404, error: 'There is no such tavern — or not one you may see. Open a tavern of your campaign.' };
+  const { tavern } = await tavernBezug(deps, request, roh, stand.map);
+  if (!tavern?.balance) return { code: 404, error: 'There is no such tavern — or not one you may see. Open a tavern of your campaign.' };
+  if (body.hidden === true && !leitet) return { code: 403, error: 'Only the GM rolls hidden. Roll openly, or ask the GM.' };
+  /* Das Ereignis: die erste Tabelle der Taverne, die der Würfelnde sieht. */
+  const tabellen = (roh.relations ?? []).filter((r) => r.type === 'tableFor').map((r) => stand.map.get(r.to)).filter((x): x is Entity => !!x);
+  const sichtbar = tabellen.length ? await deps.sieve(request, tabellen, stand.map) : [];
+  const tabelle = sichtbar.map((t) => ({ t, rt: rollTableOf(t) })).find((x) => x.rt);
+  const w = tavern.balance;
+  let event: Tavernenwoche['event'];
+  const wurf = tabelle ? rollDice(tabelle.rt!.die, zufall) : null;
+  if (tabelle && wurf) {
+    const zeile = rowForRoll(tabelle.rt!, wurf.total);
+    const z = tabelle.rt!.rows[zeile];
+    const text = z ? (z.cells.length > 1 ? z.cells.slice(tabelle.rt!.counted ? 0 : 1).filter(Boolean).join(': ') : z.cells[0] ?? '') : '';
+    event = { table: { id: tabelle.t.id, name: entityName(tabelle.t) }, die: wurf.expr, total: wurf.total, row: zeile, text };
+  }
+  const note = [
+    `Balance ${gold(w.balance)}`,
+    `${w.evenings} evenings, income ${gold(w.income)}, supplies ${gold(-w.supplies)}, wages ${gold(-w.wages)}, licences ${gold(-w.license)}`,
+    ...(event ? [`Event ${event.total}: ${event.text || '—'}`] : []),
+  ].join(' · ');
+  const sitzung = tischSitzung(stand.alle);
+  const entry = await wurfEintragen(deps, roh, {
+    expr: wurf?.expr ?? '',
+    total: wurf ? wurf.total : w.balance,
+    rolls: wurf?.rolls ?? [],
+    modifier: 0,
+    label: 'Tavern week',
+    note: note.slice(0, 500),
+    by: { id: user.id, name: user.name },
+    campaign: kid,
+    session: sitzung?.id ?? null,
+    ...(body.hidden === true ? { hidden: true as const } : {}),
+  });
+  return { code: 200, week: { tavern: { id: roh.id, name: entityName(roh) }, week: w, ...(event ? { event } : {}), entry } };
+}
+
 export function registerBesitz(app: FastifyInstance, deps: BesitzDeps): void {
+  app.post<{ Params: { id: string }; Body: { hidden?: unknown } | null }>('/api/taverns/:id/week', async (request, reply) => {
+    const user = await deps.viewerOf(request);
+    if (!user) return reply.code(401).send({ error: 'Sign in first.' });
+    if (!deps.feed) return reply.code(503).send({ error: 'Rolling is not available here.' });
+    const r = await tavernenwoche({ ...deps, feed: deps.feed }, request, user, request.params.id, request.body ?? {});
+    if (r.error) return reply.code(r.code).send({ error: r.error });
+    return reply.send(r.week);
+  });
+
   app.get<{ Params: { id: string } }>('/api/places/:id/holdings', async (request, reply) => {
     const user = await deps.viewerOf(request);
     if (!user) return reply.code(401).send({ error: 'Sign in first.' });

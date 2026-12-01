@@ -27,6 +27,18 @@ export const OWNED_BY_RELATION = 'ownedBy';
 export const CONTROLS_RELATION = 'controls';
 export const SHOPKEEPER_RELATION = 'shopkeeper';
 export const TAVERN_CARD = 'Tavern';
+/** Wer in einem Gebäude arbeitet (Kreatur → Ort, `role`/`level` an der Kante; Play › Alley). */
+export const WORKS_AT_RELATION = 'worksAt';
+
+/** Eine Angestellte, wie die Zeile sie zeigt: Rolle und Stufe stehen an der Kante `worksAt`. */
+export interface StaffMember {
+  id: string;
+  name: string;
+  /** Die Funktion — frei, vorgeschlagen werden cook, server, entertainer, sommelier, butcher, guard. */
+  role?: string;
+  /** Die Stufe, 0 bis 5; fehlt sie, zählt sie 1. */
+  level: number;
+}
 
 /** Ein Besitzer in der Zeile: wer es besitzt, sonst wer den Laden führt. */
 export interface HoldingOwner {
@@ -54,6 +66,8 @@ export interface BuildingRow {
   open: boolean;
   options: { id: string; name: string }[];
   owners: HoldingOwner[];
+  /** Wer hier arbeitet (`worksAt`), sortiert nach Stufe, dann Name. */
+  staff?: StaffMember[];
   /** Der Abend, wenn das Gebäude eine Taverne ist. */
   tavern?: TavernAccount;
 }
@@ -68,6 +82,26 @@ export interface TavernInputs {
   contentment?: number;
   alley?: number;
   seats?: number;
+  /** Offene Abende je Woche, 0 bis 7 (Vorgabe 7). */
+  evenings?: number;
+  /** Vorräte in Prozent der Einnahmen (Vorgabe 20). */
+  supplies?: number;
+  /** Lohn je Stufe einer Angestellten und Abend, in Gold (Vorgabe 0.1 — ein Silber). */
+  wage?: number;
+  /** Lizenzen je Woche in Gold (Vorgabe 1). */
+  license?: number;
+}
+
+/** Die Bilanz einer Woche (Play › Alley): Einnahmen − Vorräte − Löhne − Lizenzen. */
+export interface TavernWeek {
+  evenings: number;
+  /** Erfolg × offene Abende. */
+  income: number;
+  supplies: number;
+  wages: number;
+  license: number;
+  /** Was in die Kasse geht — darf negativ sein. */
+  balance: number;
 }
 
 /** Der Abend einer Taverne, gerechnet. */
@@ -86,6 +120,13 @@ export interface TavernAccount {
   /** Eine Woche zu sieben Abenden — nur der Ertrag, ohne Löhne und Vorräte. */
   week: number;
   seats?: number;
+  /** Die Rezeptstufe, mit der gerechnet wurde, und woher: von Hand oder der beste Koch (`worksAt`). */
+  cook?: number;
+  cookFrom?: 'hand' | 'staff';
+  /** Die Bilanz der Woche mit Löhnen, Vorräten und Lizenzen (Play › Alley). */
+  balance?: TavernWeek;
+  /** Die Eingaben, wie sie an der Taverne stehen — die Werte, die Play › Alley zeigt. */
+  inputs?: TavernInputs;
 }
 
 /** Eine Zahl auf zwei Stellen — gerechnete Werte mit Brüchen von Gold. */
@@ -131,6 +172,73 @@ export function tavernAccount(inputs: TavernInputs, streetAlley?: number | null)
     success: rund(success),
     week: rund(success * 7),
     ...(seats !== undefined ? { seats } : {}),
+  };
+}
+
+/** Ob eine Rolle kocht — das Wort ist Kampagneninhalt, erkannt werden die üblichen (Play › Alley). */
+export function cooks(role: string | undefined): boolean {
+  return !!role && /^(cook|chef|koch|köchin)/i.test(role.trim());
+}
+
+/** Eine Zahl in Grenzen, sonst die Vorgabe. */
+function zwischen(v: unknown, lo: number, hi: number, vorgabe: number): number {
+  return typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : vorgabe;
+}
+
+/**
+ * **Die Angestellten eines Gebäudes** (Play › Alley): jede Kreatur mit
+ * `worksAt` auf das Gebäude, Rolle und Stufe von der Kante. `creatures`
+ * sind die, die der Betrachter sieht — der Aufrufer hat schon gesiebt.
+ * Sortiert nach Stufe absteigend, dann nach Name.
+ */
+export function staffOf(buildingId: string, creatures: readonly Entity[], name: (e: Entity) => string): StaffMember[] {
+  const raus: StaffMember[] = [];
+  for (const c of creatures) {
+    for (const r of c.relations ?? []) {
+      if (r.type !== WORKS_AT_RELATION || r.to !== buildingId) continue;
+      const p = (r.props ?? {}) as { role?: unknown; level?: unknown };
+      const role = typeof p.role === 'string' && p.role.trim() ? p.role.trim() : undefined;
+      raus.push({ id: c.id, name: name(c), ...(role ? { role } : {}), level: zwischen(p.level, 0, 5, 1) });
+    }
+  }
+  return raus.sort((a, b) => b.level - a.level || a.name.localeCompare(b.name));
+}
+
+/**
+ * **Die Taverne mit ihren Angestellten** (Play › Alley): die Rezeptstufe
+ * ist die des besten Kochs am Abend — von Hand gesetzt (eine Spielerin
+ * kocht) oder die höchste Stufe einer Angestellten, die kocht; die höhere
+ * gilt. Dazu die Bilanz der Woche (`tavernWeek`).
+ */
+export function tavernWithStaff(inputs: TavernInputs, streetAlley: number | null | undefined, staff: readonly StaffMember[]): TavernAccount {
+  const hand = zwischen(inputs.cook, 0, 5, 0);
+  const koch = staff.filter((s) => cooks(s.role)).reduce((m, s) => Math.max(m, s.level), 0);
+  const cook = Math.max(hand, koch);
+  const cookFrom: 'hand' | 'staff' = koch > hand ? 'staff' : 'hand';
+  const konto = tavernAccount({ ...inputs, cook }, streetAlley);
+  return { ...konto, cook, cookFrom, balance: tavernWeek(inputs, konto, staff), inputs: { ...inputs } };
+}
+
+/**
+ * **Die Bilanz einer Woche** (Play › Alley, nach der Tavernenwoche):
+ * Einnahmen = Erfolg × offene Abende; Vorräte = Prozent der Einnahmen;
+ * Löhne = Summe der Stufen × Lohn je Stufe × Abende; Lizenzen je Woche.
+ * Die Zahlen stehen an der Taverne, die Vorgaben (7 Abende, 20 %, ein
+ * Silber, 1 Gold) gelten, solange dort nichts steht.
+ */
+export function tavernWeek(inputs: TavernInputs, account: Pick<TavernAccount, 'success'>, staff: readonly StaffMember[]): TavernWeek {
+  const evenings = Math.round(zwischen(inputs.evenings, 0, 7, 7));
+  const income = account.success * evenings;
+  const supplies = (income * zwischen(inputs.supplies, 0, 100, 20)) / 100;
+  const wages = staff.reduce((a, s) => a + s.level, 0) * zwischen(inputs.wage, 0, 1000, 0.1) * evenings;
+  const license = zwischen(inputs.license, 0, 1_000_000, 1);
+  return {
+    evenings,
+    income: rund(income),
+    supplies: rund(supplies),
+    wages: rund(wages),
+    license: rund(license),
+    balance: rund(income - supplies - wages - license),
   };
 }
 
@@ -205,6 +313,7 @@ export function buildingRows(
   get: (id: string) => Entity | undefined,
   name: (e: Entity) => string,
   controllers: ReadonlyMap<string, Entity[]> = new Map(),
+  staff: ReadonlyMap<string, StaffMember[]> = new Map(),
 ): { rows: BuildingRow[]; alley: number | null } {
   const infos = buildings.map((b) => ({ id: b.id, e: b, info: developmentOf(b, get, name) }));
   const reached = reachedStages(infos.map((x) => x.info));
@@ -217,7 +326,8 @@ export function buildingRows(
   for (const { e, info } of infos) {
     const owners = ownersOf(e, get, name, controllers.get(e.id) ?? []);
     const taverne = tavernInputs(e);
-    if (!info && !owners.length && !taverne) continue;
+    const leute = staff.get(e.id) ?? [];
+    if (!info && !owners.length && !taverne && !leute.length) continue;
     const next = info?.next ? { ...info.next, requires: info.next.requires.map((r) => ({ ...r })) } : undefined;
     const row: BuildingRow = {
       id: e.id,
@@ -230,6 +340,7 @@ export function buildingRows(
       open: !!info?.open,
       options: (info?.options ?? []).map((o) => ({ id: o.rule, name: o.name })),
       owners,
+      ...(leute.length ? { staff: leute } : {}),
     };
     rows.push(row);
   }
@@ -237,7 +348,7 @@ export function buildingRows(
   for (const row of rows) {
     const e = infos.find((x) => x.id === row.id)!;
     const t = tavernInputs(e.e);
-    if (t) row.tavern = tavernAccount(t, alleyOf(infos, row.id));
+    if (t) row.tavern = tavernWithStaff(t, alleyOf(infos, row.id), row.staff ?? []);
   }
   rows.sort((a, b) => {
     const ea = infos.find((x) => x.id === a.id)!.e;

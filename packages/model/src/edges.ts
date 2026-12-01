@@ -355,14 +355,15 @@ export const EDGE_READERS: readonly EdgeReader[] = [
     key: 'buildingDevelopment',
     label: 'Developing buildings',
     area: 'play',
-    does: 'shows a building’s stage, what it brings and yields, the next stage with its cost, and on an empty lot its build options; the group proposes an option, the GM confirms it (stage 1) and develops the building stage by stage; a map shows each building’s stage as a badge on its marker (T-479); the holdings of a street list its buildings with stage, bonus, owners and the next stage’s gold, materials and requirements, and a tavern’s evening is worked out from its fields and the alley (REQ-400)',
+    does: 'shows a building’s stage, what it brings and yields, the next stage with its cost, and on an empty lot its build options; the group proposes an option, the GM confirms it (stage 1) and develops the building stage by stage; a map shows each building’s stage as a badge on its marker (T-479); the holdings of a street list its buildings with stage, bonus, owners and the next stage’s gold, materials and requirements, and a tavern’s evening is worked out from its fields and the alley (REQ-400); Play › Alley lists a tavern’s staff with role and level, its weekly balance after wages, supplies and licences, and rolls the week’s event on its table into the rolls log (REQ-406)',
     uses: {
       [M + 'development.ts']: ['buildOption', 'hasStage', 'needs', 'requires'],
       /* Die Besitzübersicht (REQ-400): Besitzer, wer den Laden führt, wer ihn hält, die Strasse. */
-      [M + 'holdings.ts']: ['carries', 'controls', 'holds', 'ownedBy', 'partOf', 'shopkeeper'],
+      [M + 'holdings.ts']: ['carries', 'controls', 'holds', 'ownedBy', 'partOf', 'shopkeeper', 'worksAt'],
       /* Abzeichen je Marker der Karte, Vorschlag, Bestätigung und Ausbau. */
       [S + 'ausbau.ts']: ['buildOption', 'hasStage', 'marker'],
-      [S + 'besitz.ts']: ['buildOption', 'carries', 'controls', 'hasStage', 'holds', 'instanceOf', 'mapOf', 'needs', 'ownedBy', 'partOf', 'requires', 'shopkeeper'],
+      /* Play › Alley (REQ-406): wer arbeitet (`worksAt`), worauf die Woche würfelt (`tableFor`). */
+      [S + 'besitz.ts']: ['buildOption', 'carries', 'controls', 'hasStage', 'holds', 'instanceOf', 'mapOf', 'needs', 'ownedBy', 'partOf', 'requires', 'shopkeeper', 'tableFor', 'worksAt'],
     },
   },
   {
