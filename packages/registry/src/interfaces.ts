@@ -786,8 +786,10 @@ export const interfaces: Record<string, InterfaceDef> = {
   Statblock: {
     name: 'Statblock',
     icon: 'heart',
-    /* REQ-405: Werkzeug der Leitung; der einer Spielerfigur und ihres Gefolges ist so offen wie diese. */
-    defaultAudience: 'gm',
+    /* REQ-405: die Ausnahme steht bereit — der Statblock einer Spielerfigur
+       und ihres Gefolges folgt ihr. Die Vorgabe `gm` selbst entscheidet die
+       Leitung: ein verborgener Statblock verbirgt auch sein Token auf der
+       Karte, Kampfkarten zeigten den Spielenden dann keine Monster mehr. */
     defaultAudienceExcept: { relation: 'belongsTo', types: ['PlayerCharacter'], through: 'follows' },
     area: 'rules',
     label: 'Statblock',

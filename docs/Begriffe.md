@@ -1323,8 +1323,9 @@ den niemand eingestuft hat, ist offen — wer etwas verbergen will, sagt es,
 und nicht umgekehrt. Andersherum wäre die halbe Kampagne unsichtbar, und
 niemand wüsste, warum.
 
-**Ausser die Art sagt es** (REQ-405). Ein Statblock, eine Szene, eine
-Falle sind Werkzeug und Vorbereitung der Leitung; sie einzeln zu verbergen
+**Ausser die Art sagt es** (REQ-405). Eine Szene, eine Falle — und wo die
+Verwaltung es einschaltet, ein Statblock — sind Werkzeug und Vorbereitung
+der Leitung; sie einzeln zu verbergen
 hiesse, tausende Artikel anzufassen und beim nächsten Import wieder. Darum
 trägt die Art eine Vorgabe (`defaultAudience`), und sie steht **unter**
 allem, was jemand bewusst gesagt hat: dem Feld, der Regel der Kampagne,

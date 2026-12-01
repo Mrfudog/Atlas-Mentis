@@ -25,7 +25,7 @@ const runde: Entity = {
 };
 
 async function aufbau() {
-  return tisch({
+  const t = await tisch({
     kampagne: 'camp_nebel',
     artikel: [
       ebene('ly_kampagne'),
@@ -34,10 +34,15 @@ async function aufbau() {
       artikel('pc', 'PlayerCharacter', 'ly_kampagne'),
       artikel('pc_sb', 'Statblock', 'ly_kampagne', [kante('b1', 'belongsTo', 'pc')]),
       artikel('wolf', 'Creature', 'ly_mm'),
-      artikel('wolf_sb', 'Statblock', 'ly_mm', [kante('b2', 'belongsTo', 'wolf')]),
+      { ...artikel('wolf_sb', 'Statblock', 'ly_mm', [kante('b2', 'belongsTo', 'wolf')]), components: { Identity: { name: 'wolf_sb', id: 'wolf_sb', aliases: [] }, Image: { image: 'https://bilder.test/wolf.png' } } },
     ],
     konten: { Mira: { roles: { camp_nebel: 'gm' } }, Sela: { roles: { camp_nebel: 'player' }, actorIds: ['pc'] } },
   });
+  /* Die Vorgabe des Statblocks entscheidet die Leitung (der Seed setzt nur
+     die Ausnahme): hier eingeschaltet, wie sie sie einschalten würde. */
+  const reg = await t.repo.getRegistry();
+  await t.repo.putRegistryPart('interfaces', { ...reg.interfaces, Statblock: { ...reg.interfaces['Statblock']!, defaultAudience: 'gm' } });
+  return t;
 }
 type T = Awaited<ReturnType<typeof aufbau>>;
 const statblocks = async (t: T, wer: string) =>
@@ -51,6 +56,12 @@ describe('Vorgabe je Art (REQ-405)', () => {
     expect(await statblocks(t, 'Mira')).toEqual(['pc_sb', 'wolf_sb']);
     expect((await t.als('Sela', 'GET', '/api/entities/wolf_sb')).statusCode).toBe(404);
     expect((await t.als('Sela', 'GET', '/api/entities/wolf')).statusCode).toBe(200);
+  });
+
+  it('das Bild der Kreatur kommt aus ihrem Statblock, auch wenn der verborgen ist', async () => {
+    const t = await aufbau();
+    const zeilen = (await t.json<{ rows: { id: string; image?: string }[] }>('Sela', 'GET', '/api/list?limit=50&type=Creature')).rows;
+    expect(zeilen.find((z) => z.id === 'wolf')?.image).toBe('https://bilder.test/wolf.png');
   });
 
   it('ein neu angelegter Statblock trägt keine Stufe und bleibt bei der Leitung', async () => {

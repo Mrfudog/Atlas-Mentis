@@ -1063,8 +1063,12 @@ seiner Art** (REQ-405), dann `public`.
 | Kampagne, je Ebene | `VisibilityRules.visibilityRules[].release` an `layer:<id>` | die Freigabe wie ein Modul: `loaded` (nur Leitung), `released` (die Art entscheidet, auch gegen eine Vorgabe der Ebene), `all` (alles, auch Statblocks) |
 
 **Vorgabe je Art und Freigabe je Ebene** (REQ-405, Leitung 1.12.2026):
-Statblock, Szene und Gefahr sind `gm`. Der Statblock einer Spielerfigur
-folgt ihr und so auch der ihres Gefolges. **Eigenes sieht man immer**: die
+Szene und Gefahr sind `gm`. Am Statblock steht nur die Ausnahme bereit
+(der einer Spielerfigur und, über `follows`, der ihres Gefolges folgt
+ihr); seine Vorgabe `gm` schaltet die Verwaltung ein, denn ein
+verborgener Statblock verbirgt auch sein Token auf der Karte. **Ein neuer
+Artikel trägt keine Stufe aus der Feldvorgabe**: `audience: public`
+ausdrücklich geschrieben schlug jede Regel und jede Vorgabe. **Eigenes sieht man immer**: die
 Vorgabe der Art gilt nicht für Artikel in `Viewer.own`. Die Begegnung
 trägt keine Vorgabe, weil ihre Spielinstanz der Tracker der Spielenden
 ist. Das Bild einer Kreatur aus ihrem Statblock bleibt sichtbar, auch
