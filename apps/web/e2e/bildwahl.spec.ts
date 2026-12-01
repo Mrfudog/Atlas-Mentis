@@ -31,3 +31,55 @@ test('the image picker opens the whole file menu and checks after the choice', a
   await eingabe.setInputFiles({ name: `${eindeutig('onedrive')}.png`, mimeType: 'image/png', buffer: PNG });
   await expect(leitung.getByText(/Uploaded 1 image/)).toBeVisible();
 });
+
+/**
+ * **Mehrere Bilder in eine gewählte Ebene** (Basil, 01.12.): von vielen
+ * Dateien kam nur die erste an. Jetzt steht je Datei ihr Stand, eine
+ * gescheiterte hält die übrigen nicht auf, und die Ebene wählt man vor
+ * dem Hochladen. Danach findet „When & who" sie nach Zeit und Person.
+ */
+test('several images go up into the chosen layer, file by file, and the filter finds them', async ({ leitung, eindeutig, api }) => {
+  await leitung.goto('/images');
+  const wahl = leitung.getByRole('combobox', { name: 'Layer for the new images' });
+  await expect(wahl).toBeVisible();
+  const ziel = await wahl.locator('option').first().getAttribute('value');
+  expect(ziel).toBeTruthy();
+  await wahl.selectOption(ziel!);
+
+  const a = eindeutig('Salz-Basis');
+  const b = eindeutig('Lehm-Basis');
+  await leitung.locator('input[type=file][multiple]').setInputFiles([
+    { name: `${a}.png`, mimeType: 'image/png', buffer: PNG },
+    { name: 'kaputt.png', mimeType: 'image/png', buffer: Buffer.from('kein bild') },
+    { name: `${b}.png`, mimeType: 'image/png', buffer: PNG },
+  ]);
+  const stand = leitung.getByRole('status', { name: 'Upload progress' });
+  await expect(stand).toContainText('2 of 3 uploaded, 1 failed');
+  await expect(stand.locator('li.failed')).toContainText('kaputt.png');
+  await expect(stand.locator('li.done')).toHaveCount(2);
+  await expect(leitung.getByRole('button', { name: 'Retry 1 failed' })).toBeVisible();
+
+  /* Beide liegen in der gewählten Ebene. */
+  const leser = await api.als('leitung');
+  for (const n of [a, b].map((x) => x.replace(/[_-]+/g, ' '))) {
+    const r = await leser.get(`/api/list?type=Asset&q=${encodeURIComponent(n)}&limit=5`);
+    const z = (await r.json()) as { rows: { name: string; id: string }[] };
+    const row = z.rows.find((x) => x.name === n)!;
+    expect(row).toBeTruthy();
+    const e = (await (await leser.get(`/api/entities/${row.id}`)).json()) as { relations: { type: string; to: string }[] };
+    expect(e.relations.filter((r2) => r2.type === 'inLayer').map((r2) => r2.to)).toEqual([ziel]);
+  }
+
+  /* When & who: heute hochgeladen, von mir. */
+  const filter = leitung.getByRole('complementary', { name: 'Filter images' });
+  const faltbar = filter.locator('details.faltbar');
+  if (!(await faltbar.evaluate((d) => (d as HTMLDetailsElement).open))) await faltbar.locator('> summary').click();
+  const wann = filter.locator('details.facette');
+  if (!(await wann.evaluate((d) => (d as HTMLDetailsElement).open))) await wann.locator('> summary').click();
+  await wann.getByRole('combobox', { name: 'Added', exact: true }).selectOption({ index: 1 });
+  await expect(wann.locator('label.haken').first()).toBeVisible();
+  await filter.getByRole('searchbox').fill(a.replace(/[_-]+/g, ' '));
+  await expect(leitung.getByRole('list', { name: 'Images' }).locator('li')).toHaveCount(1);
+  await wann.locator('label.haken').first().locator('input').check();
+  await expect(leitung.getByRole('list', { name: 'Images' }).locator('li')).toHaveCount(1);
+});
