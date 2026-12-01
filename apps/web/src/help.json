@@ -4,7 +4,7 @@
       "routes": [
         "play"
       ],
-      "title": "Play — the table map",
+      "title": "Play — the table",
       "sections": [
         {
           "heading": "Dashboards",
@@ -16,10 +16,13 @@
         {
           "heading": "At the table",
           "text": [
+            "Play is built like a game board: in the middle the stage — the board of the session, or the campaign board when the session has none. The buttons above it switch between the session's boards and the map; a map on the table comes first.",
+            "While an encounter runs, initiative stands under the board when the board is in front. The badge beside the title says whether you see Play as GM or as player.",
             "Under the map stands the table of the session: the session with its scene and encounter, its boards, your character, the party and what it owns. Everything folds; a folded member costs nothing to load.",
             "Your character shows its sheet — hit points with damage and healing, spell slots, hit dice — and under Actions and quick rolls every action with its roll. The GM chooses whose sheet to show.",
             "The party lists every member; open one for their card. Party inventory opens the chest as on the party’s page, with moving between character and party. Holdings lists what the party or a member owns, with its stage and street; the street opens Play › Holdings.",
-            "Players see the same table with less in it: what is hidden from them is not there, not even its name."
+            "Players see the same table with less in it: what is hidden from them is not there, not even its name.",
+            "GMs see the same table and more: the scene and the session as dashed GM panels, with their secrets and notes, and links to set the map, encounter and scene. There is no second layout; players simply do not get these panels."
           ]
         },
         {
@@ -321,12 +324,14 @@
             "Gear starts with your hands. Tap an item — in the grid, in the list or under “Not stowed” — then tap Main hand or Off hand; with a mouse you can also drag it there. A two-handed weapon takes both hands, a shield only the off hand; One hand / Two hands switches the grip of a versatile weapon.",
             "If a hand is full, a warning asks whether to stow what is there, drop it (free) or cancel. Stow puts a held item back into the grid, or under “Not stowed” when there is no room.",
             "Beside the hands, the picked item lists every place it can go: ✓ fits, ⚠ moves something else out, ✗ not there, with the reason. Under the hands, ✓ and ✗ say what your hands allow right now — spellcasting, a shield without training, a free hand for a potion — and Your turn in Combat locks the same actions with the same reason.",
-            "Body lists the places your campaign’s sheet names: shoulders, armor and legs in one row, four rings on each hand, one necklace (the campaign sets how many under Rules & options).", "Pick an item, then tap a place (or a button under Wear on the right): rings only go on ring places, armor only on Armor; whatever was there goes back into the grid. Attuned n / 3 counts what you are attuned to; Attune on a worn item that asks for it, End attunement to free the slot.",
+            "Body lists the places your campaign’s sheet names: shoulders, armor and legs in one row, four rings on each hand, one necklace (the campaign sets how many under Rules & options).",
+            "Pick an item, then tap a place (or a button under Wear on the right): rings only go on ring places, armor only on Armor; whatever was there goes back into the grid. Attuned n / 3 counts what you are attuned to; Attune on a worn item that asks for it, End attunement to free the slot.",
             "Above the grid one line says how big it is and why — e.g. Small 4×4 + extra 2×2 (STR 14 → +2); hatched cells are blocked, a thin line marks where the extra square starts. Cells are tinted by zone, explained in the legend below the grid.",
             "Every item says how long it takes to draw and why — in the list, when picked (Draw: …) and in the tooltip of its cells: turn (zone action, Bag of Holding +1) means the bag lies in an action zone and anything inside it takes one step more. Each container you carry gets its own box beside Carried (stacked on a phone); ▾ folds a box away, and it stays folded for your account.",
             "The party’s inventory and the page of an inventory or container show the same boxes: the first is named after the inventory when no one carries it.",
             "In the grid each piece is one tile with its name; a piece one cell wide and longer than high reads lengthwise. Zones are a pale tint beneath. The head of each box counts its items; an empty box says how something gets in, and a container that is still loading shows a grey outline.",
-            "To hand a piece to the party, pick it in the list and press “Party: …” under Move to (or a member’s name, or “Into …” for a container). It lands in the first free spot of the chest’s grid. “Set aside” next to it hands it over without a place: it waits in the party’s list under “not in the grid” until someone puts it in. More than four targets come as a list.", "To split a stack, pick it, set Split off to the number to take and press Split — those wait in the list until you place them. To merge, press “Merge with …” on a stack of the same item, or drag one stack onto the other; the stack you drop onto keeps its place.",
+            "To hand a piece to the party, pick it in the list and press “Party: …” under Move to (or a member’s name, or “Into …” for a container). It lands in the first free spot of the chest’s grid. “Set aside” next to it hands it over without a place: it waits in the party’s list under “not in the grid” until someone puts it in. More than four targets come as a list.",
+            "To split a stack, pick it, set Split off to the number to take and press Split — those wait in the list until you place them. To merge, press “Merge with …” on a stack of the same item, or drag one stack onto the other; the stack you drop onto keeps its place.",
             "Log, at the bottom, lists the rolls made on the character and on its statblock, newest first; filter by who rolled or by session. On the statblock, click a skill or saving throw bonus (Stealth +6, Dex +4) or an ability modifier to roll it — Shift for advantage, Alt for disadvantage; the log says what was rolled.",
             "Below the statblock on Overview, “Proficiencies and where they come from” lists saving throws, proficiencies and expertise, each with its source — class, background, origin, feature, feat, a choice you made, an item, or added by hand on the statblock — linked to that article. Crafting, the sheet and “usable by” count exactly these.",
             "Below that, “How the numbers come about” opens each value — abilities as base plus origin, background, choices and items; proficiency bonus, hit points, AC, initiative, speed, senses — each part linked to its article.",
