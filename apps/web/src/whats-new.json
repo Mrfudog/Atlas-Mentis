@@ -1,14 +1,14 @@
 {
   "entries": [
     {
-<<<<<<< HEAD
       "id": "2026-12-01-campaign-tab-as-character",
       "date": "2026-12-01",
       "title": "A character’s Campaign tab shows what the character knows, also for the GM",
       "text": "As GM, a character’s Campaign tab now shows exactly what its player would see — people marked GM no longer turn up under People you met. Under Members, adding an existing account suggests names as you type.",
       "area": "Play",
       "link": "/campaign?tab=members"
-=======
+    },
+    {
       "id": "2026-12-01-upload-layer-progress",
       "date": "2026-12-01",
       "title": "Images: many at once with progress, a layer to upload into, filter by date and uploader",
@@ -31,7 +31,6 @@
       "text": "The Compendium and Images show every filter as a chip with the number of matches and a Reset. Search, sort and filters now stay in the address, so a copied link opens the same list. Under Campaign › Visibility and Layers, a count is a link into the Compendium with that layer and type already set.",
       "area": "Compendium",
       "link": "/compendium"
->>>>>>> origin/preprod
     },
     {
       "id": "2026-11-30-crafting-learning-materials",
