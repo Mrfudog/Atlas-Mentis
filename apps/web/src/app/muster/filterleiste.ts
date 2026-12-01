@@ -8,6 +8,9 @@ import type { FilterChip } from '@nw/model';
  * nichts von der Liste; die Seite gibt Chips (`filterChips` aus
  * `@nw/model`) und Zahl und hört auf `weg` und `zuruecksetzen`.
  *
+ * Die Zahl ist `aria-live` und keine `status`-Rolle: die Meldungen einer
+ * Seite („3 changed") sind ihr Status, und zwei davon stünden sich im Weg.
+ *
  * Eigene Knöpfe der Seite (Spalten, Anlegen) stehen im `ng-content`
  * dahinter — die Leiste ist eine Zeile, nicht zwei.
  */
@@ -16,7 +19,7 @@ import type { FilterChip } from '@nw/model';
   template: `
     <div class="leiste" role="group" [attr.aria-label]="beschriftung()">
       @if (anzahl() !== null) {
-        <span class="anzahl" role="status">{{ anzahlText() }}</span>
+        <span class="anzahl" aria-live="polite">{{ anzahlText() }}</span>
       }
       @for (c of chips(); track c.ref) {
         <span class="chip"

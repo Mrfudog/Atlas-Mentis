@@ -312,3 +312,55 @@ export function groupKeyLink(parts: readonly (readonly [string, string])[]): Lis
   }
   return listLink({ page, type, facets });
 }
+
+/**
+ * **Eine einfache Abfrage in der Adresse** (REQ-404, Teil 2): für Listen,
+ * die im Browser filtern (Crafting), ein Datensatz aus Textfeldern. Der
+ * Suchtext reist als `q` (bzw. `qParam`), jedes andere Feld als Facette
+ * `@<feld>` in `f` (bzw. `fParam`) — dieselbe Form wie am Server, damit ein
+ * Feld, das später an den Server wandert, seinen Link behält.
+ */
+export interface PlainQueryForm<K extends string> {
+  keys: readonly K[];
+  /** Das Feld, das als Suchtext reist (`text`). */
+  textKey?: K;
+  qParam?: string;
+  fParam?: string;
+}
+
+export function plainQueryFrom<K extends string>(p: Readonly<Record<string, unknown>>, form: PlainQueryForm<K>): Partial<Record<K, string>> {
+  const f = parseFacetTerms(p[form.fParam ?? 'f']);
+  const raus: Partial<Record<K, string>> = {};
+  for (const k of form.keys) {
+    if (k === form.textKey) {
+      const q = p[form.qParam ?? 'q'];
+      if (typeof q === 'string' && q.trim()) raus[k] = q;
+    } else {
+      const v = facetValues(f, `@${k}`)[0];
+      if (v) raus[k] = v;
+    }
+  }
+  return raus;
+}
+
+export function plainQueryParams<K extends string>(q: Partial<Record<K, string | undefined>>, form: PlainQueryForm<K>): Record<string, string | string[] | null> {
+  const facets: Record<string, FacetValue> = {};
+  let text: string | null = null;
+  for (const k of form.keys) {
+    const v = q[k]?.trim();
+    if (!v) continue;
+    if (k === form.textKey) text = v;
+    else facets[`@${k}`] = { values: [v] };
+  }
+  const f = facetTerms(facets);
+  return { [form.qParam ?? 'q']: text, [form.fParam ?? 'f']: f.length ? f : null };
+}
+
+/** Die Chips einer einfachen Abfrage, in der Reihenfolge der Felder; `label` nennt Feld und Wert. */
+export function plainQueryChips<K extends string>(
+  q: Partial<Record<K, string | undefined>>,
+  form: PlainQueryForm<K>,
+  label: (k: K, v: string) => string,
+): FilterChip[] {
+  return form.keys.filter((k) => q[k]?.trim()).map((k) => ({ ref: k, text: k === form.textKey ? `“${q[k]!.trim()}”` : label(k, q[k]!.trim()) }));
+}

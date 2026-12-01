@@ -60,7 +60,7 @@ test('the image filter lives in the address', async ({ leitung, spielerin, api, 
   await expect(raster.getByText(`${wort} gate`, { exact: true })).toBeVisible();
   const leiste = seite.locator('nw-filterleiste');
   await expect(leiste.getByText(`“${wort}”`)).toBeVisible();
-  await expect(leiste.getByRole('status')).toHaveText('1 image');
+  await expect(leiste.locator('.anzahl')).toHaveText('1 image');
   await leiste.getByRole('button', { name: 'Reset' }).click();
   await expect(seite).not.toHaveURL(/q=/);
 });
@@ -90,4 +90,46 @@ test('a place filter lists what stands there, and Reset goes back to the default
   await seite.goto(`/compendium?view=all&f=${encodeURIComponent(`@in:${kueste.id}`)}`);
   await leiste.getByRole('button', { name: 'Reset' }).click();
   await expect(seite).not.toHaveURL(/view=|f=/);
+});
+
+test('crafting, maps and the article list of a campaign keep their filter in the address', async ({ leitung, spielerin, api, lauf, eindeutig }, info) => {
+  const telefon = info.project.name === 'phone';
+  const seite = telefon ? spielerin : leitung;
+  const wort = eindeutig('Fc').replace(/\s+/g, '-');
+  const ebene = [{ type: 'inLayer', to: lauf.campaign.layer }];
+  await api.anlegen('leitung', 'Place', `${wort} Mill`, { fields: { 'Status.status': 'ready' }, relations: ebene });
+
+  /* Crafting: die Suche kommt aus der Adresse und steht als Chip da; Reset leert beides. */
+  await seite.goto(`/crafting?q=${wort}`);
+  const rezepte = seite.getByRole('group', { name: 'Active recipe filters' });
+  await expect(rezepte.getByText(`“${wort}”`)).toBeVisible();
+  await expect(seite.getByRole('searchbox', { name: 'Search recipes' })).toHaveValue(wort);
+  await rezepte.getByRole('button', { name: 'Reset' }).click();
+  await expect(seite).not.toHaveURL(/q=/);
+
+  /* Maps: dasselbe — mit einer Karte, sonst steht keine Liste da. Die
+     Karte der Leitung ist für die Spielerin nicht freigegeben, also prüft
+     die Leitung; gefiltert wird im Browser, ohne Sieb dazwischen. */
+  const kartenSeite = leitung;
+  const bild = await api.bild('leitung', `${wort.replace(/-/g, '')} chart`);
+  const benutzt = await (await api.als('leitung')).post(`/api/assets/${bild}/use`, { data: { as: 'map' } });
+  expect(benutzt.ok(), await benutzt.text()).toBe(true);
+  await kartenSeite.goto(`/maps?q=${wort.replace(/-/g, '')}`);
+  const karten = kartenSeite.getByRole('group', { name: 'Active map filters' });
+  await expect(karten.getByText(`“${wort.replace(/-/g, '')}”`)).toBeVisible();
+  await expect(karten.locator('.anzahl')).toHaveText('1 map');
+  await karten.getByRole('button', { name: `Remove filter “${wort.replace(/-/g, '')}”` }).click();
+  await expect(kartenSeite).not.toHaveURL(/q=/);
+
+  /* Articles and their layers (nur die Leitung pflegt die Kampagne). */
+  if (telefon) return;
+  await leitung.goto(`/campaign?c=${lauf.campaign.id}&tab=visibility&aq=${wort}`);
+  const liste = leitung.locator('nw-kampagnen-artikel');
+  await expect(liste.getByRole('searchbox', { name: 'Search by name' })).toHaveValue(wort);
+  const leiste = liste.getByRole('group', { name: 'Active filters of the article list' });
+  await expect(leiste.locator('.anzahl')).toHaveText('1 article');
+  await liste.getByRole('combobox', { name: 'Type' }).selectOption('Place');
+  await expect(leitung).toHaveURL(/af=%40type%3APlace|af=@type:Place/);
+  await leiste.getByRole('button', { name: 'Reset' }).click();
+  await expect(leitung).not.toHaveURL(/aq=|af=/);
 });
