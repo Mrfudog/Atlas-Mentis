@@ -1063,7 +1063,9 @@ seiner Art** (REQ-405), dann `public`.
 | Kampagne, je Ebene | `VisibilityRules.visibilityRules[].release` an `layer:<id>` | die Freigabe wie ein Modul: `loaded` (nur Leitung), `released` (die Art entscheidet, auch gegen eine Vorgabe der Ebene), `all` (alles, auch Statblocks) |
 
 **Vorgabe je Art und Freigabe je Ebene** (REQ-405, Leitung 1.12.2026):
-Szene und Gefahr sind `gm`. Am Statblock steht nur die Ausnahme bereit
+Die Gefahr ist `gm`. Szenen nicht: Sitzung, Ablauf und Leseansicht
+zeigen sie den Spielenden; ob sie bei der Leitung bleiben, sagt eine
+umstellbare Regel `type:Scene` der Kampagne. Am Statblock steht nur die Ausnahme bereit
 (der einer Spielerfigur und, über `follows`, der ihres Gefolges folgt
 ihr); seine Vorgabe `gm` schaltet die Verwaltung ein, denn ein
 verborgener Statblock verbirgt auch sein Token auf der Karte. **Ein neuer

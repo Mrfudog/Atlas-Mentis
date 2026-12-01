@@ -3,8 +3,8 @@
     {
       "id": "2026-12-01-visibility-defaults-release",
       "date": "2026-12-01",
-      "title": "Load or release a layer like a module; scenes and hazards stay with the GM",
-      "text": "Under Campaign › Visibility each layer is Loaded, Released or All. Scenes and hazards are for the GM by default, and a new article follows its group instead of being public by itself. Share a group with players through a rule on a tag or a collection, such as a druid’s wild shapes.",
+      "title": "Load or release a layer like a module; share a group through a tag or collection",
+      "text": "Under Campaign › Visibility each layer is Loaded, Released or All. Hazards are for the GM by default, and a new article follows its group instead of being public by itself. Share a group with players through a rule on a tag or a collection, such as a druid’s wild shapes.",
       "area": "Rules",
       "link": "/campaign?tab=visibility"
     },

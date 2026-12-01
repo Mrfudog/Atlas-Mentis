@@ -23,9 +23,8 @@ const BESTAND = (): Entity[] => [
   { id: 'camp_a', name: 'Aus Nebel wacht', interfaces: ['Campaign'], components: { Identity: { name: 'Aus Nebel wacht', id: 'campaign-0001', aliases: [] }, ...fertig }, relations: [{ id: 'camp_a~ac', type: 'activates', to: 'ly_camp_a', props: { order: 10 } }, { id: 'camp_a~in', type: 'inLayer', to: 'ly_camp_a', props: {} }] },
   art('arc_1', 'Arc', 'Wasserfest', 'arc-0001'),
   art('ses_10', 'Session', 'Session 10', 'session-0010'),
-  /* Szenen sind seit REQ-405 Leitung (SB-3 a); diese zeigt sich der Spielerin ausdrücklich. */
-  art('sc_a', 'Scene', 'Ankunft', 'scene-0001', [{ type: 'partOf', to: 'arc_1', props: { rank: 3 } }, { type: 'partOf', to: 'ses_10' }], { Visibility: { audience: 'public' } }),
-  art('sc_gilde', 'Scene', 'Gilde', 'scene-0002', [{ type: 'partOf', to: 'ses_10' }], { Visibility: { audience: 'public' } }),
+  art('sc_a', 'Scene', 'Ankunft', 'scene-0001', [{ type: 'partOf', to: 'arc_1', props: { rank: 3 } }, { type: 'partOf', to: 'ses_10' }]),
+  art('sc_gilde', 'Scene', 'Gilde', 'scene-0002', [{ type: 'partOf', to: 'ses_10' }]),
   art('sc_geheim', 'Scene', 'Das Treffen', 'scene-0003', [{ type: 'partOf', to: 'ses_10' }], { Visibility: { audience: 'gm' } }),
   art('sc_lose', 'Scene', 'Lose', 'scene-0004'),
 ];

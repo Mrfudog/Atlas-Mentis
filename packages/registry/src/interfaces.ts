@@ -1281,8 +1281,6 @@ export const interfaces: Record<string, InterfaceDef> = {
   Scene: {
     name: 'Scene',
     icon: 'clapperboard',
-    /* REQ-405, SB-3: eine Szene ist Vorbereitung; erlebt wird über die Sitzung. */
-    defaultAudience: 'gm',
     area: 'story',
     label: 'Scene / Encounter',
     extends: ['Story', 'Tactics', 'Difficulty'],

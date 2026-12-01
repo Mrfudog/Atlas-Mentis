@@ -266,7 +266,8 @@ wiederkommen, werden sie neu geschrieben.
   Transformationen wie `layer:dnd|type:Spell`, die genaueste zuerst, auch
   zeigen/verbergen je Träger), sonst die Vorgabe der Ebene
   (`Layer.defaultAudience`, die engste), sonst die **Vorgabe der Art**
-  (`InterfaceDef.defaultAudience`, REQ-405: Szene und Gefahr `gm`; am
+  (`InterfaceDef.defaultAudience`, REQ-405: die Gefahr `gm` — Szenen über eine Regel
+  `type:Scene` der Kampagne, umstellbar —; am
   Statblock steht nur die Ausnahme bereit — Spielerfigur und Gefolge —,
   die Vorgabe selbst entscheidet die Verwaltung, denn ein verborgener
   Statblock verbirgt sein Token; Eigenes sieht man immer; ein neuer

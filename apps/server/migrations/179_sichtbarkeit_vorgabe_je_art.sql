@@ -6,11 +6,12 @@
 -- 2. `interface_def.default_audience_except`: über welche Kante an welchen
 --    Arten die Vorgabe nicht gilt (der Statblock einer Spielerfigur und,
 --    über `follows`, der ihres Gefolges).
--- 3. Dieselben Vorgaben wie in `packages/registry`: Szene und Gefahr `gm` —
---    nur, wo die Art noch keine trägt. Die Begegnung nicht: ihre
---    Spielinstanz ist der Tracker, den die Spielenden sehen. Der Statblock
---    bekommt nur die Ausnahme; seine Vorgabe entscheidet die Leitung (ein
---    verborgener Statblock verbirgt sein Token auf der Karte).
+-- 3. Dieselben Vorgaben wie in `packages/registry`: die Gefahr `gm` — nur,
+--    wo die Art noch keine trägt. Szene und Begegnung nicht: Sitzung,
+--    Ablauf und Tracker zeigen sie den Spielenden; ob Szenen bei der
+--    Leitung bleiben, sagt eine Regel der Kampagne (`type:Scene`), die sich
+--    umstellen lässt. Der Statblock bekommt nur die Ausnahme; seine Vorgabe
+--    entscheidet die Leitung (ein verborgener Statblock verbirgt sein Token).
 --
 -- Der Seed schreibt nur in eine leere Datenbank, also kommt es hier nach.
 -- Nichts wird entfernt, kein Artikel geändert. Wer eine Art offen haben
@@ -21,7 +22,7 @@ alter table interface_def add column if not exists default_audience text;
 alter table interface_def add column if not exists default_audience_except jsonb;
 
 update interface_def set default_audience = 'gm'
- where name in ('Scene', 'Hazard') and default_audience is null;
+ where name = 'Hazard' and default_audience is null;
 
 update interface_def
    set default_audience_except = '{"relation": "belongsTo", "types": ["PlayerCharacter"], "through": "follows"}'::jsonb

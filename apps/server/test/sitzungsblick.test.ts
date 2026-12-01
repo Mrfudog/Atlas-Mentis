@@ -36,12 +36,11 @@ const BESTAND: Entity[] = [
   art('npc_ratte', 'Creature', 'Riesenratte', 'npc-0003'),
   art('pl_hafen', 'Place', 'Hafen', 'place-0001'),
   art('map_keller', 'Map', 'Keller', 'map-0001'),
-  /* Szenen sind seit REQ-405 Leitung (SB-3 a); diese zeigt sich der Spielerin ausdrücklich. */
   art('sc_hafen', 'Scene', 'Am Hafen', 'scene-0001', [
     { type: 'partOf', to: 'ses_1' },
     { type: 'features', to: 'npc_volo' },
     { type: 'happensAt', to: 'pl_hafen' },
-  ], { Visibility: { audience: 'public' } }),
+  ]),
   art('sc_geheim', 'Scene', 'Das Treffen', 'scene-0002', [
     { type: 'partOf', to: 'ses_1' },
     { type: 'features', to: 'npc_spitzel' },
