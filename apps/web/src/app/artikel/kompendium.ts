@@ -1,6 +1,6 @@
 import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { BASE_COLUMNS, columnChoices, plainText, typeIcon, type ColumnChoice } from '@nw/model';
+import { BASE_COLUMNS, LAYER_REF, columnChoices, filterChips, filterDefs, plainText, typeIcon, type ColumnChoice, type FilterChip, type FilterDef } from '@nw/model';
 import { Api, type ListenFrage, type Liste, type ListenZeile } from '../kern/api';
 import { Stapel } from '../kern/stapel';
 import { QuelleText } from '../kern/quellen';
@@ -25,6 +25,7 @@ import { Klappleiste } from '../muster/klappleiste';
 import { Icon } from '../muster/icon';
 import { Zeitfilter } from './zeitfilter';
 import { Beziehungsfilter } from './beziehungsfilter';
+import { Filterleiste } from '../muster/filterleiste';
 
 interface TypGruppe {
   label: string;
@@ -62,7 +63,7 @@ const OFFEN = 8;
  */
 @Component({
   selector: 'nw-kompendium',
-  imports: [RouterLink, Vorschau, Anlegen, AusgeblendetHinweis, QuelleText, KurzLink, Bild, FiltergruppeMaske, NichtImSpiel, Spaltenwahl, Zeitfilter, Beziehungsfilter, Klappleiste, Icon],
+  imports: [RouterLink, Vorschau, Anlegen, AusgeblendetHinweis, QuelleText, KurzLink, Bild, FiltergruppeMaske, NichtImSpiel, Spaltenwahl, Zeitfilter, Beziehungsfilter, Klappleiste, Icon, Filterleiste],
   template: `
     <div class="seite" [class.mitvorschau]="!!filter.vorschau()">
       <aside class="filter" [class.offen]="filterOffen()" aria-label="Filters">
@@ -245,27 +246,8 @@ const OFFEN = 8;
             <h1>{{ titel() }}</h1>
             <span class="unter">{{ unterzeile() }}</span>
           </div>
-          <div class="chips">
-            @if (type(); as t) {
-              <span class="chip"
-                >{{ typLabel(t) }}
-                <a [routerLink]="[]" [queryParams]="{ type: null }" aria-label="Remove type filter"
-                  >×</a
-                ></span
-              >
-            }
-            @if (filter.suche()) {
-              <span class="chip"
-                >“{{ filter.suche() }}”
-                <button type="button" aria-label="Clear search" (click)="suchen('')">×</button></span
-              >
-            }
-            @for (c of feldChips(); track c.ref) {
-              <span class="chip"
-                >{{ c.text }}
-                <button type="button" [attr.aria-label]="'Remove ' + c.text" (click)="feldWeg(c.ref)">×</button></span
-              >
-            }
+          <!-- Die Filterleiste (REQ-404): Chips, Reset — wie jede Liste. -->
+          <nw-filterleiste class="chips" [chips]="chips()" (weg)="chipWeg($event)" (zuruecksetzen)="zuruecksetzen()">
             @if (session.darfRegister()) {
               @if (type(); as t) {
                 <a class="knopf" routerLink="/registry" [queryParams]="{ type: t }">Edit type</a>
@@ -288,7 +270,7 @@ const OFFEN = 8;
             <button type="button" class="nurklein" (click)="filterOffen.set(!filterOffen())">
               {{ filterOffen() ? 'Hide filters' : 'Filters' }}
             </button>
-          </div>
+          </nw-filterleiste>
         </div>
 
         <!-- Filtergruppen als Unterreiter (T-137): die Vorgabe der Seite
@@ -532,6 +514,9 @@ export class Kompendium {
   readonly usable = input<string | undefined>(undefined);
   /** Die gewählten Spalten aus der Adresse (`?cols=Spell.level,@source`, T-343) — ein geteilter Link zeigt dieselbe Tabelle. */
   readonly cols = input<string | undefined>(undefined);
+  /** Suche und Sortierung aus der Adresse (REQ-404): ein geteilter Link zeigt dieselbe Liste. */
+  readonly q = input<string | undefined>(undefined);
+  readonly sort = input<string | undefined>(undefined);
 
   protected readonly OFFEN = OFFEN;
   protected readonly bestand = inject(Bestand);
@@ -574,6 +559,12 @@ export class Kompendium {
   private letzteSuche = '';
   /** Was diese Seite zuletzt als `f` in die Adresse schrieb — das liest sie nicht als neue Wahl. */
   private geschrieben = '';
+  /**
+   * Dasselbe für Suche und Sortierung (REQ-404) — eine Menge, weil die
+   * Adresse beim schnellen Tippen hinterherläuft: „a" kommt an, wenn schon
+   * „ab" dasteht, und darf das Getippte nicht überschreiben.
+   */
+  private readonly geschriebenQ = new Set<string>();
   private readonly klapp = inject(Klappstand);
   /** Unter welchem Namen das Konto sich die Facetten dieser Seite und Art merkt (T-441, REQ-361). */
   private readonly facettenName = computed(() => `facets.${this.seite()}${this.type() ? `.${this.type()}` : ''}`);
@@ -611,7 +602,18 @@ export class Kompendium {
       this.gruppe();
       this.type();
       const roh = this.f();
+      const q = this.q() ?? '';
+      const sort = this.sort() ?? '';
       untracked(() => {
+        /* Suche und Sortierung wie die Facetten (REQ-404): was in der
+           Adresse steht und nicht von hier kam, gilt. */
+        const kq = `${q}\u0000${sort}`;
+        if (!this.geschriebenQ.has(kq) && (q || sort) && (q !== this.filter.suche().trim() || sort !== this.filter.sortierung())) {
+          this.geschriebenQ.clear();
+          this.filter.suche.set(q);
+          this.filter.sortierung.set(sort);
+          this.filter.blatt.set(0);
+        }
         const aus = feldfilterAusF(roh);
         const k = feldfilterAlsF(aus).join('\n');
         if (!k || k === this.geschrieben || k === feldfilterAlsF(this.filter.felder()).join('\n')) return;
@@ -623,12 +625,18 @@ export class Kompendium {
        im Verlauf — zurück führt zur vorigen Seite, nicht zum vorigen Häkchen. */
     effect(() => {
       const f = feldfilterAlsF(this.filter.felder());
+      const q = this.filter.suche().trim();
+      const sort = this.filter.sortierung();
       untracked(() => {
         const k = f.join('\n');
-        if (k === feldfilterAlsF(feldfilterAusF(this.f())).join('\n')) return;
+        const kq = `${q}\u0000${sort}`;
+        const fGleich = k === feldfilterAlsF(feldfilterAusF(this.f())).join('\n');
+        const qGleich = q === (this.q() ?? '') && sort === (this.sort() ?? '');
+        if (fGleich && qGleich) return;
         this.geschrieben = k;
+        this.geschriebenQ.add(kq);
         void this.router.navigate([], {
-          queryParams: { f: f.length ? f : null },
+          queryParams: { f: f.length ? f : null, q: q || null, sort: sort || null },
           queryParamsHandling: 'merge',
           replaceUrl: true,
         });
@@ -942,21 +950,54 @@ export class Kompendium {
   protected readonly blaetter = computed(() => Math.ceil((this.liste()?.total ?? 0) / BLATT));
   protected readonly spaltenZahl = computed(() => 1 + this.tabellenSpalten().length);
 
-  /** Die Feldfilter als Chips über der Tabelle. */
-  protected readonly feldChips = computed(() => {
-    const spalten = this.liste()?.facets.fields ?? [];
-    return Object.entries(this.filter.felder()).map(([ref, w]) => {
-      const facette = spalten.find((s) => s.ref === ref);
-      const label = facette?.label ?? ref.split('.')[1] ?? ref;
-      /* Ein Artikel steht mit Namen da, ja/nein als Wort (T-174). */
-      const name = (v: string) =>
-        (facette?.kind === 'enum' ? facette.options.find((o) => o.value === v)?.label : undefined) ?? v;
-      const text = w.values?.length
-        ? `${label}: ${w.values.map(name).join(', ')}`
-        : `${label} ${w.min ?? '…'}–${w.max ?? '…'}`;
-      return { ref, text };
-    });
+  /**
+   * **Die Filter dieser Liste** (REQ-404): die gemeinsamen aus dem
+   * Baukasten, dazu je Facette der Antwort eine Definition mit ihrem
+   * Namen und den Namen ihrer Werte — so nennt der Chip, was die Leiste
+   * nennt.
+   */
+  private readonly defs = computed<FilterDef[]>(() => {
+    const l = this.liste();
+    const ebenen = new Map((l?.facets.layers ?? []).map((x) => [x.id, x.name]));
+    const eigene: FilterDef[] = [
+      { ref: LAYER_REF, label: 'Layer', kind: 'layer', valueLabel: (v) => ebenen.get(v) ?? v },
+      ...(l?.facets.fields ?? []).map(
+        (facette): FilterDef => ({
+          ref: facette.ref,
+          label: facette.label,
+          kind: facette.kind === 'enum' ? 'multi' : 'range',
+          /* Ein Artikel steht mit Namen da, ja/nein als Wort (T-174). */
+          valueLabel: (v) => (facette.kind === 'enum' ? facette.options.find((o) => o.value === v)?.label : undefined) ?? v,
+        }),
+      ),
+    ];
+    return filterDefs(eigene);
   });
+
+  /** Was über der Tabelle als Chip steht: Art, Suche und jede Facette. */
+  protected readonly chips = computed<FilterChip[]>(() => {
+    const t = this.type();
+    const q = this.filter.suche().trim();
+    return [
+      ...(t ? [{ ref: '@type', text: this.typLabel(t) }] : []),
+      ...(q ? [{ ref: '@q', text: `“${q}”` }] : []),
+      ...filterChips(this.filter.felder(), this.defs()),
+    ];
+  });
+
+  protected chipWeg(ref: string): void {
+    if (ref === '@type') void this.router.navigate([], { queryParams: { type: null }, queryParamsHandling: 'merge' });
+    else if (ref === '@q') this.suchen('');
+    else this.feldWeg(ref);
+  }
+
+  /** „Reset" (REQ-404): Art, Suche und Facetten weg — Spalten und Gruppe bleiben, sie sind keine Filter. */
+  protected zuruecksetzen(): void {
+    this.filter.suche.set('');
+    this.filter.felder.set({});
+    this.filter.blatt.set(0);
+    if (this.type()) void this.router.navigate([], { queryParams: { type: null }, queryParamsHandling: 'merge' });
+  }
 
   protected zelle(wert: unknown, art: string): string {
     if (wert === undefined || wert === null) return '';

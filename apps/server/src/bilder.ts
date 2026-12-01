@@ -48,6 +48,8 @@ export interface BilderDeps {
   darfSchreiben: (request: FastifyRequest, id: string) => Promise<boolean>;
   /** Darf dieses Konto anlegen? (dieselbe Frage wie die Wache vor `POST /api/entities`) */
   darfAnlegen: (request: FastifyRequest) => Promise<boolean>;
+  /** Darf dieses Konto in diese Ebene anlegen? (`schreibZiele`, wie `POST /api/entities` mit genannter Ebene) */
+  darfInEbene?: (request: FastifyRequest, layer: string) => Promise<boolean>;
   /** Liegt das Bild für diesen Betrachter unter dem Nebel einer Karte? (T-312, `kartenbild.ts`) */
   unterNebel?: (request: FastifyRequest, id: string) => Promise<boolean>;
 }
@@ -140,7 +142,7 @@ export function registerBilder(app: FastifyInstance, deps: BilderDeps): Bilder {
   /**
    * **Hochladen** (`POST /api/assets`, multipart): ein Feld `file` und
    * davor wahlweise `name`, `for` (der Artikel, aus dem heraus
-   * hochgeladen wird), `alt`, `kind`, `publication` und `anchor` (die
+   * hochgeladen wird), `layer` (eine Ebene, in der man schreibt), `alt`, `kind`, `publication` und `anchor` (die
    * Herkunft, `Source`). Angenommen werden JPEG, PNG, WebP, GIF und
    * AVIF, geprüft am Inhalt; die Grösse begrenzt `ASSET_MAX_MB`.
    *
@@ -183,6 +185,20 @@ export function registerBilder(app: FastifyInstance, deps: BilderDeps): Bilder {
       const da = stand.map.get(vonId);
       von = da && (await istAsset(da)) ? (await sieve(request, [da], stand.map))[0] : undefined;
       if (!von) return reply.code(404).send({ error: 'Das Bild gibt es nicht.' });
+    }
+
+    /* **Die Ebene wählt, wer hochlädt** (Basil, 01.12.): `layer` nennt eine
+       seiner Schreibziele — Bilder für Gegenstände in die Ebene, in der
+       das Inventar liegt, nicht in die gerade gewählte Schreibebene. Eine
+       Ebene, in der man nicht schreibt, wird abgewiesen, statt still
+       woandershin zu gehen. Geprüft vor dem Aufbereiten: dann bleibt
+       keine Datei liegen. */
+    const ebeneId = (felder['layer'] ?? '').trim();
+    if (ebeneId && !(await deps.darfInEbene?.(request, ebeneId))) {
+      return reply.code(403).send({
+        error: 'You can’t add images to that layer. Pick one of your write layers in the upload list, or ask the GM to give you that layer.',
+        code: 'layer_not_writable',
+      });
     }
 
     let bild;
@@ -247,6 +263,10 @@ export function registerBilder(app: FastifyInstance, deps: BilderDeps): Bilder {
       for (const r of stand.map.get(fuer.id)?.relations ?? []) {
         if (r.type === 'inLayer') relations.push({ type: 'inLayer', to: r.to });
       }
+    }
+    if (ebeneId) {
+      for (let i = relations.length - 1; i >= 0; i -= 1) if (relations[i]!.type === 'inLayer') relations.splice(i, 1);
+      relations.push({ type: 'inLayer', to: ebeneId });
     }
     const name =
       (felder['name'] ?? '').trim() ||

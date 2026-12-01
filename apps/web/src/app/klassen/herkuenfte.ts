@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { facetTerms, parseFacetTerms } from '@nw/model';
 import { Api, type Facette, type ListenZeile } from '../kern/api';
 import { Quellen } from '../kern/quellen';
 import { HERKUNFT_WEG } from './ansicht-weg';
@@ -236,13 +237,9 @@ export class Herkuenfte {
 
   /** Die gewählten Facetten als `ref → Werte`. */
   private readonly gewaehlt = computed(() => {
-    const roh = this.f();
-    const l = Array.isArray(roh) ? roh : roh ? [roh] : [];
+    /* Dieselbe Form wie jede Liste (REQ-404, `parseFacetTerms`). */
     const m = new Map<string, Set<string>>();
-    for (const x of l) {
-      const i = x.indexOf(':');
-      if (i > 0) m.set(x.slice(0, i), new Set(x.slice(i + 1).split('|').filter(Boolean)));
-    }
+    for (const [ref, w] of Object.entries(parseFacetTerms(this.f()))) if (w.values?.length) m.set(ref, new Set(w.values));
     return m;
   });
 
@@ -341,7 +338,7 @@ export class Herkuenfte {
     else w.add(wert);
     if (w.size) m.set(ref, w);
     else m.delete(ref);
-    const f = [...m.entries()].map(([k, v]) => `${k}:${[...v].join('|')}`);
+    const f = facetTerms(Object.fromEntries([...m.entries()].map(([k, v]) => [k, { values: [...v] }])));
     void this.router.navigate([], { queryParams: { f: f.length ? f : null }, queryParamsHandling: 'merge', replaceUrl: true });
   }
   protected regelstand(name: string | null): void {

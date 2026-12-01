@@ -4460,6 +4460,16 @@ export function buildApp({
       const user = await viewerOf(request);
       return !!user && (user.isAdmin || (await mayCreate(user)));
     },
+    /* Die Ebene beim Hochladen (Basil, 01.12.): dieselbe Liste wie beim
+       Anlegen mit genannter Ebene (`schreibZiele`, T-418). */
+    darfInEbene: async (request, layer) => {
+      const user = await viewerOf(request);
+      if (!user) return false;
+      const stand = await roh();
+      const kampagne = kontoKampagne(stand.map, (await repo.getRegistry()).settings ?? null);
+      if (user.isAdmin && !kampagne) return isLayer(stand.map.get(layer));
+      return (await schreibZiele(user, stand.map, kampagne)).some((z) => z.layer.id === layer);
+    },
   });
   /* Der Zugplan auf der Karte (T-198): planen, einreichen, bestätigen —
      gewürfelt wird beim Bestätigen, ins Log (T-172). */

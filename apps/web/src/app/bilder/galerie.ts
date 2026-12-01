@@ -1,14 +1,57 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { describeAsset, imageFileProblem } from '@nw/model';
-import { Api, ApiError, type BulkAntwort, type Liste, type ListenZeile } from '../kern/api';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import {
+  LAYER_REF,
+  TAG_REF,
+  describeAsset,
+  facetTerms,
+  facetValues,
+  filterChips,
+  filterDefs,
+  imageFileProblem,
+  parseFacetTerms,
+  toggleFacetValue,
+  withFacet,
+  type FacetMap,
+  type FilterChip,
+} from '@nw/model';
+import { Filterleiste } from '../muster/filterleiste';
+import { Api, ApiError, type BulkAntwort, type Liste, type ListenZeile, type SchreibOption } from '../kern/api';
+import type { Feldfilter } from '../kern/filter';
+import { Zeitfilter } from '../artikel/zeitfilter';
 import { KurzLink } from '../kern/kurzansicht';
 import { Loeschen } from '../kern/loeschen';
+import { Stapel } from '../kern/stapel';
 import { Session } from '../kern/session';
 import { Bild, klassenName } from '../artikel/bild';
 
 const KLASSE = 'Asset.kind';
 const BLATT = 60;
+
+/** Eine Datei beim Hochladen: wartet, läuft, ist oben oder scheiterte — mit dem Grund. */
+export interface Hochladung {
+  name: string;
+  stand: 'waiting' | 'uploading' | 'done' | 'failed';
+  fehler?: string;
+  id?: string;
+  datei: File;
+}
+
+/**
+ * **Warum eine Datei nicht hochging**, als Satz, der sagt, was zu tun ist
+ * (Grundanforderung 4). Ein `TypeError` aus `fetch` heisst: die Datei war
+ * nicht lesbar oder die Verbindung riss — bei OneDrive meist eine Datei,
+ * die nur online liegt.
+ */
+export function hochladeFehler(e: unknown): string {
+  if (e instanceof ApiError) {
+    if (e.status === 413) return 'Too large — save it smaller (under the upload limit) and try again.';
+    if (e.status === 415) return 'Not an image the server can read — save it as JPEG or PNG and try again.';
+    if (e.status === 401) return 'You were signed out — sign in again, then retry.';
+    return e.message;
+  }
+  return 'The file could not be read or the connection dropped. If it lies in OneDrive, make it available offline (“Always keep on this device”), then retry.';
+}
 
 /**
  * **Die Galerie** (T-119, `/images`): alle Bilder, die dieser Betrachter
@@ -31,7 +74,7 @@ const BLATT = 60;
  */
 @Component({
   selector: 'nw-galerie',
-  imports: [Bild, KurzLink, RouterLink],
+  imports: [Bild, KurzLink, RouterLink, Filterleiste, Zeitfilter],
   template: `
     <div class="seite">
       <aside class="filter" aria-label="Filter images">
@@ -39,21 +82,21 @@ const BLATT = 60;
           <summary>Filters</summary>
           <label class="suche">
             <span class="leg">Search</span>
-            <input type="search" placeholder="Name…" [value]="suche()" (input)="suche.set($any($event.target).value)" />
+            <input type="search" placeholder="Name…" [value]="suche()" (input)="suchen($any($event.target).value)" />
           </label>
 
           <fieldset>
             <legend class="leg">Class</legend>
             @for (o of klassen(); track o.value) {
               <label class="haken">
-                <input type="checkbox" [checked]="klasse().includes(o.value)" (change)="umschalten(klasse, o.value)" />
+                <input type="checkbox" [checked]="klasse().includes(o.value)" (change)="facetteUmschalten(KLASSE, o.value)" />
                 {{ o.value }} <span class="zahl">{{ o.count }}</span>
               </label>
             }
           </fieldset>
 
           <label class="haken">
-            <input type="checkbox" [checked]="unbenutzt()" (change)="unbenutzt.set($any($event.target).checked)" />
+            <input type="checkbox" [checked]="unbenutzt()" (change)="setzeUnbenutzt($any($event.target).checked)" />
             Unused <span class="dim">— shown nowhere you can see</span>
           </label>
 
@@ -62,7 +105,7 @@ const BLATT = 60;
               <legend class="leg">Tags</legend>
               <div class="chips">
                 @for (t of marken(); track t.tag) {
-                  <button type="button" class="chip" [class.an]="markeAn().includes(t.tag)" [attr.aria-pressed]="markeAn().includes(t.tag)" (click)="umschalten(markeAn, t.tag)">
+                  <button type="button" class="chip" [class.an]="markeAn().includes(t.tag)" [attr.aria-pressed]="markeAn().includes(t.tag)" (click)="facetteUmschalten(TAG_REF, t.tag)">
                     {{ t.tag }} <span class="zahl">{{ t.count }}</span>
                   </button>
                 }
@@ -70,12 +113,21 @@ const BLATT = 60;
             </fieldset>
           }
 
+          <!-- Wann und von wem (T-382): dieselbe Facette wie im Kompendium, @added und @by in f=. -->
+          <nw-zeitfilter
+            [felder]="zeit()"
+            [autoren]="liste()?.facets?.addedBy ?? []"
+            [sortierung]="sortierung()"
+            (setzen)="zeitSetzen($event.ref, $event.values)"
+            (sortieren)="sortieren($event)"
+          />
+
           @if (ebenen().length > 1) {
             <fieldset>
               <legend class="leg">Layer</legend>
               @for (l of ebenen(); track l.id) {
                 <label class="haken">
-                  <input type="checkbox" [checked]="ebene().includes(l.id)" (change)="umschalten(ebene, l.id)" />
+                  <input type="checkbox" [checked]="ebene().includes(l.id)" (change)="facetteUmschalten(LAYER_REF, l.id)" />
                   {{ l.name }} <span class="zahl">{{ l.count }}</span>
                 </label>
               }
@@ -91,10 +143,41 @@ const BLATT = 60;
                 <option [value]="k">{{ k }}</option>
               }
             </select>
+            @if (ebenenZiel().length) {
+              <label class="ebenenwahl">
+                <span class="leg klein">Into layer</span>
+                <select [value]="zielEbene()" (change)="zielEbene.set($any($event.target).value)" aria-label="Layer for the new images">
+                  @for (o of ebenenZiel(); track o.id) {
+                    <option [value]="o.id" [selected]="o.id === zielEbene()">{{ o.name }}{{ o.inPlay === false ? ' (not in play)' : '' }}</option>
+                  }
+                </select>
+              </label>
+            }
             <label class="knopf">
               <input type="file" multiple (change)="hochladen($event)" [disabled]="laedt()" />
               {{ laedt() ? 'Uploading…' : 'Upload images' }}
             </label>
+            @if (hochladungen().length) {
+              <!-- Je Datei ihr Stand (Basil, 01.12.): eine gescheiterte hält die übrigen nicht auf. -->
+              <div class="hochladungen" role="status" aria-label="Upload progress">
+                <span class="dim">{{ hochZaehler() }}</span>
+                <ul>
+                  @for (h of hochladungen(); track $index) {
+                    <li [class]="'stand ' + h.stand">
+                      <span class="hname" [title]="h.name">{{ h.name }}</span>
+                      <span class="hstand">{{ STAND_TEXT[h.stand] }}</span>
+                      @if (h.fehler) { <span class="hfehler" role="alert">{{ h.fehler }}</span> }
+                    </li>
+                  }
+                </ul>
+                @if (!laedt() && gescheitert().length) {
+                  <button type="button" class="klein" (click)="nochmal()">Retry {{ gescheitert().length }} failed</button>
+                }
+                @if (!laedt()) {
+                  <button type="button" class="leise klein" (click)="hochladungen.set([])">Clear list</button>
+                }
+              </div>
+            }
           </div>
         }
       </aside>
@@ -102,7 +185,8 @@ const BLATT = 60;
       <main class="inhalt">
         <header class="kopf">
           <h1>Images</h1>
-          <span class="dim" role="status">{{ liste()?.total ?? 0 }} {{ (liste()?.total ?? 0) === 1 ? 'image' : 'images' }}</span>
+          <!-- Dieselbe Leiste wie jede Liste (REQ-404): Zahl, Chips, Reset. -->
+          <nw-filterleiste [anzahl]="liste()?.total ?? 0" [einheit]="['image', 'images']" [chips]="chips()" (weg)="chipWeg($event)" (zuruecksetzen)="zuruecksetzen()" />
         </header>
 
         <datalist id="galerie-marken">
@@ -231,14 +315,61 @@ export class Galerie {
   protected readonly ALLE_KLASSEN = ['image', 'map', 'token', 'prop'];
   protected readonly klassenName = klassenName;
 
+  private readonly router = inject(Router);
+  protected readonly KLASSE = KLASSE;
+  protected readonly TAG_REF = TAG_REF;
+  protected readonly LAYER_REF = LAYER_REF;
+  /**
+   * **Der Filter steht in der Adresse** (REQ-404): `?q=…&f=Asset.kind:map&f=@tag:…&f=@layer:…&unused=1`
+   * — dieselbe Form wie das Kompendium, also teilbar und ein Ziel für
+   * Deeplinks aus Übersichten. Zurück vom Bild behält ihn.
+   */
+  readonly q = input<string | undefined>(undefined);
+  readonly f = input<string | string[] | undefined>(undefined);
+  readonly unused = input<string | undefined>(undefined);
+  protected readonly facetten = computed<FacetMap>(() => parseFacetTerms(this.f()));
+  /** Was getippt wird; in die Adresse geht es ohne Verlaufsschritt. */
   protected readonly suche = signal('');
-  protected readonly klasse = signal<string[]>([]);
-  protected readonly markeAn = signal<string[]>([]);
-  protected readonly ebene = signal<string[]>([]);
-  protected readonly unbenutzt = signal(false);
+  protected readonly klasse = computed(() => facetValues(this.facetten(), KLASSE));
+  protected readonly markeAn = computed(() => facetValues(this.facetten(), TAG_REF));
+  protected readonly ebene = computed(() => facetValues(this.facetten(), LAYER_REF));
+  protected readonly unbenutzt = computed(() => this.unused() === '1' || this.unused() === 'true');
   protected readonly auswahl = signal<string[]>([]);
   protected readonly neueMarke = signal('');
   protected readonly neueKlasse = signal('image');
+  /** Wann und von wem (T-382), als Facetten `@added`, `@changed`, `@by`. */
+  /* Aus der Adresse wie die übrigen Facetten (REQ-404): `f=@added:today`, `f=@by:<konto>`, `sort=-created`. */
+  readonly sort = input<string | undefined>(undefined);
+  protected readonly zeit = computed<Record<string, Feldfilter>>(() => {
+    const f = this.facetten();
+    return Object.fromEntries(['@added', '@changed', '@by'].filter((r) => f[r]).map((r) => [r, f[r]!]));
+  });
+  protected readonly sortierung = computed(() => this.sort() ?? '');
+  /** Die Ebenen, in die ich anlege (`schreibZiele`), und die gewählte für neue Bilder. */
+  private readonly stapel = inject(Stapel);
+  /* Aus dem Schreibstand der Kopfleiste (`Stapel`, T-161) — kein eigener Abruf (P1). */
+  protected readonly ebenenZiel = computed<SchreibOption[]>(() => (this.stapel.schreib()?.options ?? []).filter((o) => o.selectable));
+  /** Gewählt; leer heisst: die Schreibebene. */
+  private readonly gewaehlteEbene = signal('');
+  protected readonly zielEbene = Object.assign(
+    computed(() => {
+      const w = this.gewaehlteEbene();
+      const da = this.ebenenZiel();
+      if (w && da.some((o) => o.id === w)) return w;
+      const s = this.stapel.schreib()?.layer?.id;
+      return s && da.some((o) => o.id === s) ? s : (da[0]?.id ?? '');
+    }),
+    { set: (v: string) => this.gewaehlteEbene.set(v) },
+  );
+  protected readonly hochladungen = signal<Hochladung[]>([]);
+  protected readonly STAND_TEXT: Record<Hochladung['stand'], string> = { waiting: 'waiting', uploading: 'uploading…', done: 'done', failed: 'failed' };
+  protected readonly gescheitert = computed(() => this.hochladungen().filter((h) => h.stand === 'failed'));
+  protected readonly hochZaehler = computed(() => {
+    const h = this.hochladungen();
+    const fertig = h.filter((x) => x.stand === 'done').length;
+    const fehl = h.filter((x) => x.stand === 'failed').length;
+    return `${fertig} of ${h.length} uploaded${fehl ? `, ${fehl} failed` : ''}`;
+  });
 
   protected readonly liste = signal<Liste | null>(null);
   protected readonly zeilen = signal<ListenZeile[]>([]);
@@ -268,6 +399,16 @@ export class Galerie {
   private uhr: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
+    /* Die Suche aus der Adresse — ein geteilter Link, oder zurück vom Bild. */
+    effect(() => {
+      const q = this.q() ?? '';
+      untracked(() => {
+        /* Was von hier kam, gilt nicht als neue Wahl — beim Tippen läuft die Adresse hinterher. */
+        if (this.getippt.has(q.trim()) || q.trim() === this.suche().trim()) return;
+        this.getippt.clear();
+        this.suche.set(q);
+      });
+    });
     effect(() => {
       /* Jede Filteränderung fragt neu, ab dem ersten Blatt — die Suche nach einer kurzen Pause. */
       const frage = this.frage();
@@ -281,9 +422,9 @@ export class Galerie {
   private readonly frage = computed(() => ({
     type: 'Asset',
     q: this.suche().trim() || undefined,
-    f: this.klasse().length ? [`${KLASSE}:${this.klasse().join('|')}`] : [],
-    tag: this.markeAn(),
-    layer: this.ebene(),
+    /* Klasse, Marke, Ebene, Zeit und Person als Facetten (REQ-404, T-382) — der Server liest `@tag` und `@layer` wie `tag=` und `layer=`. */
+    f: facetTerms(this.facetten()),
+    sort: this.sortierung() || undefined,
     unused: this.unbenutzt(),
     limit: BLATT,
   }));
@@ -307,6 +448,56 @@ export class Galerie {
 
   protected mehr(): void {
     void this.hole(this.frage(), this.zeilen().length);
+  }
+
+  /** Die Filter der Galerie, aus dem Baukasten (REQ-404), mit den Namen ihrer Werte. */
+  private readonly defs = computed(() => {
+    const ebenen = new Map(this.ebenen().map((l) => [l.id, l.name]));
+    const personen = new Map((this.liste()?.facets?.addedBy ?? []).map((a) => [a.id, a.name]));
+    return filterDefs([
+      { ref: KLASSE, label: 'Class', kind: 'multi' },
+      { ref: LAYER_REF, label: 'Layer', kind: 'layer', valueLabel: (v: string) => ebenen.get(v) ?? v },
+      { ref: '@by', label: 'Added by', kind: 'person', valueLabel: (v: string) => personen.get(v) ?? v },
+    ]);
+  });
+  protected readonly chips = computed<FilterChip[]>(() => [
+    ...(this.suche().trim() ? [{ ref: '@q', text: `“${this.suche().trim()}”` }] : []),
+    ...(this.unbenutzt() ? [{ ref: '@unused', text: 'Unused' }] : []),
+    ...filterChips(this.facetten(), this.defs()),
+  ]);
+
+  private adresse(p: { q?: string | null; f?: FacetMap; unused?: boolean }): void {
+    const f = p.f ? facetTerms(p.f) : undefined;
+    void this.router.navigate([], {
+      queryParams: {
+        ...(p.q !== undefined ? { q: p.q?.trim() || null } : {}),
+        ...(f ? { f: f.length ? f : null } : {}),
+        ...(p.unused !== undefined ? { unused: p.unused ? '1' : null } : {}),
+      },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+  private readonly getippt = new Set<string>();
+  protected suchen(q: string): void {
+    this.getippt.add(q.trim());
+    this.suche.set(q);
+    this.adresse({ q });
+  }
+  protected facetteUmschalten(ref: string, wert: string): void {
+    this.adresse({ f: toggleFacetValue(this.facetten(), ref, wert) });
+  }
+  protected setzeUnbenutzt(an: boolean): void {
+    this.adresse({ unused: an });
+  }
+  protected chipWeg(ref: string): void {
+    if (ref === '@q') this.suchen('');
+    else if (ref === '@unused') this.setzeUnbenutzt(false);
+    else this.adresse({ f: withFacet(this.facetten(), ref, null) });
+  }
+  protected zuruecksetzen(): void {
+    this.suche.set('');
+    this.adresse({ q: null, f: {}, unused: false });
   }
 
   protected umschalten(s: ReturnType<typeof signal<string[]>>, wert: string): void {
@@ -438,31 +629,63 @@ export class Galerie {
     }
   }
 
+  protected zeitSetzen(ref: string, values: string[] | null): void {
+    this.adresse({ f: withFacet(this.facetten(), ref, values?.length ? { values } : null) });
+  }
+  protected sortieren(sort: string): void {
+    void this.router.navigate([], { queryParams: { sort: sort || null }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
+  /**
+   * **Mehrere Bilder hochladen** (T-114; Basil, 01.12.): eine nach der
+   * anderen, und eine, die scheitert, hält die übrigen nicht auf — vorher
+   * brach die erste Ablehnung den Lauf ab, und alles danach fehlte still.
+   * Je Datei steht ihr Stand da, gescheiterte lassen sich nochmals
+   * schicken. Die Ebene nennt die Wahl (`layer`), sonst gilt die
+   * Schreibebene.
+   */
   protected async hochladen(ev: Event): Promise<void> {
     const el = ev.target as HTMLInputElement;
     const dateien = [...(el.files ?? [])];
     el.value = '';
     if (!dateien.length) return;
-    const nein = dateien
-      .map((d) => {
-        const p = imageFileProblem(d);
-        return p ? `${d.name}: ${p}` : null;
-      })
-      .find(Boolean);
-    if (nein) {
-      this.problem.set(nein);
-      return;
-    }
+    const neu: Hochladung[] = dateien.map((d) => {
+      const p = imageFileProblem(d);
+      return p ? { name: d.name, stand: 'failed', fehler: p, datei: d } : { name: d.name, stand: 'waiting', datei: d };
+    });
+    this.hochladungen.set(neu);
+    await this.laufen();
+  }
+
+  protected async nochmal(): Promise<void> {
+    this.hochladungen.set(
+      this.hochladungen().map((h) => (h.stand === 'failed' && !imageFileProblem(h.datei) ? { ...h, stand: 'waiting', fehler: undefined } : h)),
+    );
+    await this.laufen();
+  }
+
+  private async laufen(): Promise<void> {
     this.laedt.set(true);
     this.problem.set(null);
-    try {
-      for (const d of dateien) await this.api.uploadAsset(d, { kind: this.neueKlasse() });
-      this.ergebnis.set({ text: `Uploaded ${dateien.length} ${dateien.length === 1 ? 'image' : 'images'}.`, lauf: null });
-      await this.hole(this.frage(), 0);
-    } catch (e) {
-      this.problem.set(e instanceof ApiError && e.status === 413 ? 'An image is too large.' : e instanceof ApiError ? e.message : 'The upload failed.');
-    } finally {
-      this.laedt.set(false);
+    const setze = (i: number, h: Partial<Hochladung>) =>
+      this.hochladungen.set(this.hochladungen().map((x, k) => (k === i ? { ...x, ...h } : x)));
+    const ebene = this.zielEbene();
+    let oben = 0;
+    for (let i = 0; i < this.hochladungen().length; i += 1) {
+      const h = this.hochladungen()[i]!;
+      if (h.stand !== 'waiting') continue;
+      setze(i, { stand: 'uploading' });
+      try {
+        const r = await this.api.uploadAsset(h.datei, { kind: this.neueKlasse(), ...(ebene ? { layer: ebene } : {}) });
+        setze(i, { stand: 'done', id: r.id });
+        oben += 1;
+      } catch (e) {
+        setze(i, { stand: 'failed', fehler: hochladeFehler(e) });
+      }
     }
+    const fehl = this.gescheitert().length;
+    this.ergebnis.set({ text: `Uploaded ${oben} ${oben === 1 ? 'image' : 'images'}${fehl ? `; ${fehl} failed — see the list` : ''}.`, lauf: null });
+    this.laedt.set(false);
+    await this.hole(this.frage(), 0);
   }
 }

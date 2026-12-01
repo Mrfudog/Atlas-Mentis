@@ -21,7 +21,7 @@ Boards, Suche, Filter und Filtergruppen, Navigation und Kurzansicht, Bearbeiten 
 |---|---|---|---|
 | [[F-067 Boards]] — Leinwände mit Platzierungen, Ankern und Bereichen; Anlegen auf dem Board. | 15 | 66 | 10 steht · 2 teils · 3 offen |
 | [[F-068 Suche]] — Übergreifende Suche beim Tippen, Volltext. | 2 | 6 | 1 steht · 1 teils |
-| [[F-069 Filter & Filtergruppen]] — Filter einer Seite, gespeicherte Filtergruppen. | 5 | 15 | 4 steht · 1 offen |
+| [[F-069 Filter & Filtergruppen]] — Filter einer Seite, gespeicherte Filtergruppen. | 6 | 23 | 4 steht · 1 teils · 1 offen |
 | [[F-070 Navigation & Kurzansicht]] — Kopfleiste, Brotkrumen, Kurzansicht als Popup, Kampagne und Ebene sichtbar. | 8 | 23 | 6 steht · 2 teils |
 | [[F-071 Bearbeiten in der Ansicht]] — Felder dort bearbeiten, wo sie stehen; optionale Felder; Löschen mit Rückfrage. | 3 | 6 | 3 steht |
 | [[F-072 Design & Stilkonzept]] — Pergament wie die Bücher, Lesbarkeit, Stilkonzept, Sprache der Oberfläche. | 5 | 18 | 1 steht · 1 teils · 2 offen · 1 ersetzt |
@@ -38,7 +38,7 @@ Boards, Suche, Filter und Filtergruppen, Navigation und Kurzansicht, Bearbeiten 
 
 **Erklärt in:** [Architektur.md](../../docs/Architektur.md), [UI-Arbeitsplan.md](../../docs/UI-Arbeitsplan.md), [Web-Arbeitsplan.md](../../docs/Web-Arbeitsplan.md), [design](../../docs/design)
 
-**Offen mit Prio 1–3:** [[REQ-028]] Volltextsuche (teils) · [[REQ-119]] Boards der Spielenden (offen) · [[REQ-160]] Zwischen Ankern springen (teils) · [[REQ-166]] Auf dem Board anlegen (teils) · [[REQ-291]] Leseansicht auf dem Board (offen) · [[REQ-300]] Gestaltung wie die Bücher (teils) · [[REQ-345]] Schwebende Werkzeugleiste für eine Auswahl (teils) · [[REQ-361]] Lange Seiten: Bereiche klappen und springen (teils) · [[REQ-373]] Widgets als Ansichtselement und als eigene Ansicht (offen) · [[REQ-374]] Viewpoints statt nur Breakpoints (offen) · [[REQ-384]] Widget-Katalog (offen) · [[REQ-386]] Suche und Filter in den Modulen (offen) · [[REQ-387]] Kachel-Vorlagen anpassen (offen)
+**Offen mit Prio 1–3:** [[REQ-028]] Volltextsuche (teils) · [[REQ-119]] Boards der Spielenden (offen) · [[REQ-160]] Zwischen Ankern springen (teils) · [[REQ-166]] Auf dem Board anlegen (teils) · [[REQ-291]] Leseansicht auf dem Board (offen) · [[REQ-300]] Gestaltung wie die Bücher (teils) · [[REQ-345]] Schwebende Werkzeugleiste für eine Auswahl (teils) · [[REQ-361]] Lange Seiten: Bereiche klappen und springen (teils) · [[REQ-373]] Widgets als Ansichtselement und als eigene Ansicht (offen) · [[REQ-374]] Viewpoints statt nur Breakpoints (offen) · [[REQ-384]] Widget-Katalog (offen) · [[REQ-386]] Suche und Filter in den Modulen (offen) · [[REQ-387]] Kachel-Vorlagen anpassen (offen) · [[REQ-404]] Ein Filter-Baukasten für alle Listen, mit Absprung aus jeder Zählung (teils)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 <!-- stories:ende -->

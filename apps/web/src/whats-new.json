@@ -1,12 +1,37 @@
 {
   "entries": [
     {
+<<<<<<< HEAD
       "id": "2026-12-01-campaign-tab-as-character",
       "date": "2026-12-01",
       "title": "A character’s Campaign tab shows what the character knows, also for the GM",
       "text": "As GM, a character’s Campaign tab now shows exactly what its player would see — people marked GM no longer turn up under People you met. Under Members, adding an existing account suggests names as you type.",
       "area": "Play",
       "link": "/campaign?tab=members"
+=======
+      "id": "2026-12-01-upload-layer-progress",
+      "date": "2026-12-01",
+      "title": "Images: many at once with progress, a layer to upload into, filter by date and uploader",
+      "text": "Uploading several images shows each file as it goes; one that fails no longer stops the rest, and Retry failed sends just those again. Choose the layer for new images under Into layer. Under When & who, filter the images by upload date and by who uploaded them.",
+      "area": "Images",
+      "link": "/images"
+    },
+    {
+      "id": "2026-12-01-inventory-set-aside",
+      "date": "2026-12-01",
+      "title": "Inventory: set a piece aside for the party",
+      "text": "Next to “Party: …” under Move to, Set aside hands a piece to the party without putting it into the chest’s grid — it waits in the party’s list until someone stows it. “Party: …” still places it at the first free spot.",
+      "area": "Inventory",
+      "link": "/handbook"
+    },
+    {
+      "id": "2026-12-01-filter-bar",
+      "date": "2026-12-01",
+      "title": "Lists: one filter bar, filters in the link, counts that jump to the list",
+      "text": "The Compendium and Images show every filter as a chip with the number of matches and a Reset. Search, sort and filters now stay in the address, so a copied link opens the same list. Under Campaign › Visibility and Layers, a count is a link into the Compendium with that layer and type already set.",
+      "area": "Compendium",
+      "link": "/compendium"
+>>>>>>> origin/preprod
     },
     {
       "id": "2026-11-30-crafting-learning-materials",

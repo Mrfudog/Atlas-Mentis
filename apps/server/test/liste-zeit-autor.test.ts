@@ -120,3 +120,29 @@ describe('Zeit und Autor als Facetten in f= (T-382)', () => {
     expect((await liste(t, 'Mira', `f=${encodeURIComponent('@changed:..2026-01-05')}`)).rows.map((r) => r.id)).toEqual(['p_alt']);
   });
 });
+
+describe('/api/list: Ebene, Marke und Stand als Facette (REQ-404)', () => {
+  it('f=@layer grenzt ein wie layer=, und zusammen gilt die Schnittmenge', async () => {
+    const { t, markt } = await aufbau();
+    const mit = (await liste(t, 'Mira', `f=${encodeURIComponent('@layer:ly_nebel')}`)).rows.map((r) => r.id);
+    expect(mit).toContain(markt);
+    expect(mit).toContain('p_alt');
+    const fremd = (await liste(t, 'Mira', `f=${encodeURIComponent('@layer:ly_gibtsnicht')}`)).rows;
+    expect(fremd).toEqual([]);
+    const schnitt = (await liste(t, 'Mira', `layer=ly_nebel&f=${encodeURIComponent('@layer:ly_anders')}`)).rows;
+    expect(schnitt).toEqual([]);
+  });
+  it('f=@status und f=@tag filtern wie status= und tag=', async () => {
+    const { t, markt } = await aufbau();
+    const fertig = (await liste(t, 'Mira', `f=${encodeURIComponent('@status:ready')}`)).rows.map((r) => r.id);
+    expect(fertig).toContain(markt);
+    expect(fertig).not.toContain((await liste(t, 'Mira', 'status=idea')).rows[0]?.id ?? 'keiner');
+    expect((await liste(t, 'Mira', `f=${encodeURIComponent('@tag:gibtsnicht')}`)).rows).toEqual([]);
+  });
+  it('die Spielerin sieht über den Deeplink nur, was sie ohnehin sieht', async () => {
+    const { t, gruft } = await aufbau();
+    const ids = (await liste(t, 'Sela', `f=${encodeURIComponent('@layer:ly_nebel')}`)).rows.map((r) => r.id);
+    expect(ids).not.toContain(gruft);
+    expect((await liste(t, 'Mira', `f=${encodeURIComponent('@layer:ly_nebel')}`)).rows.map((r) => r.id)).toContain(gruft);
+  });
+});
