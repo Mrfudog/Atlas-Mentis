@@ -200,6 +200,30 @@ export const relations: Record<string, RelationDef> = {
   },
 
   /**
+   * **Wer in einem Gebäude arbeitet** (Play › Alley, REQ-406): Rolle und
+   * Stufe stehen an der Kante, denn dieselbe Figur kocht in der einen
+   * Taverne und bedient in der anderen. Die Rolle ist frei (Kampagneninhalt);
+   * wer kocht, setzt die Rezeptstufe der Taverne, und jede Stufe kostet
+   * Lohn in der Wochenbilanz (`tavernWithStaff`). Gespeichert an der
+   * Kreatur, „staff" ist die Rückfrage.
+   */
+  worksAt: {
+    type: 'worksAt',
+    label: 'works at',
+    inverseLabel: 'staff',
+    means: 'A creature works at a building — a tavern, a shop, a workshop — in a role and at a level; the building lists its staff.',
+    from: ['Creature'],
+    to: ['Place'],
+    props: {
+      type: 'object',
+      properties: {
+        role: { type: 'string', title: 'Role', description: 'What they do there — cook, server, entertainer, sommelier, butcher, guard. A cook sets the recipe level of a tavern.' },
+        level: { type: 'number', min: 0, max: 5, title: 'Level', description: 'How good they are at it, 0 to 5; without a level they count as 1. Each level costs wage in the weekly balance.' },
+      },
+    },
+  },
+
+  /**
    * **Wirkungen zwischen Regeln** (D48): gelähmt *bewirkt* kampfunfähig,
    * kampfunfähig *verbietet* Reaktionen. Gespeichert wird vorwärts; die
    * Gegenfrage („was verbietet mir Reaktionen?") ist eine Abfrage.

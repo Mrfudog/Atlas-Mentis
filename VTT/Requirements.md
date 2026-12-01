@@ -28,12 +28,12 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 
 | Prio | Stories | Punkte | Stand |
 |---|---|---|---|
-| 1 | 62 | 205 | 44 steht · 13 teils · 1 offen · 2 ersetzt · 2 verworfen |
+| 1 | 63 | 210 | 44 steht · 14 teils · 1 offen · 2 ersetzt · 2 verworfen |
 | 2 | 147 | 537 | 75 steht · 28 teils · 36 offen · 5 ersetzt · 3 verworfen |
 | 3 | 128 | 394 | 62 steht · 27 teils · 38 offen · 1 ersetzt |
 | 4 | 49 | 225 | 13 steht · 2 teils · 31 offen · 2 ersetzt · 1 verworfen |
 | 5 | 19 | 154 | 2 steht · 17 offen |
-| **Zusammen** | **405** | **1515** | 196 steht · 70 teils · 123 offen · 10 ersetzt · 6 verworfen |
+| **Zusammen** | **406** | **1520** | 196 steht · 71 teils · 123 offen · 10 ersetzt · 6 verworfen |
 
 ## Register
 
@@ -444,6 +444,7 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | [[REQ-403]] | Kurzansicht deckt den Inhalt dahinter ganz | Spielleitung | [[F-070 Navigation & Kurzansicht\|Navigation & Kurzansicht]] | 2 | 1 | done | steht |
 | [[REQ-404]] | Ein Filter-Baukasten für alle Listen, mit Absprung aus jeder Zählung | Spielleitung | [[F-069 Filter & Filtergruppen\|Filter & Filtergruppen]] | 2 | 8 | defined | teils |
 | [[REQ-405]] | Sichtbarkeit je Art, Freigabe je Ebene und über Collections | Spielleitung | [[F-012 Sichtbarkeit & Wissen\|Sichtbarkeit & Wissen]] | 1 | 5 | in progress | teils |
+| [[REQ-406]] | Play › Alley: Taverne mit Werten, Angestellten und Wochenwurf, darunter der Ausbau | Spieler | [[F-040 Läden & Wirtschaft\|Läden & Wirtschaft]] | 1 | 5 | in progress | teils |
 
 ## Verlauf
 - **0.9** (2026-10-14): Umstellung auf User Stories (T-154): 12 Epics, Features, je Story eine Notiz; REQ-236 … REQ-257 aus dem Projektbrett nachgetragen, REQ-258 ff. aus der Ernte aller Gespräche. Die Tabelle wird seither erzeugt.

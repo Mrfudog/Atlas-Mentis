@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-01-play-alley",
+      "date": "2026-12-01",
+      "title": "Play › Alley: run the tavern and develop the street",
+      "text": "Holdings in Play is now Alley. On top the tavern: its values as tiles, its staff with role and level, the week’s balance after supplies, wages and licences, and Roll the week for the event — written to a week log. Below, every building as a card with stars, owner and the next stage.",
+      "area": "Play",
+      "link": "/play/alley"
+    },
+    {
       "id": "2026-12-01-crafting-materials-trades",
       "date": "2026-12-01",
       "title": "Crafting: only real materials, recipes sorted and grouped on a trade",

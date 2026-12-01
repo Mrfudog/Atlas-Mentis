@@ -3,7 +3,7 @@
 <!-- Erzeugt aus `packages/registry`. Nicht von Hand ändern:
      `pnpm --filter @nw/registry catalogue` schreibt die Datei neu. -->
 
-Stand 2026-12-01. 96 Schnittstellen, 83 Kantenarten.
+Stand 2026-12-01. 96 Schnittstellen, 84 Kantenarten.
 
 Je Art vier Fragen: **welche Felder sie selbst trägt**, **welche sie
 erbt**, **welche Kanten** sie trägt und **wie sie gezeichnet wird**. Geerbtes
@@ -153,6 +153,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `worksAt` → Place — „works at"
 - `worships` → Deity — „worships"
 - `owes` → Creature — „owes"
 - `inCollection` → Collection — „in collection"
@@ -636,6 +637,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten hierher**
 
+- Creature — `worksAt` → „staff"
 - GlossaryTerm — `explains` → „explained by"
 - Creature — `livesIn` → „residents"
 - Place | Story | Quest | Event | Board | Encounter | Layer | Chapter | BookPart | Rule | Faction — `partOf` → „contains"
@@ -685,6 +687,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten von hier**
 
+- `worksAt` → Place — „works at"
 - `worships` → Deity — „worships"
 - `casts` → Spell — „casts"
 - `hasClass` → Class — „class"
@@ -788,6 +791,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten hierher**
 
+- Creature — `worksAt` → „staff"
 - GlossaryTerm — `explains` → „explained by"
 - Creature — `livesIn` → „residents"
 - Place | Story | Quest | Event | Board | Encounter | Layer | Chapter | BookPart | Rule | Faction — `partOf` → „contains"
@@ -814,7 +818,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Eigene Felder**
 
-- `cook` *0…5*, `kitchen` *0…3*, `drinks` *0…5*, `appeal` *0…1000*, `reputation` *0…10*, `contentment` *-5…10*, `alley` *0…10*, `seats` *0…∞*
+- `cook` *0…5*, `kitchen` *0…3*, `drinks` *0…5*, `appeal` *0…1000*, `reputation` *0…10*, `contentment` *-5…10*, `alley` *0…10*, `seats` *0…∞*, `evenings` *0…7*, `supplies` *0…100*, `wage` *0…∞*, `license` *0…∞*
 
 **Geerbte Felder**
 
@@ -849,6 +853,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Kanten hierher**
 
+- Creature — `worksAt` → „staff"
 - GlossaryTerm — `explains` → „explained by"
 - Creature — `livesIn` → „residents"
 - Place | Story | Quest | Event | Board | Encounter | Layer | Chapter | BookPart | Rule | Faction — `partOf` → „contains"

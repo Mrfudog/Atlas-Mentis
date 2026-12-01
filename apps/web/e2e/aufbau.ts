@@ -65,6 +65,19 @@ export default async function aufbau(config: FullConfig): Promise<void> {
       `${rolle} in die Kampagne`,
     );
   }
+  /* Eine Ebene, die Play › Alley bringt (REQ-406), von Anfang an
+     aufgeschaltet: schaltete ein Spec sie mitten im Lauf auf, fragte jede
+     offene Leiste von Play neu, und parallele Specs zählten falsch. */
+  const strassenregeln = await verwaltung.post('/api/layers', { data: { name: `Alley rules ${id}` } });
+  await pruefe(strassenregeln, 'Ebene für Alley anlegen');
+  const sr = (await strassenregeln.json()) as { id: string };
+  const roh = (await (await verwaltung.get(`/api/entities/${sr.id}`)).json()) as { components?: Record<string, Record<string, unknown>>; refs?: unknown };
+  delete roh.refs;
+  await pruefe(
+    await verwaltung.put(`/api/entities/${sr.id}`, { data: { ...roh, components: { ...(roh.components ?? {}), Layer: { ...(roh.components?.['Layer'] ?? {}), play: ['holdings'] } } } }),
+    'Ebene für Alley: In Play',
+  );
+  await pruefe(await verwaltung.post(`/api/campaigns/${campaign.id}/layers/${sr.id}`), 'Ebene für Alley aufschalten');
   await verwaltung.dispose();
 
   /* Erst nach den Rollen anmelden: die Sitzung liest sie bei jeder

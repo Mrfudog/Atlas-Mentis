@@ -39,6 +39,8 @@ export interface RollPayload {
   hidden?: true;
   /** Am Tisch gewürfelt und eingetragen (Handwerksprobe), nicht hier. */
   entered?: true;
+  /** Was dabei herauskam, in einer Zeile — die Bilanz und das Ereignis einer Tavernenwoche (Play › Alley). */
+  note?: string;
 }
 
 /** Ein Eintrag, wie die Route ihn ausliefert. */

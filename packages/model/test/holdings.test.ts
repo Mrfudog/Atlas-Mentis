@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   alleyOf,
   buildingRows,
+  cooks,
   developmentOf,
   entityName,
   inventoriesOf,
@@ -9,8 +10,11 @@ import {
   reachedStages,
   requirementsMet,
   resourcesOf,
+  staffOf,
   stockOf,
   tavernAccount,
+  tavernWeek,
+  tavernWithStaff,
   withStock,
   type Entity,
 } from '../src/index.js';
@@ -272,5 +276,87 @@ describe('Vorrat der Gruppe (Nachtrag REQ-400)', () => {
     expect(genug[0]!.next!.stocked).toBe(true);
     /* Ohne nächste Stufe bleibt die Zeile, wie sie ist. */
     expect(withStock([{ id: 'x', name: 'x', stage: 1, open: false, options: [], owners: [] }], s)[0]!.next).toBeUndefined();
+  });
+});
+
+/* REQ-406: Play › Alley — Angestellte und die Bilanz der Woche. Erfundene Namen. */
+
+describe('staffOf (worksAt)', () => {
+  const kreatur = (id: string, name: string, rel: Entity['relations']): Entity => ({ id, interfaces: ['Creature'], name, components: {}, relations: rel });
+  const leute = [
+    kreatur('c-ann', 'Ann', [{ id: 'a', type: 'worksAt', to: 'tav', props: { role: ' cook ', level: 3 } }]),
+    kreatur('c-bo', 'Bo', [{ id: 'b', type: 'worksAt', to: 'tav', props: { role: 'server' } }]),
+    kreatur('c-cy', 'Cy', [{ id: 'c', type: 'worksAt', to: 'tav', props: { level: 9 } }]),
+    kreatur('c-elsewhere', 'Dee', [{ id: 'd', type: 'worksAt', to: 'smithy', props: { role: 'cook', level: 5 } }]),
+  ];
+
+  it('reads role and level from the edge, without a level 1, clamped to 0–5, highest level first', () => {
+    expect(staffOf('tav', leute, entityName)).toEqual([
+      { id: 'c-cy', name: 'Cy', level: 5 },
+      { id: 'c-ann', name: 'Ann', role: 'cook', level: 3 },
+      { id: 'c-bo', name: 'Bo', role: 'server', level: 1 },
+    ]);
+  });
+
+  it('nobody works there: an empty list', () => {
+    expect(staffOf('nowhere', leute, entityName)).toEqual([]);
+    expect(staffOf('tav', [], entityName)).toEqual([]);
+  });
+
+  it('recognises the usual words for a cook, and nothing else', () => {
+    expect(['cook', 'Chef', 'Koch', 'Köchin', 'cook’s help'].map(cooks)).toEqual([true, true, true, true, true]);
+    expect(['server', '', undefined, 'bookkeeper'].map(cooks)).toEqual([false, false, false, false]);
+  });
+});
+
+describe('tavernWeek and tavernWithStaff', () => {
+  const staff = [
+    { id: 'a', name: 'Ann', role: 'cook', level: 3 },
+    { id: 'b', name: 'Bo', role: 'server', level: 1 },
+  ];
+
+  it('the best cook sets the recipe level when better than the hand value', () => {
+    const t = tavernWithStaff({ cook: 1, kitchen: 1, drinks: 1, reputation: 10 }, 2, staff);
+    expect(t.cook).toBe(3);
+    expect(t.cookFrom).toBe('staff');
+    /* Ansehen 0.2 + 0 + 1 = 1.2; Verpflegung 3 × 1 + 1 = 4; Unterhaltung 0 → 4.8 */
+    expect(t.success).toBe(4.8);
+  });
+
+  it('a hand value at least as good wins (a player cooks)', () => {
+    const t = tavernWithStaff({ cook: 3, reputation: 10 }, null, staff);
+    expect(t).toMatchObject({ cook: 3, cookFrom: 'hand' });
+  });
+
+  it('the weekly balance with the defaults: 7 evenings, 20 % supplies, a silver per level and evening, 1 gp licences', () => {
+    const w = tavernWeek({}, { success: 10 }, staff);
+    expect(w).toEqual({ evenings: 7, income: 70, supplies: 14, wages: 2.8, license: 1, balance: 52.2 });
+  });
+
+  it('values on the tavern replace the defaults; out-of-range values are clamped', () => {
+    expect(tavernWeek({ evenings: 3, supplies: 50, wage: 1, license: 0 }, { success: 4 }, staff)).toEqual({
+      evenings: 3, income: 12, supplies: 6, wages: 12, license: 0, balance: -6,
+    });
+    expect(tavernWeek({ evenings: 12, supplies: -5 }, { success: 1 }, []).evenings).toBe(7);
+    expect(tavernWeek({ evenings: 12, supplies: -5 }, { success: 1 }, []).supplies).toBe(0);
+  });
+
+  it('closed all week: no income, but the licence still costs', () => {
+    expect(tavernWeek({ evenings: 0 }, { success: 50 }, staff)).toMatchObject({ income: 0, wages: 0, balance: -1 });
+  });
+
+  it('buildingRows carries the staff into the row and the balance into the tavern', () => {
+    const strasse: Entity = { id: 'st', interfaces: ['Place'], name: 'Row', components: {}, relations: [] };
+    const tav: Entity = { id: 'tav', interfaces: ['Tavern'], name: 'Lantern', components: { Tavern: { cook: 0, reputation: 10 } }, relations: [{ id: 'p', type: 'partOf', to: 'st', props: {} }] };
+    const { rows } = buildingRows(strasse, [tav], () => undefined, entityName, new Map(), new Map([['tav', staff]]));
+    expect(rows[0]!.staff).toEqual(staff);
+    expect(rows[0]!.tavern).toMatchObject({ cook: 3, cookFrom: 'staff', balance: { evenings: 7 } });
+  });
+
+  it('a building with staff and nothing else still gets a row', () => {
+    const strasse: Entity = { id: 'st', interfaces: ['Place'], name: 'Row', components: {}, relations: [] };
+    const laden: Entity = { id: 'shop', interfaces: ['Place'], name: 'Stall', components: {}, relations: [] };
+    const { rows } = buildingRows(strasse, [laden], () => undefined, entityName, new Map(), new Map([['shop', [staff[1]!]]]));
+    expect(rows.map((r) => r.id)).toEqual(['shop']);
   });
 });

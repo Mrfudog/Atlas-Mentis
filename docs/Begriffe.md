@@ -3659,6 +3659,30 @@ Rezepte hält, bringt Handwerk, wer Ausbaustufen hält, die Besitzübersicht.
 Danach gilt das Feld — gerechnet wird es nicht, denn eine Ebene mit drei
 Rezepten aus einem Abenteuer ist noch kein Handwerkssystem.
 
+### Die Allee ist ein Spielbrett, Angestellte sind eine Kante (D111)
+
+Die Besitzübersicht war eine Tabelle zum Lesen. In Play soll die Strasse
+sich spielen: die Taverne vorn, mit dem, was sie diese Woche einbringt,
+und einem Knopf, der die Woche würfelt. Darum heisst der Reiter **Alley**
+— nur der Reiter: das Wort `holdings` an der Ebene und die Ansicht am Ort
+bleiben, denn sie umzubenennen änderte Daten und sonst nichts.
+
+**Angestellte** sind keine Liste an der Taverne, sondern eine Kante
+`worksAt` von der Kreatur, mit Rolle und Stufe daran. Dieselbe Figur kocht
+hier und hilft dort aus, und eine Liste am Gebäude wäre die zweite Stelle,
+an der steht, wo jemand arbeitet. Die Rolle ist ein freies Wort
+(Kampagneninhalt); erkannt wird nur, wer kocht — der beste Koch setzt die
+Rezeptstufe, wenn er besser ist als der Wert an der Taverne (dort steht,
+wenn eine Spielerin kocht).
+
+**Die Woche wird gerechnet, gewürfelt wird das Ereignis.** Einnahmen,
+Vorräte, Löhne und Lizenzen folgen aus Feldern (D8); was die Woche
+zufällig macht, steht in einer Tabelle an der Taverne (`tableFor`). Der
+Wurf geht ins Würfellog — dort steht ohnehin, was am Tisch gewürfelt
+wurde, und ein eigener Wochenstand wäre eine zweite Wahrheit. Gebucht
+wird nichts: ob die Bilanz in die Kasse geht und wer eine Stufe steigt,
+entscheidet die Leitung.
+
 ### Rezepte lernen ist eine Ebene, beibringen ist Wissen (D108)
 
 „Gewöhnliche Rezepte kennt man, den Rest bringt die Leitung bei" ist eine

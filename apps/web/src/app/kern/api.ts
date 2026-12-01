@@ -11,7 +11,7 @@
  */
 
 import { Injectable, signal } from '@angular/core';
-import type { AbilityMethod, BuildingRow, StockEntry, TavernAccount, FollowerContext, DefaultShape, ShapeGroup, ShapeItem, Audience, AudienceSource, LayerRelease, TransformStep, VisibilityRule, AssetMeta, Entity, EquipmentMethod, GlossaryEntry, GoldRoll, HitPointRule, AlignIssue, ChildGrid, LiftedGroup, PlacementSuggestion, MapLink, MapLinkDefaults, MapLinkShow, MapRules, MapToolGroup, MarkerView, PassageRules, Purchase, Registry, RegistryUsage, Relation, RollEntry, PlanStep, PlanTerrain, PlanTile, RolledScores, RuleSortState, StructureGraph, TokenLook, TrackerOp, TrackerView, TurnPlan, TurnPlanner, ZoneRuleSummary } from '@nw/model';
+import type { AbilityMethod, BuildingRow, StockEntry, TavernAccount, TavernWeek, FollowerContext, DefaultShape, ShapeGroup, ShapeItem, Audience, AudienceSource, LayerRelease, TransformStep, VisibilityRule, AssetMeta, Entity, EquipmentMethod, GlossaryEntry, GoldRoll, HitPointRule, AlignIssue, ChildGrid, LiftedGroup, PlacementSuggestion, MapLink, MapLinkDefaults, MapLinkShow, MapRules, MapToolGroup, MarkerView, PassageRules, Purchase, Registry, RegistryUsage, Relation, RollEntry, PlanStep, PlanTerrain, PlanTile, RolledScores, RuleSortState, StructureGraph, TokenLook, TrackerOp, TrackerView, TurnPlan, TurnPlanner, ZoneRuleSummary } from '@nw/model';
 
 export class ApiError extends Error {
   constructor(
@@ -398,6 +398,14 @@ export interface Besitzuebersicht {
   rows: BuildingRow[];
   /** Der Vorrat der Gruppe: ihr Inventar (Absprung) und je Grundartikel die Menge. */
   party?: { id: string; name: string; inventory?: string; stock: StockEntry[] };
+}
+
+/** Die gewürfelte Woche einer Taverne (`POST /api/taverns/:id/week`, REQ-406). */
+export interface Tavernenwoche {
+  tavern: { id: string; name: string };
+  week: TavernWeek;
+  event?: { table: { id: string; name: string }; die: string; total: number; row: number; text: string };
+  entry: RollEntry;
 }
 
 /** Der Ausbau eines Gebäudes, wie der Server ihn rechnet (`refs.development`, T-479). */
@@ -2077,6 +2085,11 @@ export class Api {
 
   holdings(place: string): Promise<Besitzuebersicht> {
     return this.call(`/api/places/${encodeURIComponent(place)}/holdings`);
+  }
+
+  /** **Die Woche der Taverne würfeln** (REQ-406): Bilanz und Ereignis, ein Eintrag im Log der Taverne. */
+  tavernWeek(tavern: string, hidden = false): Promise<Tavernenwoche> {
+    return this.call(`/api/taverns/${encodeURIComponent(tavern)}/week`, { method: 'POST', body: JSON.stringify(hidden ? { hidden: true } : {}) });
   }
 
   /** Die Gruppe schlägt vor, was ein Bauplatz wird (T-479). */
