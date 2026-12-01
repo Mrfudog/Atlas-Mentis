@@ -902,7 +902,7 @@ PDF anzeigen, Seiten anspringen, Texte erkennen. — [[F-066 PDF & OCR]]
 
 ## EP-11 Oberfläche & Navigation
 
-42 Stories · 168 Punkte · 25 steht · 6 teils · 10 offen · 1 ersetzt — [[EP-11 Oberfläche & Navigation]]
+43 Stories · 176 Punkte · 25 steht · 7 teils · 10 offen · 1 ersetzt — [[EP-11 Oberfläche & Navigation]]
 
 ### F-067 Boards
 
@@ -945,6 +945,7 @@ Filter einer Seite, gespeicherte Filtergruppen. — [[F-069 Filter & Filtergrupp
 | [[REQ-303]] | Filtergruppen je Seite | Spielleitung | 2 | 3 | steht |
 | [[REQ-318]] | Ein Ebenenfilter, global und speicherbar | Spielleitung | 2 | 3 | steht |
 | [[REQ-386]] | Suche und Filter in den Modulen | Spielleitung | 2 | 3 | offen |
+| [[REQ-404]] | Ein Filter-Baukasten für alle Listen, mit Absprung aus jeder Zählung | Spielleitung | 2 | 8 | teils |
 | [[REQ-302]] | Der Filter gehört der Seite | Spielleitung | 3 | 1 | steht |
 
 ### F-070 Navigation & Kurzansicht

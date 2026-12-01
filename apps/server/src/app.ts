@@ -226,7 +226,7 @@ import { eigeneEbenen, registerEbenenrechte } from './ebenenrechte.js';
 import { ausfuhrName, kampagnenAusfuhr } from './ausfuhr.js';
 import { inDieGruppe } from './gruppe.js';
 import { spielerEbenen, spielerEbeneVon, sorgeSpielerEbene } from './spielerebene.js';
-import { figurDazu, inKampagne } from './figurenzuteilung.js';
+import { figurDazu, figurenIn, inKampagne } from './figurenzuteilung.js';
 import { gewaehlteEbene } from './schreibebene.js';
 import { InMemoryAssetStore, type AssetStore } from './assets.js';
 import { kartenbildAdressen, registerKartenbild, traegtBeschnitt } from './kartenbild.js';
@@ -266,6 +266,7 @@ import {
   passwordProblem,
   sessionExpiry,
   VIEW_AS_HEADER,
+  FIGUR_SICHT,
   mayViewAs,
   viewedAs,
   type ApiToken,
@@ -680,6 +681,7 @@ export function buildApp({
     if (!zielId) return null;
     const wer = await werIst(request);
     if (!wer) return 'nein';
+    if (zielId.startsWith(FIGUR_SICHT)) return figurenSicht(wer.user, zielId.slice(FIGUR_SICHT.length));
     const gespeichert = await repo.getUser(zielId);
     const ziel = gespeichert ? (({ passwordHash: _h, ...r }) => r)(gespeichert) : null;
     const alle = await repo.entityMap();
@@ -691,6 +693,28 @@ export function buildApp({
        Anfrage-Speicher rechnet dann ebenso (Fassungen, Ebenennamen). */
     setzeAnfrageKonto({ campaign: kampagne, stackView: null });
     return { als: { ...viewedAs(wer.user, inKampagne(ziel, kampagne), kampagne), campaign: kampagne, stackView: null }, von: wer.user, kampagne };
+  }
+
+  /**
+   * **Die Sicht einer Figur** (REQ-346, `x-view-as: actor:<id>`): der Reiter
+   * Campaign zeigt der Leitung, was *diese Figur* kennt, nicht was die
+   * Leitung sieht — sonst stand dort Krentz, der `audience: gm` trägt.
+   * Führt ein Konto die Figur in dieser Kampagne, gilt dessen Sicht (mit
+   * seinem Eigenen); sonst ein Spieler ohne Konto, der nur diese Figur
+   * führt — so prüft die Leitung auch eine Figur, die noch niemand spielt.
+   * Erlaubt wie jede Sicht nur der Leitung der laufenden Kampagne.
+   */
+  async function figurenSicht(von: User, figur: string): Promise<Sicht | 'nein'> {
+    const alle = await repo.entityMap();
+    const kampagne = kontoKampagne(alle, (await repo.getRegistry()).settings ?? null, von.campaign)?.id ?? null;
+    const e = alle.get(figur);
+    if (!kampagne || !e || !leitetTisch(von, kampagne)) return 'nein';
+    const konto = (await repo.listUsers()).find((u) => !u.disabledAt && u.roles?.[kampagne] && figurenIn(u, kampagne).includes(figur));
+    const als: User = konto
+      ? viewedAs(von, inKampagne(konto, kampagne), kampagne)
+      : { id: `${FIGUR_SICHT}${figur}`, name: entityName(e), isAdmin: false, actorIds: [figur], actorCampaigns: { [figur]: kampagne }, roles: { [kampagne]: 'player' } };
+    setzeAnfrageKonto({ campaign: kampagne, stackView: null });
+    return { als: { ...als, campaign: kampagne, stackView: null }, von, kampagne };
   }
 
   /**
@@ -4444,6 +4468,16 @@ export function buildApp({
     darfAnlegen: async (request) => {
       const user = await viewerOf(request);
       return !!user && (user.isAdmin || (await mayCreate(user)));
+    },
+    /* Die Ebene beim Hochladen (Basil, 01.12.): dieselbe Liste wie beim
+       Anlegen mit genannter Ebene (`schreibZiele`, T-418). */
+    darfInEbene: async (request, layer) => {
+      const user = await viewerOf(request);
+      if (!user) return false;
+      const stand = await roh();
+      const kampagne = kontoKampagne(stand.map, (await repo.getRegistry()).settings ?? null);
+      if (user.isAdmin && !kampagne) return isLayer(stand.map.get(layer));
+      return (await schreibZiele(user, stand.map, kampagne)).some((z) => z.layer.id === layer);
     },
   });
   /* Der Zugplan auf der Karte (T-198): planen, einreichen, bestätigen —

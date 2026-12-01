@@ -134,6 +134,18 @@ flowchart LR
   E --> F
 ```
 
+### Vorsehen statt einräumen (01.12.2026)
+
+Seit #487 legte „Party: …“ ein Stück sofort in die Truhe; vorher landete
+es ohne Platz in der Liste der Gruppe, und die Gruppe entschied, wohin.
+Basil wollte beides. Neben „Party: …“ steht jetzt **„Set aside“**: es
+gibt das Stück der Gruppe ohne Platz (`moveHeld` ohne `spot`), es steht
+dort unter „not in the grid“ und wird mit „Into the grid“ oder durch
+Ziehen eingeräumt. Angeboten nur, wo die Kampagne mit Raster spielt
+(`Campaign.inventory: grid`) — sonst gibt es keinen Unterschied. Ein
+Stück, das unverstaut war (`unstowed`, T-140), bleibt es auch hier.
+Geprüft in `apps/web/e2e/inventar-design.spec.ts` (Spielerin und Leitung).
+
 ## Wegwerfen und Verkaufen am Stück (T-407, REQ-404)
 
 Am gewählten Stück stehen **Discard** und **Sell** statt „Remove". Remove

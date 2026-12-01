@@ -564,7 +564,15 @@ interface Ziel {
         <span class="wohin" role="group" [attr.aria-label]="'Move ' + p.name + ' to'">
           <span class="wlbl">Move to</span>
           @for (z of gruppen; track z.id) {
-            <button type="button" class="klein gruppe" (click)="verschieben(p, z.id)">{{ z.label }}</button>
+            <button type="button" class="klein gruppe" (click)="verschieben(p, z.id)"
+                    [attr.title]="regel() === 'grid' ? 'Into the party’s grid, at the first free place' : null">{{ z.label }}</button>
+            <!-- Vorsehen statt einräumen (Basil, 01.12.): das Stück geht in die Liste der Gruppe,
+                 nicht ins Raster — wer es einräumt, entscheidet die Gruppe. So war „Move to" vor #487. -->
+            @if (regel() === 'grid') {
+              <button type="button" class="klein vorsehen" (click)="verschieben(p, z.id, 'vorsehen')"
+                      [attr.aria-label]="'Set aside for ' + z.label.replace('Party: ', '')"
+                      title="Into the party’s list, not its grid — someone places it later">Set aside</button>
+            }
           }
           @if (alle.length <= 4) {
             @for (z of rest; track z.id) {
@@ -799,6 +807,7 @@ interface Ziel {
     .wohin { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
     .wohin .wlbl { color: var(--dim); font-size: 0.85rem; }
     .wohin button.gruppe { border-color: var(--accent); }
+    .wohin button.vorsehen { border-style: dashed; }
     .wohin select { min-height: 32px; min-width: 0; max-width: 11rem; }
     /* Am Telefon der Beutel in einer Zeile: vier gleiche Felder statt Umbruch nach dem dritten. */
     @media (max-width: 30rem) {
@@ -1929,7 +1938,13 @@ export class Inventar {
     return firstFreeSpot(form, liegen, { key: p.key, rows: p.rows, rot: 0, flip: p.flip });
   }
 
-  protected async verschieben(p: Stueck, ziel: string): Promise<void> {
+  /**
+   * `modus`: `'platz'` legt in die Truhe der Gruppe oder einen Behälter
+   * gleich an den ersten freien Platz (Inventory-Design); `'vorsehen'`
+   * gibt es der Gruppe ohne Platz — es steht in ihrer Liste unter „not in
+   * the grid", bis jemand es einräumt (Basil, 01.12.: beides anbieten).
+   */
+  protected async verschieben(p: Stueck, ziel: string, modus: 'platz' | 'vorsehen' = 'platz'): Promise<void> {
     if (!ziel) return;
     this.hinweis.set(null);
     await this.bestand.oeffnen(ziel, true, false);
@@ -1942,7 +1957,7 @@ export class Inventar {
       newId: `${nach.id}~holds-${Date.now().toString(36)}`,
       inside: insideOf(p.item, this.bestand.voll()),
       stow: behaelter,
-      spot: this.platzIn(nach, p, behaelter),
+      spot: modus === 'vorsehen' ? null : this.platzIn(nach, p, behaelter),
     });
     if ('refused' in r) {
       const warum = { reserved: 'It is reserved.', cycle: 'A container can’t go into itself.', same: 'It is already there.', missing: 'It is gone — reload.' };

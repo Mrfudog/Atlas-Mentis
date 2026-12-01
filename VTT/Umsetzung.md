@@ -23,7 +23,7 @@ Erzeugt von `packages/registry/scripts/anforderungen.mjs`; der Stand ist ein Urt
 | **ersetzt** | anders gelöst als gefordert, mit Absicht — die Anmerkung sagt wie |
 | **verworfen** | entschieden gegen die Anforderung |
 
-Zusammen: 196 steht · 69 teils · 123 offen · 10 ersetzt · 6 verworfen — 404 Stories in 84 Features und 12 Epics.
+Zusammen: 196 steht · 70 teils · 123 offen · 10 ersetzt · 6 verworfen — 405 Stories in 84 Features und 12 Epics.
 
 | Epic | Stories | Stand |
 |---|---|---|
@@ -37,7 +37,7 @@ Zusammen: 196 steht · 69 teils · 123 offen · 10 ersetzt · 6 verworfen — 40
 | [EP-08 Live-Spiel](#ep-08-live-spiel) | 33 | 14 steht · 6 teils · 12 offen · 1 ersetzt |
 | [EP-09 Karten](#ep-09-karten) | 29 | 20 steht · 6 teils · 3 offen |
 | [EP-10 Medien & Assets](#ep-10-medien--assets) | 23 | 4 steht · 3 teils · 16 offen |
-| [EP-11 Oberfläche & Navigation](#ep-11-oberfläche--navigation) | 42 | 25 steht · 6 teils · 10 offen · 1 ersetzt |
+| [EP-11 Oberfläche & Navigation](#ep-11-oberfläche--navigation) | 43 | 25 steht · 7 teils · 10 offen · 1 ersetzt |
 | [EP-12 Import & Inhalte](#ep-12-import--inhalte) | 11 | 5 steht · 2 teils · 2 offen · 2 verworfen |
 
 ## EP-01 Inhaltsgerüst
@@ -916,7 +916,7 @@ Boards, Suche, Filter und Filtergruppen, Navigation und Kurzansicht, Bearbeiten 
 
 **Erklärt in:** [Architektur.md](../docs/Architektur.md), [UI-Arbeitsplan.md](../docs/UI-Arbeitsplan.md), [Web-Arbeitsplan.md](../docs/Web-Arbeitsplan.md), [design](../docs/design)
 
-**Offen mit Prio 1–3:** REQ-028 Volltextsuche (teils) · REQ-119 Boards der Spielenden (offen) · REQ-160 Zwischen Ankern springen (teils) · REQ-166 Auf dem Board anlegen (teils) · REQ-291 Leseansicht auf dem Board (offen) · REQ-300 Gestaltung wie die Bücher (teils) · REQ-345 Schwebende Werkzeugleiste für eine Auswahl (teils) · REQ-361 Lange Seiten: Bereiche klappen und springen (teils) · REQ-373 Widgets als Ansichtselement und als eigene Ansicht (offen) · REQ-374 Viewpoints statt nur Breakpoints (offen) · REQ-384 Widget-Katalog (offen) · REQ-386 Suche und Filter in den Modulen (offen) · REQ-387 Kachel-Vorlagen anpassen (offen)
+**Offen mit Prio 1–3:** REQ-028 Volltextsuche (teils) · REQ-119 Boards der Spielenden (offen) · REQ-160 Zwischen Ankern springen (teils) · REQ-166 Auf dem Board anlegen (teils) · REQ-291 Leseansicht auf dem Board (offen) · REQ-300 Gestaltung wie die Bücher (teils) · REQ-345 Schwebende Werkzeugleiste für eine Auswahl (teils) · REQ-361 Lange Seiten: Bereiche klappen und springen (teils) · REQ-373 Widgets als Ansichtselement und als eigene Ansicht (offen) · REQ-374 Viewpoints statt nur Breakpoints (offen) · REQ-384 Widget-Katalog (offen) · REQ-386 Suche und Filter in den Modulen (offen) · REQ-387 Kachel-Vorlagen anpassen (offen) · REQ-404 Ein Filter-Baukasten für alle Listen, mit Absprung aus jeder Zählung (teils)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 
@@ -956,6 +956,7 @@ Boards, Suche, Filter und Filtergruppen, Navigation und Kurzansicht, Bearbeiten 
 | [[REQ-318]] | Ein Ebenenfilter, global und speicherbar | 2 | **steht** | T-186: keine Ebenen-Häkchen mehr auf World/Story/Rules/Compendium; „Saved selections“ im Popup der Kopfleiste (`/api/me/layer-sets`); Filtergruppen ohne `layer`/`nolayer` (Migration 080 legt die alten Angaben nach `list_filter_ebenen_alt`) |
 | [[REQ-386]] | Suche und Filter in den Modulen | 2 | **offen** |  |
 | [[REQ-396]] | Globalfilter mit Campaign view und My view | 1 | **steht** | T-496: zwei Reiter im Popup der Kopfleiste; Sicht je Konto und Kampagne (`/api/me/view`, Einstellung `stackView`), am Server gerechnet über `viewedCampaign` — enger (`hide`) oder eigene Ebenen (`mine`); gespeicherte Auswahlen in My view |
+| [[REQ-404]] | Ein Filter-Baukasten für alle Listen, mit Absprung aus jeder Zählung | 2 | **teils** | Teil 1 (01.12.2026, D109): Baukasten `packages/model/src/listfilter.ts` (Facetten in f=, @layer/@tag/@status am Server, FilterDef, listLink, groupKeyLink), Leiste `apps/web/src/app/muster/filterleiste.ts`; Kompendium mit Suche und Sortierung in der Adresse und Reset, Medien ganz in der Adresse, Herkünfte und Suche auf der gemeinsamen Form, Absprung aus Visibility und Layers. E2E `apps/web/e2e/filter-baukasten.spec.ts`. Offen: Teile 2–4 in docs/vorschlaege/Filter-Baukasten.md. |
 
 ### F-070 Navigation & Kurzansicht
 
@@ -1135,6 +1136,7 @@ Offene und teilweise Stories mit Priorität 1 bis 3, nach Priorität:
 - **[[REQ-385]]** (2, offen, Karten) — Karten-Widget mit Werkzeugen, Ebenen und Grössen
 - **[[REQ-386]]** (2, offen, Oberfläche & Navigation) — Suche und Filter in den Modulen
 - **[[REQ-392]]** (2, offen, Zugang & Betrieb) — Featureseiten im Projektbrett
+- **[[REQ-404]]** (2, teils, Oberfläche & Navigation) — Ein Filter-Baukasten für alle Listen, mit Absprung aus jeder Zählung — *Teil 1 (01.12.2026, D109): Baukasten `packages/model/src/listfilter.ts` (Facetten in f=, @layer/@tag/@status am Server, FilterDef, listLink, groupKeyLink), Leiste `apps/web/src/app/muster/filterleiste.ts`; Kompendium mit Suche und Sortierung in der Adresse und Reset, Medien ganz in der Adresse, Herkünfte und Suche auf der gemeinsamen Form, Absprung aus Visibility und Layers. E2E `apps/web/e2e/filter-baukasten.spec.ts`. Offen: Teile 2–4 in docs/vorschlaege/Filter-Baukasten.md.*
 - **[[REQ-007]]** (3, offen, Inhaltsgerüst) — Stapel für Fortgeschrittene
 - **[[REQ-022]]** (3, offen, Medien & Assets) — Vorschaubilder und Kacheln
 - **[[REQ-025]]** (3, offen, Welt & Lore) — Kalender der Welt — *nur die Einstellung `calendar`; keine Kalenderzeile*

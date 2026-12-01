@@ -29,11 +29,11 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | Prio | Stories | Punkte | Stand |
 |---|---|---|---|
 | 1 | 62 | 205 | 44 steht · 13 teils · 1 offen · 2 ersetzt · 2 verworfen |
-| 2 | 146 | 529 | 75 steht · 27 teils · 36 offen · 5 ersetzt · 3 verworfen |
+| 2 | 147 | 537 | 75 steht · 28 teils · 36 offen · 5 ersetzt · 3 verworfen |
 | 3 | 128 | 394 | 62 steht · 27 teils · 38 offen · 1 ersetzt |
 | 4 | 49 | 225 | 13 steht · 2 teils · 31 offen · 2 ersetzt · 1 verworfen |
 | 5 | 19 | 154 | 2 steht · 17 offen |
-| **Zusammen** | **404** | **1507** | 196 steht · 69 teils · 123 offen · 10 ersetzt · 6 verworfen |
+| **Zusammen** | **405** | **1515** | 196 steht · 70 teils · 123 offen · 10 ersetzt · 6 verworfen |
 
 ## Register
 
@@ -442,6 +442,7 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | [[REQ-401]] | Das Board selbst in Sitzung und Artikelseite, lesen und bearbeiten an Ort und Stelle | Spielleitung | [[F-067 Boards\|Boards]] | 2 | 3 | done | steht |
 | [[REQ-402]] | Ablauf einer Sitzung: Szenen ordnen und gruppieren, Notizen, einklappbare Bereiche | Spielleitung | [[F-031 Sitzungen & Vorbereitung\|Sitzungen & Vorbereitung]] | 2 | 5 | done | steht |
 | [[REQ-403]] | Kurzansicht deckt den Inhalt dahinter ganz | Spielleitung | [[F-070 Navigation & Kurzansicht\|Navigation & Kurzansicht]] | 2 | 1 | done | steht |
+| [[REQ-404]] | Ein Filter-Baukasten für alle Listen, mit Absprung aus jeder Zählung | Spielleitung | [[F-069 Filter & Filtergruppen\|Filter & Filtergruppen]] | 2 | 8 | defined | teils |
 | [[REQ-405]] | Sichtbarkeit je Art, Freigabe je Ebene und über Collections | Spielleitung | [[F-012 Sichtbarkeit & Wissen\|Sichtbarkeit & Wissen]] | 1 | 5 | in progress | teils |
 
 ## Verlauf

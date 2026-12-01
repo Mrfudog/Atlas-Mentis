@@ -231,7 +231,19 @@ const ROLLEN: { role: TableRole; text: string }[] = [
             <form class="dazunehmen" (ngSubmit)="kontoDazu()">
               <label>
                 <span>Add an existing account</span>
-                <input name="konto" placeholder="Account name" [(ngModel)]="kontoName" />
+                <input
+                  name="konto"
+                  placeholder="Account name"
+                  autocomplete="off"
+                  list="konto-vorschlaege"
+                  [(ngModel)]="kontoName"
+                  (ngModelChange)="kontenVorschlagen($event)"
+                />
+                <datalist id="konto-vorschlaege">
+                  @for (k of kontoVorschlaege(); track k.id) {
+                    <option [value]="k.name"></option>
+                  }
+                </datalist>
               </label>
               <label>
                 <span>Role</span>
@@ -530,6 +542,9 @@ export class Verwaltung {
   protected readonly kopiert = signal(false);
 
   protected kontoName = '';
+  /** **Vorschläge beim Dazunehmen** (REQ-241): vom Server, je Tastendruck nur die letzte Antwort. */
+  protected readonly kontoVorschlaege = signal<{ id: string; name: string }[]>([]);
+  private kontoFrage = 0;
   protected kontoRolle: TableRole = 'player';
   protected kampagneName = '';
   protected selbstLeiten = true;
@@ -803,6 +818,22 @@ export class Verwaltung {
       ),
     );
     await this.tun(() => this.neuLaden());
+  }
+
+  protected async kontenVorschlagen(text: string): Promise<void> {
+    const c = this.gewaehlt();
+    const q = text.trim();
+    const nr = ++this.kontoFrage;
+    if (!c || q.length < 2) {
+      this.kontoVorschlaege.set([]);
+      return;
+    }
+    try {
+      const r = await this.api.suggestMembers(c, q);
+      if (nr === this.kontoFrage) this.kontoVorschlaege.set(r.accounts);
+    } catch {
+      if (nr === this.kontoFrage) this.kontoVorschlaege.set([]);
+    }
   }
 
   protected async kontoDazu(): Promise<void> {
