@@ -4,7 +4,7 @@ import type { PlayDashboardKey } from '../kern/api';
 import { Spielschirm } from '../kern/spielschirm';
 
 /** Wohin ein Dashboard führt und wie es heisst — das Brett zeichnet Code, ob es da ist, sagt die Ebene (D106). */
-const ZIELE: Record<PlayDashboardKey, { label: string; weg: string }> = {
+export const DASHBOARD_ZIELE: Record<PlayDashboardKey, { label: string; weg: string }> = {
   story: { label: 'Story', weg: '/story' },
   maps: { label: 'Maps', weg: '/maps' },
   boards: { label: 'Boards', weg: '/boards' },
@@ -65,7 +65,7 @@ export class PlayLeiste {
   readonly reiter = computed(() =>
     (this.schirm.da()?.dashboards ?? []).map((d) => ({
       key: d.key,
-      ...ZIELE[d.key],
+      ...DASHBOARD_ZIELE[d.key],
       von: `From ${d.layers.map((l) => l.name).join(', ')}`,
     })),
   );

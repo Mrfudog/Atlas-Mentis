@@ -563,6 +563,28 @@ export interface PlayDashboards {
   holdings?: { id: string; name: string; buildings: number }[];
 }
 
+/** Der Spieltisch (`GET /api/play/table`, Auftrag 01.12.2026): Sitzung, Boards, eigene Figuren, Gruppe, Besitz. */
+export interface Spieltisch {
+  campaign: { id: string; name: string } | null;
+  leads: boolean;
+  session: {
+    id: string;
+    name: string;
+    map: { id: string; name: string } | null;
+    encounter: { id: string; name: string } | null;
+    scene: { id: string; name: string } | null;
+  } | null;
+  boards: { id: string; name: string }[];
+  characters: { id: string; name: string }[];
+  parties: {
+    id: string;
+    name: string;
+    inventory: { id: string; name: string } | null;
+    members: { id: string; name: string; own: boolean; type: string }[];
+  }[];
+  holdings: { id: string; name: string; stage: number; owner: string; street: { id: string; name: string } | null }[];
+}
+
 /** `GET /api/crafting/overview` — das Handwerks-Dashboard (REQ-401, vorgeschlagen). */
 export interface HandwerkDashboard {
   campaign: { id: string; name: string } | null;
@@ -2043,6 +2065,11 @@ export class Api {
   /** Was sich an dieses Stück hängen liesse, und ob man darf (T-300). */
   /** Die Besitzübersicht eines Orts (REQ-400): Karte, Gasse und je Gebäude eine Zeile, gesiebt. */
   /** Was Play zeigt: die Dashboards der aufgeschalteten Ebenen (D106). */
+  /** Der Spieltisch: alles, was eine Sitzung am Tisch braucht, in einem Abruf. */
+  playTable(session?: string | null): Promise<Spieltisch> {
+    return this.call(`/api/play/table${session ? `?session=${encodeURIComponent(session)}` : ''}`);
+  }
+
   playDashboards(): Promise<PlayDashboards> {
     return this.call('/api/play/dashboards');
   }

@@ -188,6 +188,17 @@
           ]
         },
         {
+          "heading": "Playing a session at the table",
+          "text": [
+            "1. Open Play. The board of the session (or the campaign board) stands in the middle — or the map, when one lies on the table; the buttons above switch between boards and map. While an encounter runs, initiative stands under the board when it is in front.",
+            "2. Your character: change hit points with the amount and − / +, mark slots and hit dice; open Actions and quick rolls to roll an attack or a check. The GM chooses a character of the party under Show.",
+            "3. The party: open a member for their card. Open Party inventory to see the chest and move things between character and party.",
+            "4. Holdings: what the party owns, with its stage; the street opens Play › Holdings with the next development.",
+            "5. Crafting, Story and the other tabs at the top come from the layers of the campaign; the table stays under Table.",
+            "6. As GM you also get the scene and the session as dashed panels: their secrets and notes, and links to set map, encounter and scene."
+          ]
+        },
+        {
           "heading": "Bringing a dashboard to Play",
           "text": [
             "1. Open the layer that should bring it — a crafting book, the rules for your street or settlement, or the campaign’s own Structure or Boards layer — and press Edit.",

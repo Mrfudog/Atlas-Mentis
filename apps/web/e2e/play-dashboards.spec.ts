@@ -54,7 +54,14 @@ test('Play shows the dashboards the layers in play bring — the GM all, the pla
   /* Crafting steht nicht mehr in der Kopfleiste, sondern in Play. */
   await expect(leitung.getByRole('navigation', { name: 'Areas' }).getByRole('link', { name: 'Crafting', exact: true })).toHaveCount(0);
 
-  await leiste.getByRole('link', { name: 'Holdings', exact: true }).click();
+  /* Bug 01.12.2026: Crafting aus Play lud endlos. Es muss fertig laden. */
+  await leiste.getByRole('link', { name: 'Crafting', exact: true }).click();
+  await expect(leitung).toHaveURL(/\/crafting/);
+  await expect(leitung.getByRole('heading', { name: 'Crafting', level: 1 })).toBeVisible();
+  await expect(leitung.getByText('Loading…')).toHaveCount(0, { timeout: 15_000 });
+  await leitung.getByRole('navigation', { name: 'Play dashboards' }).getByRole('link', { name: 'Table', exact: true }).click();
+
+  await leitung.getByRole('navigation', { name: 'Play dashboards' }).getByRole('link', { name: 'Holdings', exact: true }).click();
   await expect(leitung).toHaveURL(/\/play\/holdings/);
   await expect(leitung.getByRole('heading', { name: 'Holdings', level: 1 })).toBeVisible();
   /* Mehrere Strassen (parallele Läufe): die eigene wählen. */

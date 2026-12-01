@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-01-play-table",
+      "date": "2026-12-01",
+      "title": "Play is a game board: the board in the middle, everything you need below",
+      "text": "Play now puts the session's board (or the campaign board) on a big stage, the map one click away. Below: your character with sheet and quick rolls, the party with folding members, party inventory, holdings, initiative and the dashboards of your layers. GMs also get scene and session. Crafting in Play loads again.",
+      "area": "Play",
+      "link": "/play"
+    },
+    {
       "id": "2026-12-01-inventory-stacks-body-images",
       "date": "2026-12-01",
       "title": "Inventory: split and merge stacks, one row for the body, images from the inventory layer",

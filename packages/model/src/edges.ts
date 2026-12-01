@@ -269,12 +269,13 @@ export const EDGE_READERS: readonly EdgeReader[] = [
     key: 'playDashboards',
     label: 'Play dashboards',
     area: 'stack',
-    does: 'collects the dashboards Play shows from what each layer in play brings (D106): a part layer belongs to one campaign — its structure or its boards —, its GM and co-GMs write in it, new sessions and boards land there; for holdings, the streets, districts and settlements whose buildings have a stage or an owner',
+    does: 'collects the dashboards Play shows from what each layer in play brings (D106): a part layer belongs to one campaign — its structure or its boards —, its GM and co-GMs write in it, new sessions and boards land there; for holdings, the streets, districts and settlements whose buildings have a stage or an owner; and the table under the map: the party with every member and its inventory, what the party or a member owns, and the boards of the running session',
     uses: {
       [M + 'playdeck.ts']: ['layerOf'],
       [M + 'stack.ts']: ['layerOf'],
       [S + 'verwaltung.ts']: ['layerOf'],
-      [S + 'spielschirm.ts']: ['hasStage', 'ownedBy', 'partOf'],
+      /* Der Spieltisch (01.12.2026): Gruppe, Mitglieder, Inventar, Besitz, Boards der Sitzung. */
+      [S + 'spielschirm.ts']: ['carries', 'hasStage', 'memberOfParty', 'ownedBy', 'partOf'],
     },
   },
   {

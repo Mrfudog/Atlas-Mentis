@@ -1049,6 +1049,15 @@ const TYPES: AppTerm[] = [
     see: '/play',
   },
   {
+    term: 'Play table',
+    aliases: ['At the table'],
+    sort: 'app',
+    definition: 'What stands under the map in Play: the running session with its scene and boards, your character with sheet and quick rolls, the party with every member and its inventory, and what the party owns.',
+    effect: 'Everything folds, and a folded part is not loaded. Players see the same table with less in it; the GM chooses whose sheet to show.',
+    translations: { de: 'Spieltisch' },
+    see: '/play',
+  },
+  {
     term: 'Part layer',
     aliases: ['Structure layer', 'Boards layer'],
     sort: 'app',
