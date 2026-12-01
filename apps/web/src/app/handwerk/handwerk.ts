@@ -6,6 +6,7 @@ import {
   entityName,
   materialMatches,
   plainQueryChips,
+  yieldDiffers,
   plainQueryFrom,
   plainQueryParams,
   recipeMatches,
@@ -220,8 +221,13 @@ const MATERIAL_FORM: PlainQueryForm<keyof MaterialQuery> = { keys: ['text', 'rar
             @for (r of treffer(); track r.id) {
               <li>
                 <span class="name"><a [routerLink]="['/artikel', r.id]" [nwQuick]="r.id">{{ r.name }}</a></span>
+                <!-- Das Ergebnis nur, wenn es anders heisst als das Rezept (Handwerk 3). -->
                 @if (r.yields; as y) {
-                  <span class="ertrag">→ <a [routerLink]="['/artikel', y.id]" [nwQuick]="y.id">{{ y.name }}</a>@if (y.rarity) { <small> {{ y.rarity }}</small> }</span>
+                  @if (anders(r.name, y.name)) {
+                    <span class="ertrag">→ <a [routerLink]="['/artikel', y.id]" [nwQuick]="y.id">{{ y.name }}</a>@if (y.rarity) { <small> {{ y.rarity }}</small> }</span>
+                  } @else if (y.rarity) {
+                    <small class="ertrag">{{ y.rarity }}</small>
+                  }
                 }
                 <span class="probe">{{ probe(r) }}</span>
                 <!-- Alle Berufe des Rezepts (Handwerk 2): der genannte und die mit seinem Werkzeug. -->
@@ -525,6 +531,10 @@ export class HandwerkSeite {
   private readonly rezepte = computed(() => new Map((this.d()?.recipes ?? []).map((r) => [r.id, r.name])));
   private readonly figuren = computed(() => new Map([...(this.d()?.table ?? []), ...(this.d()?.actors ?? [])].map((f) => [f.id, f.name])));
   private readonly vorrat = computed(() => new Map((this.d()?.materials?.rows ?? []).map((z) => [z.item, z.stock])));
+  /** Steht das Ergebnis neben dem Rezept? Nur, wenn es anders heisst (Handwerk 3). */
+  protected anders(rezept: string, ergebnis: string): boolean {
+    return yieldDiffers(rezept, ergebnis);
+  }
   protected berufName(id: string): string {
     return this.berufe().get(id) ?? id;
   }

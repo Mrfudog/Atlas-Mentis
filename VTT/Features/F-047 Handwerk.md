@@ -70,3 +70,11 @@ flowchart LR
   R[Recipe.trade + Recipe.tool] -->|tradesOfRecipe| D
   D --> M[Reiter Materials]
 ```
+
+## Handwerk 3: nur eigentliche Materialien, Berufsansicht geordnet (1.12.2026)
+
+Auftrag der Leitung vom 1.12. Story über die Zentrale.
+
+- **Materialien** sind die Art `Material` ohne den Typ `component` (`isRawMaterial`, am Server `echtesMaterial`), dazu Materialgruppen. Der Kibbles-Import legte Waffen, Seile und Flaschen, die ein Rezept als Bestandteil verlangt, als `Material` mit `component` an; sie stehen weiter in der Zutatenliste ihres Rezepts, aber nicht mehr im Reiter Materials, im Bestand der Leitung und in der Materialliste eines Berufs.
+- **Name nur einmal:** das Ergebnis steht neben dem Rezept nur, wenn es anders heisst (`yieldDiffers`; „recipe" und eine Mehrzahl zählen nicht) — am Beruf und im Dashboard.
+- **Sortieren und gruppieren** am Beruf (`arrangeRecipes`): nach Name, DC, Dauer (`recipeHours`, ein Tag zu acht Stunden) oder Zahl der Zutaten; gruppiert nach Effekt (was das Ergebnis ist: Gegenstandstyp oder Art), Zutat (ein Rezept unter jeder), DC oder Dauer. Mit der Filterleiste aus REQ-404.
