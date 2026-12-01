@@ -52,6 +52,18 @@ describe('Vorgabe je Art (REQ-405)', () => {
     expect((await t.als('Sela', 'GET', '/api/entities/wolf_sb')).statusCode).toBe(404);
     expect((await t.als('Sela', 'GET', '/api/entities/wolf')).statusCode).toBe(200);
   });
+
+  it('ein neu angelegter Statblock trägt keine Stufe und bleibt bei der Leitung', async () => {
+    const t = await aufbau();
+    const neu = await t.json<{ id: string; components: Record<string, Record<string, unknown> | undefined> }>('Mira', 'POST', '/api/entities', {
+      type: 'Statblock',
+      name: 'Ogre stats',
+      fields: { 'Status.status': 'ready' },
+    });
+    expect(neu.components['Visibility']?.['audience']).toBeUndefined();
+    expect((await t.als('Sela', 'GET', `/api/entities/${neu.id}`)).statusCode).toBe(404);
+    expect((await t.als('Mira', 'GET', `/api/entities/${neu.id}`)).statusCode).toBe(200);
+  });
 });
 
 describe('Freigabe je Ebene (REQ-405)', () => {

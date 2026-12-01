@@ -4240,6 +4240,11 @@ export function buildApp({
         if (!schema) continue;
         const karte: Record<string, unknown> = {};
         for (const [k, p] of Object.entries(schema.properties ?? {})) {
+          /* **Keine Stufe aus der Feldvorgabe** (REQ-405): `audience: public`
+             ausdrücklich geschrieben schlug jede Regel der Kampagne, jede
+             Vorgabe der Ebene und der Art — ein neuer Statblock war für alle
+             offen. Sagt der Artikel nichts, sagt es seine Gruppe. */
+          if (t === 'Visibility' && k === 'audience') continue;
           if (!p.derived && p.default !== undefined && !optionen.ohneVorgabe?.includes(`${t}.${k}`)) karte[k] = structuredClone(p.default);
         }
         if (Object.keys(karte).length || (schema.required ?? []).length) components[t] = karte;
