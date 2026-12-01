@@ -1,8 +1,20 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { entityName, materialMatches, recipeMatches, type MaterialQuery, type RecipeQuery } from '@nw/model';
+import {
+  entityName,
+  materialMatches,
+  plainQueryChips,
+  plainQueryFrom,
+  plainQueryParams,
+  recipeMatches,
+  type FilterChip,
+  type MaterialQuery,
+  type PlainQueryForm,
+  type RecipeQuery,
+} from '@nw/model';
+import { Filterleiste } from '../muster/filterleiste';
 import { ueberschriftAnker } from '../kern/hilfe';
 import { Api, ApiError, type HandwerkDashboard } from '../kern/api';
 import { KurzLink } from '../kern/kurzansicht';
@@ -27,9 +39,14 @@ type Rezept = HandwerkDashboard['recipes'][number];
  * Server; die Suche filtert hier, was schon da ist. Was Spielende nicht
  * sehen sollen, kommt gar nicht an.
  */
+/** Die Rezeptsuche in der Adresse: `q` und `f=@trade:…` (REQ-404, `plainQueryParams`). */
+const REZEPT_FORM: PlainQueryForm<keyof RecipeQuery> = { keys: ['text', 'trade', 'material', 'result', 'rarity', 'source'], textKey: 'text' };
+/** Der Reiter Materials mit eigenen Parametern, damit beide Reiter ihren Filter behalten. */
+const MATERIAL_FORM: PlainQueryForm<keyof MaterialQuery> = { keys: ['text', 'rarity', 'trade', 'kind', 'use'], textKey: 'text', qParam: 'mq', fParam: 'mf' };
+
 @Component({
   selector: 'nw-handwerk',
-  imports: [PlayLeiste, RouterLink, KurzLink, Wahl],
+  imports: [Filterleiste, PlayLeiste, RouterLink, KurzLink, Wahl],
   template: `
     <div class="wrap">
       <!-- Play als Sammlung der Dashboards der aufgeschalteten Ebenen (D106). -->
@@ -81,7 +98,10 @@ type Rezept = HandwerkDashboard['recipes'][number];
             </div>
           </div>
           @if (ohneBeruf().length) {
-            <p class="hinweis">{{ ohneBeruf().length }} recipe{{ ohneBeruf().length === 1 ? '' : 's' }} without a trade — find them below with “No trade”.</p>
+            <p class="hinweis">
+              <!-- Die Zählung ist der Filter (REQ-404). -->
+              <a routerLink="/crafting" [queryParams]="{ tab: null, f: ['@trade:-'], q: null }" fragment="h-rezepte">{{ ohneBeruf().length }} recipe{{ ohneBeruf().length === 1 ? '' : 's' }} without a trade</a> — give them a trade so they show under it.
+            </p>
           }
           @if (fremdeWerkstaetten().length) {
             <p class="hinweis">Workshops:
@@ -154,9 +174,10 @@ type Rezept = HandwerkDashboard['recipes'][number];
                 @for (q of quellen(); track q) { <option [value]="q">{{ q }}</option> }
               </select>
             }
-            <small>{{ treffer().length }} of {{ d.recipes.length }}</small>
             <button type="button" (click)="oeffneNeu(null)">+ New recipe</button>
           </div>
+          <!-- Dieselbe Leiste wie jede Liste (REQ-404): Zahl, Chips, Reset; der Filter steht in der Adresse. -->
+          <nw-filterleiste [anzahl]="treffer().length" [einheit]="['recipe of ' + d.recipes.length, 'recipes of ' + d.recipes.length]" [chips]="rChips()" beschriftung="Active recipe filters" (weg)="setze($any($event), '')" (zuruecksetzen)="rZurueck()" />
 
           @if (neu(); as n) {
             <form class="neu-rezept" (submit)="$event.preventDefault(); rezeptAnlegen()" aria-label="New recipe">
@@ -269,8 +290,8 @@ type Rezept = HandwerkDashboard['recipes'][number];
               <option value="used">Used in a recipe</option>
               <option value="unused">Not used yet</option>
             </select>
-            <small>{{ mTreffer().length }} of {{ d.catalog.length }}</small>
           </div>
+          <nw-filterleiste [anzahl]="mTreffer().length" [einheit]="['material of ' + d.catalog.length, 'materials of ' + d.catalog.length]" [chips]="mChips()" beschriftung="Active material filters" (weg)="msetze($any($event), '')" (zuruecksetzen)="mZurueck()" />
           <div class="tabelle">
             <table class="katalog">
               <thead><tr><th>Material</th><th>Rarity</th><th>Type</th><th>Trades</th><th>Used in</th>@if (d.materials) { <th>Stock</th> }</tr></thead>
@@ -436,8 +457,29 @@ export class HandwerkSeite {
   protected readonly neuerBeruf = signal<string | null>(null);
   protected readonly neu = signal<{ aus: 'item' | 'template' | 'empty'; item: string; template: string; trade: string; name: string } | null>(null);
 
+  private readonly params = toSignal(this.route.queryParams, { initialValue: {} as Record<string, unknown> });
+
   constructor() {
     void this.laden();
+    /* **Der Filter aus der Adresse** (REQ-404): ein geteilter Link oder ein
+       Absprung („N without a trade“). Was diese Seite selbst schrieb, gilt
+       nicht als neue Wahl — beim Tippen läuft die Adresse hinterher. */
+    effect(() => {
+      const p = this.params();
+      untracked(() => {
+        const r = plainQueryParams(plainQueryFrom(p, REZEPT_FORM), REZEPT_FORM);
+        const m = plainQueryParams(plainQueryFrom(p, MATERIAL_FORM), MATERIAL_FORM);
+        /* Eine Wahl von aussen leert das Gedächtnis; die eigenen bleiben, bis eine kommt. */
+        if (!this.geschrieben.has(JSON.stringify(r)) && JSON.stringify(r) !== JSON.stringify(plainQueryParams(this.frage(), REZEPT_FORM))) {
+          this.geschrieben.clear();
+          this.frage.set(plainQueryFrom(p, REZEPT_FORM));
+        }
+        if (!this.geschrieben.has(JSON.stringify(m)) && JSON.stringify(m) !== JSON.stringify(plainQueryParams(this.mfrage(), MATERIAL_FORM))) {
+          this.geschrieben.clear();
+          this.mfrage.set(plainQueryFrom(p, MATERIAL_FORM) as MaterialQuery);
+        }
+      });
+    });
   }
 
   private async laden(): Promise<void> {
@@ -504,14 +546,15 @@ export class HandwerkSeite {
   protected readonly mTreffer = computed(() => (this.d()?.catalog ?? []).filter((m) => materialMatches(m, this.mfrage())));
   protected readonly mSeite = computed(() => this.mTreffer().slice(0, this.mGrenze()));
   protected msetze(k: keyof MaterialQuery, v: string): void {
-    this.mfrage.update((q) => ({ ...q, [k]: v }));
+    this.mfrage.update((q) => ({ ...q, [k]: v }) as MaterialQuery);
     this.mGrenze.set(100);
+    this.adresse(plainQueryParams(this.mfrage(), MATERIAL_FORM));
   }
 
   /** Aus der Materialübersicht in die Rezeptsuche, nach diesem Material gefiltert. */
   protected zeigeRezepte(item: string): void {
     this.frage.set({ material: item });
-    void this.router.navigate(['/crafting'], { queryParams: { tab: null }, queryParamsHandling: 'merge' });
+    void this.router.navigate(['/crafting'], { queryParams: { tab: null, ...plainQueryParams(this.frage(), REZEPT_FORM) }, queryParamsHandling: 'merge' });
   }
 
   /** Die Leitung bringt ein Rezept bei oder nimmt es zurück (Handwerk 2); danach steht die Übersicht neu da. */
@@ -530,7 +573,41 @@ export class HandwerkSeite {
 
   protected setze(k: keyof RecipeQuery, v: string): void {
     this.frage.update((q) => ({ ...q, [k]: v }));
+    this.adresse(plainQueryParams(this.frage(), REZEPT_FORM));
   }
+  protected rZurueck(): void {
+    this.frage.set({});
+    this.adresse(plainQueryParams({}, REZEPT_FORM));
+  }
+  protected mZurueck(): void {
+    this.mfrage.set({});
+    this.mGrenze.set(100);
+    this.adresse(plainQueryParams({}, MATERIAL_FORM));
+  }
+  /** Ohne Verlaufsschritt (REQ-404): teilbar, zurück vom Rezept bleibt er. */
+  private adresse(p: Record<string, string | string[] | null>): void {
+    /* Gemerkt je Reiter in der Form, die der Leser vergleicht. */
+    this.geschrieben.add(JSON.stringify(p));
+    void this.router.navigate([], { queryParams: p, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+  private readonly geschrieben = new Set<string>();
+  protected readonly rChips = computed<FilterChip[]>(() => {
+    const d = this.d();
+    return plainQueryChips(this.frage(), REZEPT_FORM, (k, v) => {
+      if (k === 'trade') return `Trade: ${v === '-' ? 'none' : (d?.trades.find((t) => t.id === v)?.name ?? v)}`;
+      if (k === 'material') return `Material: ${this.materialien().find((m) => m.item === v)?.name ?? v}`;
+      return `${k[0]!.toUpperCase()}${k.slice(1)}: ${v}`;
+    });
+  });
+  protected readonly mChips = computed<FilterChip[]>(() => {
+    const d = this.d();
+    return plainQueryChips(this.mfrage(), MATERIAL_FORM, (k, v) => {
+      if (k === 'trade') return `Trade: ${d?.trades.find((t) => t.id === v)?.name ?? v}`;
+      if (k === 'use') return v === 'used' ? 'Used in a recipe' : 'Not used yet';
+      if (k === 'kind') return `Type: ${v}`;
+      return `${k[0]!.toUpperCase()}${k.slice(1)}: ${v}`;
+    });
+  });
 
   protected roemisch(n: number): string {
     return ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] ?? String(n);

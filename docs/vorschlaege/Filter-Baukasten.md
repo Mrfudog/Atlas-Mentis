@@ -174,7 +174,8 @@ Definitionen zeichnet.
 |---|---|---|
 | **1** | Baukasten in `packages/model`; der Server liest `f=` über ihn (`@layer`, `@tag`, `@status`); Kompendium mit Suche und Sortierung in der Adresse, Leiste, Reset; Medien ganz in der Adresse mit Leiste; Herkünfte und Suche auf die gemeinsame Form; Absprung aus Visibility (Zählung je Zeile) und aus Layers („N articles“) | dieser Pull Request |
 | **1b** | Entscheide der Leitung (Abschnitt 4): Reset mit Filtergruppe, `@layer` mit Ebenengruppe, `@in` nach Ort, Links aus Ebenengruppe, Beziehung, Artikel und Collection in Visibility, ↗ an den Gruppen unter Maps | zweiter Pull Request |
-| 2 | Medien: Zeit und Person aus dem parallelen Lauf als `@added`/`@by` übernehmen. Visibility: Filter der neuen Ansicht aus dem parallelen Lauf übernehmen. „Articles and their layers“ in die Adresse. Absprung aus Crafting („N without a trade“, Berufskacheln) und Werkbank-Prüfungen | offen |
+| **2** | Medien: Zeit und Person als `@added`/`@by` (vom Medien-Lauf übernommen, #499). „Articles and their layers“ mit Leiste in der Adresse (`aq`, `af=@layer/@type/@audience`, `asort`). Crafting (Rezepte `q`/`f=@trade…`, Materialien `mq`/`mf`) und Maps (`q`, `f=@layer`, `f=@tag`) mit Leiste in der Adresse, über `plainQueryFrom`/`plainQueryParams`. „N recipes without a trade“ als Absprung | dritter Pull Request |
+| 2b | Visibility: Filter der neuen Ansicht (Lauf `sicht-vorgaben`) auf den Baukasten. Absprung aus den Werkbank-Prüfungen | offen |
 | 3 | Karten und Crafting auf den Server (`/api/list` oder dieselbe Form an ihrer Route) und die Leiste; Formen, Handwerksübersicht | offen |
 | 4 | Seitenleiste aus den Definitionen zeichnen (`nw-facetten`); Transformationsschritte und Werkbank-`where` auf die Facettenform abbilden, wo es geht (REQ-386: Suche und Facetten als Filterschritt der Kette) | offen |
 

@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-01-filter-bar-everywhere",
+      "date": "2026-12-01",
+      "title": "Crafting, Maps and the campaign's article list: filters as chips, in the link",
+      "text": "Recipes, materials, maps and “Articles and their layers” now show their filters as chips with the number of matches and a Reset, and keep them in the address — a copied link opens the same list. “N recipes without a trade” opens them filtered.",
+      "area": "Rules",
+      "link": "/crafting"
+    },
+    {
       "id": "2026-12-01-filter-places-groups",
       "date": "2026-12-01",
       "title": "Jump from layer groups and places into the list; Reset goes back to the default",
