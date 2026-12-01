@@ -3,7 +3,7 @@
  * in der Leiste von Play steht, sagen die aufgeschalteten Ebenen
  * (`Layer.play`). Die Kampagne des Laufs hat ihre Teilebenen Aufbau und
  * Boards (Story, Maps, Boards); dazu schaltet die Verwaltung eine Ebene
- * mit Handwerk (für alle) und eine mit der Besitzübersicht (nur Leitung)
+ * mit Handwerk (für alle) und eine mit der Allee (Holdings, nur Leitung)
  * auf. Die Leitung sieht beide und öffnet die Besitzübersicht einer
  * Strasse in Play; die Spielerin bekommt dieselbe Leiste ohne das, was
  * die verborgene Ebene bringt. Eine neue Sitzung landet im Aufbau.
@@ -31,7 +31,8 @@ test('Play shows the dashboards the layers in play bring — the GM all, the pla
     return l;
   };
   await ebene(eindeutig('Crafting book'), ['crafting']);
-  await ebene(eindeutig('Street rules'), ['holdings'], 'gm');
+  const verborgen = { name: eindeutig('Street rules') };
+  await ebene(verborgen.name, ['holdings'], 'gm');
 
   /* Eine Strasse mit einem Gebäude, das eine Stufe hat — in der Ebene der Kampagne. */
   const fertig = { 'Status.status': 'ready' };
@@ -48,7 +49,7 @@ test('Play shows the dashboards the layers in play bring — the GM all, the pla
   /* Die Leitung: der Tisch und alles, was die Ebenen bringen. */
   await leitung.goto('/play');
   const leiste = leitung.getByRole('navigation', { name: 'Play dashboards' });
-  for (const name of ['Table', 'Story', 'Maps', 'Boards', 'Crafting', 'Holdings']) {
+  for (const name of ['Table', 'Story', 'Maps', 'Boards', 'Crafting', 'Alley']) {
     await expect(leiste.getByRole('link', { name, exact: true })).toBeVisible();
   }
   /* Crafting steht nicht mehr in der Kopfleiste, sondern in Play. */
@@ -61,13 +62,14 @@ test('Play shows the dashboards the layers in play bring — the GM all, the pla
   await expect(leitung.getByText('Loading…')).toHaveCount(0, { timeout: 15_000 });
   await leitung.getByRole('navigation', { name: 'Play dashboards' }).getByRole('link', { name: 'Table', exact: true }).click();
 
-  await leitung.getByRole('navigation', { name: 'Play dashboards' }).getByRole('link', { name: 'Holdings', exact: true }).click();
-  await expect(leitung).toHaveURL(/\/play\/holdings/);
-  await expect(leitung.getByRole('heading', { name: 'Holdings', level: 1 })).toBeVisible();
+  /* REQ-406: der Reiter heisst Alley. */
+  await leitung.getByRole('navigation', { name: 'Play dashboards' }).getByRole('link', { name: 'Alley', exact: true }).click();
+  await expect(leitung).toHaveURL(/\/play\/alley/);
+  await expect(leitung.getByRole('heading', { name: 'Alley', level: 1 })).toBeVisible();
   /* Mehrere Strassen (parallele Läufe): die eigene wählen. */
   const wahl = leitung.getByRole('combobox', { name: 'Place' });
   if (await wahl.count()) await wahl.selectOption(strasse.id);
-  await expect(leitung.getByRole('region', { name: 'Buildings' })).toContainText(schmiede.name);
+  await expect(leitung.getByRole('region', { name: 'Development' })).toContainText(schmiede.name);
   await expect(leitung.getByRole('link', { name: 'Open with map' })).toHaveAttribute('href', new RegExp(`/artikel/${strasse.id}\\?view=holdings`));
 
   /* Die Spielerin: dieselbe Leiste ohne die verborgene Ebene. */
@@ -75,9 +77,13 @@ test('Play shows the dashboards the layers in play bring — the GM all, the pla
   const ihre = spielerin.getByRole('navigation', { name: 'Play dashboards' });
   await expect(ihre.getByRole('link', { name: 'Crafting', exact: true })).toBeVisible();
   await expect(ihre.getByRole('link', { name: 'Boards', exact: true })).toBeVisible();
-  await expect(ihre.getByRole('link', { name: 'Holdings', exact: true })).toHaveCount(0);
+  /* Alley bringt ihr nur die offene Ebene aus dem Aufbau — der Reiter nennt die verborgene nicht. */
+  await expect(ihre.getByRole('link', { name: 'Alley', exact: true })).toBeVisible();
+  await expect(ihre.getByRole('link', { name: 'Alley', exact: true })).not.toHaveAttribute('title', new RegExp(verborgen.name));
+  await expect(leiste.getByRole('link', { name: 'Alley', exact: true })).toHaveAttribute('title', new RegExp(verborgen.name));
+  /* Die alte Adresse leitet weiter. */
   await spielerin.goto('/play/holdings');
-  await expect(spielerin.getByText('No layer of this campaign brings holdings to Play.')).toBeVisible();
+  await expect(spielerin).toHaveURL(/\/play\/alley/);
 
   /* Eine neue Sitzung landet im Aufbau der Kampagne. */
   const sitzung = await api.anlegen('leitung', 'Session', eindeutig('Session'));

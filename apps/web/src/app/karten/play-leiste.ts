@@ -9,7 +9,7 @@ export const DASHBOARD_ZIELE: Record<PlayDashboardKey, { label: string; weg: str
   maps: { label: 'Maps', weg: '/maps' },
   boards: { label: 'Boards', weg: '/boards' },
   crafting: { label: 'Crafting', weg: '/crafting' },
-  holdings: { label: 'Holdings', weg: '/play/holdings' },
+  holdings: { label: 'Alley', weg: '/play/alley' },
 };
 
 /**

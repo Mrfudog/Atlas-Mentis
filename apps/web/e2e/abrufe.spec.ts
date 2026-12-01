@@ -206,6 +206,29 @@ test('the holdings of a street ask for all buildings in one request', async ({ s
   expect(doppelt(mit.filter((x) => x.includes('/holdings') || x.startsWith('GET /api/entities'))), mit.join('\n')).toEqual([]);
 });
 
+/**
+ * **Play › Alley fragt einmal je Sache** (REQ-406): die Strasse samt
+ * Taverne, Angestellten und Ausbau in einem Abruf, das Wochenbuch in
+ * einem, die Dashboards einmal — kein Abruf je Gebäude oder Angestellter.
+ */
+test('Play › Alley asks once for the street, once for the week log', async ({ leitung, api, eindeutig }) => {
+  /* Die Ebene, die Alley bringt, schaltet der Aufbau auf (`aufbau.ts`). */
+  const fertig = { 'Status.status': 'ready' };
+  const strasse = await api.anlegen('leitung', 'Place', eindeutig('Counted row'), { fields: fertig });
+  const taverne = await api.anlegen('leitung', 'Tavern', eindeutig('Counted inn'), { fields: fertig, relations: [{ type: 'partOf', to: strasse.id, props: { rank: 0 } }] });
+  for (let i = 0; i < 4; i++) {
+    await api.anlegen('leitung', 'Place', eindeutig(`Counted shop ${i}`), { fields: { ...fertig, 'Place.stage': 1 }, relations: [{ type: 'partOf', to: strasse.id, props: { rank: i + 1 } }] });
+    await api.anlegen('leitung', 'Creature', eindeutig(`Counted hand ${i}`), { fields: fertig, relations: [{ type: 'worksAt', to: taverne.id, props: { role: 'server', level: 1 } }] });
+  }
+  const l2 = await abrufe(leitung, `/play/alley?place=${strasse.id}`);
+  await expect(leitung.getByRole('region', { name: 'Staff' }).getByRole('listitem')).toHaveCount(4);
+  expect(l2.filter((x) => x.startsWith(`GET /api/places/${strasse.id}/holdings`)), l2.join('\n')).toHaveLength(1);
+  expect(l2.filter((x) => x.startsWith('GET /api/rolls')), l2.join('\n')).toHaveLength(1);
+  expect(l2.filter((x) => x.startsWith('GET /api/play/dashboards')), l2.join('\n')).toHaveLength(1);
+  expect(l2.filter((x) => x.startsWith('GET /api/entities')), l2.join('\n')).toEqual([]);
+  expect(doppelt(l2), l2.join('\n')).toEqual([]);
+});
+
 test('the crafting dashboard asks once for trades, recipes, orders and materials (REQ-401)', async ({ leitung, api, eindeutig }) => {
   const fertig = { 'Status.status': 'ready' };
   const beruf = await api.anlegen('leitung', 'Trade', eindeutig('Counted craft'), { fields: fertig });

@@ -113,7 +113,7 @@ import { Zug } from '../bogen/zug';
                     @if (h.stage) { <small>stage {{ h.stage }}</small> }
                     @if (h.owner) { <small>· {{ h.owner }}</small> }
                     @if (h.street; as st) {
-                      <small>· <a [routerLink]="['/play/holdings']" [queryParams]="{ place: st.id }">{{ st.name }}</a></small>
+                      <small>· <a [routerLink]="['/play/alley']" [queryParams]="{ place: st.id }">{{ st.name }}</a></small>
                     }
                   </li>
                 }
