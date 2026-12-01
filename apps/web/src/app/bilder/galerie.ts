@@ -1,8 +1,23 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { describeAsset, imageFileProblem } from '@nw/model';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import {
+  LAYER_REF,
+  TAG_REF,
+  describeAsset,
+  facetTerms,
+  facetValues,
+  filterChips,
+  filterDefs,
+  imageFileProblem,
+  parseFacetTerms,
+  toggleFacetValue,
+  withFacet,
+  type FacetMap,
+  type FilterChip,
+} from '@nw/model';
+import { Filterleiste } from '../muster/filterleiste';
 import { Api, ApiError, type BulkAntwort, type Liste, type ListenZeile, type SchreibOption } from '../kern/api';
-import { feldfilterAlsF, type Feldfilter } from '../kern/filter';
+import type { Feldfilter } from '../kern/filter';
 import { Zeitfilter } from '../artikel/zeitfilter';
 import { KurzLink } from '../kern/kurzansicht';
 import { Loeschen } from '../kern/loeschen';
@@ -59,7 +74,7 @@ export function hochladeFehler(e: unknown): string {
  */
 @Component({
   selector: 'nw-galerie',
-  imports: [Bild, KurzLink, RouterLink, Zeitfilter],
+  imports: [Bild, KurzLink, RouterLink, Filterleiste, Zeitfilter],
   template: `
     <div class="seite">
       <aside class="filter" aria-label="Filter images">
@@ -67,21 +82,21 @@ export function hochladeFehler(e: unknown): string {
           <summary>Filters</summary>
           <label class="suche">
             <span class="leg">Search</span>
-            <input type="search" placeholder="Name…" [value]="suche()" (input)="suche.set($any($event.target).value)" />
+            <input type="search" placeholder="Name…" [value]="suche()" (input)="suchen($any($event.target).value)" />
           </label>
 
           <fieldset>
             <legend class="leg">Class</legend>
             @for (o of klassen(); track o.value) {
               <label class="haken">
-                <input type="checkbox" [checked]="klasse().includes(o.value)" (change)="umschalten(klasse, o.value)" />
+                <input type="checkbox" [checked]="klasse().includes(o.value)" (change)="facetteUmschalten(KLASSE, o.value)" />
                 {{ o.value }} <span class="zahl">{{ o.count }}</span>
               </label>
             }
           </fieldset>
 
           <label class="haken">
-            <input type="checkbox" [checked]="unbenutzt()" (change)="unbenutzt.set($any($event.target).checked)" />
+            <input type="checkbox" [checked]="unbenutzt()" (change)="setzeUnbenutzt($any($event.target).checked)" />
             Unused <span class="dim">— shown nowhere you can see</span>
           </label>
 
@@ -90,7 +105,7 @@ export function hochladeFehler(e: unknown): string {
               <legend class="leg">Tags</legend>
               <div class="chips">
                 @for (t of marken(); track t.tag) {
-                  <button type="button" class="chip" [class.an]="markeAn().includes(t.tag)" [attr.aria-pressed]="markeAn().includes(t.tag)" (click)="umschalten(markeAn, t.tag)">
+                  <button type="button" class="chip" [class.an]="markeAn().includes(t.tag)" [attr.aria-pressed]="markeAn().includes(t.tag)" (click)="facetteUmschalten(TAG_REF, t.tag)">
                     {{ t.tag }} <span class="zahl">{{ t.count }}</span>
                   </button>
                 }
@@ -104,7 +119,7 @@ export function hochladeFehler(e: unknown): string {
             [autoren]="liste()?.facets?.addedBy ?? []"
             [sortierung]="sortierung()"
             (setzen)="zeitSetzen($event.ref, $event.values)"
-            (sortieren)="sortierung.set($event)"
+            (sortieren)="sortieren($event)"
           />
 
           @if (ebenen().length > 1) {
@@ -112,7 +127,7 @@ export function hochladeFehler(e: unknown): string {
               <legend class="leg">Layer</legend>
               @for (l of ebenen(); track l.id) {
                 <label class="haken">
-                  <input type="checkbox" [checked]="ebene().includes(l.id)" (change)="umschalten(ebene, l.id)" />
+                  <input type="checkbox" [checked]="ebene().includes(l.id)" (change)="facetteUmschalten(LAYER_REF, l.id)" />
                   {{ l.name }} <span class="zahl">{{ l.count }}</span>
                 </label>
               }
@@ -170,7 +185,8 @@ export function hochladeFehler(e: unknown): string {
       <main class="inhalt">
         <header class="kopf">
           <h1>Images</h1>
-          <span class="dim" role="status">{{ liste()?.total ?? 0 }} {{ (liste()?.total ?? 0) === 1 ? 'image' : 'images' }}</span>
+          <!-- Dieselbe Leiste wie jede Liste (REQ-404): Zahl, Chips, Reset. -->
+          <nw-filterleiste [anzahl]="liste()?.total ?? 0" [einheit]="['image', 'images']" [chips]="chips()" (weg)="chipWeg($event)" (zuruecksetzen)="zuruecksetzen()" />
         </header>
 
         <datalist id="galerie-marken">
@@ -299,17 +315,36 @@ export class Galerie {
   protected readonly ALLE_KLASSEN = ['image', 'map', 'token', 'prop'];
   protected readonly klassenName = klassenName;
 
+  private readonly router = inject(Router);
+  protected readonly KLASSE = KLASSE;
+  protected readonly TAG_REF = TAG_REF;
+  protected readonly LAYER_REF = LAYER_REF;
+  /**
+   * **Der Filter steht in der Adresse** (REQ-404): `?q=…&f=Asset.kind:map&f=@tag:…&f=@layer:…&unused=1`
+   * — dieselbe Form wie das Kompendium, also teilbar und ein Ziel für
+   * Deeplinks aus Übersichten. Zurück vom Bild behält ihn.
+   */
+  readonly q = input<string | undefined>(undefined);
+  readonly f = input<string | string[] | undefined>(undefined);
+  readonly unused = input<string | undefined>(undefined);
+  protected readonly facetten = computed<FacetMap>(() => parseFacetTerms(this.f()));
+  /** Was getippt wird; in die Adresse geht es ohne Verlaufsschritt. */
   protected readonly suche = signal('');
-  protected readonly klasse = signal<string[]>([]);
-  protected readonly markeAn = signal<string[]>([]);
-  protected readonly ebene = signal<string[]>([]);
-  protected readonly unbenutzt = signal(false);
+  protected readonly klasse = computed(() => facetValues(this.facetten(), KLASSE));
+  protected readonly markeAn = computed(() => facetValues(this.facetten(), TAG_REF));
+  protected readonly ebene = computed(() => facetValues(this.facetten(), LAYER_REF));
+  protected readonly unbenutzt = computed(() => this.unused() === '1' || this.unused() === 'true');
   protected readonly auswahl = signal<string[]>([]);
   protected readonly neueMarke = signal('');
   protected readonly neueKlasse = signal('image');
   /** Wann und von wem (T-382), als Facetten `@added`, `@changed`, `@by`. */
-  protected readonly zeit = signal<Record<string, Feldfilter>>({});
-  protected readonly sortierung = signal('');
+  /* Aus der Adresse wie die übrigen Facetten (REQ-404): `f=@added:today`, `f=@by:<konto>`, `sort=-created`. */
+  readonly sort = input<string | undefined>(undefined);
+  protected readonly zeit = computed<Record<string, Feldfilter>>(() => {
+    const f = this.facetten();
+    return Object.fromEntries(['@added', '@changed', '@by'].filter((r) => f[r]).map((r) => [r, f[r]!]));
+  });
+  protected readonly sortierung = computed(() => this.sort() ?? '');
   /** Die Ebenen, in die ich anlege (`schreibZiele`), und die gewählte für neue Bilder. */
   private readonly stapel = inject(Stapel);
   /* Aus dem Schreibstand der Kopfleiste (`Stapel`, T-161) — kein eigener Abruf (P1). */
@@ -364,6 +399,16 @@ export class Galerie {
   private uhr: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
+    /* Die Suche aus der Adresse — ein geteilter Link, oder zurück vom Bild. */
+    effect(() => {
+      const q = this.q() ?? '';
+      untracked(() => {
+        /* Was von hier kam, gilt nicht als neue Wahl — beim Tippen läuft die Adresse hinterher. */
+        if (this.getippt.has(q.trim()) || q.trim() === this.suche().trim()) return;
+        this.getippt.clear();
+        this.suche.set(q);
+      });
+    });
     effect(() => {
       /* Jede Filteränderung fragt neu, ab dem ersten Blatt — die Suche nach einer kurzen Pause. */
       const frage = this.frage();
@@ -377,10 +422,9 @@ export class Galerie {
   private readonly frage = computed(() => ({
     type: 'Asset',
     q: this.suche().trim() || undefined,
-    f: [...(this.klasse().length ? [`${KLASSE}:${this.klasse().join('|')}`] : []), ...feldfilterAlsF(this.zeit())],
+    /* Klasse, Marke, Ebene, Zeit und Person als Facetten (REQ-404, T-382) — der Server liest `@tag` und `@layer` wie `tag=` und `layer=`. */
+    f: facetTerms(this.facetten()),
     sort: this.sortierung() || undefined,
-    tag: this.markeAn(),
-    layer: this.ebene(),
     unused: this.unbenutzt(),
     limit: BLATT,
   }));
@@ -404,6 +448,56 @@ export class Galerie {
 
   protected mehr(): void {
     void this.hole(this.frage(), this.zeilen().length);
+  }
+
+  /** Die Filter der Galerie, aus dem Baukasten (REQ-404), mit den Namen ihrer Werte. */
+  private readonly defs = computed(() => {
+    const ebenen = new Map(this.ebenen().map((l) => [l.id, l.name]));
+    const personen = new Map((this.liste()?.facets?.addedBy ?? []).map((a) => [a.id, a.name]));
+    return filterDefs([
+      { ref: KLASSE, label: 'Class', kind: 'multi' },
+      { ref: LAYER_REF, label: 'Layer', kind: 'layer', valueLabel: (v: string) => ebenen.get(v) ?? v },
+      { ref: '@by', label: 'Added by', kind: 'person', valueLabel: (v: string) => personen.get(v) ?? v },
+    ]);
+  });
+  protected readonly chips = computed<FilterChip[]>(() => [
+    ...(this.suche().trim() ? [{ ref: '@q', text: `“${this.suche().trim()}”` }] : []),
+    ...(this.unbenutzt() ? [{ ref: '@unused', text: 'Unused' }] : []),
+    ...filterChips(this.facetten(), this.defs()),
+  ]);
+
+  private adresse(p: { q?: string | null; f?: FacetMap; unused?: boolean }): void {
+    const f = p.f ? facetTerms(p.f) : undefined;
+    void this.router.navigate([], {
+      queryParams: {
+        ...(p.q !== undefined ? { q: p.q?.trim() || null } : {}),
+        ...(f ? { f: f.length ? f : null } : {}),
+        ...(p.unused !== undefined ? { unused: p.unused ? '1' : null } : {}),
+      },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+  private readonly getippt = new Set<string>();
+  protected suchen(q: string): void {
+    this.getippt.add(q.trim());
+    this.suche.set(q);
+    this.adresse({ q });
+  }
+  protected facetteUmschalten(ref: string, wert: string): void {
+    this.adresse({ f: toggleFacetValue(this.facetten(), ref, wert) });
+  }
+  protected setzeUnbenutzt(an: boolean): void {
+    this.adresse({ unused: an });
+  }
+  protected chipWeg(ref: string): void {
+    if (ref === '@q') this.suchen('');
+    else if (ref === '@unused') this.setzeUnbenutzt(false);
+    else this.adresse({ f: withFacet(this.facetten(), ref, null) });
+  }
+  protected zuruecksetzen(): void {
+    this.suche.set('');
+    this.adresse({ q: null, f: {}, unused: false });
   }
 
   protected umschalten(s: ReturnType<typeof signal<string[]>>, wert: string): void {
@@ -536,10 +630,10 @@ export class Galerie {
   }
 
   protected zeitSetzen(ref: string, values: string[] | null): void {
-    const n = { ...this.zeit() };
-    if (values?.length) n[ref] = { values };
-    else delete n[ref];
-    this.zeit.set(n);
+    this.adresse({ f: withFacet(this.facetten(), ref, values?.length ? { values } : null) });
+  }
+  protected sortieren(sort: string): void {
+    void this.router.navigate([], { queryParams: { sort: sort || null }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   /**

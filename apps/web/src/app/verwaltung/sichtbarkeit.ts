@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { stepsFromString, stepsToString, type Audience, type TransformStep } from '@nw/model';
+import { groupKeyLink, keyParts, stepsFromString, stepsToString, type Audience, type ListLink, type TransformStep } from '@nw/model';
 import { Api, ApiError, type SichtKnoten, type SichtSpalte, type SichtUebersicht } from '../kern/api';
 import { Session } from '../kern/session';
 import { Transformationen, type GespeicherteKette } from '../muster/transformationen';
@@ -99,7 +99,14 @@ const VORLAGEN: GespeicherteKette[] = [
                     </span>
                     <small class="herkunft">{{ herkunft(z) }}</small>
                   </th>
-                  <td class="zahl">{{ z.count }}</td>
+                  <!-- Die Zählung führt in die gefilterte Liste (REQ-404): Ebene › Art → Kompendium. -->
+                  <td class="zahl">
+                    @if (absprung(z); as l) {
+                      <a [routerLink]="l.path" [queryParams]="l.queryParams" [attr.aria-label]="'Show the ' + z.count + ' articles of ' + z.label + ' in the list'" title="Show these articles in the list">{{ z.count }}</a>
+                    } @else {
+                      {{ z.count }}
+                    }
+                  </td>
                   @for (s of d.columns; track s.key) {
                     <td>
                       @if (s.kind === 'player' && darf()) {
@@ -397,6 +404,15 @@ export class KampagnenSichtbarkeit {
     this.offen.set(new Set());
     this.ausnahmenVon.set(null);
     this.steps.set(st);
+  }
+
+  /**
+   * **Der Absprung** (REQ-404): der Schlüssel der Zeile (`layer:…|type:…`)
+   * als gefilterte Liste. Zeilen nach Ebenengruppe, Ort oder Sichtbarkeit
+   * haben keinen — die Liste kann danach nicht filtern.
+   */
+  protected absprung(z: SichtKnoten): ListLink | null {
+    return groupKeyLink(keyParts(z.key));
   }
 
   protected umschalten(key: string): void {

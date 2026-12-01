@@ -931,6 +931,13 @@ const APP: AppTerm[] = [
     translations: { de: 'Filtergruppe' },
   },
   {
+    term: 'Filter bar',
+    sort: 'app',
+    definition:
+      'The bar above a list: how many articles match, a chip for each filter you set (× removes it) and Reset. Search, sort and filters stay in the address, so a link opens the same list — and a count on an overview page links to the list with its filter set.',
+    translations: { de: 'Filterleiste' },
+  },
+  {
     term: 'Column choice',
     aliases: ['Columns'],
     sort: 'app',

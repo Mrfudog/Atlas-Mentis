@@ -52,6 +52,11 @@ import {
   listColumns,
   inTimeWindow,
   HAS_REF,
+  LAYER_REF,
+  STATUS_REF,
+  TAG_REF,
+  parseFacetTerms,
+  splitScopeFacets,
   hasEdgeChoices,
   hasFieldAllowed,
   hasFieldChoices,
@@ -1207,26 +1212,16 @@ export function parseListQuery(raw: Record<string, unknown>): ListQuery {
   /* Die gewählten Spalten (T-343): `cols=Spell.level,@source`. Leer
      gesagt (`cols=`) heisst: nur der Name. */
   const cols = raw['cols'] === undefined ? null : cleanColumns(Array.isArray(raw['cols']) ? raw['cols'].flatMap((x) => String(x).split(',')) : String(raw['cols']));
-  const fields: Record<string, FieldFilter> = {};
-  for (const f of Array.isArray(raw['f']) ? raw['f'] : raw['f'] ? [raw['f']] : []) {
-    const s = String(f);
-    const punkt = s.indexOf(':');
-    if (punkt <= 0) continue;
-    const ref = s.slice(0, punkt);
-    const rest = s.slice(punkt + 1);
-    const spanne = /^(-?[\d.]*)\.\.(-?[\d.]*)$/.exec(rest);
-    if (spanne) {
-      const min = spanne[1] ? Number(spanne[1]) : undefined;
-      const max = spanne[2] ? Number(spanne[2]) : undefined;
-      fields[ref] = {
-        ...(min !== undefined && Number.isFinite(min) ? { min } : {}),
-        ...(max !== undefined && Number.isFinite(max) ? { max } : {}),
-      };
-    } else {
-      const values = rest.split('|').filter(Boolean);
-      if (values.length) fields[ref] = { values };
-    }
-  }
+  /* Eine Form für `f=` in Server und Oberfläche (REQ-404, `parseFacetTerms`). */
+  const fields: Record<string, FieldFilter> = parseFacetTerms(raw['f']);
+  /* **Ebene, Marke und Stand als Facetten** (REQ-404): `f=@layer:<id>`
+     grenzt ein wie `layer=` — beides zusammen ist die Schnittmenge, eine
+     Facette hebt keine Grenze auf. So trägt ein Deeplink aus einer
+     Übersicht seine Ebene in derselben Form wie jede andere Wahl. */
+  const umfang = splitScopeFacets(fields);
+  for (const k of [LAYER_REF, TAG_REF, STATUS_REF]) delete fields[k];
+  const schnitt = (a: string[] | undefined, b: string[] | undefined): string[] | undefined =>
+    a && b ? (a.filter((x) => b.includes(x)).length ? a.filter((x) => b.includes(x)) : ['∅∅']) : (a ?? b);
   /* **Zeit und Autor als Facetten** (T-382): `f=@added:7d`, `f=@by:<id>|<id>`
      — so tragen Adresse und Filtergruppen sie wie jede andere Wahl. */
   const meta: Record<string, string[] | undefined> = {};
@@ -1239,15 +1234,16 @@ export function parseListQuery(raw: Record<string, unknown>): ListQuery {
     type: liste(raw['type']),
     of: liste(raw['of']),
     notype: liste(raw['notype']),
-    status: liste(raw['status']),
+    status: schnitt(liste(raw['status']), umfang.status),
     q: typeof raw['q'] === 'string' ? raw['q'] : undefined,
-    layer: liste(raw['layer']),
+    layer: schnitt(liste(raw['layer']), umfang.layer),
     nolayer: liste(raw['nolayer']),
     ids: liste(raw['ids']),
     /* Ein Name darf ein Komma tragen: je Name ein `name=`, nicht getrennt. */
     name: namen(raw['name']),
     rel: liste(raw['rel']),
-    tag: liste(raw['tag']),
+    /* Marken gelten zusammen (jede muss stehen), also vereinigt. */
+    tag: umfang.tag ? [...new Set([...(liste(raw['tag']) ?? []), ...umfang.tag])] : liste(raw['tag']),
     parts: raw['parts'] === '1' || raw['parts'] === 'true',
     versions: raw['versions'] === '1' || raw['versions'] === 'true',
     rank: raw['rank'] === '1' || raw['rank'] === 'true',

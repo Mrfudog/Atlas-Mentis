@@ -1,5 +1,6 @@
 import { Component, DestroyRef, ElementRef, computed, effect, inject, signal } from '@angular/core';
 import { NavigationStart, Router, RouterLink } from '@angular/router';
+import { facetTerms } from '@nw/model';
 import { Api, type Suchergebnis } from '../kern/api';
 import { BEREICHE, bereichLabel } from '../kern/bereiche';
 import { Kurzansicht } from '../kern/kurzansicht';
@@ -705,7 +706,7 @@ export class SucheComponent {
           publisher: nach('publisher'),
           ...(this.bereich() ? { area: this.bereich()! } : {}),
           ...(this.eineArt()
-            ? { f: Object.entries(this.felder()).filter(([, v]) => v.length).map(([r, v]) => `${r}:${v.join('|')}`) }
+            ? { f: facetTerms(Object.fromEntries(Object.entries(this.felder()).filter(([, v]) => v.length).map(([r, v]) => [r, { values: [...v] }]))) }
             : {}),
           offset,
           limit: BLATT,
