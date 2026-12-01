@@ -193,7 +193,7 @@
             "1. Open Play. The board of the session (or the campaign board) stands in the middle — or the map, when one lies on the table; the buttons above switch between boards and map. While an encounter runs, initiative stands under the board when it is in front.",
             "2. Your character: change hit points with the amount and − / +, mark slots and hit dice; open Actions and quick rolls to roll an attack or a check. The GM chooses a character of the party under Show.",
             "3. The party: open a member for their card. Open Party inventory to see the chest and move things between character and party.",
-            "4. Holdings: what the party owns, with its stage; the street opens Play › Holdings with the next development.",
+            "4. Holdings: what the party owns, with its stage; the street opens Play › Alley with the tavern and the next development.",
             "5. Crafting, Story and the other tabs at the top come from the layers of the campaign; the table stays under Table.",
             "6. As GM you also get the scene and the session as dashed panels: their secrets and notes, and links to set map, encounter and scene."
           ]
@@ -491,6 +491,18 @@
             "4. Draw “owned by” from the building to its owner — a character, the party or a faction. Factions that hold it keep their “controls”.",
             "5. On a tavern fill cook, kitchen bonus, drinks, appeal, reputation and contentment; leave Alley empty and the street computes it. The success of an evening appears on the tavern and in its row.",
             "6. Players open the street, choose Holdings, and read the map and the rows; beside each material they see how much of it the party inventory holds (9 / 12) and jump to it, and below the rows the party’s resources. The party is the one that owns a building of the street, else the party of the campaign. The same stages serve every settlement, district or faction whose buildings name them."
+          ]
+        },
+        {
+          "heading": "Running the tavern week in Play › Alley",
+          "text": [
+            "1. Turn on a layer that brings Holdings to Play (In Play on the layer); the Play bar now shows Alley. With several streets, choose one at the top.",
+            "2. Staff: on each creature that works in the tavern add “works at” to the tavern, with a role (cook, server, entertainer …) and a level from 0 to 5. The best cook sets the recipe level, unless the tavern’s own Cook field is higher (a player cooking).",
+            "3. On the tavern set what the week costs, if it differs from the defaults: evenings open (7), supplies in percent of the income (20), wage per level and evening (0.1 gp, one silver) and licences per week (1 gp).",
+            "4. Optional: draw “rolls on” from the tavern to a table of weekly events. Only who sees the table rolls on it — a GM-only table is rolled by the GM alone.",
+            "5. At the end of the week press Roll the week. The balance (income − supplies − wages − licences) and the event appear below the button and in the week log; the entry also stands in the tavern’s rolls log. The GM may tick “hidden from players” and tell the table later.",
+            "6. Nothing is booked: pay the balance into the till, raise staff levels and set next week’s contentment on the tavern yourself.",
+            "7. Below, Development shows every building of the street as a card: its stars, owner, bonus, and the next stage with gold, materials (what the party holds of them) and requirements. Develop opens the building to build."
           ]
         },
         {

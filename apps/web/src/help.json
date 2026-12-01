@@ -9,7 +9,7 @@
         {
           "heading": "Dashboards",
           "text": [
-            "The bar at the top of Play is the table and the dashboards the layers of your campaign bring: Story, Maps, Boards, Crafting, Holdings. Which ones stand there says each layer on its page under In Play — turn a layer on for the campaign and its dashboards appear; turn it off and they go. Hover a tab to see which layer brings it.",
+            "The bar at the top of Play is the table and the dashboards the layers of your campaign bring: Story, Maps, Boards, Crafting, Alley. Which ones stand there says each layer on its page under In Play — turn a layer on for the campaign and its dashboards appear; turn it off and they go. Hover a tab to see which layer brings it.",
             "Every campaign has two part layers just below its own: Structure (arcs, chapters, sessions, scenes; brings Story and Maps) and Boards. New sessions and scenes land in Structure, new boards in Boards, unless you name or choose another layer."
           ]
         },
@@ -20,7 +20,7 @@
             "While an encounter runs, initiative stands under the board when the board is in front. The badge beside the title says whether you see Play as GM or as player.",
             "Under the map stands the table of the session: the session with its scene and encounter, its boards, your character, the party and what it owns. Everything folds; a folded member costs nothing to load.",
             "Your character shows its sheet — hit points with damage and healing, spell slots, hit dice — and under Actions and quick rolls every action with its roll. The GM chooses whose sheet to show.",
-            "The party lists every member; open one for their card. Party inventory opens the chest as on the party’s page, with moving between character and party. Holdings lists what the party or a member owns, with its stage and street; the street opens Play › Holdings.",
+            "The party lists every member; open one for their card. Party inventory opens the chest as on the party’s page, with moving between character and party. Holdings lists what the party or a member owns, with its stage and street; the street opens Play › Alley.",
             "Players see the same table with less in it: what is hidden from them is not there, not even its name.",
             "GMs see the same table and more: the scene and the session as dashed GM panels, with their secrets and notes, and links to set the map, encounter and scene. There is no second layout; players simply do not get these panels."
           ]
@@ -190,14 +190,15 @@
     },
     {
       "routes": [
-        "play/holdings"
+        "play/alley"
       ],
-      "title": "Play › Holdings",
+      "title": "Play › Alley",
       "sections": [
         {
           "text": [
-            "The buildings of a street, district or settlement as a dashboard in Play: stage, bonus, owner and the next development with gold, resources and requirements, and what the party carries of it. It stands in Play when a layer of the campaign brings holdings (In Play on the layer).",
-            "With several places, choose one at the top; Open with map shows the place in its Holdings view with the map. Only places whose buildings have a stage or an owner are offered. If none is there, hang buildings on a place with “part of” and give them stages (“has stage”) or owners (“owned by”)."
+            "Your street as a game board, in two parts. Tavern: its values as tiles (evening gold, standing, fare, entertainment, alley), what it is made of, its staff with role and level, and the week’s balance after supplies, wages and licences. Roll the week rolls the event on the tavern’s table and writes balance and event into the week log.",
+            "Development: every building of the street as a card with its stars, owner, bonus and the next stage — gold, materials with what the party holds, and requirements (✓ met, ✗ not yet). Develop opens the building. It stands in Play when a layer of the campaign brings Holdings (In Play on the layer).",
+            "Staff are creatures that “work at” a building, with role and level on the edge. With several places, choose one at the top; Open with map shows the street in its Holdings view. The old address /play/holdings leads here."
           ]
         }
       ]

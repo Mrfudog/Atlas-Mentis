@@ -1872,6 +1872,19 @@ gerechnet wird beim Lesen.
   der nächsten Stufe steht `have` und das Inventar `in` (Absprung), an der
   Stufe `stocked` (`withStock`); die Route liefert den Vorrat als `party`.
 
+- **Play › Alley** (REQ-406, D111; Nachtrag 1.12.): **Angestellte** sind
+  Kreaturen mit `worksAt` (→ Ort; `role` frei, `level` 0–5, ohne 1); die
+  Zeile trägt sie als `staff` (`staffOf`, gesiebt wie alles). An einer
+  Taverne setzt der beste Koch die Rezeptstufe, wenn er den Wert `cook`
+  übertrifft (`tavernWithStaff`, `cook`/`cookFrom`), und `balance` ist die
+  Woche (`tavernWeek`): Einnahmen = Erfolg × `evenings` (7), Vorräte =
+  `supplies` % (20), Löhne = Σ Stufen × `wage` (0.1 gp) × Abende,
+  Lizenzen `license` (1 gp). `POST /api/taverns/:id/week` würfelt das
+  Ereignis auf der ersten Tabelle der Taverne (`tableFor`), die der
+  Würfelnde sieht, und schreibt **einen** Wurf ins Log der Taverne
+  (`label: 'Tavern week'`, Bilanz und Ereignis in `note`); kein Artikel
+  wird geändert. Spielende würfeln offen, die Leitung auch verdeckt.
+
 **Was darauf aufbaut:** im **Siedlungsbau** ist eine Siedlung oder ein
 Distrikt der Ort, an dem die Gebäude mit `partOf` hängen; die Stufen aus
 „Mögliche Gebäude" sind `BuildingStage`-Artikel mit Goldpreis und
@@ -2974,7 +2987,7 @@ Erzeugt aus `packages/registry` — nicht von Hand ändern:
 [Artikeltypen.md](Artikeltypen.md) neu.
 
 <!-- register:anfang -->
-Stand 2026-12-01: 68 Artikelarten, 28 Grundtypen, 83 Kantenarten, 9 Aufzählungszeilen, 14 Einheiten, 6 Variablen.
+Stand 2026-12-01: 68 Artikelarten, 28 Grundtypen, 84 Kantenarten, 9 Aufzählungszeilen, 14 Einheiten, 6 Variablen.
 
 ### Grundtypen
 
@@ -3021,7 +3034,7 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 |---|---|---|---|---|---|
 | `Armor` | `Item` | `ac` `armorType` `strength` `stealthDisadvantage` | `casts` `hasProperty` `enchantedWith` `carries` `instanceOf` | `equips` `sells` `buys` `holds` `leftBehind` `needs` `yields` `craftsWith` `loot` `instanceOf` | quick, handout, overview |
 | `Article` | `Source` `Todos` `Lore` `Secrets` | — | — | `describedIn` | — |
-| `Creature` | `Image` `Source` `Vars` `Vitals` `Lore` `Facts` `Secrets` `ReadAloud` | `appearance` `personality` `background` `keyInfo` `agenda` `species` `kind` `role` `attitude` `figure` | `worships` `owes` `memberOf` `livesIn` `discount` `memberOfParty` `carries` `craftsWith` `crafting` `follows` `regards` | `belongsTo` `ownedBy` `owes` `discount` `shopkeeper` `questGiver` `features` `knownBy` `participates` `follows` `regards` | quick, handout, overview, full |
+| `Creature` | `Image` `Source` `Vars` `Vitals` `Lore` `Facts` `Secrets` `ReadAloud` | `appearance` `personality` `background` `keyInfo` `agenda` `species` `kind` `role` `attitude` `figure` | `worksAt` `worships` `owes` `memberOf` `livesIn` `discount` `memberOfParty` `carries` `craftsWith` `crafting` `follows` `regards` | `belongsTo` `ownedBy` `owes` `discount` `shopkeeper` `questGiver` `features` `knownBy` `participates` `follows` `regards` | quick, handout, overview, full |
 | `Deity` | `Image` `Source` `Lore` `Secrets` | `pantheon` `title` `alignment` `domains` `symbol` `province` `plane` | — | `worships` | quick, handout, overview |
 | `Event` | `Time` `Lore` `Secrets` `ReadAloud` | `kind` | `partOf` `involves` | `partOf` | overview, quick |
 | `Faction` | `Image` `Lore` `Secrets` | `kind` `color` `ranks` `goal` | `worships` `casts` `partOf` `controls` `discount` `regards` | `ownedBy` `memberOf` `partOf` `discount` `questGiver` `features` `knownBy` `regards` | overview, quick, handout, full |
@@ -3029,10 +3042,10 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 | `Item` | `Image` `Source` `Lore` `Secrets` `Facts` `Effects` | `itemType` `rarity` `tier` `attunement` `attunementNote` `charges` `recharge` `rechargeAmount` `bonusWeapon` `bonusAc` `bonusSpellAttack` `bonusSave` `availability` `copperPrice` `priceNote` `stackSize` `weight` `lightBright` `lightDim` `rows` `width*` `height*` `cells*` `inventoryImage` `inventoryFrame` | `casts` `hasProperty` `enchantedWith` `carries` `instanceOf` | `equips` `sells` `buys` `holds` `leftBehind` `needs` `yields` `craftsWith` `loot` `instanceOf` | quick, print, handout, overview, full |
 | `Material` | `Item` | `materialType` `trades` | `casts` `hasProperty` `enchantedWith` `carries` `instanceOf` | `equips` `sells` `buys` `holds` `leftBehind` `needs` `yields` `craftsWith` `loot` `instanceOf` | — |
 | `Party` | `Image` `Lore` | `level` `motto` `day` `watch` `sinceRation` `sinceLight` `actions` | `abilityPool` `partyOf` `carries` `craftsWith` `crafting` `regards` | `ownedBy` `discount` `memberOfParty` `knownBy` `participates` `regards` | overview, quick, full |
-| `Place` | `Image` `Lore` `ReadAloud` `Secrets` `Source` | `kind` `environment` `state` `arrival` `stage` `business` | `hasStage` `buildOption` `ownedBy` `partOf` `tableFor` `route` | `livesIn` `partOf` `controls` `happensAt` `mapOf` `route` | overview, quick, handout, full |
-| `PlayerCharacter` | `Creature` | `backstory` `level*` `proficiency*` | `worships` `casts` `hasClass` `hasAncestry` `hasBackground` `scoredWith` `chose` `owes` `memberOf` `livesIn` `discount` `memberOfParty` `carries` `craftsWith` `crafting` `follows` `regards` | `belongsTo` `ownedBy` `owes` `discount` `shopkeeper` `questGiver` `features` `knownBy` `participates` `follows` `regards` | create |
-| `Shop` | `Place` | `priceMod` `buyRate` | `hasStage` `buildOption` `ownedBy` `partOf` `sells` `buys` `discount` `shopkeeper` `tableFor` `route` | `livesIn` `partOf` `controls` `happensAt` `mapOf` `route` | full |
-| `Tavern` | `Place` | `cook` `kitchen` `drinks` `appeal` `reputation` `contentment` `alley` `seats` | `hasStage` `buildOption` `ownedBy` `partOf` `tableFor` `route` | `livesIn` `partOf` `controls` `happensAt` `mapOf` `route` | full |
+| `Place` | `Image` `Lore` `ReadAloud` `Secrets` `Source` | `kind` `environment` `state` `arrival` `stage` `business` | `hasStage` `buildOption` `ownedBy` `partOf` `tableFor` `route` | `worksAt` `livesIn` `partOf` `controls` `happensAt` `mapOf` `route` | overview, quick, handout, full |
+| `PlayerCharacter` | `Creature` | `backstory` `level*` `proficiency*` | `worksAt` `worships` `casts` `hasClass` `hasAncestry` `hasBackground` `scoredWith` `chose` `owes` `memberOf` `livesIn` `discount` `memberOfParty` `carries` `craftsWith` `crafting` `follows` `regards` | `belongsTo` `ownedBy` `owes` `discount` `shopkeeper` `questGiver` `features` `knownBy` `participates` `follows` `regards` | create |
+| `Shop` | `Place` | `priceMod` `buyRate` | `hasStage` `buildOption` `ownedBy` `partOf` `sells` `buys` `discount` `shopkeeper` `tableFor` `route` | `worksAt` `livesIn` `partOf` `controls` `happensAt` `mapOf` `route` | full |
+| `Tavern` | `Place` | `cook` `kitchen` `drinks` `appeal` `reputation` `contentment` `alley` `seats` `evenings` `supplies` `wage` `license` | `hasStage` `buildOption` `ownedBy` `partOf` `tableFor` `route` | `worksAt` `livesIn` `partOf` `controls` `happensAt` `mapOf` `route` | full |
 | `Weapon` | `Item` | `category` `damage` `damage2` `damageType` `range` `ammoType` | `casts` `hasProperty` `enchantedWith` `carries` `instanceOf` | `equips` `sells` `buys` `holds` `leftBehind` `needs` `yields` `craftsWith` `loot` `instanceOf` | quick, handout, overview |
 | `World` | `Image` `Lore` | `calendar` | — | `inWorld` | — |
 
@@ -3192,6 +3205,7 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 | `tableFor` | Place \| Story \| Encounter \| Class \| Subclass \| Ancestry \| Background → Table |  | — | — |
 | `territory` | Map → * |  | — | `kind` `x` `y` `w` `h` `r` `pts` `color` `opacity` `floor` |
 | `variantOf` | * → * | ja | — | — |
+| `worksAt` | Creature → Place |  | — | `role` `level` |
 | `worships` | Creature \| Faction → Deity |  | — | — |
 | `yields` | Recipe → Item | ja | — | — |
 | `zone` | Map → ZoneKind |  | — | `kind` `x` `y` `w` `h` `r` `pts` `found` `note` `floor` |

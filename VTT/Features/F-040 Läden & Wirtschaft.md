@@ -15,7 +15,7 @@ Epic: [[EP-06 Welt & Lore]]
 ## Stories
 
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
-5 Stories · 17 Punkte · 1 steht · 3 teils · 1 offen
+6 Stories · 22 Punkte · 1 steht · 4 teils · 1 offen
 
 | Story | Rolle | Prio | Stand |
 |---|---|---|---|
@@ -24,6 +24,7 @@ Epic: [[EP-06 Welt & Lore]]
 | [[REQ-285]] Fraktionspreise | Spielleitung | 3 | teils |
 | [[REQ-397]] Strassenkarte: Gebäude mit Stufe wählen und ausbauen | Spieler | 1 | teils |
 | [[REQ-400]] Besitzübersicht: Strasse mit Karte, Gebäuden, Ausbaustufen und Besitzern | Spieler | 1 | teils |
+| [[REQ-406]] Play › Alley: Taverne mit Werten, Angestellten und Wochenwurf, darunter der Ausbau | Spieler | 1 | teils |
 <!-- stories:ende -->
 
 ## Stand: Laden nach Kategorien (T-425, REQ-439, E-175)
@@ -65,3 +66,11 @@ flowchart LR
   Z --> A["Anzeige: 2 gp 5 sp"]
   Z -- Kurs --> X[andere Währung]
 ```
+
+## Stand: Play › Alley (REQ-406, D111)
+
+Seit 1.12.2026: der Reiter „Alley“ in Play (`/play/alley`) zeigt die
+Taverne der Strasse mit Werten als Kacheln, Angestellten (`worksAt`,
+Rolle und Stufe an der Kante) und der Bilanz der Woche; „Roll the week“
+würfelt das Ereignis auf der Tabelle der Taverne und schreibt ins
+Würfellog. Darunter der Ausbau als Karten. Migration 181.

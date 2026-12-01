@@ -22,7 +22,7 @@ Bereich World: Orte, Fraktionen, Gottheiten, Lore, Kalender und Zeitleisten, Bez
 | [[F-037 Bereich World]] — Orte, Fraktionen, Gottheiten, Lore-Artikel, Welt als Ebene, Kampagnenabweichungen. | 5 | 16 | 3 steht · 2 offen |
 | [[F-038 Kalender & Zeitleisten]] — Weltdatum, Kalender an der Welt, Zeitleisten der Weltgeschichte und der Kampagne. | 5 | 26 | 3 steht · 2 offen |
 | [[F-039 Beziehungen & Ruf]] — Beziehungen als Kanten mit Marken. | 3 | 11 | 1 steht · 2 ersetzt |
-| [[F-040 Läden & Wirtschaft]] — Läden mit Waren und Preisen, Fraktionspreise, andere Währungen. | 5 | 17 | 1 steht · 3 teils · 1 offen |
+| [[F-040 Läden & Wirtschaft]] — Läden mit Waren und Preisen, Fraktionspreise, andere Währungen. | 6 | 22 | 1 steht · 4 teils · 1 offen |
 | [[F-041 Namensgenerator]] — Namen für Figuren und Orte erzeugen. | 1 | 3 | 1 offen |
 
 ### Wo es wohnt
@@ -35,7 +35,7 @@ Bereich World: Orte, Fraktionen, Gottheiten, Lore, Kalender und Zeitleisten, Bez
 
 **Erklärt in:** [Beziehungen.md](../../docs/Beziehungen.md), [Datenmodell.md](../../docs/Datenmodell.md)
 
-**Offen mit Prio 1–3:** [[REQ-025]] Kalender der Welt (offen) · [[REQ-285]] Fraktionspreise (teils) · [[REQ-397]] Strassenkarte: Gebäude mit Stufe wählen und ausbauen (teils) · [[REQ-400]] Besitzübersicht: Strasse mit Karte, Gebäuden, Ausbaustufen und Besitzern (teils)
+**Offen mit Prio 1–3:** [[REQ-025]] Kalender der Welt (offen) · [[REQ-285]] Fraktionspreise (teils) · [[REQ-397]] Strassenkarte: Gebäude mit Stufe wählen und ausbauen (teils) · [[REQ-400]] Besitzübersicht: Strasse mit Karte, Gebäuden, Ausbaustufen und Besitzern (teils) · [[REQ-406]] Play › Alley: Taverne mit Werten, Angestellten und Wochenwurf, darunter der Ausbau (teils)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 <!-- stories:ende -->
