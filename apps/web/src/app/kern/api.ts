@@ -2452,9 +2452,11 @@ export class Api {
    */
   async uploadAsset(
     datei: Blob,
-    felder: { for?: string; name?: string; filename?: string; kind?: string; variantOf?: string } = {},
+    felder: { for?: string; name?: string; filename?: string; kind?: string; variantOf?: string; layer?: string } = {},
   ): Promise<Entity & { url: string; thumb: string }> {
     const form = new FormData();
+    /* Die Ebene für das neue Bild (Basil, 01.12.) — eine meiner Schreibziele, der Server prüft. */
+    if (felder.layer) form.append('layer', felder.layer);
     if (felder.for) form.append('for', felder.for);
     if (felder.name) form.append('name', felder.name);
     /* Die Klasse, die das Feld anbietet (T-119), und die Fassung eines Bildes. */
