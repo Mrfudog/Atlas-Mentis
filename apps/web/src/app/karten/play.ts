@@ -69,7 +69,7 @@ import { SpieltischTeil } from './spieltisch';
       } @else {
         <!-- **Die Bühne** (Auftrag der Leitung 01.12.2026): das Board der Sitzung gross in der
              Mitte, die Karte daneben umschaltbar; darunter die Panels des Spieltischs. -->
-        <section class="spielbuehne" aria-label="Stage">
+        <section class="spielbuehne" [class.mit-karte]="buehne() === 'map'" aria-label="Stage">
           @if (bretter().length || karteId()) {
             <nav class="spielbuehne-wahl" aria-label="On the stage">
               @for (b of bretter(); track b.id) {
@@ -200,6 +200,13 @@ import { SpieltischTeil } from './spieltisch';
       border-radius: 10px;
       padding: 0.5rem;
       background: var(--paper, transparent);
+    }
+    /* Steht die Karte vorn, bekommt sie die volle Breite wie vorher: kein Rahmen, kein
+       Innenabstand — sonst stösst ein grosses Token am Telefon an seine Höchstgrösse. */
+    .spielbuehne.mit-karte {
+      padding: 0;
+      border: 0;
+      background: none;
     }
     .spielbuehne-wahl {
       display: flex;
