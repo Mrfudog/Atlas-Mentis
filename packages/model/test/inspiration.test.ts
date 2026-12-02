@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   INSPIRATION_USES,
+  atCap,
+  boardWidgetOf,
+  capFor,
+  isWidgetPlacement,
   atSessionStart,
   gainPoints,
   inspirationApplies,
@@ -48,12 +52,15 @@ describe('Grenze und Stand', () => {
 
 describe('Regeln der Kampagne', () => {
   it('Vorgabe: auf einen setzen, Legendäre Aktion gesperrt', () => {
-    expect(inspirationRulesOf(null)).toEqual({ start: 'reset', legendaryAction: false });
-    expect(inspirationRulesOf(e('k', 'Campaign', { Campaign: { inspirationStart: 'carry', inspirationLegendary: 'on' } }))).toEqual({ start: 'carry', legendaryAction: true });
+    expect(inspirationRulesOf(null)).toEqual({ start: 'reset', legendaryAction: false, auto: false, max: null });
+    expect(inspirationRulesOf(e('k', 'Campaign', { Campaign: { inspirationStart: 'carry', inspirationLegendary: 'on', inspirationAuto: 'session', inspirationMax: 3 } }))).toEqual({ start: 'carry', legendaryAction: true, auto: true, max: 3 });
+    expect(inspirationRulesOf(e('k', 'Campaign', { Campaign: { inspirationMax: 0 } })).max).toBe(0);
+    expect(inspirationRulesOf(e('k', 'Campaign', { Campaign: { inspirationMax: -2 } })).max).toBeNull();
+    expect(inspirationRulesOf(e('k', 'Campaign', { Campaign: { inspirationMax: '4' } })).max).toBe(4);
   });
 
   it('die Legendäre Aktion steht nur freigeschaltet zur Wahl', () => {
-    expect(inspirationUsesFor({ start: 'reset', legendaryAction: false }).map((u) => u.key)).not.toContain('legendaryAction');
+    expect(inspirationUsesFor({ start: 'reset', legendaryAction: false, auto: false, max: null }).map((u) => u.key)).not.toContain('legendaryAction');
     expect(inspirationUsesFor({ start: 'reset', legendaryAction: true }).map((u) => u.key)).toContain('legendaryAction');
   });
 
@@ -69,18 +76,44 @@ describe('Regeln der Kampagne', () => {
   });
 });
 
+describe('Grenze nach der Kampagne (REQ-410)', () => {
+  const f = e('f', 'PlayerCharacter', {}, [kante('hasClass', 'kl', { level: 5 })]);
+  it('leer: Übungsbonus, 0: keine, sonst die Zahl', () => {
+    expect(capFor({ max: null }, f)).toBe(3);
+    expect(capFor({ max: 0 }, f)).toBeNull();
+    expect(capFor({ max: 4 }, f)).toBe(4);
+  });
+  it('ohne Grenze ist niemand voll, Punkte wachsen frei', () => {
+    expect(atCap(st({ points: 9, cap: null }))).toBe(false);
+    expect(gainPoints(st({ points: 9, cap: null }), 2).patch.inspirationPoints).toBe(11);
+    expect(atSessionStart(st({ points: 5, cap: null }), { start: 'carry', legendaryAction: false, auto: false, max: 0 }).inspirationPoints).toBe(6);
+    expect(atSessionStart(st({ points: 5, cap: null }), { start: 'reset', legendaryAction: false, auto: false, max: 0 }).inspirationPoints).toBe(1);
+    expect(offerPotency({ id: 'a', state: st({ potency: 1 }) }, { id: 'b', state: st({ points: 99, cap: null }) })).toEqual({ patch: { potencyOffer: 'b' } });
+  });
+});
+
+describe('Widget auf dem Board (REQ-410)', () => {
+  it('erkennt die Kante mit widget, sonst nicht', () => {
+    expect(boardWidgetOf({ type: 'placed', props: { widget: 'inspiration' } })).toBe('inspiration');
+    expect(isWidgetPlacement({ type: 'placed', props: { widget: 'inspiration' } })).toBe(true);
+    expect(boardWidgetOf({ type: 'placed', props: { widget: 'dice' } })).toBeNull();
+    expect(boardWidgetOf({ type: 'holds', props: { widget: 'inspiration' } })).toBeNull();
+    expect(isWidgetPlacement({ type: 'placed', props: {} })).toBe(false);
+  });
+});
+
 describe('Sitzungsbeginn', () => {
   it('reset: ein Punkt, eine Potenz, offenes Angebot weg', () => {
-    expect(atSessionStart(st({ points: 2, potency: 0, offerTo: 'g' }), { start: 'reset', legendaryAction: false })).toEqual({ inspirationPoints: 1, inspirationPotency: 1, potencyOffer: undefined });
+    expect(atSessionStart(st({ points: 2, potency: 0, offerTo: 'g' }), { start: 'reset', legendaryAction: false, auto: false, max: null })).toEqual({ inspirationPoints: 1, inspirationPotency: 1, potencyOffer: undefined });
   });
   it('carry: einer dazu, aber nicht über die Grenze', () => {
-    expect(atSessionStart(st({ points: 1 }), { start: 'carry', legendaryAction: false }).inspirationPoints).toBe(2);
-    expect(atSessionStart(st({ points: 2, cap: 2 }), { start: 'carry', legendaryAction: false }).inspirationPoints).toBe(2);
+    expect(atSessionStart(st({ points: 1 }), { start: 'carry', legendaryAction: false, auto: false, max: null }).inspirationPoints).toBe(2);
+    expect(atSessionStart(st({ points: 2, cap: 2 }), { start: 'carry', legendaryAction: false, auto: false, max: null }).inspirationPoints).toBe(2);
   });
 });
 
 describe('Einsetzen', () => {
-  const r = { start: 'reset' as const, legendaryAction: false };
+  const r = { start: 'reset' as const, legendaryAction: false, auto: false, max: null };
   it('kostet einen Punkt', () => {
     expect(spendInspiration(st({ points: 2 }), use('secondChance'), r)).toEqual({ patch: { inspirationPoints: 1 } });
   });

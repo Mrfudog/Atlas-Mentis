@@ -3579,6 +3579,21 @@ export const fieldGroups = {
           default: 'reset',
           description: 'With Inspiration (Arcadia): reset — every character starts the session with one inspiration point; carry — one more, up to the proficiency bonus. Potency is always one.',
         },
+        /* REQ-410 (Leitung 2.12.): Sitzungsbeginn von selbst oder per Knopf,
+           und die Grenze der Punkte — leer der Übungsbonus, 0 keine. */
+        inspirationAuto: {
+          type: 'string',
+          title: 'Inspiration: session start',
+          enum: ['manual', 'session'],
+          default: 'manual',
+          description: 'With Inspiration (Arcadia): manual — the GM presses Start session; session — it happens by itself once a session of this campaign is running at the table (a map, scene or fight set), once per session.',
+        },
+        inspirationMax: {
+          type: 'number',
+          title: 'Inspiration: maximum points',
+          min: 0,
+          description: 'With Inspiration (Arcadia): the most inspiration points a character may hold. Empty: their proficiency bonus; 0: no maximum.',
+        },
         inspirationLegendary: {
           type: 'string',
           title: 'Inspiration: legendary action',

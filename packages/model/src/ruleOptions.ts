@@ -173,6 +173,24 @@ export const RULE_OPTIONS: readonly RuleOptionDef[] = [
     ],
   },
   {
+    key: 'inspirationAuto',
+    sort: 'character',
+    label: 'Inspiration session start',
+    does: 'With the rule system Inspiration (Arcadia): whether the session start happens by itself or only when the GM presses Start session.',
+    source: { field: 'inspirationAuto' },
+    variants: [
+      { key: 'manual', label: 'By hand', does: 'The GM presses Start session in Play › Inspiration or on the inspiration widget of a board.' },
+      { key: 'session', label: 'When a session runs', does: 'Once a session of this campaign is running at the table — a map, scene or fight set — every character gets their point and potency, once per session.' },
+    ],
+  },
+  {
+    key: 'inspirationMax',
+    sort: 'character',
+    label: 'Inspiration maximum',
+    does: 'With the rule system Inspiration (Arcadia): the most inspiration points a character may hold. Empty: their proficiency bonus; 0: no maximum.',
+    source: { field: 'inspirationMax' },
+  },
+  {
     key: 'inspirationLegendary',
     sort: 'character',
     label: 'Legendary action',
@@ -989,6 +1007,12 @@ function feldwert(campaign: Entity | null | undefined, feld: string): unknown {
       return inspirationRulesOf(campaign).start;
     case 'inspirationLegendary':
       return inspirationRulesOf(campaign).legendaryAction ? 'on' : 'off';
+    case 'inspirationAuto':
+      return inspirationRulesOf(campaign).auto ? 'session' : 'manual';
+    case 'inspirationMax': {
+      const m = inspirationRulesOf(campaign).max;
+      return m === null ? 'proficiency bonus' : m === 0 ? 'no maximum' : String(m);
+    }
     default: {
       const roh = campaign?.components?.['Campaign']?.[feld];
       /* Die übrigen Vorgaben stehen am Register (`CampaignInfo`): Talente ja, Würfe für den Tisch. */
