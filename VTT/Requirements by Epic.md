@@ -540,7 +540,7 @@ Ein Modul, das aus einem Wurf auf eine Quest- oder Encounter-Tabelle Quest, Ques
 
 ## EP-06 Welt & Lore
 
-20 Stories · 78 Punkte · 8 steht · 4 teils · 6 offen · 2 ersetzt — [[EP-06 Welt & Lore]]
+21 Stories · 81 Punkte · 9 steht · 4 teils · 6 offen · 2 ersetzt — [[EP-06 Welt & Lore]]
 
 ### F-037 Bereich World
 
@@ -585,6 +585,7 @@ Läden mit Waren und Preisen, Fraktionspreise, andere Währungen. — [[F-040 L�
 | [[REQ-397]] | Strassenkarte: Gebäude mit Stufe wählen und ausbauen | Spieler | 1 | 5 | teils |
 | [[REQ-400]] | Besitzübersicht: Strasse mit Karte, Gebäuden, Ausbaustufen und Besitzern | Spieler | 1 | 5 | teils |
 | [[REQ-406]] | Play › Alley: Taverne mit Werten, Angestellten und Wochenwurf, darunter der Ausbau | Spieler | 1 | 5 | teils |
+| [[REQ-410]] | Play › Alley: Werte der Taverne und Personal direkt im Spiel ändern | Spielleitung | 1 | 3 | steht |
 | [[REQ-284]] | Läden mit Waren und Preisen | Spielleitung | 2 | 3 | steht |
 | [[REQ-285]] | Fraktionspreise | Spielleitung | 3 | 2 | teils |
 | [[REQ-185]] | Andere Währungen und Tausch | Spielleitung | 5 | 2 | offen |

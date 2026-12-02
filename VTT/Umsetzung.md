@@ -23,7 +23,7 @@ Erzeugt von `packages/registry/scripts/anforderungen.mjs`; der Stand ist ein Urt
 | **ersetzt** | anders gelöst als gefordert, mit Absicht — die Anmerkung sagt wie |
 | **verworfen** | entschieden gegen die Anforderung |
 
-Zusammen: 199 steht · 73 teils · 121 offen · 10 ersetzt · 6 verworfen — 409 Stories in 84 Features und 12 Epics.
+Zusammen: 200 steht · 73 teils · 121 offen · 10 ersetzt · 6 verworfen — 410 Stories in 84 Features und 12 Epics.
 
 | Epic | Stories | Stand |
 |---|---|---|
@@ -32,7 +32,7 @@ Zusammen: 199 steht · 73 teils · 121 offen · 10 ersetzt · 6 verworfen — 40
 | [EP-03 Kreaturen & Figuren](#ep-03-kreaturen--figuren) | 30 | 19 steht · 2 teils · 8 offen · 1 ersetzt |
 | [EP-04 Spielererlebnis](#ep-04-spielererlebnis) | 45 | 8 steht · 14 teils · 23 offen |
 | [EP-05 Kampagne & Sitzungen](#ep-05-kampagne--sitzungen) | 36 | 20 steht · 6 teils · 10 offen |
-| [EP-06 Welt & Lore](#ep-06-welt--lore) | 20 | 8 steht · 4 teils · 6 offen · 2 ersetzt |
+| [EP-06 Welt & Lore](#ep-06-welt--lore) | 21 | 9 steht · 4 teils · 6 offen · 2 ersetzt |
 | [EP-07 Regeln & Nachschlagen](#ep-07-regeln--nachschlagen) | 30 | 13 steht · 4 teils · 13 offen |
 | [EP-08 Live-Spiel](#ep-08-live-spiel) | 34 | 15 steht · 6 teils · 12 offen · 1 ersetzt |
 | [EP-09 Karten](#ep-09-karten) | 29 | 20 steht · 6 teils · 3 offen |
@@ -598,6 +598,7 @@ Bereich World: Orte, Fraktionen, Gottheiten, Lore, Kalender und Zeitleisten, Bez
 | [[REQ-397]] | Strassenkarte: Gebäude mit Stufe wählen und ausbauen | 1 | **teils** | T-479 (Nacht 29./30.11.): `Place.stage`, `Place.business`, Kanten `hasStage` (Stufe, Kosten, Ertrag) und `buildOption`; Element `development` in Kurzansicht und Seite; Abzeichen je Marker (`refs.stages`); Vorschlag der Gruppe als Ereignis, Bestätigung und Ausbau durch die Leitung (`apps/server/src/ausbau.ts`). Offen: Rabatt und Handwerksbonus aus der Stufe als Wirkung (T-470), Truppen (REQ-469 im Vault mindlab). |
 | [[REQ-400]] | Besitzübersicht: Strasse mit Karte, Gebäuden, Ausbaustufen und Besitzern | 1 | **teils** | Ansicht `holdings` (Karte über `mapOf`, Element `buildings`), `GET /api/places/:id/holdings`, Art `BuildingStage` (Bonus, Gold, Voraussetzungen; `needs`, `requires`), Kante `ownedBy`, Art `Tavern` mit `refs.tavern` (Erfolg je Abend, Gasse aus der Strasse), Migration 175. Offen: Abbuchen von Gold und Material beim Ausbau, Ruf je Laden als Wirkung (Rabatt, Werkstatt), Truppen (REQ-469 im Vault mindlab), Plätze als Grenze der Gäste. |
 | [[REQ-406]] | Play › Alley: Taverne mit Werten, Angestellten und Wochenwurf, darunter der Ausbau | 1 | **teils** | Seite `/play/alley` (alte Adresse `/play/holdings` leitet weiter), Reiter „Alley“ in der Leiste von Play; Kante `worksAt` (Rolle, Stufe), Felder `Tavern.evenings`/`supplies`/`wage`/`license`, Wochenbilanz (`tavernWithStaff`, `tavernWeek`), `POST /api/taverns/:id/week` würfelt das Ereignis auf der Tabelle der Taverne (`tableFor`) und schreibt ins Würfellog; Migration 181, D111. Nachtrag 2.12. (D112, Migration 182): Ereignisse als Zustände der Taverne (`Tavern.conditions`, Wirkungen auf `tavern.*`), Wochenwurf nur Leitung, Musikanten → Unterhaltung, Downtime je Figur (`PlayerCharacter.downtime`, `PUT /api/characters/:id/downtime`). Offen: Bilanz in die Kasse buchen und Angestellte nach der Woche heben (R2). |
+| [[REQ-410]] | Play › Alley: Werte der Taverne und Personal direkt im Spiel ändern | 1 | **steht** | Leitung setzt in Play › Alley jeden Wert der Taverne als Zahl (`PUT /api/taverns/:id/values`, leer = Vorgabe, Spannen prüft das Register) und verwaltet das Personal: bestehende Kreatur suchen und zuweisen oder neue anlegen (Name, Rolle, Stufe; `POST /api/entities` mit `worksAt`), Rolle und Stufe ändern, entfernen (`PUT\|DELETE /api/taverns/:id/staff/:creature`). Der Lohn folgt der Stufe (Stufe × Lohn je Stufe × Abende). Spielende sehen dieselbe Taverne ohne Eingaben. Komponente `karten/taverne-leitung.ts`. |
 
 ### F-041 Namensgenerator
 

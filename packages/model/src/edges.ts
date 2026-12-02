@@ -372,6 +372,8 @@ export const EDGE_READERS: readonly EdgeReader[] = [
       /* Abzeichen je Marker der Karte, Vorschlag, Bestätigung und Ausbau. */
       [S + 'ausbau.ts']: ['buildOption', 'hasStage', 'marker'],
       /* Play › Alley (REQ-406): wer arbeitet (`worksAt`), worauf die Woche würfelt (`tableFor`); D112: wer in der Gruppe Downtime hat (`memberOfParty`). */
+      /* REQ-410: ein neuer NSC kommt mit seiner Kante `worksAt` zur Taverne. */
+      [W + 'karten/taverne-leitung.ts']: ['worksAt'],
       [S + 'besitz.ts']: ['buildOption', 'carries', 'controls', 'hasStage', 'holds', 'instanceOf', 'mapOf', 'memberOfParty', 'needs', 'ownedBy', 'partOf', 'requires', 'shopkeeper', 'tableFor', 'worksAt'],
     },
   },

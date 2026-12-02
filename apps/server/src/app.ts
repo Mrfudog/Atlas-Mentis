@@ -1537,6 +1537,9 @@ export function buildApp({
     if (/^\/api\/places\/[^/]+\/development\/(propose|choose|upgrade)$/.test(url) && request.method === 'POST') return;
     /* Die Woche der Taverne würfeln (REQ-406): die Route prüft Rolle und Sieb selbst und schreibt nur ins Log (`besitz.ts`). */
     if (/^\/api\/taverns\/[^/]+\/week$/.test(url) && request.method === 'POST') return;
+    /* Werte und Personal der Taverne im Spiel (REQ-410): die Routen prüfen die Leitung selbst (`besitz.ts`). */
+    if (/^\/api\/taverns\/[^/]+\/values$/.test(url) && request.method === 'PUT') return;
+    if (/^\/api\/taverns\/[^/]+\/staff\/[^/]+$/.test(url) && (request.method === 'PUT' || request.method === 'DELETE')) return;
     /* Downtime der eigenen Figur (D112): die Route prüft Figur und Leitung selbst (`besitz.ts`). */
     if (/^\/api\/characters\/[^/]+\/downtime$/.test(url) && request.method === 'PUT') return;
     /* Enhancements an einem Stück (T-300): die Route prüft Leitung und Kampagnenregel selbst (`aufwertung.ts`). */
