@@ -15,7 +15,7 @@ Epic: [[EP-09 Karten]]
 ## Stories
 
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
-6 Stories · 25 Punkte · 5 steht · 1 offen
+8 Stories · 33 Punkte · 5 steht · 3 offen
 
 | Story | Rolle | Prio | Stand |
 |---|---|---|---|
@@ -25,6 +25,8 @@ Epic: [[EP-09 Karten]]
 | [[REQ-138]] Grosse Karten in Kacheln | Spieler | 4 | steht |
 | [[REQ-293]] Ladeanzeige für Kartenbilder | Spielleitung | 3 | steht |
 | [[REQ-385]] Karten-Widget mit Werkzeugen, Ebenen und Grössen | Spielleitung | 2 | offen |
+| [[REQ-414]] Gitter je Stockwerk: Ursprung, Farbe, Ausrichtung gegenüber dem Grundstock | Spielleitung | 2 | offen |
+| [[REQ-415]] Zwei Bilder für denselben Stock: Varianten wie sauber und verwahrlost | Spielleitung | 2 | offen |
 <!-- stories:ende -->
 
 ## Kartenebene festhalten (T-219)
