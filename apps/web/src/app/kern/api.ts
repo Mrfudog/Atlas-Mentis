@@ -2506,6 +2506,24 @@ export class Api {
     return this.call<Entity>(`/api/entities/${encodeURIComponent(id)}/ready`, { method: 'POST' });
   }
 
+  /* Verwaltung › Konten und Installation (REQ-229) — nur `is_admin`; der Server prüft. */
+  adminAccounts(): Promise<{ accounts: AdminKonto[] }> {
+    return this.call<{ accounts: AdminKonto[] }>('/api/admin/accounts');
+  }
+  adminAccountSet(id: string, aenderung: { isAdmin?: boolean; disabled?: boolean }): Promise<AdminKonto> {
+    return this.call<AdminKonto>(`/api/admin/accounts/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(aenderung) });
+  }
+  adminAccountLog(): Promise<{ events: AdminEreignis[] }> {
+    return this.call<{ events: AdminEreignis[] }>('/api/admin/accounts/log');
+  }
+  adminSite(): Promise<AdminSeite> {
+    return this.call<AdminSeite>('/api/admin/site');
+  }
+  /** Ein Konto zum Besitzer einer Ebene machen (T-098, bestehende Route). */
+  adminLayerOwner(layer: string, user: string): Promise<unknown> {
+    return this.call(`/api/layers/${encodeURIComponent(layer)}/editors`, { method: 'POST', body: JSON.stringify({ user, owner: true }) });
+  }
+
   /** Prüfungen; `limit` 0 heisst nur die Zahlen, `'all'` jeden Treffer. */
   checks(check?: string, limit: number | 'all' = 0): Promise<ChecksAntwort> {
     const q = new URLSearchParams({ limit: String(limit) });
@@ -3174,3 +3192,32 @@ export interface FormenUebersicht {
   }[];
 }
 
+
+/** Eine Kontozeile der Verwaltung (REQ-229) — ohne Passwort, ohne Hash. */
+export interface AdminKonto {
+  id: string;
+  name: string;
+  isAdmin: boolean;
+  disabled: boolean;
+  self: boolean;
+  lastSeen: string | null;
+  createdAt: string | null;
+  roles: { campaign: string; name: string; role: string }[];
+}
+export interface AdminEreignis {
+  id: string;
+  name: string;
+  subject: string | null;
+  at: string;
+  payload: { isAdmin?: boolean; disabled?: boolean; by?: string; byName?: string; name?: string };
+}
+export interface AdminSeite {
+  env: 'dev' | 'prod' | null;
+  build: string | null;
+  migrations: { count: number; latest: string | null; at: string | null } | null;
+  accounts: { total: number; admins: number; disabled: number };
+  articles: number;
+  currentCampaign: { id: string; name: string } | null;
+  campaigns: { id: string; name: string }[];
+  layers: { id: string; name: string; owners: { id: string; name: string }[] }[];
+}
