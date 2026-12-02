@@ -3757,6 +3757,13 @@ Eine **Potenz** wird angeboten und nicht überwiesen: bis die Leitung
 bestätigt, steht das Angebot am Gebenden (`potencyOffer`). So kostet ein
 Veto nichts, und niemand muss eine halbe Buchung rückgängig machen.
 
+**Von selbst** heisst: wenn an einer Sitzung zum ersten Mal etwas läuft.
+Atlas weiss nicht, wann gespielt wird, aber es weiss, wann eine Karte, eine
+Szene oder ein Kampf an einer Sitzung gesetzt wird — dieselbe Frage, die
+auch die Tischsitzung beantwortet. Ob es schon geschah, sagt das
+Protokoll; ein Feld „gestartet" an der Sitzung wäre die zweite Stelle
+dafür (D116).
+
 Die Hausregel selbst ist Kampagneninhalt: ihr Text steht als
 Regelartikel in der Kampagne, das Repository kennt nur, was eine Option
 kostet und wann sie gilt.
