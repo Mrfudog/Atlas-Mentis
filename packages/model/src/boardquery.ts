@@ -279,3 +279,25 @@ export function redactQueryTiles(board: Entity, sees: (id: string) => boolean): 
   });
   return geaendert ? { ...board, relations } : board;
 }
+
+/* ------------------------------------------------------------ Widgets (REQ-410) */
+
+/**
+ * **Ein Widget auf dem Board** (REQ-410): wie Abfrage und Struktur eine
+ * Kante des Boards auf sich selbst, die statt eines Artikels ein Werkzeug
+ * zeigt — `props.widget` sagt welches. Heute `inspiration`: die
+ * Inspiration der Gruppe für die Leitung (Kampagnen- oder Sitzungsboard).
+ */
+export const BOARD_WIDGETS = ['inspiration'] as const;
+export type BoardWidget = (typeof BOARD_WIDGETS)[number];
+
+/** Das Widget einer Kante, sonst `null`. */
+export function boardWidgetOf(rel: Pick<Relation, 'type' | 'props'>): BoardWidget | null {
+  const w = rel.props?.['widget'];
+  return rel.type === PLACED_RELATION && typeof w === 'string' && (BOARD_WIDGETS as readonly string[]).includes(w) ? (w as BoardWidget) : null;
+}
+
+/** Ist diese Kante ein Widget (und kein Artikel auf dem Board)? */
+export function isWidgetPlacement(rel: Pick<Relation, 'type' | 'props'>): boolean {
+  return boardWidgetOf(rel) !== null;
+}

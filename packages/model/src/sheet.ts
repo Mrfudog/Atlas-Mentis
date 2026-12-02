@@ -318,7 +318,7 @@ export interface SheetHeader {
    * (Übungsbonus). Steht immer da; ob der Kopf sie statt des Häkchens
    * zeigt, sagt das Regelsystem der Kampagne (`inspirationApplies`).
    */
-  arcadia: { points: number; potency: number; cap: number; offerTo: string | null };
+  arcadia: { points: number; potency: number; cap: number | null; offerTo: string | null };
   abilities: SheetAbility[];
 }
 

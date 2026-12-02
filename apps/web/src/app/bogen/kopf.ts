@@ -198,9 +198,13 @@ interface Chip {
                 <!-- Inspiration nach Arcadia (REQ-407): Punkte und Potenz statt des Häkchens; eingesetzt und gegeben wird in Play. -->
                 <div class="res arcadia">
                   <span class="lbl">Inspiration</span>
-                  <a class="insplink" routerLink="/play/inspiration" [attr.aria-label]="k.arcadia.points + ' of ' + k.arcadia.cap + ' inspiration, ' + k.arcadia.potency + ' potency — open Play › Inspiration'" title="Inspiration points (at most your proficiency bonus) and potency — spend or give them in Play › Inspiration">
-                    @for (p of inspPunkte(k.arcadia.cap); track $index) {
-                      <span class="pip" [class.weg]="$index >= k.arcadia.points"></span>
+                  <!-- Nur die gehaltenen Punkte: die Grenze sagt die Kampagne (REQ-410), und die steht in Play. -->
+                  <a class="insplink" routerLink="/play/inspiration" [attr.aria-label]="k.arcadia.points + ' inspiration, ' + k.arcadia.potency + ' potency — open Play › Inspiration'" title="Inspiration points and potency — spend or give them in Play › Inspiration">
+                    @for (p of inspPunkte(k.arcadia.points); track $index) {
+                      <span class="pip"></span>
+                    }
+                    @if (!k.arcadia.points) {
+                      <span class="pip weg"></span>
                     }
                     <span class="dim">✦ {{ k.arcadia.potency }}</span>
                   </a>

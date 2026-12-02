@@ -58,3 +58,37 @@ test('inspiration after Arcadia: the tab in Play, a point from the GM, spent by 
   if (await mehr.isVisible()) await mehr.click();
   await expect(punkte).toBeVisible();
 });
+
+/*
+ * Das Inspiration-Widget auf einem Board (REQ-410, D116): die Leitung legt es
+ * hin (Werkzeug ✦ Inspiration), sieht jede Figur mit Punkten und Potenz und
+ * vergibt eine Potenz; die Spielerin sieht dieselbe Karte ohne die Knöpfe
+ * der Leitung.
+ */
+test('the inspiration card on a board: the GM hands out potency, the player only looks', async ({ leitung, spielerin, api, lauf, eindeutig }) => {
+  const verwaltung = await api.als('verwaltung');
+  expect((await verwaltung.post(`/api/campaigns/${lauf.campaign.id}/layers/ly_rs_inspiration`)).ok()).toBeTruthy();
+  const brett = await api.anlegen('leitung', 'Board', eindeutig('Inspiration board'), { fields: { 'Status.status': 'ready' } });
+  const ctx = await api.als('leitung');
+  const b = await (await ctx.get(`/api/entities/${brett.id}`)).json();
+  const kante = { id: `r-insp-${brett.id}`, type: 'placed', to: brett.id, props: { x: 20, y: 20, w: 460, h: 420, z: 1, title: 'Inspiration', widget: 'inspiration' } };
+  const res = await ctx.put(`/api/entities/${brett.id}`, { data: { ...b, relations: [...(b.relations ?? []), kante] } });
+  expect(res.ok(), await res.text()).toBe(true);
+
+  await leitung.goto(`/boards/${brett.id}`);
+  const leinwand = leitung.getByLabel('Board canvas');
+  const karte = leinwand.getByRole('region', { name: 'Inspiration' });
+  await expect(karte).toBeVisible();
+  await expect(karte.getByRole('button', { name: 'Start session' })).toBeVisible();
+  const figur = karte.locator(`[data-figur="${lauf.figur.id}"]`);
+  await expect(figur).toBeVisible();
+  await figur.getByRole('button', { name: '+1 ✦' }).click();
+  await expect(leitung.getByRole('alert')).toHaveCount(0);
+  if (test.info().project.name === 'desktop') await expect(leitung.getByRole('button', { name: 'Inspiration', exact: true })).toBeVisible();
+
+  await spielerin.goto(`/boards/${brett.id}`);
+  const sicht = spielerin.getByLabel('Board canvas').getByRole('region', { name: 'Inspiration' });
+  await expect(sicht.locator(`[data-figur="${lauf.figur.id}"]`)).toBeVisible();
+  await expect(sicht.getByRole('button', { name: 'Start session' })).toHaveCount(0);
+  await expect(sicht.getByRole('button', { name: '+1 ✦' })).toHaveCount(0);
+});

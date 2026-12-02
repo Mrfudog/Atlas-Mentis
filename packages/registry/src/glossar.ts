@@ -1079,10 +1079,10 @@ const TYPES: AppTerm[] = [
   },
   {
     term: 'Inspiration potency',
-    aliases: ['Inspiration (Arcadia)', 'Potency', 'Inspiration points', 'Play › Inspiration', 'Give potency', 'Start session'],
+    aliases: ['Inspiration (Arcadia)', 'Potency', 'Inspiration points', 'Play › Inspiration', 'Give potency', 'Start session', 'Inspiration card', 'Inspiration widget', 'Inspiration maximum'],
     sort: 'app',
     definition: 'The rule system Inspiration with its mechanic Inspiration (Arcadia): each character holds inspiration points, at most their proficiency bonus, and a potency. Potency cannot be used by its holder; given to another character it becomes an inspiration point there, once the GM confirms.',
-    effect: 'Start session (GM, in Play › Inspiration) gives every character in the party one point — or one more, by the campaign rule — and one potency. A natural 1 on a d20 suggests one point; the player or the GM confirms. Spending one point picks an option; its rule text comes from the campaign’s rule articles. Every change stands in the log.',
+    effect: 'Start session (GM, in Play › Inspiration) gives every character in the party one point — or one more, by the campaign rule — and one potency. A natural 1 on a d20 suggests one point; the player or the GM confirms. Spending one point picks an option; its rule text comes from the campaign’s rule articles. Every change stands in the log. The campaign may start the session by itself once one runs at the table, and set the maximum (empty: proficiency bonus, 0: none); the inspiration card puts the same on a board.',
     example: 'Ada has 1 of 2 points and gives her potency to Bo; the GM confirms, Bo goes from 1 to 2 points and Ada has no potency until the next session.',
     translations: { de: 'Inspirationspotenz' },
     see: '/play/inspiration',
