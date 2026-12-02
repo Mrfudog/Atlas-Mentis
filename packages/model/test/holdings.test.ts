@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   alleyOf,
   buildingRows,
+  applyTavernConditions,
   cooks,
+  downtimeStaff,
+  entertains,
+  serves,
+  tavernCondition,
+  tavernConditionIds,
   developmentOf,
   entityName,
   inventoriesOf,
@@ -358,5 +364,67 @@ describe('tavernWeek and tavernWithStaff', () => {
     const laden: Entity = { id: 'shop', interfaces: ['Place'], name: 'Stall', components: {}, relations: [] };
     const { rows } = buildingRows(strasse, [laden], () => undefined, entityName, new Map(), new Map([['shop', [staff[1]!]]]));
     expect(rows.map((r) => r.id)).toEqual(['shop']);
+  });
+});
+
+/* D112: Zustände der Woche, Musikanten, Downtime. */
+describe('tavern conditions, musicians and downtime (D112)', () => {
+  const fest = { id: 'c1', name: 'Festival', effects: [{ id: 'i', target: 'tavern.income', op: 'add', value: 50 }] };
+  const durst = { id: 'c2', name: 'Delivery late', effects: [{ id: 'd', target: 'tavern.drinks', op: 'add', value: '-1' }] };
+
+  it('applyTavernConditions: add, set and limit on fields with defaults; income as percent; entertainment apart', () => {
+    const r = applyTavernConditions({ drinks: 2 }, [
+      durst,
+      { id: 'c3', name: 'Closed', effects: [{ id: 'e', target: 'tavern.evenings', op: 'limit', value: 3 }] },
+      { id: 'c4', name: 'Show', effects: [{ id: 's', target: 'tavern.entertainment', op: 'add', value: 2 }, { id: 'k', target: 'tavern.kitchen', op: 'set', value: 2 }] },
+      fest,
+    ]);
+    expect(r).toEqual({ inputs: { drinks: 1, evenings: 3, kitchen: 2 }, incomePct: 150, entertainment: 2 });
+  });
+
+  it('ignores unknown targets and values that are no numbers; income never below 0 %', () => {
+    const r = applyTavernConditions({}, [
+      { id: 'x', name: 'x', effects: [{ id: 'a', target: 'tavern.unknown', op: 'add', value: 1 }, { id: 'b', target: 'tavern.drinks', op: 'add', value: 'lots' }, { id: 'c', target: 'tavern.income', op: 'add', value: -300 }] },
+    ]);
+    expect(r).toEqual({ inputs: { drinks: 0 }, incomePct: 0, entertainment: 0 });
+    expect(applyTavernConditions({ cook: 2 }, [])).toEqual({ inputs: { cook: 2 }, incomePct: 100, entertainment: 0 });
+  });
+
+  it('tavernCondition keeps only effects on tavern.*; tavernConditionIds reads the field', () => {
+    const c: Entity = { id: 'c', interfaces: ['Condition'], name: 'Mixed', components: { Effects: { effects: [{ id: 'a', target: 'ac', op: 'add', value: 1 }, { id: 'b', target: 'tavern.drinks', op: 'add', value: 1 }] } }, relations: [] };
+    expect(tavernCondition(c, entityName).effects.map((e) => e.id)).toEqual(['b']);
+    expect(tavernConditionIds({ id: 't', interfaces: ['Tavern'], name: 't', components: { Tavern: { conditions: ['a', '', 3, 'b'] } }, relations: [] })).toEqual(['a', 'b']);
+    expect(tavernConditionIds(undefined)).toEqual([]);
+  });
+
+  it('recognises entertainers and servers in English and German', () => {
+    expect(['musician', 'Bard', 'storyteller', 'Musikant', 'Geschichtenerzählerin', 'cook', ''].map(entertains)).toEqual([true, true, true, true, true, false, false]);
+    expect(['server', 'Bedienung', 'barkeep', 'cook', undefined].map(serves)).toEqual([true, true, true, false, false]);
+  });
+
+  it('downtimeStaff: one level above the best staff in that role, at least 1, at most 5; other activities do not work here', () => {
+    const staff = [{ id: 's', name: 'Ann', role: 'cook', level: 5 }, { id: 'b', name: 'Bo', role: 'musician', level: 1 }];
+    expect(downtimeStaff([
+      { id: 'p1', name: 'Pia', activity: 'cook' },
+      { id: 'p2', name: 'Quin', activity: 'entertain' },
+      { id: 'p3', name: 'Ro', activity: 'serve' },
+      { id: 'p4', name: 'Sy', activity: 'craft' },
+      { id: 'p5', name: 'Ty' },
+    ], staff)).toEqual([
+      { id: 'p1', name: 'Pia', role: 'cook', level: 5, pc: true },
+      { id: 'p2', name: 'Quin', role: 'entertainer', level: 2, pc: true },
+      { id: 'p3', name: 'Ro', role: 'server', level: 1, pc: true },
+    ]);
+  });
+
+  it('tavernWithStaff: musicians add +1 (+2 from level 3), conditions change the week, characters earn no wage', () => {
+    const staff = [{ id: 'm', name: 'Lute', role: 'musician', level: 3 }, { id: 'n', name: 'Fife', role: 'bard', level: 1 }];
+    const t = tavernWithStaff({ drinks: 2, reputation: 10 }, 0, staff, { conditions: [fest, durst], downtime: [{ id: 'p', name: 'Pia', activity: 'cook' }] });
+    /* Ansehen 1; Pia kocht auf 1; Verpflegung 1 × 1 + (2 − 1) = 2; Unterhaltung 0 + 3 → Abend 5. */
+    expect(t).toMatchObject({ cook: 1, cookFrom: 'staff', staffEntertainment: 3, entertainment: 3, success: 5 });
+    /* 7 Abende × 5 × 150 % = 52.5; Vorräte 10.5; Löhne (3 + 1) × 0.1 × 7 = 2.8 — Pia ohne Lohn; Lizenzen 1. */
+    expect(t.balance).toEqual({ evenings: 7, income: 52.5, supplies: 10.5, wages: 2.8, license: 1, balance: 38.2, incomePct: 150 });
+    expect(t.conditions!.map((c) => c.name)).toEqual(['Festival', 'Delivery late']);
+    expect(t.downtime).toEqual([{ id: 'p', name: 'Pia', activity: 'cook' }]);
   });
 });
