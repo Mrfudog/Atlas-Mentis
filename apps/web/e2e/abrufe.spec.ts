@@ -279,6 +279,9 @@ test('the Play bar asks once for the dashboards and not again between its tabs (
   /* Nur die eigene Frage: `GET /api/play` holt der Tisch neu, wenn der
      Live-Kanal geschriebene Artikel meldet — parallele Specs schreiben. */
   expect(l.filter((x) => x === 'GET /api/play/dashboards'), l.join('\n')).toHaveLength(1);
+  /* Die Aufnahme (REQ-196) fragt höchstens einmal (ein paralleler Spec kann über den Live-Kanal
+     eine Aufnahme melden); Sitzungen und Mikrofone fragt sie erst beim Aufklappen. */
+  expect(l.filter((x) => x === 'GET /api/recording').length, l.join('\n')).toBeLessThanOrEqual(1);
 
   const danach: string[] = [];
   const mit = (r: Request) => {

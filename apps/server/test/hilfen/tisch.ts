@@ -44,7 +44,7 @@ export interface Tisch {
     name: string | null,
     method: Methode,
     url: string,
-    opts?: { payload?: unknown; viewAs?: string },
+    opts?: { payload?: unknown; viewAs?: string; headers?: Record<string, string> },
   ): ReturnType<ReturnType<typeof buildApp>['inject']>;
   /** Wie `als`, gibt den Körper zurück und wirft bei einem Fehlercode. */
   json<T = unknown>(name: string | null, method: Methode, url: string, payload?: unknown): Promise<T>;
@@ -92,6 +92,7 @@ export async function tisch(opts: {
       headers: {
         ...(keks ? { cookie: keks } : {}),
         ...(o.viewAs ? { 'x-view-as': ids.get(o.viewAs) ?? o.viewAs } : {}),
+        ...(o.headers ?? {}),
       },
       ...(o.payload !== undefined ? { payload: o.payload as object } : {}),
     });

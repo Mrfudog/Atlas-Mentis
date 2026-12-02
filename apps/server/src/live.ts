@@ -44,6 +44,9 @@ export type LiveEintrag =
   /** Ein Zugplan auf der Karte `id` (T-198): nur die Marke, den Plan holt
    *  das Gerät über `GET /api/maps/:id/turn-plan`, gesiebt wie immer. */
   | { seq: number; kind: 'plan'; id: string }
+  /** Eine Aufnahme der Sitzung (REQ-196): `id` die Kampagne. Jede Rolle an
+   *  diesem Tisch erfährt, dass aufgenommen wird — sonst niemand. */
+  | { seq: number; kind: 'recording'; id: string; state: string; recording: string }
   /** Zu viel auf einmal (eine Einfuhr, eine Massenänderung): alles neu. */
   | { seq: number; kind: 'reset'; id: '' };
 
@@ -366,6 +369,8 @@ export function registerLive(
           if (rollVisible(e.entry, user, s && map.has(s) ? wurfSicht.has(s) : null)) schreib(sseNachricht('roll', e.entry, id));
         } else if (e.kind === 'plan') {
           if (planSicht.has(e.id)) schreib(sseNachricht('plan', { id: e.id }, id));
+        } else if (e.kind === 'recording') {
+          if (user?.isAdmin || (e.id && user?.roles?.[e.id])) schreib(sseNachricht('recording', { id: e.id, state: e.state, recording: e.recording }, id));
         } else if (e.kind === 'reset') schreib(sseNachricht('reset', {}, id));
         else if (e.kind === 'registry') schreib(sseNachricht('registry', { part: e.id }, id));
         else if (sichtbar.has(e.id)) {

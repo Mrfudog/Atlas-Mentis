@@ -32,6 +32,13 @@ export interface ArtikelEreignis {
 }
 
 /** Was in einer Sitzung gerade läuft (`Session.activeMap` …). */
+/** Eine Aufnahme fing an, pausiert oder endete (REQ-196). */
+export interface AufnahmeMeldung {
+  campaign: string;
+  state: string;
+  recording: string;
+}
+
 export interface SitzungsZustand {
   id: string;
   activeMap: string | null;
@@ -88,7 +95,7 @@ export function sseTransport(url = '/api/live', wache: SseWache = {}): LiveTrans
     let uhr: ReturnType<typeof setTimeout> | null = null;
     let zu = false;
     let zuletzt = Date.now();
-    const NAMEN = ['hello', 'entity', 'gone', 'session', 'registry', 'reset', 'roll', 'plan'];
+    const NAMEN = ['hello', 'entity', 'gone', 'session', 'registry', 'reset', 'roll', 'plan', 'recording'];
 
     const oeffne = (): void => {
       if (zu) return;
@@ -187,6 +194,7 @@ export class Live {
   private readonly neuHoerer: Hoerer<'reset' | 'registry'> = new Set();
   private readonly wurfHoerer: Hoerer<RollEntry> = new Set();
   private readonly planHoerer: Hoerer<string> = new Set();
+  private readonly aufnahmeHoerer: Hoerer<AufnahmeMeldung> = new Set();
   private schliessen: (() => void) | null = null;
 
   constructor() {
@@ -214,6 +222,10 @@ export class Live {
   /** Auf Zugpläne hören (T-198): die Id der Karte, auf der sich einer änderte. */
   onPlan(fn: (karte: string) => void): () => void {
     return anmelden(this.planHoerer, fn);
+  }
+  /** Auf die Aufnahme der Sitzung hören (REQ-196): Kampagne und Stand, nur an diesem Tisch. */
+  onAufnahme(fn: (m: AufnahmeMeldung) => void): () => void {
+    return anmelden(this.aufnahmeHoerer, fn);
   }
   /** Alles neu (`reset`: zu viel auf einmal, oder etwas verpasst) oder das Register. */
   onNeu(fn: (was: 'reset' | 'registry') => void): () => void {
@@ -265,6 +277,9 @@ export class Live {
         break;
       case 'plan':
         if (id) rufe(this.planHoerer, id);
+        break;
+      case 'recording':
+        rufe(this.aufnahmeHoerer, { campaign: id, state: String(d['state'] ?? ''), recording: String(d['recording'] ?? '') });
         break;
       case 'reset':
       case 'registry':

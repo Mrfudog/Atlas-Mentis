@@ -10,6 +10,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import fastifyCookie from '@fastify/cookie';
@@ -248,6 +249,7 @@ import { registerTracker } from './initiative.js';
 import { insSpiel, registerSpielinstanz } from './spielinstanz.js';
 import { uebernahmeRouten, type Gegenstelle, type Sicherung } from './uebernahme.js';
 import { LocalChangeFeed, mitKanal, registerLive, type ChangeFeed } from './live.js';
+import { AufnahmeAblage, registerAufnahme } from './aufnahme.js';
 import { anfrageKonto, jeAnfrage, jeRegister, messe, messeSync, mitAnfrageSpeicher, mitZeiten, mitZeitmessung, setzeAnfrageKonto, zeitenKopf } from './zeitmessung.js';
 import {
   ATTEMPT_WINDOW_MINUTES,
@@ -400,6 +402,10 @@ export interface AppOptions {
   assets?: AssetStore;
   /** Wie gross ein Bild sein darf, in Bytes (`ASSET_MAX_MB`). */
   assetMaxBytes?: number;
+  /** Wo die Aufnahmen der Sitzungen liegen (REQ-196, `RECORDING_DIR`); ungesetzt ein Ordner unter tmp — für Tests. */
+  recordingDir?: string;
+  /** Freier Platz für Aufnahmen; ungesetzt fragt die Ablage den Datenträger (Tests setzen ihn). */
+  recordingFree?: () => Promise<number | null>;
   /** Die Quelle des Live-Kanals (T-116); ungesetzt eine im Speicher. */
   live?: ChangeFeed;
   /** Wie oft der Live-Kanal ein Lebenszeichen schickt (ms); ungesetzt 25 s — kürzer in Tests (T-399). */
@@ -428,6 +434,8 @@ export function buildApp({
   anlauf,
   assets = new InMemoryAssetStore(),
   assetMaxBytes = 40 * 1024 * 1024,
+  recordingDir = join(tmpdir(), `atlas-recordings-${randomUUID()}`),
+  recordingFree,
   live = new LocalChangeFeed(),
   liveHeartbeatMs,
   transferPeer = null,
@@ -1480,6 +1488,8 @@ export function buildApp({
     /* Würfeln für die Attribute (E-016 a): die Route prüft die Rolle in
        der laufenden Kampagne selbst. */
     if (url === '/api/abilities/roll' && request.method === 'POST') return;
+    /* Die Aufnahme der Sitzung (REQ-196): die Routen prüfen die Leitung der Kampagne selbst (`aufnahme.ts`). */
+    if (url === '/api/recording' || url.startsWith('/api/recording/')) return;
     /* Würfe auf einem Artikel (T-172): die Route prüft Rolle und Artikel selbst (`wuerfe.ts`). */
     if (url === '/api/rolls' && request.method === 'POST') return;
     /* Die Startausrüstung (T-096): die Routen prüfen Rolle und Figur selbst. */
@@ -3708,6 +3718,8 @@ export function buildApp({
   });
   /* Würfe auf einem Artikel (T-172): am Server gewürfelt, im Protokoll, im Log des Artikels. */
   registerWuerfe(app, { repo, feed: live, viewerOf, roh, sieve });
+  /* Die Aufnahme der Sitzung (REQ-196): stückweise hochgeladen, nur für die Leitung. */
+  registerAufnahme(app, { repo, feed: live, viewerOf, ablage: new AufnahmeAblage(recordingDir), ...(recordingFree ? { frei: recordingFree } : {}) });
   /* Kaufen und Verkaufen im Laden (T-133): der Preis am Server, gegen die gelesene Revision. */
   registerLaden(app, { repo, viewerOf, roh, sieve, schreibeGeprueft: (e, erwartet) => schreibeGeprueft(e, undefined, erwartet), kampagnenEbene });
   /* Die Regeloptionen einer Kampagne (T-190): nach Sorte, mit Regelartikeln. */

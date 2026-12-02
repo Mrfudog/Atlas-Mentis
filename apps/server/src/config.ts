@@ -12,6 +12,8 @@ export interface Config {
   assetDir: string;
   /** Wie gross ein Bild sein darf, in Bytes (`ASSET_MAX_MB`, Vorgabe 40). */
   assetMaxBytes: number;
+  /** Wo die Aufnahmen der Sitzungen liegen (`RECORDING_DIR`, REQ-196) — Vorgabe im Volume der Bilder. */
+  recordingDir: string;
   /**
    * **Die Gegenstelle der Übernahme** (T-130): Adresse und API-Token der
    * anderen Installation (`ATLAS_PEER_URL`, `ATLAS_PEER_TOKEN`). Nur am
@@ -60,6 +62,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     /* Im Container ein Volume (`/data/assets`, compose); lokal neben dem
        Arbeitsverzeichnis, damit `pnpm dev:server` ohne Einstellung läuft. */
     assetDir: env['ASSET_DIR']?.trim() || join(process.cwd(), 'daten', 'bilder'),
+    /* Im selben Volume wie die Bilder, damit Deploy und Sicherung nichts Neues brauchen. */
+    recordingDir: env['RECORDING_DIR']?.trim() || join(env['ASSET_DIR']?.trim() || join(process.cwd(), 'daten', 'bilder'), 'recordings'),
     /* Eine Karte ist 5–30 MB (E-032); darüber ist es meist ein Versehen. */
     assetMaxBytes: Math.max(1, Number(env['ASSET_MAX_MB']) || 40) * 1024 * 1024,
     peerUrl: env['ATLAS_PEER_URL']?.trim() || null,
