@@ -19,7 +19,7 @@ Bereich Play: Spielleiter-Schirm, Initiative, Sitzungszustand und Live-Kanal, W�
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
 | Feature | Stories | Punkte | Stand |
 |---|---|---|---|
-| [[F-050 Spielleiter-Schirm]] — Bereich Play: der Schirm mit seinen Boards über mehrere Fenster, Tischanzeige. | 3 | 10 | 1 teils · 2 offen |
+| [[F-050 Spielleiter-Schirm]] — Bereich Play: der Schirm mit seinen Boards über mehrere Fenster, Tischanzeige. | 4 | 18 | 1 steht · 1 teils · 2 offen |
 | [[F-051 Initiative]] — Initiative für Leitung und Spielende, Zustände mit Dauer, Anzeige auf der Karte. | 12 | 39 | 6 steht · 1 teils · 5 offen |
 | [[F-052 Sitzungszustand & Live-Kanal]] — Was gerade läuft, steht an der Sitzung und kommt live zu allen; Protokoll und Statistik. | 4 | 17 | 2 steht · 1 teils · 1 offen |
 | [[F-053 Würfel]] — Würfeln für sich und für alle, mit Protokoll. | 2 | 5 | 2 steht |

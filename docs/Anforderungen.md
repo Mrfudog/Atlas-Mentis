@@ -12,18 +12,18 @@ Erzeugt von `packages/registry/scripts/anforderungen.mjs`; der Stand ist ein Urt
 | **ersetzt** | anders gelöst als gefordert, mit Absicht — die Anmerkung sagt wie |
 | **verworfen** | entschieden gegen die Anforderung |
 
-Zusammen: 196 steht · 72 teils · 123 offen · 10 ersetzt · 6 verworfen — 407 Stories in 84 Features und 12 Epics.
+Zusammen: 198 steht · 72 teils · 123 offen · 10 ersetzt · 6 verworfen — 409 Stories in 84 Features und 12 Epics.
 
 | Epic | Stories | Stand |
 |---|---|---|
 | [EP-01 Inhaltsgerüst](#ep-01-inhaltsgerüst) | 56 | 33 steht · 10 teils · 7 offen · 4 ersetzt · 2 verworfen |
 | [EP-02 Zugang & Betrieb](#ep-02-zugang--betrieb) | 52 | 28 steht · 9 teils · 12 offen · 1 ersetzt · 2 verworfen |
 | [EP-03 Kreaturen & Figuren](#ep-03-kreaturen--figuren) | 30 | 19 steht · 2 teils · 8 offen · 1 ersetzt |
-| [EP-04 Spielererlebnis](#ep-04-spielererlebnis) | 44 | 7 steht · 14 teils · 23 offen |
+| [EP-04 Spielererlebnis](#ep-04-spielererlebnis) | 45 | 8 steht · 14 teils · 23 offen |
 | [EP-05 Kampagne & Sitzungen](#ep-05-kampagne--sitzungen) | 36 | 20 steht · 5 teils · 11 offen |
 | [EP-06 Welt & Lore](#ep-06-welt--lore) | 20 | 8 steht · 4 teils · 6 offen · 2 ersetzt |
 | [EP-07 Regeln & Nachschlagen](#ep-07-regeln--nachschlagen) | 30 | 13 steht · 4 teils · 13 offen |
-| [EP-08 Live-Spiel](#ep-08-live-spiel) | 33 | 14 steht · 6 teils · 12 offen · 1 ersetzt |
+| [EP-08 Live-Spiel](#ep-08-live-spiel) | 34 | 15 steht · 6 teils · 12 offen · 1 ersetzt |
 | [EP-09 Karten](#ep-09-karten) | 29 | 20 steht · 6 teils · 3 offen |
 | [EP-10 Medien & Assets](#ep-10-medien--assets) | 23 | 4 steht · 3 teils · 16 offen |
 | [EP-11 Oberfläche & Navigation](#ep-11-oberfläche--navigation) | 43 | 25 steht · 7 teils · 10 offen · 1 ersetzt |
@@ -384,7 +384,7 @@ Was Spielende sehen und tun: Spieleransicht und Telefon, eigene Figur und eigene
 | REQ-217 | Ziehen am Bogen | 3 | **steht** | Abschnitt „Actions“ am Bogen, je `DrawTime`-Stufe „Draw“ mit Weg (Prototyp, D54); die Kosten rechnet `drawStage` (relativ nach E-096 mit REQ-216) |
 | REQ-225 | Fallenlassen und Verstauen | 3 | **teils** | „Drop“/„Stow“ am Bogen in der Zeile ihrer Kosten (Einstellung `handActions`), `tier: ground`, Gurt frei in `slotDraw`; `handActions`/`inHand` im Modell (Prototyp, D58). Offen nach E-080 a: Kosten aus dem Modul (`fixed`/`drawPlusOne`), am Platz und im Verdrängen-Dialog |
 | REQ-275 | Erhaltene Gegenstände als Instanz | 2 | **teils** | `instanceOf` am Item vorhanden (T-150 läuft) |
-| REQ-276 | Unverstaute Gegenstände gelten als liegengelassen | 4 | **offen** |  |
+| REQ-276 | Unverstaute Gegenstände gelten als liegengelassen | 4 | **offen** | Seit 02.12.2026 (REQ-408, D115) ist die Vorgabe anders: Unverstautes wandert ins Gruppeninventar; liegengelassen wird nur, wenn die Raster-Mechanik `leftOver: floor` sagt. |
 | REQ-277 | Gegenstände mit Form spiegeln | 4 | **offen** |  |
 | REQ-320 | Formen frei malen, auch nicht rechteckig | 2 | **offen** |  |
 | REQ-321 | Stapel im Raster | 2 | **offen** |  |
@@ -399,6 +399,7 @@ Was Spielende sehen und tun: Spieleransicht und Telefon, eigene Figur und eigene
 | REQ-355 | Tragraster, Zonen und Behälter einstellen | 2 | **steht** | Rules & options › Inventory: Grössen, Zonen je Spalte, Behältervorlagen gemalt, Fallenlassen/Verstauen, Körperplätze (T-291). |
 | REQ-356 | Tragblatt aus Bausteinen mit Zonen und Bedingungen | 2 | **steht** | Einstellung carrySheet: Bausteine mit Form, Zonen und Bedingungen, aneinandergefügt (assembleCarry); Editor mit Vorschau für Grösse und STR, Zonenmaler auch für Behältervorlagen (T-298). |
 | REQ-391 | Tragestufen mit Folgen | 3 | **offen** |  |
+| REQ-408 | Unverstautes wandert ins Gruppeninventar statt zu Boden, einstellbar an der Raster-Ebene | 1 | **steht** | `RuleMechanic.leftOver` (party \| floor, Vorgabe party) an der Raster-Mechanik, `leftOverOf`, `moveUnstowedToParty` beim Sitzungsende und beim Weiterziehen; `Inventory.unstowedCopper` mit „Stow“ im Inventar; die Tavernenbilanz bucht der Wochenwurf dorthin (`bookCoins`). Migration 186, D115. |
 
 ### F-027 Eigene Inhalte der Spielenden
 
@@ -702,6 +703,7 @@ Bereich Play: Spielleiter-Schirm, Initiative, Sitzungszustand und Live-Kanal, W�
 | REQ-187 | Tischanzeige | 3 | **offen** |  |
 | REQ-204 | Spielleiter-Schirm | 3 | **offen** |  |
 | REQ-205 | Ein Board je Geschichtsartikel | 3 | **teils** | ein Board je Geschichtsartikel über `partOf`, Liste und Anlegen in der Seite (W4, D63); offen: Umschalten auf dem Schirm, Filter nach Artikeln aus offenen Boards |
+| REQ-409 | Play als Spieltisch und Sammlung der Dashboards, die die Ebenen bringen | 1 | **steht** | Seit 30.11. als „REQ-409 vorgeschlagen“ im Code: `Layer.play` (Manifest, D106/D107), Teilebenen Aufbau und Boards (`layerOf`), Leiste von Play, `GET /api/play/dashboards`; Spieltisch mit Bühne, Figur, Gruppe, Inventar, Besitz und Leitungs-Teilen (`GET /api/play/table`, #505); Play › Alley (REQ-406). Migrationen 176 ff. |
 
 ### F-051 Initiative
 

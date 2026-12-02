@@ -197,7 +197,7 @@
         {
           "text": [
             "Your street as a game board. Tavern: its values as tiles, what it is made of, its staff with role and level, this week’s conditions, and the week’s balance after supplies, wages and licences. Musicians and storytellers add to the entertainment (+1, from level 3 +2).",
-            "The GM presses Roll the week: a d20 on the tavern’s event table. Conditions linked in the rolled row become the tavern’s conditions for this week and change the numbers; balance and event go to the week log. Players see the result.",
+            "The GM presses Roll the week: a d20 on the tavern’s event table. Conditions linked in the rolled row become the tavern’s conditions for this week and change the numbers. The balance goes into the party inventory as coins not stowed (a loss is taken from there, then the purse); balance and event go to the week log.",
             "Downtime this week: each character picks one activity — players their own, the GM any. Cooking, serving or entertaining works in the tavern one level above its best staff, without wage.",
             "Development: every building as a card with stars, owner, bonus and the next stage — gold, materials with what the party holds, requirements. Develop opens the building. /play/holdings leads here."
           ]
@@ -340,6 +340,7 @@
             "Overview, Combat, Gear, Crafting and Ties are tabs; a link such as the gold in the header opens its tab.",
             "Gear starts with your hands. Tap an item — in the grid, in the list or under “Not stowed” — then tap Main hand or Off hand; with a mouse you can also drag it there. A two-handed weapon takes both hands, a shield only the off hand; One hand / Two hands switches the grip of a versatile weapon.",
             "If a hand is full, a warning asks whether to stow what is there, drop it (free) or cancel. Stow puts a held item back into the grid, or under “Not stowed” when there is no room.",
+            "Money that arrives — a tavern’s weekly balance — lies under “Not stowed” as coins; Stow puts it into the purse. What is still not stowed when the session ends (or the table moves on) goes into the party inventory, still not stowed — unless the Grid mechanic says Left lying: floor.",
             "Beside the hands, the picked item lists every place it can go: ✓ fits, ⚠ moves something else out, ✗ not there, with the reason. Under the hands, ✓ and ✗ say what your hands allow right now — spellcasting, a shield without training, a free hand for a potion — and Your turn in Combat locks the same actions with the same reason.",
             "Body lists the places your campaign’s sheet names: shoulders, armor and legs in one row, four rings on each hand, one necklace (the campaign sets how many under Rules & options).",
             "Pick an item, then tap a place (or a button under Wear on the right): rings only go on ring places, armor only on Armor; whatever was there goes back into the grid. Attuned n / 3 counts what you are attuned to; Attune on a worn item that asks for it, End attunement to free the slot.",
