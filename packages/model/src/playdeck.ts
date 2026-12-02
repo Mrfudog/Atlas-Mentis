@@ -19,7 +19,7 @@ import type { Entity, EntityId } from './types.js';
 import { LAYER_COMPONENT, LAYER_OF_RELATION, resolvedStack } from './stack.js';
 
 /** Die Dashboards, die die Seite kennt, in der Reihenfolge der Leiste. */
-export const PLAY_DASHBOARDS = ['story', 'maps', 'boards', 'crafting', 'holdings'] as const;
+export const PLAY_DASHBOARDS = ['story', 'maps', 'boards', 'crafting', 'holdings', 'inspiration'] as const;
 export type PlayDashboardKey = (typeof PLAY_DASHBOARDS)[number];
 
 /**
