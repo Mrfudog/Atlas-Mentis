@@ -1,7 +1,7 @@
 ---
 tags: [vtt, requirements, registry]
 status: derived
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # Requirements Registry

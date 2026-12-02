@@ -497,12 +497,13 @@
           "heading": "Running the tavern week in Play › Alley",
           "text": [
             "1. Turn on a layer that brings Holdings to Play (In Play on the layer); the Play bar now shows Alley. With several streets, choose one at the top.",
-            "2. Staff: on each creature that works in the tavern add “works at” to the tavern, with a role (cook, server, entertainer …) and a level from 0 to 5. The best cook sets the recipe level, unless the tavern’s own Cook field is higher (a player cooking).",
+            "2. Staff: on each creature that works in the tavern add “works at” to the tavern, with a role (cook, server, musician, storyteller …) and a level from 0 to 5. The best cook sets the recipe level, unless the tavern’s own Cook field is higher; musicians and storytellers add +1 to the entertainment, from level 3 +2.",
             "3. On the tavern set what the week costs, if it differs from the defaults: evenings open (7), supplies in percent of the income (20), wage per level and evening (0.1 gp, one silver) and licences per week (1 gp).",
-            "4. Optional: draw “rolls on” from the tavern to a table of weekly events. Only who sees the table rolls on it — a GM-only table is rolled by the GM alone.",
-            "5. At the end of the week press Roll the week. The balance (income − supplies − wages − licences) and the event appear below the button and in the week log; the entry also stands in the tavern’s rolls log. The GM may tick “hidden from players” and tell the table later.",
-            "6. Nothing is booked: pay the balance into the till, raise staff levels and set next week’s contentment on the tavern yourself.",
-            "7. Below, Development shows every building of the street as a card: its stars, owner, bonus, and the next stage with gold, materials (what the party holds of them) and requirements. Develop opens the building to build."
+            "4. Events as conditions: create a Condition (kind status) for each event that changes numbers, with effects on tavern values — tavern.drinks add -1, tavern.contentment add -1, tavern.income add 50 (percent), tavern.evenings add 1. Link it in its row of the tavern’s event table (“rolls on”) as [[…]]; rows without a link change nothing.",
+            "5. Downtime: before the week, each player picks their character’s activity under Downtime this week; the GM can set any. Cook, serve or entertain works in the tavern one level above its best staff in that role, at least level 1, without wage.",
+            "6. At the end of the week the GM presses Roll the week: a d20 on the event table. The conditions of the rolled row replace last week’s on the tavern, the balance is worked out with them, and balance, event and conditions go to the week log and the tavern’s rolls log. Tick “hidden from players” to tell the table later.",
+            "7. Nothing else is booked: pay the balance into the till, raise staff levels and set next week’s contentment yourself.",
+            "8. Below, Development shows every building of the street as a card: its stars, owner, bonus, and the next stage with gold, materials (what the party holds of them) and requirements. Develop opens the building to build."
           ]
         },
         {
