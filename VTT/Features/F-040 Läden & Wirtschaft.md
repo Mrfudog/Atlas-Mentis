@@ -15,7 +15,7 @@ Epic: [[EP-06 Welt & Lore]]
 ## Stories
 
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
-7 Stories · 25 Punkte · 2 steht · 4 teils · 1 offen
+8 Stories · 30 Punkte · 2 steht · 5 teils · 1 offen
 
 | Story | Rolle | Prio | Stand |
 |---|---|---|---|
@@ -26,6 +26,7 @@ Epic: [[EP-06 Welt & Lore]]
 | [[REQ-400]] Besitzübersicht: Strasse mit Karte, Gebäuden, Ausbaustufen und Besitzern | Spieler | 1 | teils |
 | [[REQ-406]] Play › Alley: Taverne mit Werten, Angestellten und Wochenwurf, darunter der Ausbau | Spieler | 1 | teils |
 | [[REQ-410]] Play › Alley: Werte der Taverne und Personal direkt im Spiel ändern | Spielleitung | 1 | steht |
+| [[REQ-413]] Kostenmodell für Gebäude: ein Geldniveau je Kampagne, Preise aus einer Formel, Hauptbuch für die Leitung | Spielleitung | 1 | teils |
 <!-- stories:ende -->
 
 ## Stand: Laden nach Kategorien (T-425, REQ-439, E-175)
@@ -67,6 +68,32 @@ flowchart LR
   Z --> A["Anzeige: 2 gp 5 sp"]
   Z -- Kurs --> X[andere Währung]
 ```
+
+## Stand: Kostenmodell und Hauptbuch (REQ-413, D117)
+
+Ein Parameter je Kampagne (`Campaign.weeklyIncome`, „Money level“ unter
+Rules & options) und Grundwerte an der Ausbaustufe; gezeigt wird
+Grundwert × Geldniveau ÷ 500 (`packages/model/src/economy.ts`). Die
+Besitzübersicht, Play › Alley und die Ausbaustufen im Handwerk lesen
+dieselbe Rechnung. Die Leitung klappt in der Ansicht Holdings das
+**Hauptbuch** auf: Siedlungswerte der erreichten Stufen, Gold je Woche,
+je Gebäude der nächste Ausbau mit Preis, Wochen Einkommen, Material und
+Lohn, Bauzeit, Ertrag und Rückfluss. Formel und Balance:
+`docs/vorschlaege/Kostenmodell-Gebaeude.md`.
+
+```mermaid
+flowchart LR
+  K[Kampagne: Geldniveau] --> F[Faktor]
+  S[Ausbaustufe: Grundwerte] --> R[Formel]
+  F --> R
+  R --> B[Besitzübersicht und Play › Alley]
+  R --> H[Handwerk]
+  R --> L[Hauptbuch der Leitung]
+```
+
+Offen: Grundwerte an den Stufen auf dev nachtragen und die Stufen der
+Strasse generisch benennen (zusammen mit Handwerk 4); Zykluswürfe, Händler
+und Feste des Siedlungsbaus als Abläufe.
 
 ## Stand: Play › Alley (REQ-406, D111)
 

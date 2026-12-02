@@ -3619,6 +3619,20 @@ Bruchteile von Gold (0.6 gp am ersten Abend). Also rechnet der Server beim
 Lesen (`tavernAccount`), aus dem, was der Betrachter sieht, und schickt es
 als `refs.tavern` mit.
 
+
+### Ein Preis ist ein Grundwert mal das Geldniveau der Runde (REQ-413, D117)
+
+Der Goldpreis einer Ausbaustufe stand als feste Zahl am Artikel. Dieselbe
+Schmiede kostete damit in einer Runde, die zehn Gold in der Woche
+verdient, so viel wie in einer, die fünfhundert verdient — und wer das
+ausgleichen wollte, hätte jede Stufe von Hand umgeschrieben. Jetzt hält
+die Stufe einen **Grundwert** (was sie eine Gruppe mit 500 gp je Woche
+kostet), und die Kampagne sagt ihr **Geldniveau**. Gezeigt wird das
+Produkt, gerechnet beim Lesen. Warum das Einkommen je Woche und kein
+blosser Faktor: die Leitung kennt diese Zahl, und sie sagt gleich, was
+ein Preis bedeutet — so viele Wochen. Warum nicht die Zeit skalieren: ein
+Haus steht nicht schneller, weil die Runde ärmer ist.
+
 ### Eine Fassung darf genauer sein als das Original (D105)
 
 Eine Fassung (`overrides`) blieb bis dahin in ihrer Art, damit an der Stelle
