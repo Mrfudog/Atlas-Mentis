@@ -1,12 +1,21 @@
 {
   "entries": [
     {
+<<<<<<< HEAD
       "id": "2026-12-02-alley-gm-edits",
       "date": "2026-12-02",
       "title": "Change the tavern and its staff right in Play › Alley",
       "text": "GMs set the tavern’s values in Play › Alley — cook, drinks, reputation, evenings, wage … — and the evening and the week are worked out again at once. Staff: + Add staff finds an existing NPC or creates a new one with role and level; change a level or remove someone in the list.",
       "area": "Play",
       "link": "/play/alley"
+=======
+      "id": "2026-12-02-inspiration-settings-widget",
+      "date": "2026-12-02",
+      "title": "Inspiration: start by itself, a maximum of your choice, and a card for boards",
+      "text": "Under Rules & options the GM lets the session start of inspiration happen by itself when a session runs, and sets the maximum points (empty: proficiency bonus, 0: none). The new Inspiration card hands out points and potency from the campaign or session board and stands under the map in Play.",
+      "area": "Play",
+      "link": "/play/inspiration"
+>>>>>>> origin/preprod
     },
     {
       "id": "2026-12-02-session-recording",

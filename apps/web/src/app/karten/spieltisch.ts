@@ -10,6 +10,7 @@ import { Vorschau } from '../artikel/vorschau';
 import { Verlinkt } from '../artikel/verlinkt';
 import { Bogen } from '../bogen/kopf';
 import { Zug } from '../bogen/zug';
+import { InspirationKachel } from './inspiration';
 
 /**
  * **Der Spieltisch unter der Karte** (Auftrag der Leitung 01.12.2026,
@@ -27,7 +28,7 @@ import { Zug } from '../bogen/zug';
  */
 @Component({
   selector: 'nw-spieltisch',
-  imports: [RouterLink, Vorschau, Verlinkt, Bogen, Zug],
+  imports: [RouterLink, Vorschau, Verlinkt, Bogen, Zug, InspirationKachel],
   template: `
     @if (fehler(); as f) {
       <p class="leer" role="alert">{{ f }}</p>
@@ -118,6 +119,17 @@ import { Zug } from '../bogen/zug';
                   </li>
                 }
               </ul>
+            </details>
+          }
+          <!-- Inspiration für die Leitung (REQ-410): verteilen, Potenz, Sitzungsbeginn — ohne Play zu verlassen. -->
+          @if (t.leads && inspiration()) {
+            <details class="bereich inspiration" [open]="true">
+              <summary><h2>Inspiration</h2></summary>
+              @defer (on viewport) {
+                <nw-inspiration [kompakt]="true" />
+              } @placeholder {
+                <p class="leer">Inspiration…</p>
+              }
             </details>
           }
           <!-- Die Dashboards der Ebenen als Kacheln (D106) — dieselben wie in der Leiste oben. -->
@@ -304,6 +316,8 @@ export class SpieltischTeil {
   /** Was geholt wurde — Play nimmt daraus die Boards der Bühne und die Rolle. */
   readonly geladen = output<Spieltisch>();
   private readonly schirm = inject(Spielschirm);
+  /** Bringt eine Ebene der Kampagne Inspiration nach Play (REQ-410)? */
+  protected readonly inspiration = computed(() => (this.schirm.da()?.dashboards ?? []).some((d) => d.key === 'inspiration'));
   protected readonly dashboards = computed(() =>
     (this.schirm.da()?.dashboards ?? []).map((d) => ({ key: d.key, ...DASHBOARD_ZIELE[d.key], von: `From ${d.layers.map((l) => l.name).join(', ')}` })),
   );
