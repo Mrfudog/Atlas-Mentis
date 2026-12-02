@@ -3704,6 +3704,26 @@ der Holzschnitzer wie der Zauberstabmacher. Der Beruf, den das Rezept
 nennt, steht vorn; dazu zählt jeder, der sein Werkzeug führt — gerechnet,
 damit ein neuer Beruf seine Rezepte bekommt, ohne dass jemand sie anfasst.
 
+### Inspiration nach Arcadia ist eine Ebene, der Stand steht an der Figur (D113)
+
+Wie viel Inspiration eine Figur hat, ändert sich mitten in der Sitzung —
+es gehört zu `Vitals`, neben die Trefferpunkte, und nicht an das Konto:
+„meine Figur" heisst „meine Figur in dieser Runde". Die **Grenze** ist der
+Übungsbonus und wird beim Lesen gerechnet; gespeichert wäre sie beim
+nächsten Stufenaufstieg falsch.
+
+Was geschah — eingesetzt, weitergegeben, eine natürliche 1 — ist kein
+Stand, sondern ein **Ereignis**: ein Eintrag im Protokoll. Aus dem
+Protokoll wird nichts zurückgerechnet; es erklärt, warum der Stand so ist.
+
+Eine **Potenz** wird angeboten und nicht überwiesen: bis die Leitung
+bestätigt, steht das Angebot am Gebenden (`potencyOffer`). So kostet ein
+Veto nichts, und niemand muss eine halbe Buchung rückgängig machen.
+
+Die Hausregel selbst ist Kampagneninhalt: ihr Text steht als
+Regelartikel in der Kampagne, das Repository kennt nur, was eine Option
+kostet und wann sie gilt.
+
 ### Eine Ausbaustufe ist ein Rezept, ohne dass sie eines wird (Handwerk 3b)
 
 Die Stufen der Allee verlangen Gold und Material wie ein Rezept, und die

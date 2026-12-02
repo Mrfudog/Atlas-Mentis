@@ -15,7 +15,7 @@ Epic: [[EP-07 Regeln & Nachschlagen]]
 ## Stories
 
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
-6 Stories · 39 Punkte · 1 teils · 5 offen
+7 Stories · 44 Punkte · 2 teils · 5 offen
 
 | Story | Rolle | Prio | Stand |
 |---|---|---|---|
@@ -25,6 +25,7 @@ Epic: [[EP-07 Regeln & Nachschlagen]]
 | [[REQ-319]] Inventarregeln als wählbares Modul | Spielleitung | 2 | offen |
 | [[REQ-369]] Module als Baum mit selbst gesetzten Transformationen | Spielleitung | 2 | offen |
 | [[REQ-375]] Register als Module | Verwaltung | 2 | offen |
+| [[REQ-407]] Inspiration nach Arcadia: Punkte und Potenz je Figur, Einsatz, Weitergabe und Sitzungsbeginn | Spielleitung | 1 | teils |
 <!-- stories:ende -->
 
 ## Regelsystem und Mechaniken als Ebenen (E-166, T-394)
@@ -49,3 +50,26 @@ flowchart LR
 Was am Tisch zählt, sagt vorerst `Campaign.inventory`. Regel: Datenmodell
 § 10.1a; Entscheid D88.
 
+
+## Inspiration nach Arcadia (REQ-407)
+
+Ein Homebrew-Regelsystem nach demselben Muster wie Crafting: die Gruppe
+`ly_rs_inspiration` (Sorte `character`, bringt das Dashboard
+`inspiration` nach Play) mit der Mechanik `ly_rm_inspiration`
+(`method: 'inspiration'`). Ob sie gilt, fragt `inspirationApplies` über
+`mechanicSelection` — kein Sonderfall. Der Stand steht an der Figur
+(`Vitals`), was geschah im Protokoll (`event_log`, `inspiration`); die
+Grenze ist der Übungsbonus und wird gerechnet (D8). Der Regeltext steht
+als Regelartikel (`Rule.key` = Schlüssel der Option) in der Kampagne.
+
+```mermaid
+flowchart TD
+  K[Kampagne] -- activates --> RS[Regelsystem Inspiration]
+  RS -- partOf --- M["Mechanik Inspiration (Arcadia)"]
+  RS -- "Layer.play: inspiration" --> P[Play › Inspiration]
+  P -- "GET /api/inspiration" --> SV[Server: Gruppe, Vorschläge, Protokoll]
+  P -- "POST spend · offer · decide · nat1 · award · session-start" --> SV
+  SV -- validateEntity --> V[Vitals der Figur]
+  SV --> L[event_log: inspiration]
+  V --> B[Bogen: Punkte und Potenz]
+```

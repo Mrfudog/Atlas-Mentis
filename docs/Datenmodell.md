@@ -2751,6 +2751,7 @@ flowchart BT
   B ==>|extendsMechanic · overrides| K
 ```
 
+- **Inspiration (Arcadia)** (Startzeilen, REQ-407, D113): das Regelsystem `Inspiration` (`ly_rs_inspiration`, `sort: character`, `Layer.play: ['inspiration']`) bringt die Mechanik `Inspiration (Arcadia)` (`method: inspiration`). **Wer sie liest:** `inspirationApplies` (über `mechanicSelection`); ohne sie gilt das Häkchen `Vitals.inspiration`. **Stand an der Figur:** `Vitals.inspirationPoints`, `inspirationPotency`, `potencyOffer` (Link auf eine Kreatur, bis die Leitung entscheidet) und `legendaryActionUsed`; die Grenze ist der Übungsbonus (`inspirationCap`: Statblock, sonst Stufe), gerechnet. **Regeln der Kampagne:** `Campaign.inspirationStart` (`reset` · `carry`) und `inspirationLegendary` (`off` · `on`), gelesen über `inspirationRulesOf`. **Buchungen** gehen über `apps/server/src/inspiration.ts` (`/api/inspiration…`) durch `validateEntity` und stehen im Protokoll (`event_log`, `inspiration`); eine natürliche 1 (`isNat1Candidate`) seit dem letzten Sitzungsbeginn ist ein Vorschlag, bis jemand entscheidet. Migration 183.
 - **Crafting und Recipe learning** (Startzeilen, Handwerk 2, D108): das Regelsystem `Crafting` (`ly_rs_crafting`, `sort: crafting`) bringt die Mechanik `Crafting` (`method: crafting`, die Grundlage) und `Recipe learning` (`method: recipeLearning`), die sie mit `extendsMechanic` erweitert. **Das Handwerk liest die Auswahl** (`craftRulesFor`, `recipeLearningApplies`): gilt Recipe learning, lernt man nach Seltenheit (`learning: rarity` bis `Campaign.craftLearnRarity`, ohne Angabe `common`, mit geübtem Werkzeug), sonst gelten die Kampagnenfelder unverändert. Beigebracht wird mit einer Information für das ganze Rezept (`fields: ['Recipe']`, `applies.article`) in der Kampagnenebene und `knownBy` an die Figur (`POST /api/crafting/:id/teach`); `recipeLearned` liest sie neben den angehängten (`recipeInformations`). Migration 178 bringt nur die Registerzeile (`RuleMechanic.method`).
 - **Ausbaustufen als Rezepte, Berufe aus Regeln** (Handwerk 3b): eine `BuildingStage` mit `partOf` an einem `Trade` steht in dessen Rezeptliste (Gold und Material statt Probe, nichts kopiert); ein `Trade` mit `variantOf` auf eine Regel nennt sie als Quelle unter „How it works“. Die Seite Crafting zeigt zuerst die Einleitung der Ebenen, die Crafting bringen (`Layer.play`, eine Regel „Introduction“/„Overview“ darin).
 - **Ein Rezept gehört mehreren Berufen** (Handwerk 2): dem, den `Recipe.trade` nennt, und jedem, der das Werkzeug aus `Recipe.tool` führt (`tradesOfRecipe`, gerechnet, nicht gespeichert).
@@ -2940,7 +2941,7 @@ flowchart LR
   E -->|"Fenster um Fenster"| L["Log am Artikel"]
 ```
 
-Offen: eine Würfel-Werkzeugleiste (REQ-407) ist nicht geplant; sie
+Offen: eine Würfel-Werkzeugleiste ist nicht geplant; sie
 nähme denselben Weg (`POST /api/rolls` mit `label`, `subject`, `mode`).
 
 ### 12.2 Übernahme zwischen Installationen (T-130, REQ-155)
@@ -2988,7 +2989,7 @@ Erzeugt aus `packages/registry` — nicht von Hand ändern:
 [Artikeltypen.md](Artikeltypen.md) neu.
 
 <!-- register:anfang -->
-Stand 2026-12-01: 68 Artikelarten, 28 Grundtypen, 84 Kantenarten, 9 Aufzählungszeilen, 14 Einheiten, 6 Variablen.
+Stand 2026-12-02: 68 Artikelarten, 28 Grundtypen, 84 Kantenarten, 9 Aufzählungszeilen, 14 Einheiten, 6 Variablen.
 
 ### Grundtypen
 
@@ -3021,7 +3022,7 @@ Stand 2026-12-01: 68 Artikelarten, 28 Grundtypen, 84 Kantenarten, 9 Aufzählungs
 | `Vars` | `bindings` | `Creature` `Rule` `Statblock` |
 | `Visibility` | `audience` `revealedTo` `hiddenFrom` | 27 |
 | `VisibilityRules` | `visibilityRules` | `Campaign` |
-| `Vitals` | `hp` `hpTemp` `hitDiceLeft` `deathSuccess` `deathFail` `inspiration` `conditions` `nat1` `slotsUsed` `concentration` `durations` `hidden` `turnUsed` | `Creature` |
+| `Vitals` | `hp` `hpTemp` `hitDiceLeft` `deathSuccess` `deathFail` `inspiration` `inspirationPoints` `inspirationPotency` `potencyOffer` `legendaryActionUsed` `conditions` `nat1` `slotsUsed` `concentration` `durations` `hidden` `turnUsed` | `Creature` |
 
 Ein `*` am Feld heisst gerechnet.
 
@@ -3055,7 +3056,7 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 | Art | erbt | eigene Felder | Kanten von hier | Kanten hierher | Anordnung |
 |---|---|---|---|---|---|
 | `Arc` | `Story` | `levelFrom` `levelTo` `hook` `outcome` | `partOf` `happensAt` `features` `onMap` `loot` `tableFor` | `partOf` `chapterOf` `describedIn` `mapOf` | overview, quick |
-| `Campaign` | `Story` `VisibilityRules` | `compareFor` `playerStart` `languages` `feats` `hitPoints` `inventory` `itemPricing` `enhancementsBy` `stowing` `craftFailure` `craftCritSuccess` `craftCritFailure` `craftConfirm` `craftLearning` `craftLearnRarity` `playerRolls` `ruleGraphs` `combat` `initNames` `initHealth` `initEffects` `initActions` `overkill` `initColumns` `initQuickActions` `turnPlanner` `fog` `moves` `tokenMove` `revealOnMove` `doors` `tokenSizes` `passageTrigger` `passageWhen` `passageMove` `passageAction` `passageConfirm` `mapLinkShow` `mapLinkShowPlayers` `mapLinkOuter` `mapTools` `markerViews` | `allowsMethod` `allowsSubstitution` `allowsEquipment` `partOf` `happensAt` `features` `craftsWith` `onMap` `loot` `tableFor` `inWorld` `activates` `layerRule` `enables` `prefers` | `partOf` `chapterOf` `describedIn` `partyOf` `mapOf` `layerOf` | full |
+| `Campaign` | `Story` `VisibilityRules` | `compareFor` `playerStart` `languages` `feats` `hitPoints` `inventory` `itemPricing` `enhancementsBy` `stowing` `craftFailure` `craftCritSuccess` `craftCritFailure` `craftConfirm` `craftLearning` `craftLearnRarity` `playerRolls` `inspirationStart` `inspirationLegendary` `ruleGraphs` `combat` `initNames` `initHealth` `initEffects` `initActions` `overkill` `initColumns` `initQuickActions` `turnPlanner` `fog` `moves` `tokenMove` `revealOnMove` `doors` `tokenSizes` `passageTrigger` `passageWhen` `passageMove` `passageAction` `passageConfirm` `mapLinkShow` `mapLinkShowPlayers` `mapLinkOuter` `mapTools` `markerViews` | `allowsMethod` `allowsSubstitution` `allowsEquipment` `partOf` `happensAt` `features` `craftsWith` `onMap` `loot` `tableFor` `inWorld` `activates` `layerRule` `enables` `prefers` | `partOf` `chapterOf` `describedIn` `partyOf` `mapOf` `layerOf` | full |
 | `Quest` | `Todos` `Time` `Lore` `Secrets` | `progress` `reward` `deadline` `restriction` `tasks` | `partOf` `questGiver` `questAbout` `loot` | — | overview, quick, handout, full |
 | `Scene` | `Story` `Tactics` `Difficulty` | `mode` | `partOf` `happensAt` `features` `onMap` `loot` `tableFor` | `partOf` `chapterOf` `describedIn` `mapOf` | overview, quick, full |
 | `Session` | `Story` | `activeScene` `activeEncounter` `activeMap` `mapNavigation` `nowPlaying` `moves` `log` `partyNote` `stewardship` | `partOf` `leftBehind` `happensAt` `features` `onMap` `loot` `tableFor` | `partOf` `chapterOf` `describedIn` `mapOf` | full |

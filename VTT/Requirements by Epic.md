@@ -1,7 +1,7 @@
 ---
 tags: [vtt, requirements, view]
 status: derived
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # Requirements by Epic
@@ -598,7 +598,7 @@ Namen für Figuren und Orte erzeugen. — [[F-041 Namensgenerator]]
 
 ## EP-07 Regeln & Nachschlagen
 
-29 Stories · 144 Punkte · 13 steht · 3 teils · 13 offen — [[EP-07 Regeln & Nachschlagen]]
+30 Stories · 149 Punkte · 13 steht · 4 teils · 13 offen — [[EP-07 Regeln & Nachschlagen]]
 
 ### F-042 Bereich Rules & Kompendium
 
@@ -670,6 +670,7 @@ Regelsysteme und Module als Ebenen, je Sorte ein Modul, gewählt an der Kampagne
 
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
+| [[REQ-407]] | Inspiration nach Arcadia: Punkte und Potenz je Figur, Einsatz, Weitergabe und Sitzungsbeginn | Spielleitung | 1 | 5 | teils |
 | [[REQ-287]] | Regelsysteme und Module als Ebenen | Spielleitung | 2 | 8 | teils |
 | [[REQ-319]] | Inventarregeln als wählbares Modul | Spielleitung | 2 | 5 | offen |
 | [[REQ-369]] | Module als Baum mit selbst gesetzten Transformationen | Spielleitung | 2 | 5 | offen |
