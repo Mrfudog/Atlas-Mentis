@@ -3,7 +3,7 @@
 <!-- Erzeugt aus `packages/registry`. Nicht von Hand ändern:
      `pnpm --filter @nw/registry catalogue` schreibt die Datei neu. -->
 
-Stand 2026-12-02. 96 Schnittstellen, 84 Kantenarten.
+Stand 2026-12-02. 97 Schnittstellen, 84 Kantenarten.
 
 Je Art vier Fragen: **welche Felder sie selbst trägt**, **welche sie
 erbt**, **welche Kanten** sie trägt und **wie sie gezeichnet wird**. Geerbtes
@@ -1052,16 +1052,17 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 ### Campaign
 
-`Campaign` · erbt von `Story` ← `VisibilityRules` ← `Identity` ← `Prose` ← `Status` ← `Description` ← `Visibility` ← `Tags` ← `Todos` ← `Time` ← `Lore` ← `Secrets` ← `ReadAloud` ← `Notes` ← `Source`
+`Campaign` · erbt von `Story` ← `VisibilityRules` ← `CampaignState` ← `Identity` ← `Prose` ← `Status` ← `Description` ← `Visibility` ← `Tags` ← `Todos` ← `Time` ← `Lore` ← `Secrets` ← `ReadAloud` ← `Notes` ← `Source`
 
 **Eigene Felder**
 
-- `compareFor` *gm | players*, `currentSession` *link → Session*, `mode` *prep | play*, `playBoards` *link → Board*, `playerStart` *board | compendium*, `languages` *Language articles*, `feats` *boolean*, `hitPoints` *either | average | roll*, `inventory` *grid | weight | slots*, `itemPricing` *combined | base | none*, `enhancementsBy` *gm | players*, `stowing` *anytime | bySessionEnd | immediately*, `craftFailure` *noProgress | progressLost | materialsLost | halfLost | nothingLost | custom*, `craftCritSuccess` *asSuccess | double*, `craftCritFailure` *asFailure | progressLost | materialsLost*, `craftConfirm` *gm | player*, `craftLearning` *all | taught | rarity*, `craftLearnRarity` *none | common | uncommon | rare | very rare | legendary*, `playerRolls` *table | gm*, `inspirationStart` *reset | carry*, `inspirationLegendary` *off | on*, `ruleGraphs` *off | on*, `combat` *on | off*, `initNames` *cover | real*, `initHealth` *none | coarse | exact*, `initEffects` *all | party | none*, `initActions` *hidden | shown*, `overkill` *off | on*, `initColumns` *init | ac | hp | effects | actions*, `initQuickActions` *damage | heal | effect | delay | reroll | remove*, `turnPlanner` *off | move | actions | full*, `fog` *party | player*, `moves` *free | confirm*, `tokenMove` *none | own | party | allies | all*, `revealOnMove` *boolean*, `doors` *players | gm*, `tokenSizes` *rules | tinyHalf*, `passageTrigger` *gm | players | both*, `passageWhen` *any | turn | roundEnd*, `passageMove` *none | square | half | all*, `passageAction` *none | action | bonus*, `passageConfirm` *moves | always | never*, `mapLinkShow` *jump | frame | icon | hidden*, `mapLinkShowPlayers` *jump | frame | icon | hidden*, `mapLinkOuter` *faded | none*, `mapTools` *object*, `markerViews` *object*
+- `compareFor` *gm | players*, `playerStart` *board | compendium*, `languages` *Language articles*, `feats` *boolean*, `hitPoints` *either | average | roll*, `inventory` *grid | weight | slots*, `itemPricing` *combined | base | none*, `enhancementsBy` *gm | players*, `stowing` *anytime | bySessionEnd | immediately*, `craftFailure` *noProgress | progressLost | materialsLost | halfLost | nothingLost | custom*, `craftCritSuccess` *asSuccess | double*, `craftCritFailure` *asFailure | progressLost | materialsLost*, `craftConfirm` *gm | player*, `craftLearning` *all | taught | rarity*, `craftLearnRarity` *none | common | uncommon | rare | very rare | legendary*, `playerRolls` *table | gm*, `inspirationStart` *reset | carry*, `inspirationAuto` *manual | session*, `inspirationMax` *0…∞*, `inspirationLegendary` *off | on*, `ruleGraphs` *off | on*, `combat` *on | off*, `initNames` *cover | real*, `initHealth` *none | coarse | exact*, `initEffects` *all | party | none*, `initActions` *hidden | shown*, `overkill` *off | on*, `initColumns` *init | ac | hp | effects | actions*, `initQuickActions` *damage | heal | effect | delay | reroll | remove*, `turnPlanner` *off | move | actions | full*, `fog` *party | player*, `moves` *free | confirm*, `tokenMove` *none | own | party | allies | all*, `revealOnMove` *boolean*, `doors` *players | gm*, `tokenSizes` *rules | tinyHalf*, `passageTrigger` *gm | players | both*, `passageWhen` *any | turn | roundEnd*, `passageMove` *none | square | half | all*, `passageAction` *none | action | bonus*, `passageConfirm` *moves | always | never*, `mapLinkShow` *jump | frame | icon | hidden*, `mapLinkShowPlayers` *jump | frame | icon | hidden*, `mapLinkOuter` *faded | none*, `mapTools` *object*, `markerViews` *object*
 
 **Geerbte Felder**
 
 - *`Story`* — `kind` *string*, `played` *string*, `summary` *long*
 - *`VisibilityRules`* — `visibilityRules` *array*
+- *`CampaignState`* — `currentSession` *link → Session*, `mode` *prep | play*, `playBoards` *link → Board*
 - *`Identity`* — `name` **Pflicht** *string*, `id` **Pflicht** *string*, `aliases` *array*, `cover` *string*, `icon` *icon*
 - *`Prose`* — `paragraph` *long*
 - *`Status`* — `status` *State: idea | prepared | ready*
@@ -3488,7 +3489,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 ## Ohne Bereich
 
-*Abstrakte Oberbegriffe — sie tragen keine Artikel.* — 37 Arten.
+*Abstrakte Oberbegriffe — sie tragen keine Artikel.* — 38 Arten.
 
 ### Abilities — *abstrakt*
 
@@ -3594,6 +3595,39 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 - GlossaryTerm — `explains` → „explained by"
 - * — `describedIn` → „describes"
+- Quest — `questAbout` → „concerned by"
+- Map — `marker` → „on the map"
+- Map — `territory` → „holds ground on"
+- Board — `placed` → „lies on"
+- Event — `involves` → „took part in"
+- Table — `entry` → „rolled on"
+- Campaign — `enables` → „Enabled in"
+- Campaign — `prefers` → „Preferred in"
+- * — `variantOf` → „has variants"
+- * — `overrides` → „replaced by"
+
+**Gezeichnet** (aus `(Vorgabe)`): `image`, `description`, `fields`, `linked`, `prose`, `parts`, `composed`, `usedBy`, `standing`, `relations`
+
+### Campaign state — *abstrakt*
+
+`CampaignState`
+
+**Eigene Felder**
+
+- `currentSession` *link → Session*, `mode` *prep | play*, `playBoards` *link → Board*
+
+**Kanten von hier**
+
+- `inCollection` → Collection — „in collection"
+- `describedIn` → Article | Story | BookPart — „described in"
+- `knowledge` → Information — „knowledge about it"
+- `inLayer` → Layer — „from"
+- `variantOf` → * — „variant of"
+- `overrides` → * — „replaces"
+
+**Kanten hierher**
+
+- GlossaryTerm — `explains` → „explained by"
 - Quest — `questAbout` → „concerned by"
 - Map — `marker` → „on the map"
 - Map — `territory` → „holds ground on"

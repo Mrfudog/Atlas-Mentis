@@ -28,12 +28,12 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 
 | Prio | Stories | Punkte | Stand |
 |---|---|---|---|
-| 1 | 68 | 231 | 48 steht · 15 teils · 1 offen · 2 ersetzt · 2 verworfen |
+| 1 | 69 | 234 | 49 steht · 15 teils · 1 offen · 2 ersetzt · 2 verworfen |
 | 2 | 147 | 537 | 75 steht · 28 teils · 36 offen · 5 ersetzt · 3 verworfen |
 | 3 | 128 | 394 | 62 steht · 27 teils · 38 offen · 1 ersetzt |
 | 4 | 49 | 225 | 13 steht · 3 teils · 30 offen · 2 ersetzt · 1 verworfen |
 | 5 | 19 | 154 | 2 steht · 17 offen |
-| **Zusammen** | **411** | **1541** | 200 steht · 73 teils · 122 offen · 10 ersetzt · 6 verworfen |
+| **Zusammen** | **412** | **1544** | 201 steht · 73 teils · 122 offen · 10 ersetzt · 6 verworfen |
 
 ## Register
 
@@ -448,6 +448,7 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | [[REQ-407]] | Inspiration nach Arcadia: Punkte und Potenz je Figur, Einsatz, Weitergabe und Sitzungsbeginn | Spielleitung | [[F-048 Regelsysteme & Module\|Regelsysteme & Module]] | 1 | 5 | in progress | teils |
 | [[REQ-408]] | Unverstautes wandert ins Gruppeninventar statt zu Boden, einstellbar an der Raster-Ebene | Spielleitung | [[F-026 Inventar\|Inventar]] | 1 | 3 | done | steht |
 | [[REQ-409]] | Play als Spieltisch und Sammlung der Dashboards, die die Ebenen bringen | Spielleitung | [[F-050 Spielleiter-Schirm\|Spielleiter-Schirm]] | 1 | 8 | done | steht |
+| [[REQ-410]] | Play › Alley: Werte der Taverne und Personal direkt im Spiel ändern | Spielleitung | [[F-040 Läden & Wirtschaft\|Läden & Wirtschaft]] | 1 | 3 | in progress | steht |
 | [[REQ-411]] | Stand der Kampagne in Play setzen: aktuelle Sitzung, Vorbereitung oder Spiel | Spielleitung | [[F-050 Spielleiter-Schirm\|Spielleiter-Schirm]] | 1 | 3 | in progress | steht |
 | [[REQ-412]] | Leitungsansicht von Play: Kampagnenboard und weitere Boards umschaltbar | Spielleitung | [[F-050 Spielleiter-Schirm\|Spielleiter-Schirm]] | 1 | 2 | in progress | steht |
 

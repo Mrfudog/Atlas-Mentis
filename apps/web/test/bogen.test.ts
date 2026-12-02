@@ -132,8 +132,8 @@ describe('nw-bogen (T-247)', () => {
     const mit = aufbauen({}, { arcadia: true, k: kopf({ arcadia: { points: 2, potency: 0, cap: 3, offerTo: null } }) });
     const res = mit.el.querySelector('.res.arcadia')!;
     expect(res).not.toBeNull();
-    expect(res.querySelectorAll('.pip').length).toBe(3);
-    expect(res.querySelectorAll('.pip.weg').length).toBe(1);
+    expect(res.querySelectorAll('.pip').length).toBe(2);
+    expect(res.querySelectorAll('.pip.weg').length).toBe(0);
     expect(res.textContent).toContain('✦ 0');
     expect(res.querySelector('a')?.getAttribute('href')).toBe('/play/inspiration');
     expect(mit.el.querySelector('button.pip[aria-label="Inspiration"]')).toBeNull();

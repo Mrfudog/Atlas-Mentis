@@ -33,6 +33,7 @@ import {
   campaignStateOf,
   campaignBoardOf,
   CAMPAIGN_MODES,
+  CAMPAIGN_STATE_CARD,
   type Entity,
   type PlayDashboardEntry,
   type CampaignMode,
@@ -89,7 +90,7 @@ export interface PlayTable {
    * Boards der Sitzung zuerst (`of: 'session'`), dann das der Kampagne —
    * die Bühne von Play nimmt das erste. **Die Leitung** bekommt das der
    * Kampagne auch ohne Sitzung und dazu die weiteren aus
-   * `Campaign.playBoards` (`of: 'extra'`, REQ-412); Spielende nicht.
+   * `CampaignState.playBoards` (`of: 'extra'`, REQ-412); Spielende nicht.
    */
   boards: (Kurz & { of: 'session' | 'campaign' | 'extra' })[];
   /**
@@ -129,7 +130,7 @@ export function registerSpielschirm(app: FastifyInstance, deps: SpielschirmDeps)
       return reply.code(404).send({ error: 'There is no such campaign. Choose the running campaign in the header.' });
     if (!leitetTisch(user, kampagne.id)) return reply.code(403).send({ error: 'Only the GM of this campaign sets its current session and mode. Ask the GM.' });
     const body = request.body ?? {};
-    const k = { ...((kampagne.components?.['Campaign'] as Record<string, unknown> | undefined) ?? {}) };
+    const k = { ...((kampagne.components?.[CAMPAIGN_STATE_CARD] as Record<string, unknown> | undefined) ?? {}) };
     const art = (id: string, t: string) => {
       const e = stand.map.get(id);
       return e && typeChain(registry, primaryInterface(e)).includes(t) ? e : null;
@@ -156,7 +157,7 @@ export function registerSpielschirm(app: FastifyInstance, deps: SpielschirmDeps)
     /* Ein Board dazu oder weg, ohne die ganze Liste zu schicken: zwei Schirme
        der Leitung überschreiben einander so nicht. */
     if ('addBoard' in body || 'removeBoard' in body) {
-      let liste = campaignStateOf({ ...kampagne, components: { ...kampagne.components, Campaign: k } }).boards;
+      let liste = campaignStateOf({ ...kampagne, components: { ...kampagne.components, [CAMPAIGN_STATE_CARD]: k } }).boards;
       if (typeof body.removeBoard === 'string') liste = liste.filter((b) => b !== body.removeBoard);
       if (body.addBoard !== undefined) {
         const b = typeof body.addBoard === 'string' ? art(body.addBoard, 'Board') : null;
@@ -167,7 +168,7 @@ export function registerSpielschirm(app: FastifyInstance, deps: SpielschirmDeps)
       if (liste.length) k['playBoards'] = liste;
       else delete k['playBoards'];
     }
-    const w = await deps.schreibeGeprueft({ ...kampagne, components: { ...kampagne.components, Campaign: k } });
+    const w = await deps.schreibeGeprueft({ ...kampagne, components: { ...kampagne.components, [CAMPAIGN_STATE_CARD]: k } });
     if ('issues' in w) return reply.code(422).send({ error: `The campaign was not changed: ${w.issues.map((i) => i.message ?? i.code).join('; ')}.` });
     return reply.send(campaignStateOf(w.stored));
   });

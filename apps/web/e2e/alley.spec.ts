@@ -65,7 +65,8 @@ test('Alley: the tavern with values, staff and the week, rolled into the week lo
   /* Der beste Koch kommt aus dem Personal. Die genaue Zahl prüft der
      Integrationstest: die Figur der Spielerin teilen desktop und phone,
      und ihre Downtime ändert den Abend der Leitung mitten im Lauf. */
-  await expect(leitung.getByRole('list', { name: 'What the tavern is made of' }).or(leitung.locator('dl.eingaben'))).toContainText('staff');
+  /* Die Leitung setzt die Werte im Spiel (REQ-410) — die Eingaben stehen statt der Liste. */
+  await expect(leitung.getByRole('form', { name: 'Set the tavern values' }).getByRole('spinbutton', { name: /Drinks/ })).toHaveValue('1');
   const woche = leitung.getByRole('region', { name: 'The week' });
   await expect(woche).toContainText('Balance');
   await expect(woche.getByRole('checkbox', { name: 'hidden from players' })).toBeChecked();

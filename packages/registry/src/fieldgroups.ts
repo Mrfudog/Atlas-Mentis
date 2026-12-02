@@ -3433,16 +3433,16 @@ export const fieldGroups = {
    * 2024-Fassung eines Zaubers sieht, den die Runde nach 2014 spielt, sieht
    * etwas, das am Tisch nicht gilt. Die Leitung kann es freigeben.
    */
-  CampaignInfo: {
+  /**
+   * **Der Stand der Kampagne** (REQ-411, REQ-412): ein eigener Typ und
+   * keine Felder von `CampaignInfo` — die sind Regeloptionen (T-190), und
+   * welche Sitzung gerade läuft ist keine Regel. Eigene Karte
+   * `CampaignState` an der Kampagne.
+   */
+  CampaignState: {
     schema: {
       type: 'object',
       properties: {
-        compareFor: {
-          type: 'string',
-          title: 'Compare layers visible to',
-          enum: ['gm', 'players'],
-          default: 'gm',
-        },
         /* **Der Stand der Kampagne** (REQ-411, 02.12.2026): welche Sitzung
            gerade dran ist und ob die Leitung vorbereitet oder spielt. Gesetzt
            in der Leitungsansicht von Play; Play nimmt die Sitzung, wenn die
@@ -3473,6 +3473,19 @@ export const fieldGroups = {
           description: 'More boards the GM can switch to in Play, besides the session’s and the campaign’s. Players do not see this choice.',
           items: { type: 'string' },
           target: { interfaces: ['Board'] },
+        },
+      },
+    },
+  },
+  CampaignInfo: {
+    schema: {
+      type: 'object',
+      properties: {
+        compareFor: {
+          type: 'string',
+          title: 'Compare layers visible to',
+          enum: ['gm', 'players'],
+          default: 'gm',
         },
         /* **Wo Spielende landen** (T-342): auf dem Kampagnenboard (Vorgabe)
            oder im Kompendium. Die Leitung behält ihren Start; gelesen über
@@ -3609,6 +3622,21 @@ export const fieldGroups = {
           enum: ['reset', 'carry'],
           default: 'reset',
           description: 'With Inspiration (Arcadia): reset — every character starts the session with one inspiration point; carry — one more, up to the proficiency bonus. Potency is always one.',
+        },
+        /* REQ-410 (Leitung 2.12.): Sitzungsbeginn von selbst oder per Knopf,
+           und die Grenze der Punkte — leer der Übungsbonus, 0 keine. */
+        inspirationAuto: {
+          type: 'string',
+          title: 'Inspiration: session start',
+          enum: ['manual', 'session'],
+          default: 'manual',
+          description: 'With Inspiration (Arcadia): manual — the GM presses Start session; session — it happens by itself once a session of this campaign is running at the table (a map, scene or fight set), once per session.',
+        },
+        inspirationMax: {
+          type: 'number',
+          title: 'Inspiration: maximum points',
+          min: 0,
+          description: 'With Inspiration (Arcadia): the most inspiration points a character may hold. Empty: their proficiency bonus; 0: no maximum.',
         },
         inspirationLegendary: {
           type: 'string',

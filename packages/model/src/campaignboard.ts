@@ -76,7 +76,10 @@ export function playerStartOf(campaign: Entity | null | undefined): PlayerStart 
   return (PLAYER_STARTS as readonly string[]).includes(v as string) ? (v as PlayerStart) : 'board';
 }
 
-/** Ob die Leitung vorbereitet oder spielt (`Campaign.mode`, REQ-411). */
+/** Die Karte des Stands an der Kampagne (REQ-411) — ein eigener Typ, keine Regeloption. */
+export const CAMPAIGN_STATE_CARD = 'CampaignState';
+
+/** Ob die Leitung vorbereitet oder spielt (`CampaignState.mode`, REQ-411). */
 export const CAMPAIGN_MODES = ['prep', 'play'] as const;
 export type CampaignMode = (typeof CAMPAIGN_MODES)[number];
 
@@ -95,7 +98,7 @@ export interface CampaignState {
  * nicht diese Funktion.
  */
 export function campaignStateOf(campaign: Entity | null | undefined): CampaignState {
-  const k = (campaign?.components?.[CAMPAIGN_TYPE] ?? {}) as { currentSession?: unknown; mode?: unknown; playBoards?: unknown };
+  const k = (campaign?.components?.[CAMPAIGN_STATE_CARD] ?? {}) as { currentSession?: unknown; mode?: unknown; playBoards?: unknown };
   const session = typeof k.currentSession === 'string' && k.currentSession ? k.currentSession : null;
   const mode = (CAMPAIGN_MODES as readonly string[]).includes(k.mode as string) ? (k.mode as CampaignMode) : null;
   const boards = Array.isArray(k.playBoards) ? [...new Set(k.playBoards.filter((b): b is string => typeof b === 'string' && !!b))] : [];

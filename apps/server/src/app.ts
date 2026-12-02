@@ -1536,6 +1536,9 @@ export function buildApp({
     if (/^\/api\/taverns\/[^/]+\/week$/.test(url) && request.method === 'POST') return;
     /* Der Stand der Kampagne (REQ-411): die Route prüft die Leitung selbst (`spielschirm.ts`). */
     if (/^\/api\/campaigns\/[^/]+\/state$/.test(url) && request.method === 'PUT') return;
+    /* Werte und Personal der Taverne im Spiel (REQ-410): die Routen prüfen die Leitung selbst (`besitz.ts`). */
+    if (/^\/api\/taverns\/[^/]+\/values$/.test(url) && request.method === 'PUT') return;
+    if (/^\/api\/taverns\/[^/]+\/staff\/[^/]+$/.test(url) && (request.method === 'PUT' || request.method === 'DELETE')) return;
     /* Downtime der eigenen Figur (D112): die Route prüft Figur und Leitung selbst (`besitz.ts`). */
     if (/^\/api\/characters\/[^/]+\/downtime$/.test(url) && request.method === 'PUT') return;
     /* Enhancements an einem Stück (T-300): die Route prüft Leitung und Kampagnenregel selbst (`aufwertung.ts`). */
@@ -4518,7 +4521,7 @@ export function buildApp({
   /* Türen am Tisch (T-118): öffnen, schliessen, verschliessen — und aufdecken, was dahinter liegt. */
   registerTueren(app, { repo, viewerOf, roh, sieve, geltend, schreibeGeprueft: (e) => schreibeGeprueft(e) });
   /* Inspiration nach Arcadia (REQ-407): Punkte, Potenz, Sitzungsbeginn. */
-  registerInspiration(app, { repo, viewerOf, roh, sieve, schreibeGeprueft: (e) => schreibeGeprueft(e) });
+  registerInspiration(app, { repo, feed: live, viewerOf, roh, sieve, schreibeGeprueft: (e) => schreibeGeprueft(e) });
   /* Eine Begegnung beginnen (T-203): Initiative, vorplatzierte Tokens, die Sitzung führt sie. */
   /* Karten und Begegnungen im Spiel als Instanz (T-289): „In Play nehmen“ und „Played“. */
   registerSpielinstanz(app, spielDeps);

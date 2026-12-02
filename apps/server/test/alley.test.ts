@@ -155,3 +155,65 @@ describe('Musicians and downtime (REQ-406, D112)', () => {
     expect((await t.als('Mira', 'PUT', '/api/characters/tavern/downtime', { payload: { activity: 'cook' } })).statusCode).toBe(404);
   });
 });
+
+describe('Change the tavern in play (REQ-410)', () => {
+  it('the GM sets values inline: a number sets, null clears to the default, the week follows', async () => {
+    const t = await tisch({ kampagne: 'camp_a', artikel, konten });
+    const r = await t.als('Mira', 'PUT', '/api/taverns/tavern/values', { payload: { drinks: 3, license: null } });
+    expect(r.statusCode, r.body).toBe(200);
+    expect(r.json().values).toMatchObject({ drinks: 3, reputation: 10 });
+    expect(r.json().values).not.toHaveProperty('license');
+    const u = await t.json<Uebersicht>('Mira', 'GET', '/api/places/street/holdings');
+    /* Verpflegung 5 × 1 + 3 = 8; Abend 1.2 × 8 = 9.6; Lizenz wieder 1. */
+    expect(u.rows.find((x) => x.id === 'tavern')!.tavern).toMatchObject({ fare: 8, success: 9.6, balance: { license: 1 } });
+  });
+
+  it('a value outside its range is refused with what to do; the player may not change values', async () => {
+    const t = await tisch({ kampagne: 'camp_a', artikel, konten });
+    const zuViel = await t.als('Mira', 'PUT', '/api/taverns/tavern/values', { payload: { cook: 9 } });
+    expect(zuViel.statusCode).toBe(422);
+    expect(zuViel.json().error).toMatch(/within its range/);
+    expect((await t.als('Mira', 'PUT', '/api/taverns/tavern/values', { payload: { cook: 'viel' } })).statusCode).toBe(400);
+    const sela = await t.als('Sela', 'PUT', '/api/taverns/tavern/values', { payload: { drinks: 5 } });
+    expect(sela.statusCode).toBe(403);
+    expect(sela.json().error).toMatch(/Only the GM/);
+    expect((await t.repo.getEntity('tavern'))!.components?.['Tavern']).toMatchObject({ drinks: 1 });
+    expect((await t.als('Mira', 'PUT', '/api/taverns/shop/values', { payload: { drinks: 1 } })).statusCode).toBe(404);
+  });
+
+  it('the GM hires an existing NPC with role and level, changes the level, dismisses them', async () => {
+    const neu = { ...art('npc_cara', 'Creature', 'Cara'), relations: [{ id: 'npc_cara~l', type: 'inLayer', to: 'ly_a', props: {} }] };
+    const t = await tisch({ kampagne: 'camp_a', artikel: [...artikel, neu], konten });
+    expect((await t.als('Mira', 'PUT', '/api/taverns/tavern/staff/npc_cara', { payload: { role: 'entertainer', level: 2 } })).statusCode).toBe(200);
+    let tav = (await t.json<Uebersicht>('Mira', 'GET', '/api/places/street/holdings')).rows.find((x) => x.id === 'tavern')!;
+    expect(tav.staff!.find((s) => s.id === 'npc_cara')).toMatchObject({ role: 'entertainer', level: 2 });
+    /* Nochmals: die Kante wird geändert, nicht verdoppelt. */
+    await t.json('Mira', 'PUT', '/api/taverns/tavern/staff/npc_cara', { role: 'entertainer', level: 3 });
+    const kanten = (await t.repo.getEntity('npc_cara'))!.relations!.filter((r) => r.type === 'worksAt');
+    expect(kanten).toEqual([expect.objectContaining({ to: 'tavern', props: { role: 'entertainer', level: 3 } })]);
+    expect((await t.als('Mira', 'DELETE', '/api/taverns/tavern/staff/npc_cara')).statusCode).toBe(200);
+    tav = (await t.json<Uebersicht>('Mira', 'GET', '/api/places/street/holdings')).rows.find((x) => x.id === 'tavern')!;
+    expect(tav.staff!.map((s) => s.id)).not.toContain('npc_cara');
+    /* Zweimal entfernen sagt, dass nichts zu tun ist. */
+    expect((await t.als('Mira', 'DELETE', '/api/taverns/tavern/staff/npc_cara')).statusCode).toBe(404);
+  });
+
+  it('the player may not hire or dismiss; a level out of range is refused', async () => {
+    const t = await tisch({ kampagne: 'camp_a', artikel, konten });
+    expect((await t.als('Sela', 'PUT', '/api/taverns/tavern/staff/server', { payload: { role: 'cook', level: 5 } })).statusCode).toBe(403);
+    expect((await t.als('Sela', 'DELETE', '/api/taverns/tavern/staff/cook')).statusCode).toBe(403);
+    expect((await t.als('Mira', 'PUT', '/api/taverns/tavern/staff/server', { payload: { level: 8 } })).statusCode).toBe(422);
+    expect((await t.als('Mira', 'PUT', '/api/taverns/tavern/staff/shop', { payload: { level: 1 } })).statusCode).toBe(404);
+    expect((await t.repo.getEntity('server'))!.relations!.find((r) => r.type === 'worksAt')!.props).toEqual({ role: 'server', level: 1 });
+  });
+
+  it('a new NPC is created with the staff edge in one request and counts at once', async () => {
+    const t = await tisch({ kampagne: 'camp_a', artikel, konten });
+    const r = await t.als('Mira', 'POST', '/api/entities', {
+      payload: { type: 'Creature', name: 'Dorn', fields: { 'Creature.kind': 'npc' }, relations: [{ type: 'worksAt', to: 'tavern', props: { role: 'server', level: 2 } }] },
+    });
+    expect(r.statusCode, r.body).toBe(201);
+    const tav = (await t.json<Uebersicht>('Mira', 'GET', '/api/places/street/holdings')).rows.find((x) => x.id === 'tavern')!;
+    expect(tav.staff!.find((s) => s.name === 'Dorn')).toMatchObject({ role: 'server', level: 2 });
+  });
+});

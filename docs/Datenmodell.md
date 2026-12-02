@@ -2554,8 +2554,10 @@ Rolle, Board (gesiebt), Landeplatz und die eigene Figur; daraus zeichnet
 die Oberfläche für Spielende die **Basis-Leiste** (Board · My character ·
 Maps · Search · Knowledge), am Telefon unten, am Desktop oben.
 
-**Der Stand der Kampagne** (REQ-411, REQ-412, `campaignStateOf`): drei
-Felder an `Campaign` — `currentSession` (Verweis auf eine `Session`),
+**Der Stand der Kampagne** (REQ-411, REQ-412, `campaignStateOf`): der
+Typ `CampaignState`, den `Campaign` dazunimmt (eigene Karte, **keine
+Regeloption** — die Felder von `CampaignInfo` stehen alle unter Rules &
+options, und welche Sitzung läuft, ist keine Regel) — `currentSession` (Verweis auf eine `Session`),
 `mode` (`prep`, Vorgabe, oder `play`) und `playBoards` (Verweise auf
 weitere Boards). Gesetzt nur von der Leitung in Play
 (`PUT /api/campaigns/:c/state`). **Play nimmt die aktuelle Sitzung**, wenn
@@ -2791,7 +2793,7 @@ flowchart BT
   B ==>|extendsMechanic · overrides| K
 ```
 
-- **Inspiration (Arcadia)** (Startzeilen, REQ-407, D113): das Regelsystem `Inspiration` (`ly_rs_inspiration`, `sort: character`, `Layer.play: ['inspiration']`) bringt die Mechanik `Inspiration (Arcadia)` (`method: inspiration`). **Wer sie liest:** `inspirationApplies` (über `mechanicSelection`); ohne sie gilt das Häkchen `Vitals.inspiration`. **Stand an der Figur:** `Vitals.inspirationPoints`, `inspirationPotency`, `potencyOffer` (Link auf eine Kreatur, bis die Leitung entscheidet) und `legendaryActionUsed`; die Grenze ist der Übungsbonus (`inspirationCap`: Statblock, sonst Stufe), gerechnet. **Regeln der Kampagne:** `Campaign.inspirationStart` (`reset` · `carry`) und `inspirationLegendary` (`off` · `on`), gelesen über `inspirationRulesOf`. **Buchungen** gehen über `apps/server/src/inspiration.ts` (`/api/inspiration…`) durch `validateEntity` und stehen im Protokoll (`event_log`, `inspiration`); eine natürliche 1 (`isNat1Candidate`) seit dem letzten Sitzungsbeginn ist ein Vorschlag, bis jemand entscheidet. Migration 183.
+- **Inspiration (Arcadia)** (Startzeilen, REQ-407, D113): das Regelsystem `Inspiration` (`ly_rs_inspiration`, `sort: character`, `Layer.play: ['inspiration']`) bringt die Mechanik `Inspiration (Arcadia)` (`method: inspiration`). **Wer sie liest:** `inspirationApplies` (über `mechanicSelection`); ohne sie gilt das Häkchen `Vitals.inspiration`. **Stand an der Figur:** `Vitals.inspirationPoints`, `inspirationPotency`, `potencyOffer` (Link auf eine Kreatur, bis die Leitung entscheidet) und `legendaryActionUsed`; die Grenze ist der Übungsbonus (`inspirationCap`: Statblock, sonst Stufe), gerechnet. **Regeln der Kampagne:** `Campaign.inspirationStart` (`reset` · `carry`) und `inspirationLegendary` (`off` · `on`), gelesen über `inspirationRulesOf`. **Buchungen** gehen über `apps/server/src/inspiration.ts` (`/api/inspiration…`) durch `validateEntity` und stehen im Protokoll (`event_log`, `inspiration`); eine natürliche 1 (`isNat1Candidate`) seit dem letzten Sitzungsbeginn ist ein Vorschlag, bis jemand entscheidet. Migration 183. **Einstellungen** (D116): `Campaign.inspirationAuto` (`manual` · `session` — der Server hört auf den Live-Kanal und bucht den Sitzungsbeginn einmal je Sitzung, sobald an einer Sitzung der Kampagne etwas läuft) und `Campaign.inspirationMax` (leer: Übungsbonus, 0: keine Grenze, `capFor`); das **Board-Widget** ist eine Kante `placed` des Boards auf sich selbst mit `props.widget: 'inspiration'` (`boardWidgetOf`). Migration 187.
 - **Crafting und Recipe learning** (Startzeilen, Handwerk 2, D108): das Regelsystem `Crafting` (`ly_rs_crafting`, `sort: crafting`) bringt die Mechanik `Crafting` (`method: crafting`, die Grundlage) und `Recipe learning` (`method: recipeLearning`), die sie mit `extendsMechanic` erweitert. **Das Handwerk liest die Auswahl** (`craftRulesFor`, `recipeLearningApplies`): gilt Recipe learning, lernt man nach Seltenheit (`learning: rarity` bis `Campaign.craftLearnRarity`, ohne Angabe `common`, mit geübtem Werkzeug), sonst gelten die Kampagnenfelder unverändert. Beigebracht wird mit einer Information für das ganze Rezept (`fields: ['Recipe']`, `applies.article`) in der Kampagnenebene und `knownBy` an die Figur (`POST /api/crafting/:id/teach`); `recipeLearned` liest sie neben den angehängten (`recipeInformations`). Migration 178 bringt nur die Registerzeile (`RuleMechanic.method`).
 - **Ausbaustufen als Rezepte, Berufe aus Regeln** (Handwerk 3b): eine `BuildingStage` mit `partOf` an einem `Trade` steht in dessen Rezeptliste (Gold und Material statt Probe, nichts kopiert); ein `Trade` mit `variantOf` auf eine Regel nennt sie als Quelle unter „How it works“. Die Seite Crafting zeigt zuerst die Einleitung der Ebenen, die Crafting bringen (`Layer.play`, eine Regel „Introduction“/„Overview“ darin).
 - **Ein Rezept gehört mehreren Berufen** (Handwerk 2): dem, den `Recipe.trade` nennt, und jedem, der das Werkzeug aus `Recipe.tool` führt (`tradesOfRecipe`, gerechnet, nicht gespeichert).
@@ -3029,7 +3031,7 @@ Erzeugt aus `packages/registry` — nicht von Hand ändern:
 [Artikeltypen.md](Artikeltypen.md) neu.
 
 <!-- register:anfang -->
-Stand 2026-12-02: 68 Artikelarten, 28 Grundtypen, 84 Kantenarten, 9 Aufzählungszeilen, 14 Einheiten, 6 Variablen.
+Stand 2026-12-02: 68 Artikelarten, 29 Grundtypen, 84 Kantenarten, 9 Aufzählungszeilen, 14 Einheiten, 6 Variablen.
 
 ### Grundtypen
 
@@ -3037,6 +3039,7 @@ Stand 2026-12-02: 68 Artikelarten, 28 Grundtypen, 84 Kantenarten, 9 Aufzählungs
 |---|---|---|
 | `Abilities` | `str` `strMod*` `dex` `dexMod*` `con` `conMod*` `int` `intMod*` `wis` `wisMod*` `cha` `chaMod*` `initiative*` `passivePerception*` | `Statblock` |
 | `BookPart` | — | 5 |
+| `CampaignState` | `currentSession` `mode` `playBoards` | `Campaign` |
 | `Choices` | `choices` | 6 |
 | `Description` | `description` | 26 |
 | `Difficulty` | `difficulty` | `Scene` `Encounter` |
@@ -3096,7 +3099,7 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 | Art | erbt | eigene Felder | Kanten von hier | Kanten hierher | Anordnung |
 |---|---|---|---|---|---|
 | `Arc` | `Story` | `levelFrom` `levelTo` `hook` `outcome` | `partOf` `happensAt` `features` `onMap` `loot` `tableFor` | `partOf` `chapterOf` `describedIn` `mapOf` | overview, quick |
-| `Campaign` | `Story` `VisibilityRules` | `compareFor` `currentSession` `mode` `playBoards` `playerStart` `languages` `feats` `hitPoints` `inventory` `itemPricing` `enhancementsBy` `stowing` `craftFailure` `craftCritSuccess` `craftCritFailure` `craftConfirm` `craftLearning` `craftLearnRarity` `playerRolls` `inspirationStart` `inspirationLegendary` `ruleGraphs` `combat` `initNames` `initHealth` `initEffects` `initActions` `overkill` `initColumns` `initQuickActions` `turnPlanner` `fog` `moves` `tokenMove` `revealOnMove` `doors` `tokenSizes` `passageTrigger` `passageWhen` `passageMove` `passageAction` `passageConfirm` `mapLinkShow` `mapLinkShowPlayers` `mapLinkOuter` `mapTools` `markerViews` | `allowsMethod` `allowsSubstitution` `allowsEquipment` `partOf` `happensAt` `features` `craftsWith` `onMap` `loot` `tableFor` `inWorld` `activates` `layerRule` `enables` `prefers` | `partOf` `chapterOf` `describedIn` `partyOf` `mapOf` `layerOf` | full |
+| `Campaign` | `Story` `VisibilityRules` `CampaignState` | `compareFor` `playerStart` `languages` `feats` `hitPoints` `inventory` `itemPricing` `enhancementsBy` `stowing` `craftFailure` `craftCritSuccess` `craftCritFailure` `craftConfirm` `craftLearning` `craftLearnRarity` `playerRolls` `inspirationStart` `inspirationAuto` `inspirationMax` `inspirationLegendary` `ruleGraphs` `combat` `initNames` `initHealth` `initEffects` `initActions` `overkill` `initColumns` `initQuickActions` `turnPlanner` `fog` `moves` `tokenMove` `revealOnMove` `doors` `tokenSizes` `passageTrigger` `passageWhen` `passageMove` `passageAction` `passageConfirm` `mapLinkShow` `mapLinkShowPlayers` `mapLinkOuter` `mapTools` `markerViews` | `allowsMethod` `allowsSubstitution` `allowsEquipment` `partOf` `happensAt` `features` `craftsWith` `onMap` `loot` `tableFor` `inWorld` `activates` `layerRule` `enables` `prefers` | `partOf` `chapterOf` `describedIn` `partyOf` `mapOf` `layerOf` | full |
 | `Quest` | `Todos` `Time` `Lore` `Secrets` | `progress` `reward` `deadline` `restriction` `tasks` | `partOf` `questGiver` `questAbout` `loot` | — | overview, quick, handout, full |
 | `Scene` | `Story` `Tactics` `Difficulty` | `mode` | `partOf` `happensAt` `features` `onMap` `loot` `tableFor` | `partOf` `chapterOf` `describedIn` `mapOf` | overview, quick, full |
 | `Session` | `Story` | `activeScene` `activeEncounter` `activeMap` `mapNavigation` `nowPlaying` `moves` `log` `partyNote` `stewardship` | `partOf` `leftBehind` `happensAt` `features` `onMap` `loot` `tableFor` | `partOf` `chapterOf` `describedIn` `mapOf` | full |
@@ -3230,7 +3233,7 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 | `participates` | Encounter → Creature \| Statblock \| Party |  | — | `label` `init` `hp` `hpMax` `ally` `conditions` `note` `revealed` `involved` `identified` |
 | `partOf` | Place \| Story \| Quest \| Event \| Board \| Encounter \| Layer \| Chapter \| BookPart \| Rule \| Faction → Place \| Story \| Event \| Layer \| Chapter \| Rule \| Faction |  | — | `rank` `group` `optional` |
 | `partyOf` | Party → Campaign | ja | — | — |
-| `placed` | Board → * |  | — | `x` `y` `w` `h` `view` `z` `locked` `note` `hidden` `title` `query` `display` `drawn` `interval` `reveal` `party` `structure` |
+| `placed` | Board → * |  | — | `x` `y` `w` `h` `view` `z` `locked` `note` `hidden` `title` `query` `display` `drawn` `interval` `reveal` `party` `widget` `structure` |
 | `prefers` | Campaign → * |  | — | `over` `types` |
 | `questAbout` | Quest → * |  | — | — |
 | `questGiver` | Quest → Creature \| Faction |  | — | — |

@@ -83,7 +83,7 @@ describe('Kampagnenboard (T-342)', () => {
 });
 
 describe('campaignStateOf (REQ-411, REQ-412)', () => {
-  const k = (Campaign: Record<string, unknown> | undefined) => ({ id: 'c', interfaces: ['Campaign'], name: 'C', components: Campaign ? { Campaign } : {}, relations: [] });
+  const k = (CampaignState: Record<string, unknown> | undefined) => ({ id: 'c', interfaces: ['Campaign'], name: 'C', components: CampaignState ? { CampaignState } : {}, relations: [] });
   it('without anything: no session, no mode (Play as before), no boards', () => {
     expect(campaignStateOf(k(undefined))).toEqual({ session: null, mode: null, boards: [] });
     expect(campaignStateOf(null)).toEqual({ session: null, mode: null, boards: [] });

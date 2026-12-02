@@ -154,6 +154,6 @@ describe('The campaign state in Play (REQ-411, REQ-412)', () => {
     expect((await t.als('Mira', 'PUT', '/api/campaigns/camp_a/state', { payload: { boards: ['sess_now'] } })).statusCode).toBe(400);
     expect((await t.als('Mira', 'PUT', '/api/campaigns/camp_a/state', { payload: { mode: 'fight' } })).statusCode).toBe(400);
     expect((await t.als('Mira', 'PUT', '/api/campaigns/party/state', { payload: { mode: 'play' } })).statusCode).toBe(404);
-    expect((await t.repo.getEntity('camp_a'))!.components?.['Campaign']).toBeUndefined();
+    expect((await t.repo.getEntity('camp_a'))!.components?.['CampaignState']).toBeUndefined();
   });
 });

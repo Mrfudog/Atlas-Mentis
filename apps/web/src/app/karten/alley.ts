@@ -8,6 +8,7 @@ import { Session } from '../kern/session';
 import { zahl } from '../artikel/taverne';
 import { PlayLeiste } from './play-leiste';
 import { Text } from '../artikel/text';
+import { Personal, TaverneWerte } from './taverne-leitung';
 
 /** Wie viele Einträge das Wochenbuch zeigt. */
 const LOG = 5;
@@ -31,7 +32,9 @@ const AKTIVITAETEN: { key: string; label: string }[] = [
  * der Gruppe als Spielbrett. Oben die **Taverne** — ihre Werte als Kacheln,
  * die Angestellten mit Rolle und Stufe, die Bilanz der Woche und „Roll the
  * week" (gewürfelt am Server, ein Eintrag im Log der Taverne), darunter
- * das Wochenbuch. Darunter der **Ausbau**: jedes Gebäude als Karte mit
+ * das Wochenbuch. Die **Leitung** setzt die Werte und das Personal hier
+ * (REQ-410, `taverne-leitung.ts`): NSC suchen und zuweisen oder
+ * neu anlegen, Rolle und Stufe ändern, entfernen. Darunter der **Ausbau**: jedes Gebäude als Karte mit
  * Stufe, Besitzer, Bonus und dem nächsten Ausbau samt Gold, Material und
  * Voraussetzungen.
  *
@@ -42,7 +45,7 @@ const AKTIVITAETEN: { key: string; label: string }[] = [
  */
 @Component({
   selector: 'nw-alley',
-  imports: [RouterLink, PlayLeiste, KurzLink, Text],
+  imports: [RouterLink, PlayLeiste, KurzLink, Text, TaverneWerte, Personal],
   template: `
     <div class="seite">
       <nw-play-leiste />
@@ -119,7 +122,11 @@ const AKTIVITAETEN: { key: string; label: string }[] = [
                   <dd>{{ zahl(t.alley) }}</dd>
                 </div>
               </dl>
-              <dl class="eingaben" aria-label="What the tavern is made of">
+              @if (leitet()) {
+                <!-- Die Leitung setzt die Werte hier (REQ-410); gerechnet wird am Server. -->
+                <nw-taverne-werte [zeile]="z" (geaendert)="neuLaden()" />
+              } @else {
+                            <dl class="eingaben" aria-label="What the tavern is made of">
                 <div [title]="t.cookFrom === 'staff' ? 'The best cook on the staff' : 'Set on the tavern — a player cooking'">
                   <dt>Cook</dt><dd>{{ zahl(t.cook ?? 0) }}@if (t.cookFrom === 'staff') { <small> staff</small> }</dd>
                 </div>
@@ -132,6 +139,7 @@ const AKTIVITAETEN: { key: string; label: string }[] = [
                   <div><dt>Seats</dt><dd>{{ t.seats }}</dd></div>
                 }
               </dl>
+              }
               @if (t.conditions?.length) {
                 <section class="zustaende" aria-label="Conditions this week">
                   <h3>This week</h3>
@@ -145,12 +153,15 @@ const AKTIVITAETEN: { key: string; label: string }[] = [
                   </ul>
                 </section>
               }
-              <a class="bearbeiten" [routerLink]="['/artikel', z.id]">Change the values on the tavern</a>
+              <a class="bearbeiten" [routerLink]="['/artikel', z.id]">{{ leitet() ? 'Open the tavern article' : 'Change the values on the tavern' }}</a>
             </div>
 
             <div class="spalten">
               <section class="kasten" aria-labelledby="alley-staff">
                 <h3 id="alley-staff">Staff</h3>
+                @if (leitet()) {
+                  <nw-personal [zeile]="z" (geaendert)="neuLaden()" />
+                } @else {
                 @if (z.staff?.length) {
                   <ul class="leute">
                     @for (s of z.staff!; track s.id) {
@@ -168,6 +179,7 @@ const AKTIVITAETEN: { key: string; label: string }[] = [
                   <p class="leer">
                     Nobody works here yet. On a creature, add “works at” to the tavern with a role (cook, server, entertainer …) and a level from 0 to 5.
                   </p>
+                }
                 }
               </section>
 
@@ -753,6 +765,17 @@ export class Alley {
       if (t) await this.ladeLog(t.id);
     } catch (e) {
       this.fehler.set(e instanceof ApiError ? e.message : 'The street could not be loaded. Reload the page; if it stays, tell the GM.');
+    }
+  }
+
+  /** Nach einer Änderung der Leitung (Werte, Personal): die Strasse neu holen, ohne die Seite zu leeren. */
+  protected async neuLaden(): Promise<void> {
+    const ort = this.gewaehlt()?.id;
+    if (!ort) return;
+    try {
+      this.daten.set(await this.api.holdings(ort));
+    } catch (e) {
+      this.fehler.set(e instanceof ApiError ? e.message : 'The street could not be reloaded. Reload the page.');
     }
   }
 

@@ -1513,6 +1513,14 @@ export const relations: Record<string, RelationDef> = {
         },
         /* Die Struktur-Kachel (T-341): ebenfalls eine Kante des Boards auf
            sich selbst; die Frage ist ein Startartikel und Kanten (`structure.ts`). */
+        /* Ein Widget (REQ-410): ebenfalls eine Kante des Boards auf sich
+           selbst; `widget` sagt, welches Werkzeug sie zeigt (`boardWidgetOf`). */
+        widget: {
+          type: 'string',
+          title: 'Widget',
+          enum: ['inspiration'],
+          description: 'Widget card (REQ-410): a tool instead of an article — inspiration shows the party’s inspiration points and potency for the GM to hand out.',
+        },
         structure: {
           type: 'object',
           title: 'Structure',

@@ -711,7 +711,7 @@ export function registerKarten(app: FastifyInstance, deps: KartenDeps): void {
   /**
    * **Was auf dem Tisch liegt** (REQ-116): die Karte der laufenden Sitzung.
    * Welche Sitzung läuft, sagt `?session=`; sonst die aktuelle der Kampagne
-   * (`Campaign.currentSession`, REQ-411); sonst die jüngste, an der eine
+   * (`CampaignState.currentSession`, REQ-411); sonst die jüngste, an der eine
    * Karte liegt — nach Weltzeit (`Time.sort`), dann nach Nummer. Eine
    * zweite Stelle dafür (am Schirm, im Browser) wäre die, an der der Beamer
    * etwas anderes zeigt als der Laptop.

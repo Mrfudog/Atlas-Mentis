@@ -73,3 +73,20 @@ flowchart TD
   SV --> L[event_log: inspiration]
   V --> B[Bogen: Punkte und Potenz]
 ```
+
+**Einstellungen und Widget** (D116, 2.12. nachmittags): der Sitzungsbeginn
+geschieht per Knopf oder von selbst — der Server hört auf den Live-Kanal
+und bucht ihn einmal je Sitzung, sobald an einer Sitzung der Kampagne
+etwas läuft. Das Maximum steht an der Kampagne (leer: Übungsbonus, 0:
+keins). Dieselbe Kachel liegt als Widget auf einem Board
+(`placed.props.widget: inspiration`) und für die Leitung unter der Karte
+in Play.
+
+```mermaid
+flowchart LR
+  S[Sitzung: Karte/Szene/Kampf gesetzt] -->|Live-Kanal| A{inspirationAuto = session?}
+  A -->|ja, noch kein Beginn für diese Sitzung| B[Sitzungsbeginn: Punkte 1, Potenz 1]
+  K[Knopf Start session] --> B
+  B --> P[Protokoll mit Sitzung]
+  W[Board-Widget ✦] --> K
+```
