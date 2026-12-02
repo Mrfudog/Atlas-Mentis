@@ -1067,7 +1067,7 @@ seiner Art** (REQ-405), dann `public`.
 Die Gefahr ist `gm`. Szenen nicht: Sitzung, Ablauf und Leseansicht
 zeigen sie den Spielenden; ob sie bei der Leitung bleiben, sagt eine
 umstellbare Regel `type:Scene` der Kampagne. Der Statblock ist `gm`
-(SV-1 b, Leitung 2.12.2026, Migration 183), ausser dem einer Spielerfigur
+(SV-1 b, Leitung 2.12.2026, Migration 184), ausser dem einer Spielerfigur
 und, über `follows`, dem ihres Gefolges — der folgt ihr. **Das Token steht
 für sich** (`tokenShownRegardless`, `RedactMapOptions.token`): auf einer
 freigegebenen Karte behält ein Marker auf einen Statblock seinen Platz,
@@ -2775,6 +2775,7 @@ flowchart BT
   B ==>|extendsMechanic · overrides| K
 ```
 
+- **Inspiration (Arcadia)** (Startzeilen, REQ-407, D113): das Regelsystem `Inspiration` (`ly_rs_inspiration`, `sort: character`, `Layer.play: ['inspiration']`) bringt die Mechanik `Inspiration (Arcadia)` (`method: inspiration`). **Wer sie liest:** `inspirationApplies` (über `mechanicSelection`); ohne sie gilt das Häkchen `Vitals.inspiration`. **Stand an der Figur:** `Vitals.inspirationPoints`, `inspirationPotency`, `potencyOffer` (Link auf eine Kreatur, bis die Leitung entscheidet) und `legendaryActionUsed`; die Grenze ist der Übungsbonus (`inspirationCap`: Statblock, sonst Stufe), gerechnet. **Regeln der Kampagne:** `Campaign.inspirationStart` (`reset` · `carry`) und `inspirationLegendary` (`off` · `on`), gelesen über `inspirationRulesOf`. **Buchungen** gehen über `apps/server/src/inspiration.ts` (`/api/inspiration…`) durch `validateEntity` und stehen im Protokoll (`event_log`, `inspiration`); eine natürliche 1 (`isNat1Candidate`) seit dem letzten Sitzungsbeginn ist ein Vorschlag, bis jemand entscheidet. Migration 183.
 - **Crafting und Recipe learning** (Startzeilen, Handwerk 2, D108): das Regelsystem `Crafting` (`ly_rs_crafting`, `sort: crafting`) bringt die Mechanik `Crafting` (`method: crafting`, die Grundlage) und `Recipe learning` (`method: recipeLearning`), die sie mit `extendsMechanic` erweitert. **Das Handwerk liest die Auswahl** (`craftRulesFor`, `recipeLearningApplies`): gilt Recipe learning, lernt man nach Seltenheit (`learning: rarity` bis `Campaign.craftLearnRarity`, ohne Angabe `common`, mit geübtem Werkzeug), sonst gelten die Kampagnenfelder unverändert. Beigebracht wird mit einer Information für das ganze Rezept (`fields: ['Recipe']`, `applies.article`) in der Kampagnenebene und `knownBy` an die Figur (`POST /api/crafting/:id/teach`); `recipeLearned` liest sie neben den angehängten (`recipeInformations`). Migration 178 bringt nur die Registerzeile (`RuleMechanic.method`).
 - **Ausbaustufen als Rezepte, Berufe aus Regeln** (Handwerk 3b): eine `BuildingStage` mit `partOf` an einem `Trade` steht in dessen Rezeptliste (Gold und Material statt Probe, nichts kopiert); ein `Trade` mit `variantOf` auf eine Regel nennt sie als Quelle unter „How it works“. Die Seite Crafting zeigt zuerst die Einleitung der Ebenen, die Crafting bringen (`Layer.play`, eine Regel „Introduction“/„Overview“ darin).
 - **Ein Rezept gehört mehreren Berufen** (Handwerk 2): dem, den `Recipe.trade` nennt, und jedem, der das Werkzeug aus `Recipe.tool` führt (`tradesOfRecipe`, gerechnet, nicht gespeichert).
@@ -2964,7 +2965,7 @@ flowchart LR
   E -->|"Fenster um Fenster"| L["Log am Artikel"]
 ```
 
-Offen: eine Würfel-Werkzeugleiste (REQ-407) ist nicht geplant; sie
+Offen: eine Würfel-Werkzeugleiste ist nicht geplant; sie
 nähme denselben Weg (`POST /api/rolls` mit `label`, `subject`, `mode`).
 
 ### 12.2 Übernahme zwischen Installationen (T-130, REQ-155)

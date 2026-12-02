@@ -11,7 +11,7 @@
 -- behält das. Kein Artikel wird geändert:
 -- ein Statblock mit eigener Stufe (`Visibility.audience`) behält sie.
 -- Zurück: `update interface_def set default_audience = null where name = 'Statblock';`
--- Nummer nach dem Stand von preprod (182) und offenen Zweigen (#514 ohne Migration).
+-- Nummer nach dem Stand von preprod (183 inspiration-arcadia) und offenen Zweigen (#514 ohne Migration).
 
 update interface_def set default_audience = 'gm'
  where name = 'Statblock' and default_audience is null;

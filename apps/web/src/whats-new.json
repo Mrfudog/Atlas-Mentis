@@ -9,6 +9,14 @@
       "link": "/campaign?tab=visibility"
     },
     {
+      "id": "2026-12-02-inspiration-arcadia",
+      "date": "2026-12-02",
+      "title": "Inspiration after Arcadia: points, potency and Start session",
+      "text": "Turn on the rule system Inspiration for a campaign and Play gets an Inspiration tab: every character’s inspiration points and potency for the whole party, Use inspiration with its options, Give potency for the GM to confirm, a suggested point on a natural 1, and Start session for the GM. The character sheet shows the points instead of the yes/no inspiration.",
+      "area": "Play",
+      "link": "/play/inspiration"
+    },
+    {
       "id": "2026-12-02-alley-conditions-downtime",
       "date": "2026-12-02",
       "title": "Alley: events become this week’s conditions, downtime for every character",

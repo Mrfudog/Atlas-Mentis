@@ -38,7 +38,7 @@ async function aufbau() {
     ],
     konten: { Mira: { roles: { camp_nebel: 'gm' } }, Sela: { roles: { camp_nebel: 'player' }, actorIds: ['pc'] } },
   });
-  /* Die Vorgabe `gm` am Statblock steht seit SV-1 b im Seed (Migration 183). */
+  /* Die Vorgabe `gm` am Statblock steht seit SV-1 b im Seed (Migration 184). */
   return t;
 }
 type T = Awaited<ReturnType<typeof aufbau>>;
