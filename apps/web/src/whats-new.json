@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-02-inspiration-settings-widget",
+      "date": "2026-12-02",
+      "title": "Inspiration: start by itself, a maximum of your choice, and a card for boards",
+      "text": "Under Rules & options the GM lets the session start of inspiration happen by itself when a session runs, and sets the maximum points (empty: proficiency bonus, 0: none). The new Inspiration card hands out points and potency from the campaign or session board and stands under the map in Play.",
+      "area": "Play",
+      "link": "/play/inspiration"
+    },
+    {
       "id": "2026-12-02-session-recording",
       "date": "2026-12-02",
       "title": "Record the session in Play",
