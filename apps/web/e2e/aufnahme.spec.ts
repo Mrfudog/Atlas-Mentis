@@ -59,10 +59,16 @@ test('the GM records the session in Play; players see that it runs, never the fi
     const sitzung = await api.anlegen('leitung', 'Session', eindeutig('Recorded evening'), { fields: { 'Status.status': 'ready' } });
     for (const p of [leitung, spielerin]) p.on('dialog', (d) => void d.accept());
 
+    /* Die Spielerin hat Play schon offen: was dort darunter steht, darf nicht springen, wenn die Aufnahme anfängt. */
+    await spielerin.goto('/play');
+    const spielLeiste = spielerin.locator('nw-play-leiste');
+    await expect(spielerin.getByRole('navigation', { name: 'Play dashboards' })).toBeVisible();
+    const hoeheVorher = (await spielLeiste.boundingBox())!.height;
+
     /* Die Leitung: Sitzung und Mikrofon wählen, starten. */
     await leitung.goto(`/play?session=${sitzung.id}`);
     const leiste = leitung.getByRole('region', { name: 'Session recording' });
-    await leiste.getByRole('button', { name: '● Record session' }).click();
+    await leiste.getByRole('button', { name: 'Record session' }).click();
     const form = leitung.getByRole('form', { name: 'Start recording' });
     await form.getByLabel('Session').selectOption(sitzung.id);
     await form.getByRole('button', { name: 'Find microphones' }).click();
@@ -71,10 +77,10 @@ test('the GM records the session in Play; players see that it runs, never the fi
     await expect(leiste.getByTestId('recording-time')).toContainText('REC');
     await expect(leiste.getByRole('meter', { name: 'Input level' })).toBeVisible();
 
-    /* Die Spielerin: nur der Hinweis, keine Bedienung. */
-    await spielerin.goto('/play');
+    /* Die Spielerin: nur der Hinweis (über den Live-Kanal), keine Bedienung — und nichts verschiebt sich. */
     await expect(spielerin.getByTestId('recording-banner')).toContainText('This session is being recorded');
     await expect(spielerin.getByRole('region', { name: 'Session recording' })).toHaveCount(0);
+    expect((await spielLeiste.boundingBox())!.height).toBe(hoeheVorher);
 
     /* Das erste Stück kommt nach zehn Sekunden am Server an. */
     await expect.poll(async () => (await stand(gm)).active?.segments?.[0]?.chunks ?? 0, { timeout: 30_000 }).toBeGreaterThan(0);

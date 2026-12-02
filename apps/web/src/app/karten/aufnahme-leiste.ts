@@ -4,8 +4,8 @@ import { Api } from '../kern/api';
 import { Aufnahme } from '../kern/aufnahme';
 
 /**
- * **Die Aufnahme in Play** (REQ-196): steht in der Leiste jeder
- * Play-Seite. Die Leitung wählt Sitzung und Mikrofon (die Telefonspinne),
+ * **Die Aufnahme in Play** (REQ-196): steht rechts in der Reiterzeile
+ * jeder Play-Seite. Die Leitung wählt Sitzung und Mikrofon (die Telefonspinne),
  * startet, pausiert und beendet; sie sieht Laufzeit, Pegel, die Wachsperre
  * und wie viele Stücke noch hochgehen. Alle anderen am Tisch sehen nur
  * „This session is being recorded" — und keine Datei.
@@ -49,29 +49,29 @@ import { Aufnahme } from '../kern/aufnahme';
           @default {
             @if (a.verwaist()) {
               <span class="punkt pause" aria-hidden="true"></span>
-              <span>A recording of <b>{{ a.aktiv()?.sessionName }}</b> is running but not on this device.</span>
-              <button type="button" class="los" (click)="a.fortsetzen()">● Continue recording</button>
-              <button type="button" class="stopp" (click)="beenden()">Stop</button>
+              <span [title]="'A recording of ' + a.aktiv()?.sessionName + ' is running, but not on this device. Stop it under ▾.'">REC</span>
+              <button type="button" class="los" aria-label="Continue recording" (click)="a.fortsetzen()">Continue</button>
             } @else if (a.aktiv()?.state === 'paused') {
               <span class="punkt pause" aria-hidden="true"></span>
-              <span>The recording of <b>{{ a.aktiv()?.sessionName }}</b> is paused.</span>
-              <button type="button" class="los" (click)="a.fortsetzen()">● Resume recording</button>
-              <button type="button" class="stopp" (click)="beenden()">Stop</button>
+              <span [title]="'The recording of ' + a.aktiv()?.sessionName + ' is paused. Stop it under ▾.'">Paused</span>
+              <button type="button" class="los" aria-label="Resume recording" (click)="a.fortsetzen()">Resume</button>
             } @else {
-              <button type="button" class="los" (click)="aufklappen()" [attr.aria-expanded]="offen()">● Record session</button>
+              <button type="button" class="los" aria-label="Record session" title="Record this session" (click)="aufklappen()" [attr.aria-expanded]="offen()">● Record</button>
             }
           }
         }
         @if (a.offen() > 0) {
-          <small class="warte" data-testid="recording-pending">{{ a.offen() }} chunk(s) waiting to upload</small>
+          <small class="warte" data-testid="recording-pending" title="Kept in this browser until the server has them — do not close the tab.">{{ a.offen() }} waiting</small>
         }
         @if (a.lokal() === 'nimmt' && a.wachsperre() !== 'an') {
-          <small class="warte" title="Without the wake lock the screen may lock and the browser may stop recording.">
-            Screen may lock — keep this tab in front and the device plugged in.
-          </small>
+          <small class="warte" title="Without the wake lock the screen may lock and the browser may stop recording. Keep this tab in front and the device plugged in.">Screen may lock</small>
         }
-        <button type="button" class="klein" (click)="listeZeigen()" [attr.aria-expanded]="liste() !== null">Recordings</button>
+        <button type="button" class="klein" aria-label="Recordings" title="Recordings of the sessions" (click)="listeZeigen()" [attr.aria-expanded]="liste() !== null">▾</button>
       </section>
+
+      <!-- Was darunter aufklappt, schwebt: die Bühne darunter bleibt, wo sie ist. -->
+      @if ((offen() && a.lokal() === 'aus' && !a.aktiv()) || a.fehler() || a.hinweis() || liste()) {
+      <div class="unter">
 
       @if (offen() && a.lokal() === 'aus' && !a.aktiv()) {
         <form class="start" (submit)="$event.preventDefault(); starten()" aria-label="Start recording">
@@ -110,6 +110,13 @@ import { Aufnahme } from '../kern/aufnahme';
 
       @if (liste(); as l) {
         <div class="liste" aria-label="Recordings">
+          <button type="button" class="klein zu" aria-label="Close" (click)="liste.set(null); a.hinweis.set(null)">×</button>
+          @if (a.aktiv() && a.lokal() === 'aus') {
+            <p class="zeile">
+              Running: {{ a.aktiv()?.sessionName }} · since {{ seit(a.aktiv()!.startedAt) }}
+              <button type="button" class="stopp" (click)="beenden()">Stop recording</button>
+            </p>
+          }
           @for (r of l; track r.id) {
             <div class="zeile">
               <span>{{ r.sessionName }} · {{ r.startedAt.slice(0, 16).replace('T', ' ') }} · {{ dauer(ms(r)) }} · {{ mb(r) }} MB · {{ r.state }}</span>
@@ -125,11 +132,31 @@ import { Aufnahme } from '../kern/aufnahme';
           }
         </div>
       }
+      </div>
+      }
     }
   `,
   styles: `
+    /* Ein Eintrag der Reiterzeile von Play, ganz rechts — keine eigene Zeile (die Bühne bleibt, wo sie war). */
     :host {
-      display: block;
+      position: relative;
+      display: inline-flex;
+      margin-left: auto;
+    }
+    .unter {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 0.25rem);
+      z-index: 30;
+      width: min(28rem, calc(100vw - 2rem));
+      padding: 0.6rem 0.75rem;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--paper, var(--bg, #f5eedc));
+      box-shadow: 0 4px 14px rgb(0 0 0 / 20%);
+    }
+    .zu {
+      float: right;
     }
     .aufnahme,
     .start,
@@ -140,12 +167,34 @@ import { Aufnahme } from '../kern/aufnahme';
       gap: 0.35rem 0.6rem;
       margin: 0 0 0.5rem;
     }
+    /* **Eine Zeile, immer gleich hoch:** ein Wechsel des Stands (auch einer,
+       der über den Live-Kanal von einem anderen Gerät kommt) darf die Bühne
+       darunter nicht verschieben — sonst springt die Karte mitten im Ziehen. */
+    .aufnahme {
+      flex-wrap: nowrap;
+      white-space: nowrap;
+      margin: 0;
+    }
+    /* Der Hinweis an den Tisch schwebt, statt Platz zu nehmen — aus demselben Grund. */
     .hinweis-alle {
+      position: fixed;
+      right: 0.75rem;
+      bottom: 0.75rem;
+      z-index: 40;
+      max-width: calc(100vw - 1.5rem);
+      margin: 0;
       padding: 0.35rem 0.6rem;
       border: 1px solid var(--line);
       border-radius: 6px;
       background: var(--chip);
+      box-shadow: 0 2px 8px rgb(0 0 0 / 20%);
       font-weight: 600;
+    }
+    @media (max-width: 700px) {
+      /* Über der Leiste unten am Telefon. */
+      .hinweis-alle {
+        bottom: 4.5rem;
+      }
     }
     .punkt {
       width: 0.7rem;

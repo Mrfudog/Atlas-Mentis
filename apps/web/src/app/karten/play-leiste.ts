@@ -30,9 +30,9 @@ export const DASHBOARD_ZIELE: Record<PlayDashboardKey, { label: string; weg: str
       @for (d of reiter(); track d.key) {
         <a [routerLink]="d.weg" routerLinkActive="an" ariaCurrentWhenActive="page" [attr.title]="d.von" [attr.data-dashboard]="d.key">{{ d.label }}</a>
       }
+      <!-- Die Aufnahme der Sitzung (REQ-196): Bedienung für die Leitung, Hinweis für alle — ohne eigene Zeile. -->
+      <nw-aufnahme-leiste />
     </nav>
-    <!-- Die Aufnahme der Sitzung (REQ-196): Bedienung für die Leitung, Hinweis für alle. -->
-    <nw-aufnahme-leiste />
   `,
   styles: `
     .leiste {
