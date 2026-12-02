@@ -15,7 +15,7 @@ Epic: [[EP-06 Welt & Lore]]
 ## Stories
 
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
-6 Stories · 22 Punkte · 1 steht · 4 teils · 1 offen
+7 Stories · 25 Punkte · 2 steht · 4 teils · 1 offen
 
 | Story | Rolle | Prio | Stand |
 |---|---|---|---|
@@ -25,6 +25,7 @@ Epic: [[EP-06 Welt & Lore]]
 | [[REQ-397]] Strassenkarte: Gebäude mit Stufe wählen und ausbauen | Spieler | 1 | teils |
 | [[REQ-400]] Besitzübersicht: Strasse mit Karte, Gebäuden, Ausbaustufen und Besitzern | Spieler | 1 | teils |
 | [[REQ-406]] Play › Alley: Taverne mit Werten, Angestellten und Wochenwurf, darunter der Ausbau | Spieler | 1 | teils |
+| [[REQ-410]] Play › Alley: Werte der Taverne und Personal direkt im Spiel ändern | Spielleitung | 1 | steht |
 <!-- stories:ende -->
 
 ## Stand: Laden nach Kategorien (T-425, REQ-439, E-175)

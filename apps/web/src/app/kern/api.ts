@@ -2168,6 +2168,21 @@ export class Api {
     return this.call(`/api/taverns/${encodeURIComponent(tavern)}/week`, { method: 'POST', body: JSON.stringify(hidden ? { hidden: true } : {}) });
   }
 
+  /** **Werte der Taverne im Spiel** (REQ-410): eine Zahl setzt, `null` leert auf die Vorgabe. Nur die Leitung. */
+  tavernValues(tavern: string, values: Record<string, number | null>): Promise<{ id: string; values: Record<string, unknown> }> {
+    return this.call(`/api/taverns/${encodeURIComponent(tavern)}/values`, { method: 'PUT', body: JSON.stringify(values) });
+  }
+
+  /** **Personal zuweisen** (REQ-410): `worksAt` an der Kreatur, mit Rolle und Stufe; ändert eine bestehende. */
+  hireStaff(tavern: string, creature: string, role: string, level: number): Promise<{ ok: true }> {
+    return this.call(`/api/taverns/${encodeURIComponent(tavern)}/staff/${encodeURIComponent(creature)}`, { method: 'PUT', body: JSON.stringify({ role, level }) });
+  }
+
+  /** **Personal entfernen** (REQ-410): nimmt `worksAt` zu dieser Taverne weg; die Kreatur bleibt. */
+  dismissStaff(tavern: string, creature: string): Promise<{ ok: true }> {
+    return this.call(`/api/taverns/${encodeURIComponent(tavern)}/staff/${encodeURIComponent(creature)}`, { method: 'DELETE' });
+  }
+
   /** Die Gruppe schlägt vor, was ein Bauplatz wird (T-479). */
   proposeBuilding(place: string, option: string): Promise<{ proposal: { option: string; name: string; by: string } }> {
     return this.call(`/api/places/${encodeURIComponent(place)}/development/propose`, { method: 'POST', body: JSON.stringify({ option }) });
