@@ -54,6 +54,8 @@ describe('inventory of the running campaign', () => {
       campaign: { id: 'camp_a', name: 'Runde A' },
       rules: 'weight',
       stowing: 'anytime',
+      /* REQ-408: wohin Unverstautes geht; ohne Raster-Einstellung die Gruppe. */
+      leftOver: 'party',
       parties: [{ id: 'pt_a', name: 'Runde A party', inventory: 'inv_pt', members: [{ id: 'pc_rook', name: 'Rook', inventory: null }] }],
     });
   });

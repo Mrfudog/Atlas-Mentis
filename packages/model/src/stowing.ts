@@ -22,6 +22,7 @@
  * der Szene, die Maske beim Verstauen.
  */
 import type { Entity, EntityId, Relation } from './types.js';
+import { mechanicSelection } from './mechanics.js';
 
 /** Die Angabe an `holds`: dieser Stapel liegt noch vor der Figur. */
 export const UNSTOWED = 'unstowed';
@@ -133,6 +134,90 @@ export function leaveBehind(
     props: { qty: l.qty, from: l.inventory, at: opts.at },
   }));
   return { session: { ...session, relations: [...(session.relations ?? []), ...kanten] }, inventories: geaendert, left };
+}
+
+/**
+ * **Was liegen bleibt, wohin es geht** (REQ-408, D115): `party` — ins
+ * Inventar der Gruppe, weiter nicht verstaut; `floor` — liegengelassen an
+ * der Sitzung (`leftBehind`, das alte Verhalten). Eine Einstellung der
+ * Raster-Mechanik (`RuleMechanic.leftOver` an „Grid"), Vorgabe `party`.
+ */
+export const LEFT_OVER = ['party', 'floor'] as const;
+export type LeftOver = (typeof LEFT_OVER)[number];
+
+/** Die Methode der Raster-Mechanik (`RuleMechanic.method`). */
+export const GRID_METHOD = 'grid';
+
+/**
+ * Wohin Unverstautes geht, in dieser Kampagne (REQ-408): was die geltende
+ * Raster-Mechanik sagt (`leftOver`), ohne Angabe oder ohne Raster `party`.
+ */
+export function leftOverOf(entities: Map<EntityId, Entity>, campaign: Entity | null | undefined): LeftOver {
+  if (!campaign) return 'party';
+  for (const m of mechanicSelection(entities, campaign).mechanics) {
+    if (m.status !== 'applies') continue;
+    const k = m.mechanic.components?.['RuleMechanic'] as { method?: unknown; leftOver?: unknown } | undefined;
+    if (k?.method === GRID_METHOD && k.leftOver === 'floor') return 'floor';
+  }
+  return 'party';
+}
+
+/**
+ * **In die Gruppe statt auf den Boden** (REQ-408): was in den Inventaren
+ * der Figuren unverstaut liegt, wandert ins Inventar der Gruppe — weiter
+ * unverstaut; liegt dort derselbe Gegenstand schon unverstaut, wächst
+ * dessen Stapel. Das Inventar der Gruppe selbst bleibt, wie es ist.
+ * Zurück kommen nur, was sich geändert hat, und was gewandert ist.
+ */
+export function moveUnstowedToParty(
+  inventories: readonly Entity[],
+  party: Entity,
+  newId: () => string,
+): { party: Entity; inventories: Entity[]; moved: LeftPiece[] } {
+  const moved = unstowedIn(inventories.filter((i) => i.id !== party.id));
+  if (!moved.length) return { party, inventories: [], moved };
+  const weg = new Set(moved.map((l) => `${l.inventory} ${l.edge}`));
+  const geaendert = inventories
+    .filter((inv) => inv.id !== party.id && moved.some((l) => l.inventory === inv.id))
+    .map((inv) => ({ ...inv, relations: (inv.relations ?? []).filter((r) => !weg.has(`${inv.id} ${r.id}`)) }));
+  let liste = [...(party.relations ?? [])];
+  for (const l of moved) {
+    const da = liste.find((r) => isUnstowed(r) && r.to === l.item && !r.props?.['reservedFor']);
+    liste = da
+      ? liste.map((r) => (r === da ? { ...r, props: { ...(r.props ?? {}), qty: menge(r) + l.qty } } : r))
+      : [...liste, { id: newId(), type: 'holds', to: l.item, props: { qty: l.qty, tier: 'pack', [UNSTOWED]: true } }];
+  }
+  return { party: { ...party, relations: liste }, inventories: geaendert, moved };
+}
+
+/**
+ * **Geld, das ankommt, liegt unverstaut da** (REQ-408): ein Betrag in
+ * Kupfer kommt zu `Inventory.unstowedCopper`; ein negativer nimmt erst
+ * von dort, dann aus dem Beutel (`copper`), nie unter null — was fehlt,
+ * sagt `shortfall`.
+ */
+export function bookCoins(inventory: Entity, copper: number): { inventory: Entity; shortfall: number } {
+  const k = { ...((inventory.components?.['Inventory'] as Record<string, unknown> | undefined) ?? {}) };
+  const zahl = (v: unknown) => Math.max(0, Math.trunc(Number(v) || 0));
+  let lose = zahl(k['unstowedCopper']);
+  let beutel = zahl(k['copper']);
+  const betrag = Math.trunc(copper);
+  let shortfall = 0;
+  if (betrag >= 0) lose += betrag;
+  else {
+    let fehlt = -betrag;
+    const a = Math.min(lose, fehlt);
+    lose -= a;
+    fehlt -= a;
+    const b = Math.min(beutel, fehlt);
+    beutel -= b;
+    fehlt -= b;
+    shortfall = fehlt;
+  }
+  if (lose) k['unstowedCopper'] = lose;
+  else delete k['unstowedCopper'];
+  if (beutel || k['copper'] !== undefined) k['copper'] = beutel;
+  return { inventory: { ...inventory, components: { ...inventory.components, Inventory: k } }, shortfall };
 }
 
 export type PickUpRefusal = 'missing';

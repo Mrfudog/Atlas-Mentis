@@ -29,6 +29,7 @@ import {
   SHOPKEEPER_RELATION,
   STAGE_RELATION,
   WORKS_AT_RELATION,
+  bookCoins,
   buildingRows,
   parseInline,
   staffOf,
@@ -288,6 +289,8 @@ export interface Tavernenwoche {
   event?: { table: { id: string; name: string }; die: string; total: number; row: number; text: string };
   /** Die Zustände der Taverne, die diese Woche gelten (D112). */
   conditions: TavernCondition[];
+  /** Wohin die Bilanz ging (REQ-408): ins Inventar der Gruppe, als Münzen nicht verstaut. */
+  booked?: { inventory: { id: string; name: string }; copper: number; shortfall: number };
   entry: RollEntry;
 }
 
@@ -351,12 +354,32 @@ export async function tavernenwoche(
   const { tavern } = await tavernBezug(deps, request, taverne, neuerStand.map, neuerStand);
   if (!tavern?.balance) return { code: 404, error: 'There is no such tavern — or not one you may see. Open a tavern of your campaign.' };
   const w = tavern.balance;
+  /* REQ-408: die Bilanz fällt ins Inventar der Gruppe, als Münzen nicht
+     verstaut (`Inventory.unstowedCopper`); ein Verlust nimmt erst von dort,
+     dann aus dem Beutel. Die Gruppe ist die, der die Taverne gehört, sonst
+     die der laufenden Kampagne. */
+  let booked: Tavernenwoche['booked'];
+  const gruppe = gruppeFuer([taverne], neuerStand, registry);
+  const truheId = gruppe ? (gruppe.relations ?? []).find((r) => r.type === 'carries')?.to : undefined;
+  const truhe = truheId ? await deps.repo.getEntity(truheId) : null;
+  const kupfer = Math.round(w.balance * 100);
+  if (truhe && kupfer) {
+    const b = bookCoins(truhe, kupfer);
+    const g = await deps.schreibeGeprueft(b.inventory);
+    if ('issues' in g) return { code: 422, error: `The balance could not be booked into ${entityName(truhe)}: ${g.issues.map((i) => i.message ?? i.code).join('; ')}. Check the party inventory.` };
+    booked = { inventory: { id: truhe.id, name: entityName(truhe) }, copper: kupfer, shortfall: b.shortfall };
+  }
   const note = [
     `Balance ${gold(w.balance)}`,
     `${w.evenings} evenings, income ${gold(w.income)}${w.incomePct !== undefined ? ` (${w.incomePct} %)` : ''}, supplies ${gold(-w.supplies)}, wages ${gold(-w.wages)}, licences ${gold(-w.license)}`,
     ...(event ? [`Event ${event.total}: ${event.text || '—'}`] : []),
     ...(tavern.conditions?.length ? [`This week: ${tavern.conditions.map((c) => c.name).join(', ')}`] : []),
-  ].join(' · ');
+    booked
+      ? `Booked to ${booked.inventory.name} (not stowed)${booked.shortfall ? `, ${booked.shortfall / 100} gp short` : ''}`
+      : kupfer
+        ? 'Not booked: the party has no inventory'
+        : '',
+  ].filter(Boolean).join(' · ');
   const sitzung = tischSitzung(neuerStand.alle);
   const entry = await wurfEintragen(deps, taverne, {
     expr: wurf?.expr ?? '',
@@ -372,7 +395,7 @@ export async function tavernenwoche(
   });
   return {
     code: 200,
-    week: { tavern: { id: taverne.id, name: entityName(taverne) }, week: w, ...(event ? { event } : {}), conditions: tavern.conditions ?? [], entry },
+    week: { tavern: { id: taverne.id, name: entityName(taverne) }, week: w, ...(event ? { event } : {}), conditions: tavern.conditions ?? [], ...(booked ? { booked } : {}), entry },
   };
 }
 

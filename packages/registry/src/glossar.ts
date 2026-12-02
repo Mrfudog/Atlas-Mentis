@@ -1069,6 +1069,15 @@ const TYPES: AppTerm[] = [
     see: '/play/inspiration',
   },
   {
+    term: 'Left lying',
+    aliases: ['Coins not stowed', 'Unstowed coins', 'Left over'],
+    sort: 'app',
+    definition: 'Where items go that are still not stowed when the campaign’s stowing rule says time is up: into the party inventory, still not stowed (party, the default), or left behind at the session (floor). A setting of the Grid rule mechanic.',
+    effect: 'Money that arrives — a tavern’s weekly balance — lies in an inventory as coins not stowed until someone presses Stow, which puts it into the purse.',
+    translations: { de: 'Liegenbleiben' },
+    see: '/handbook#workflows',
+  },
+  {
     term: 'Downtime',
     aliases: ['Downtime activity', 'Downtime this week'],
     sort: 'app',

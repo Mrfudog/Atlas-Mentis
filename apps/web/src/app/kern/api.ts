@@ -245,6 +245,8 @@ export interface InventarLage {
   rules: 'grid' | 'weight' | 'slots';
   /** Wie lange Unverstautes liegen darf (T-140); fehlt es, beliebig lange. */
   stowing?: 'anytime' | 'bySessionEnd' | 'immediately';
+  /** Wohin Unverstautes dann geht (REQ-408): ins Gruppeninventar (Vorgabe) oder zu Boden. */
+  leftOver?: 'party' | 'floor';
   parties: {
     id: string;
     name: string;
@@ -406,6 +408,8 @@ export interface Tavernenwoche {
   week: TavernWeek;
   event?: { table: { id: string; name: string }; die: string; total: number; row: number; text: string };
   conditions: TavernCondition[];
+  /** Wohin die Bilanz ging (REQ-408): ins Gruppeninventar, als Münzen nicht verstaut. */
+  booked?: { inventory: { id: string; name: string }; copper: number; shortfall: number };
   entry: RollEntry;
 }
 
@@ -1969,7 +1973,7 @@ export class Api {
     return this.call(`/api/shops/${encodeURIComponent(shop)}/buy`, { method: 'POST', body: JSON.stringify({ actor, edge, qty, ...(item ? { item } : {}) }) });
   }
   /** Die Sitzung beenden (T-140): je nach Kampagne bleibt Unverstautes liegen. */
-  endSession(id: string): Promise<{ rule: string; left: { inventory: string; edge: string; item: string; qty: number }[] }> {
+  endSession(id: string): Promise<{ rule: string; leftOver?: 'party' | 'floor'; left: { inventory: string; edge: string; item: string; qty: number }[] }> {
     return this.call(`/api/sessions/${encodeURIComponent(id)}/end`, { method: 'POST', body: '{}' });
   }
   /** Liegengelassenes aufheben (T-140): in ein Inventar, das man schreibt. */

@@ -1839,7 +1839,7 @@ export const relations: Record<string, RelationDef> = {
   },
 
   /**
-   * **Eine Teilebene der Kampagne** (D106, REQ-409 vorgeschlagen): der
+   * **Eine Teilebene der Kampagne** (D106, REQ-409): der
    * Aufbau einer Runde (Arcs, Kapitel, Sitzungen, Szenen) und ihre Boards
    * liegen je in einer eigenen Ebene, die zu genau einer Kampagne gehört.
    * Die Kante steht an der Ebene, vorwärts; die Kampagne findet ihre

@@ -14,7 +14,7 @@ export const DASHBOARD_ZIELE: Record<PlayDashboardKey, { label: string; weg: str
 };
 
 /**
- * **Die Leiste von Play** (D106, REQ-409 vorgeschlagen): der Tisch und die
+ * **Die Leiste von Play** (D106, REQ-409): der Tisch und die
  * Dashboards, die die aufgeschalteten Ebenen der laufenden Kampagne
  * bringen (`Layer.play`). Steht auf jeder Seite, die zu Play gehört; der
  * Titel eines Reiters nennt die Ebenen, aus denen er kommt. Was keine

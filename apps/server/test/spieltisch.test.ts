@@ -1,5 +1,5 @@
 /**
- * **Der Spieltisch** (Auftrag der Leitung 01.12.2026, REQ-409 vorgeschlagen):
+ * **Der Spieltisch** (Auftrag der Leitung 01.12.2026, REQ-409):
  * `GET /api/play/table` — Sitzung mit Karte, Szene und Boards, eigene
  * Figuren, die Gruppe mit allen Mitgliedern und ihrem Inventar, was der
  * Gruppe gehört. Leitung und Spielerin nebeneinander; was verborgen ist,

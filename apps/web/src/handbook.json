@@ -502,8 +502,16 @@
             "4. Events as conditions: create a Condition (kind status) for each event that changes numbers, with effects on tavern values — tavern.drinks add -1, tavern.contentment add -1, tavern.income add 50 (percent), tavern.evenings add 1. Link it in its row of the tavern’s event table (“rolls on”) as [[…]]; rows without a link change nothing.",
             "5. Downtime: before the week, each player picks their character’s activity under Downtime this week; the GM can set any. Cook, serve or entertain works in the tavern one level above its best staff in that role, at least level 1, without wage.",
             "6. At the end of the week the GM presses Roll the week: a d20 on the event table. The conditions of the rolled row replace last week’s on the tavern, the balance is worked out with them, and balance, event and conditions go to the week log and the tavern’s rolls log. Tick “hidden from players” to tell the table later.",
-            "7. Nothing else is booked: pay the balance into the till, raise staff levels and set next week’s contentment yourself.",
+            "7. The balance is booked by the roll: it goes into the inventory of the party that owns the tavern (else the campaign’s party) as coins not stowed — open the chest and press Stow to put them into the purse. A loss is taken from the unstowed coins first, then from the purse. Raise staff levels and set next week’s contentment yourself.",
             "8. Below, Development shows every building of the street as a card: its stars, owner, bonus, and the next stage with gold, materials (what the party holds of them) and requirements. Develop opens the building to build."
+          ]
+        },
+        {
+          "heading": "Choosing what happens to items not stowed",
+          "text": [
+            "1. The campaign’s stowing rule (Rules & options) says when: any time, by the end of the session, or when the table moves on.",
+            "2. Where they go is a setting of the Grid mechanic (the rule layer Grid under Inventory): Left lying — party (the default) moves them into the party inventory, still not stowed; floor leaves them behind at the session, to be picked up again.",
+            "3. Open the Grid layer, + Add field › Left lying, choose. Without the Grid mechanic in play the default holds: the party inventory."
           ]
         },
         {

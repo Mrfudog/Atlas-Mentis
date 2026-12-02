@@ -205,6 +205,13 @@ const AKTIVITAETEN: { key: string; label: string }[] = [
                       @if (e.conditions.length) {
                         <span>This week: {{ namen(e.conditions) }}</span>
                       }
+                      @if (e.booked; as b) {
+                        <span class="gebucht">
+                          @if (b.copper > 0) { Put into } @else { Taken from }
+                          <a [routerLink]="['/artikel', b.inventory.id]">{{ b.inventory.name }}</a>@if (b.copper > 0) { , not stowed yet }
+                          @if (b.shortfall) { — {{ zahl(b.shortfall / 100) }} gp short }
+                        </span>
+                      }
                     </output>
                   }
                 </section>

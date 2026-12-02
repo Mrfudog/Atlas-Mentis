@@ -27,7 +27,8 @@ const artikel: Entity[] = [
     relations: [{ id: 'c~a', type: 'activates', to: 'ly_a', props: { order: 10 } }],
   },
   art('street', 'Place', 'Lantern Row'),
-  art('party', 'Party', 'Lantern Band', { Visibility: { audience: 'public' } }, [{ id: 'pa~1', type: 'partyOf', to: 'camp_a', props: {} }]),
+  art('party', 'Party', 'Lantern Band', { Visibility: { audience: 'public' } }, [{ id: 'pa~1', type: 'partyOf', to: 'camp_a', props: {} }, { id: 'pa~2', type: 'carries', to: 'inv_band', props: {} }]),
+  art('inv_band', 'Inventory', 'Band chest', { Inventory: { copper: 100 } }),
   art('pc_sela', 'PlayerCharacter', 'Sela', {}, [{ id: 'ps~1', type: 'memberOfParty', to: 'party', props: {} }]),
   art('pc_rook', 'PlayerCharacter', 'Rook', {}, [{ id: 'pr~1', type: 'memberOfParty', to: 'party', props: {} }]),
   art('cond_fest', 'Condition', 'Alley festival', { Condition: { kind: 'status' }, Effects: { effects: [{ id: 'inc', target: 'tavern.income', op: 'add', value: '50' }] } }),
@@ -88,7 +89,10 @@ describe('POST /api/taverns/:id/week (REQ-406)', () => {
     expect(w.event).toMatchObject({ table: { id: 'events', name: 'Week events' }, die: '1d4', text: 'Festival: [[cond_fest|Alley festival]]' });
     expect(w.event!.total).toBeGreaterThanOrEqual(1);
     expect(w.entry).toMatchObject({ label: 'Tavern week', subject: 'tavern', hidden: true, campaign: 'camp_a' });
-    expect(w.entry.note).toMatch(/^Balance \+52\.88 gp · 7 evenings, income \+75\.6 gp \(150 %\).*This week: Alley festival$/);
+    expect(w.entry.note).toMatch(/^Balance \+52\.88 gp · 7 evenings, income \+75\.6 gp \(150 %\).*This week: Alley festival · Booked to Band chest \(not stowed\)$/);
+    /* REQ-408: die Bilanz liegt als Münzen nicht verstaut im Gruppeninventar; der Beutel bleibt. */
+    expect(w.booked).toEqual({ inventory: { id: 'inv_band', name: 'Band chest' }, copper: 5288, shortfall: 0 });
+    expect((await t.repo.getEntity('inv_band'))!.components?.['Inventory']).toMatchObject({ copper: 100, unstowedCopper: 5288 });
     /* Der Zustand steht an der Taverne und gilt beim Lesen weiter. */
     expect((await t.repo.getEntity('tavern'))!.components?.['Tavern']).toMatchObject({ conditions: ['cond_fest'] });
     const u = await t.json<Uebersicht>('Mira', 'GET', '/api/places/street/holdings');

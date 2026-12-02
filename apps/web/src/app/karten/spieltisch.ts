@@ -13,7 +13,7 @@ import { Zug } from '../bogen/zug';
 
 /**
  * **Der Spieltisch unter der Karte** (Auftrag der Leitung 01.12.2026,
- * REQ-409 vorgeschlagen): was eine Sitzung am Tisch braucht, ohne Play zu
+ * REQ-409): was eine Sitzung am Tisch braucht, ohne Play zu
  * verlassen — die eigene Figur mit Bogen (Trefferpunkte, Plätze) und Zug
  * (Aktionen mit schnellen Würfen), die Gruppe mit allen Mitgliedern
  * (einklappbar, je die Kurzansicht), das Gruppeninventar, was der Gruppe

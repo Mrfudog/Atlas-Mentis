@@ -1,5 +1,5 @@
 /**
- * **Play als Sammlung der Dashboards** (D106, REQ-409 vorgeschlagen): was
+ * **Play als Sammlung der Dashboards** (D106, REQ-409): was
  * in der Leiste von Play steht, sagen die aufgeschalteten Ebenen
  * (`Layer.play`). Die Kampagne des Laufs hat ihre Teilebenen Aufbau und
  * Boards (Story, Maps, Boards); dazu schaltet die Verwaltung eine Ebene
