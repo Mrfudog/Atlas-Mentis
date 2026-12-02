@@ -595,6 +595,13 @@
             "Copy the address: search, sort and filters are in it, so whoever opens it sees the same list — each with only what they may see.",
             "From an overview, follow a count: under Campaign › Visibility the number of a group (a book or a group of books, then Items) opens the Compendium with exactly those articles; under Layers, “N articles” does the same for one layer, and under Maps ↗ beside a location or region opens the maps there."
           ]
+        },
+        {
+          "heading": "Making someone an admin",
+          "text": [
+            "Open Admin in the bar (only admins see it). Under Accounts, tick Admin in the row of the account — it is an admin at once; untick to take it away.",
+            "Disable signs an account out everywhere and keeps it from signing in; Enable lets it back. You cannot take your own admin right or disable yourself, and the last active admin stays: make another account admin first. Account changes lists who changed what and when."
+          ]
         }
       ]
     },

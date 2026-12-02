@@ -1063,6 +1063,26 @@ export class PgRepository implements Repository {
     await this.pool.query('delete from app_session where token_hash = $1', [tokenHash]);
   }
 
+  async lastSeen(): Promise<Map<string, string>> {
+    const { rows } = await this.pool.query<Row>('select user_id, max(seen_at) as seen from app_session group by user_id');
+    return new Map(rows.map((r) => [String(r['user_id']), new Date(r['seen'] as string).toISOString()]));
+  }
+
+  async migrationState(): Promise<{ count: number; latest: string | null; at: string | null }> {
+    const { rows } = await this.pool.query<Row>(
+      `select count(*)::int as n,
+              (select name from schema_migrations order by name desc limit 1) as latest,
+              (select max(run_at) from schema_migrations) as at
+         from schema_migrations`,
+    );
+    const r = rows[0] ?? {};
+    return {
+      count: Number(r['n'] ?? 0),
+      latest: (r['latest'] as string | null) ?? null,
+      at: r['at'] ? new Date(r['at'] as string).toISOString() : null,
+    };
+  }
+
   async dropSessionsOf(userId: string): Promise<number> {
     const { rowCount } = await this.pool.query('delete from app_session where user_id = $1', [
       userId,

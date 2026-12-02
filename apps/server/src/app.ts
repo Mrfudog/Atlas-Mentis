@@ -226,6 +226,7 @@ import { registerGeben, stueckWerkstatt } from './stueck.js';
 import { registerWegwerfen } from './wegwerfen.js';
 import { reservierteSperre, vorDemLoeschen } from './reservierung.js';
 import { eigeneEbenen, registerEbenenrechte } from './ebenenrechte.js';
+import { registerKontenverwaltung } from './kontenverwaltung.js';
 import { ausfuhrName, kampagnenAusfuhr } from './ausfuhr.js';
 import { inDieGruppe } from './gruppe.js';
 import { spielerEbenen, spielerEbeneVon, sorgeSpielerEbene } from './spielerebene.js';
@@ -1354,6 +1355,8 @@ export function buildApp({
 
   /* Einladungen, Kampagnen, Mitglieder und Konten: `verwaltung.ts` (W3). */
   registerVerwaltung(app, { repo, viewerOf });
+  /* Verwaltung › Konten und Installation (REQ-229): nur `is_admin`, die Routen prüfen selbst. */
+  registerKontenverwaltung(app, { repo, viewerOf, env: env ?? null, staticRoot });
   /* Eigene Ebenen und wer darin schreibt: `ebenenrechte.ts` (T-098). */
   registerEbenenrechte(app, { repo, viewerOf, schreibEbenen, zielEbenen, schreibZiele, kampagnenEbene, vorgabeEbene, schreibEbene });
 

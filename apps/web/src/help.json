@@ -705,6 +705,27 @@
     },
     {
       "routes": [
+        "admin"
+      ],
+      "title": "Admin — accounts and installation",
+      "sections": [
+        {
+          "heading": "Accounts",
+          "text": [
+            "Only admins of the installation see this page. Tick Admin to make an account an admin, untick to take it away; Disable signs the account out everywhere, Enable lets it back.",
+            "You cannot remove your own admin right or disable yourself, and the last active admin stays — make another account admin first. Account changes lists who changed what and when. Passwords are not shown or set here."
+          ]
+        },
+        {
+          "heading": "Installation",
+          "text": [
+            "Environment, the build the server delivers, how many database migrations ran and the latest one, and the running campaign — change it here like in the bar. Under Layer owners you add an owner to any layer; adding takes nobody away."
+          ]
+        }
+      ]
+    },
+    {
+      "routes": [
         "trash"
       ],
       "title": "Deleted — the trash",
