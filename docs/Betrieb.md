@@ -842,7 +842,10 @@ Weg, wie er am 02.12.2026 für Enhancements und Encounters auf dev lief:
 3. **Doppel zusammenführen statt anlegen:** fehlende Felder als
    Massenänderung `set` mit `values` je Artikel und `ifEmpty: true`
    (`POST /api/bulk`, erst `dryRun`) — mit Vorschau und Rückgängig in der
-   Werkbank. Was die Leitung am Bestand geändert hat, bleibt. Rechnet der
+   Werkbank. Was die Leitung am Bestand geändert hat, bleibt. Ohne
+   Verwaltungskonto (die Buchebenen schreibt nur sie) geht dasselbe als
+   Migration, die je Peg-Id nur leere Felder füllt (so 185 für die 87
+   Varianten von E-220). Rechnet der
    Importer für eine umgebaute Art eine andere Peg-Id als die Migration
    behielt, gehört das in `PEG_TYP` (`werkbank.ts`) — sonst kommt das
    Doppel beim nächsten Lauf wieder.
