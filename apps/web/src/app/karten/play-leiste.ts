@@ -10,6 +10,7 @@ export const DASHBOARD_ZIELE: Record<PlayDashboardKey, { label: string; weg: str
   boards: { label: 'Boards', weg: '/boards' },
   crafting: { label: 'Crafting', weg: '/crafting' },
   holdings: { label: 'Alley', weg: '/play/alley' },
+  inspiration: { label: 'Inspiration', weg: '/play/inspiration' },
 };
 
 /**

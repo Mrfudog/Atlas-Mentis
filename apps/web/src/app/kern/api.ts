@@ -574,7 +574,39 @@ export type HandwerkUebersicht =
     };
 
 /** Ein Dashboard, das Play zeigt, und die Ebenen, die es bringen (D106, `GET /api/play/dashboards`). */
-export type PlayDashboardKey = 'story' | 'maps' | 'boards' | 'crafting' | 'holdings';
+export type PlayDashboardKey = 'story' | 'maps' | 'boards' | 'crafting' | 'holdings' | 'inspiration';
+
+/** Inspiration nach Arcadia (REQ-407): was `GET /api/inspiration` liefert. */
+export interface InspirationTisch {
+  applies: boolean;
+  rules: { start: 'reset' | 'carry'; legendaryAction: boolean };
+  lead: boolean;
+  session?: { id: string; name: string } | null;
+  rule?: { id: string; name: string; text: string } | null;
+  characters: {
+    id: string;
+    name: string;
+    points: number;
+    potency: number;
+    cap: number;
+    offerTo: string | null;
+    offerToName: string | null;
+    legendaryUsed: boolean;
+    mine: boolean;
+  }[];
+  uses: {
+    key: string;
+    label: string;
+    takes: 'none' | 'action' | 'bonus action' | 'reaction';
+    short: string;
+    gmDecides?: boolean;
+    perLongRest?: boolean;
+    rule?: { id: string; name: string; text: string };
+  }[];
+  nat1: { roll: string; at: string; actor: { id: string; name?: string }; label: string | null; expr?: string; mine: boolean }[];
+  lastStart?: string | null;
+  log: { id: string; at: string; kind: string; text: string }[];
+}
 export interface PlayDashboards {
   campaign: { id: string; name: string } | null;
   dashboards: { key: PlayDashboardKey; layers: { id: string; name: string }[] }[];
@@ -2093,6 +2125,19 @@ export class Api {
 
   playDashboards(): Promise<PlayDashboards> {
     return this.call('/api/play/dashboards');
+  }
+
+  /** Inspiration nach Arcadia (REQ-407): Stand der Gruppe, Optionen, Vorschläge, Protokoll. */
+  inspiration(): Promise<InspirationTisch> {
+    return this.call('/api/inspiration');
+  }
+
+  /** Eine Buchung der Inspiration: `session-start`, `spend`, `offer`, `decide`, `nat1`, `award`. */
+  inspirationAction(
+    was: 'session-start' | 'spend' | 'offer' | 'decide' | 'nat1' | 'award',
+    body: Record<string, unknown> = {},
+  ): Promise<{ ok?: boolean; settled?: boolean; gained?: number }> {
+    return this.call(`/api/inspiration/${was}`, { method: 'POST', body: JSON.stringify(body) });
   }
 
   holdings(place: string): Promise<Besitzuebersicht> {
