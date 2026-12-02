@@ -20,6 +20,7 @@
 
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
+  TAVERN_CARD,
   BUILD_OPTION_RELATION,
   CONTROLS_RELATION,
   NEEDS_RELATION,
@@ -29,7 +30,12 @@ import {
   STAGE_RELATION,
   WORKS_AT_RELATION,
   buildingRows,
+  parseInline,
   staffOf,
+  tavernCondition,
+  tavernConditionIds,
+  type DowntimeEntry,
+  type TavernCondition,
   businessOf,
   inventoriesOf,
   partiesOf,
@@ -40,7 +46,6 @@ import {
   rollDice,
   rollTableOf,
   rowForRoll,
-  tableRole,
   tavernInputs,
   typeChain,
   type BuildingRow,
@@ -49,6 +54,7 @@ import {
   type RollEntry,
   type TavernAccount,
   type TavernWeek,
+  type validateEntity,
 } from '@nw/model';
 import { getRandomValues } from 'node:crypto';
 import type { User } from './auth.js';
@@ -67,8 +73,12 @@ interface Stand {
 
 type Sieb = (request: FastifyRequest, entities: Entity[], bestand?: Map<string, Entity>) => Promise<Entity[]>;
 
+type Schreiben = (entity: Entity) => Promise<{ stored: Entity } | { issues: ReturnType<typeof validateEntity> }>;
+
 export interface BesitzDeps {
   repo: Repository;
+  /** Für Wochenwurf und Downtime: geschrieben wird durch `validateEntity` (D112). */
+  schreibeGeprueft?: Schreiben;
   /** Für den Wochenwurf: der Eintrag geht an den Tisch (T-116). */
   feed?: ChangeFeed;
   viewerOf: (request: FastifyRequest) => Promise<User | null>;
@@ -147,8 +157,8 @@ function zieleVon(e: Entity, map: ReadonlyMap<string, Entity>): string[] {
  * Ort nicht sieht. Ein Durchlauf über den Bestand für die Gebäude, die
  * Karte und wer sie hält — nur für diese Route, nicht je Artikel (P4).
  */
-export async function besitzuebersicht(deps: Omit<BesitzDeps, 'viewerOf'>, request: FastifyRequest, id: string): Promise<Besitzuebersicht | null> {
-  const stand = await deps.roh();
+export async function besitzuebersicht(deps: Omit<BesitzDeps, 'viewerOf'>, request: FastifyRequest, id: string, vorgabe?: Stand): Promise<Besitzuebersicht | null> {
+  const stand = vorgabe ?? (await deps.roh());
   const ort = stand.map.get(id);
   const registry = await deps.repo.getRegistry();
   if (!ort || !istOrt(registry, ort)) return null;
@@ -158,8 +168,11 @@ export async function besitzuebersicht(deps: Omit<BesitzDeps, 'viewerOf'>, reque
   const haelt = new Map<string, Entity[]>();
   /* Wer in den Gebäuden arbeitet (`worksAt`, Play › Alley) — im selben Durchlauf. */
   const leute = new Set<Entity>();
+  /* Wer in welcher Gruppe ist (`memberOfParty`) — für die Downtime der Figuren (D112). */
+  const mitglieder = new Map<string, Entity[]>();
   for (const e of stand.alle) {
     for (const r of e.relations ?? []) {
+      if (r.type === 'memberOfParty') mitglieder.set(r.to, [...(mitglieder.get(r.to) ?? []), e]);
       if (r.type === 'mapOf' && r.to === id && typeChain(registry, primaryInterface(e)).includes(MAP)) karten.push(e);
       if (r.type === CONTROLS_RELATION && gebaeudeIds.has(r.to)) haelt.set(r.to, [...(haelt.get(r.to) ?? []), e]);
       if (r.type === WORKS_AT_RELATION && gebaeudeIds.has(r.to)) leute.add(e);
@@ -187,7 +200,10 @@ export async function besitzuebersicht(deps: Omit<BesitzDeps, 'viewerOf'>, reque
     }
   }
   if (gruppe) ziele.add(gruppe.id);
-  const kandidaten = [ort, ...gebaeude, ...karten, ...leute, ...[...ziele].map((z) => stand.map.get(z)).filter((x): x is Entity => !!x)];
+  /* Die Zustände dieser Woche an den Tavernen und die Figuren der Gruppe (D112). */
+  for (const g of gebaeude) for (const c of tavernConditionIds(g)) ziele.add(c);
+  const figuren = gruppe ? (mitglieder.get(gruppe.id) ?? []).filter((m) => typeChain(registry, primaryInterface(m)).includes('PlayerCharacter')) : [];
+  const kandidaten = [ort, ...gebaeude, ...karten, ...leute, ...figuren, ...[...ziele].map((z) => stand.map.get(z)).filter((x): x is Entity => !!x)];
   /* Ein Sieb für alles (P1). */
   const sichtbar = new Map((await deps.sieve(request, kandidaten, stand.map)).map((x) => [x.id, x]));
   const gesehen = sichtbar.get(id);
@@ -197,7 +213,31 @@ export async function besitzuebersicht(deps: Omit<BesitzDeps, 'viewerOf'>, reque
   const halter = new Map([...haelt].map(([g, fs]) => [g, fs.map((f) => sichtbar.get(f.id)).filter((x): x is Entity => !!x)]));
   const sichtbareLeute = [...leute].map((l) => sichtbar.get(l.id)).filter((x): x is Entity => !!x);
   const personal = new Map(sichtbareGebaeude.map((g) => [g.id, staffOf(g.id, sichtbareLeute, entityName)]));
-  const { rows, alley } = buildingRows(gesehen, sichtbareGebaeude, get, entityName, halter, personal);
+  const downtime: DowntimeEntry[] = figuren
+    .map((f) => sichtbar.get(f.id))
+    .filter((x): x is Entity => !!x)
+    .map((f) => {
+      const k = (f.components?.['PlayerCharacter'] ?? {}) as { downtime?: unknown; downtimeNote?: unknown };
+      return {
+        id: f.id,
+        name: entityName(f),
+        ...(typeof k.downtime === 'string' && k.downtime ? { activity: k.downtime } : {}),
+        ...(typeof k.downtimeNote === 'string' && k.downtimeNote.trim() ? { note: k.downtimeNote.trim() } : {}),
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const extras = new Map(
+    sichtbareGebaeude
+      .filter((g) => tavernInputs(g))
+      .map((g) => [
+        g.id,
+        {
+          conditions: tavernConditionIds(g).map((c) => sichtbar.get(c)).filter((x): x is Entity => !!x).map((c) => tavernCondition(c, entityName)),
+          downtime,
+        },
+      ]),
+  );
+  const { rows, alley } = buildingRows(gesehen, sichtbareGebaeude, get, entityName, halter, personal, extras);
   const karte = karten.map((k) => sichtbar.get(k.id)).find((x): x is Entity => !!x);
   const sichtbareGruppe = gruppe ? sichtbar.get(gruppe.id) : undefined;
   const sichtbareInventare = inventare.filter((i) => sichtbar.has(i));
@@ -218,14 +258,21 @@ export async function besitzuebersicht(deps: Omit<BesitzDeps, 'viewerOf'>, reque
  * Strasse, in der sie liegt (die Gebäude ihres `partOf`-Orts). Leer, wo
  * der Artikel keine Taverne ist.
  */
-export async function tavernBezug(deps: Omit<BesitzDeps, 'viewerOf'>, request: FastifyRequest, e: Entity, map: Map<string, Entity>): Promise<{ tavern?: TavernAccount }> {
+export async function tavernBezug(
+  deps: Omit<BesitzDeps, 'viewerOf'>,
+  request: FastifyRequest,
+  e: Entity,
+  map: Map<string, Entity>,
+  /** Ein Stand, der schon weiter ist als der zwischengespeicherte (nach dem Schreiben im Wochenwurf). */
+  vorgabe?: Stand,
+): Promise<{ tavern?: TavernAccount }> {
   if (!tavernInputs(e)) return {};
   const strasse = (e.relations ?? []).find((r) => r.type === 'partOf' && map.has(r.to))?.to;
   if (!strasse) {
     const { rows } = buildingRows(e, [e], () => undefined, entityName);
     return rows[0]?.tavern ? { tavern: rows[0].tavern } : {};
   }
-  const u = await besitzuebersicht(deps, request, strasse);
+  const u = await besitzuebersicht(deps, request, strasse, vorgabe);
   const zeile = u?.rows.find((r) => r.id === e.id);
   if (zeile?.tavern) return { tavern: zeile.tavern };
   /* Die Strasse ist nicht zu sehen: der Abend ohne Gasse. */
@@ -239,6 +286,8 @@ export interface Tavernenwoche {
   week: TavernWeek;
   /** Das Ereignis der Woche, wenn die Taverne eine Tabelle hat (`tableFor`), die der Würfelnde sieht. */
   event?: { table: { id: string; name: string }; die: string; total: number; row: number; text: string };
+  /** Die Zustände der Taverne, die diese Woche gelten (D112). */
+  conditions: TavernCondition[];
   entry: RollEntry;
 }
 
@@ -260,7 +309,7 @@ function gold(n: number): string {
  * und die Stufen der Angestellten trägt die Leitung nach (Rückfrage R1).
  */
 export async function tavernenwoche(
-  deps: Omit<BesitzDeps, 'viewerOf'> & { feed: ChangeFeed },
+  deps: Omit<BesitzDeps, 'viewerOf'> & { feed: ChangeFeed; schreibeGeprueft: Schreiben },
   request: FastifyRequest,
   user: User,
   id: string,
@@ -270,34 +319,46 @@ export async function tavernenwoche(
   const registry = await deps.repo.getRegistry();
   const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
   const kid = kampagne?.id ?? null;
-  const rolle = kid ? tableRole({ roles: user.roles ?? {} }, kid) : null;
-  const leitet = leitetTisch(user, kid);
-  if (!leitet && rolle !== 'player') return { code: 403, error: 'Only who plays or runs this campaign rolls its tavern week. Ask the GM for a role at the table.' };
+  /* Antwort der Leitung (02.12.2026, R5): die Woche würfelt die Leitung. */
+  if (!leitetTisch(user, kid)) return { code: 403, error: 'Only the GM rolls the tavern week. The GM rolls it at the end of the week; you see the result here and in the week log.' };
   const roh = stand.map.get(id);
   if (!roh || !tavernInputs(roh)) return { code: 404, error: 'There is no such tavern — or not one you may see. Open a tavern of your campaign.' };
-  const { tavern } = await tavernBezug(deps, request, roh, stand.map);
-  if (!tavern?.balance) return { code: 404, error: 'There is no such tavern — or not one you may see. Open a tavern of your campaign.' };
-  if (body.hidden === true && !leitet) return { code: 403, error: 'Only the GM rolls hidden. Roll openly, or ask the GM.' };
-  /* Das Ereignis: die erste Tabelle der Taverne, die der Würfelnde sieht. */
+  /* Das Ereignis (R1: nur der W20): die erste Tabelle der Taverne, die die Leitung sieht. */
   const tabellen = (roh.relations ?? []).filter((r) => r.type === 'tableFor').map((r) => stand.map.get(r.to)).filter((x): x is Entity => !!x);
   const sichtbar = tabellen.length ? await deps.sieve(request, tabellen, stand.map) : [];
   const tabelle = sichtbar.map((t) => ({ t, rt: rollTableOf(t) })).find((x) => x.rt);
-  const w = tavern.balance;
   let event: Tavernenwoche['event'];
+  let neuerStand = stand;
   const wurf = tabelle ? rollDice(tabelle.rt!.die, zufall) : null;
   if (tabelle && wurf) {
     const zeile = rowForRoll(tabelle.rt!, wurf.total);
     const z = tabelle.rt!.rows[zeile];
     const text = z ? (z.cells.length > 1 ? z.cells.slice(tabelle.rt!.counted ? 0 : 1).filter(Boolean).join(': ') : z.cells[0] ?? '') : '';
+    /* R3: das Ereignis wird zum Zustand der Taverne für diese Woche — die
+       Zustände, auf die die Zeile verweist ([[condition-0012|Fest]]),
+       ersetzen die der letzten Woche. Eine Zeile ohne Zustand leert sie. */
+    const zustaende = zustaendeDerZeile(z?.cells ?? [], stand, registry);
+    const t = roh.components?.[TAVERN_CARD] as Record<string, unknown> | undefined;
+    const w = await deps.schreibeGeprueft({ ...roh, components: { ...roh.components, [TAVERN_CARD]: { ...(t ?? {}), conditions: zustaende } } });
+    if ('issues' in w) return { code: 422, error: `The week's conditions could not be set on the tavern: ${w.issues.map((i) => i.message ?? i.code).join('; ')}. Check that the event row links conditions.` };
+    /* Der Bestand ist je Anfrage zwischengespeichert: mit dem geschriebenen
+       Artikel weiterrechnen, nicht neu lesen. */
+    const map = new Map(stand.map).set(id, w.stored);
+    neuerStand = { alle: stand.alle.map((e) => (e.id === id ? w.stored : e)), map };
     event = { table: { id: tabelle.t.id, name: entityName(tabelle.t) }, die: wurf.expr, total: wurf.total, row: zeile, text };
   }
+  const taverne = neuerStand.map.get(id) ?? roh;
+  const { tavern } = await tavernBezug(deps, request, taverne, neuerStand.map, neuerStand);
+  if (!tavern?.balance) return { code: 404, error: 'There is no such tavern — or not one you may see. Open a tavern of your campaign.' };
+  const w = tavern.balance;
   const note = [
     `Balance ${gold(w.balance)}`,
-    `${w.evenings} evenings, income ${gold(w.income)}, supplies ${gold(-w.supplies)}, wages ${gold(-w.wages)}, licences ${gold(-w.license)}`,
+    `${w.evenings} evenings, income ${gold(w.income)}${w.incomePct !== undefined ? ` (${w.incomePct} %)` : ''}, supplies ${gold(-w.supplies)}, wages ${gold(-w.wages)}, licences ${gold(-w.license)}`,
     ...(event ? [`Event ${event.total}: ${event.text || '—'}`] : []),
+    ...(tavern.conditions?.length ? [`This week: ${tavern.conditions.map((c) => c.name).join(', ')}`] : []),
   ].join(' · ');
-  const sitzung = tischSitzung(stand.alle);
-  const entry = await wurfEintragen(deps, roh, {
+  const sitzung = tischSitzung(neuerStand.alle);
+  const entry = await wurfEintragen(deps, taverne, {
     expr: wurf?.expr ?? '',
     total: wurf ? wurf.total : w.balance,
     rolls: wurf?.rolls ?? [],
@@ -309,17 +370,80 @@ export async function tavernenwoche(
     session: sitzung?.id ?? null,
     ...(body.hidden === true ? { hidden: true as const } : {}),
   });
-  return { code: 200, week: { tavern: { id: roh.id, name: entityName(roh) }, week: w, ...(event ? { event } : {}), entry } };
+  return {
+    code: 200,
+    week: { tavern: { id: taverne.id, name: entityName(taverne) }, week: w, ...(event ? { event } : {}), conditions: tavern.conditions ?? [], entry },
+  };
+}
+
+/**
+ * Die Zustände, auf die eine Tabellenzeile verweist (D112): jeder
+ * `[[Verweis]]` in ihren Zellen, der eine Nummer (`Identity.id`) oder Id
+ * eines `Condition`-Artikels nennt. Ein Durchlauf nur für diesen Wurf.
+ */
+function zustaendeDerZeile(cells: readonly string[], stand: Stand, registry: Awaited<ReturnType<Repository['getRegistry']>>): string[] {
+  const ziele = new Set<string>();
+  for (const c of cells) for (const seg of parseInline(c)) if (seg.kind === 'link') ziele.add(seg.target);
+  if (!ziele.size) return [];
+  const raus: string[] = [];
+  for (const e of stand.alle) {
+    const nummer = String((e.components?.['Identity'] as { id?: unknown } | undefined)?.id ?? '');
+    if (!ziele.has(e.id) && !(nummer && ziele.has(nummer))) continue;
+    if (typeChain(registry, primaryInterface(e)).includes('Condition') && !raus.includes(e.id)) raus.push(e.id);
+  }
+  return raus;
+}
+
+/**
+ * **Downtime setzen** (D112): was eine Figur diese Woche tut. Die eigene
+ * Figur setzt ihre Spielerin, jede Figur die Leitung; geschrieben wird
+ * durch `validateEntity` (`schreibeGeprueft`).
+ */
+export async function downtimeSetzen(
+  deps: Omit<BesitzDeps, 'viewerOf'> & { schreibeGeprueft: Schreiben },
+  request: FastifyRequest,
+  user: User,
+  id: string,
+  body: { activity?: unknown; note?: unknown },
+): Promise<{ code: number; error?: string; entity?: Entity }> {
+  const stand = await deps.roh();
+  const registry = await deps.repo.getRegistry();
+  const roh = stand.map.get(id);
+  const [gesehen] = roh ? await deps.sieve(request, [roh], stand.map) : [];
+  if (!roh || !gesehen || !typeChain(registry, primaryInterface(roh)).includes('PlayerCharacter'))
+    return { code: 404, error: 'There is no such character — or not one you may see. Choose a player character of your party.' };
+  const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
+  const eigen = (user.actorIds ?? []).includes(id);
+  if (!eigen && !leitetTisch(user, kampagne?.id ?? null)) return { code: 403, error: 'You set the downtime of your own character only. Ask its player or the GM.' };
+  const activity = typeof body.activity === 'string' ? body.activity.trim() : '';
+  const note = typeof body.note === 'string' ? body.note.trim().slice(0, 300) : '';
+  const k = { ...((roh.components?.['PlayerCharacter'] as Record<string, unknown> | undefined) ?? {}) };
+  if (activity) k['downtime'] = activity;
+  else delete k['downtime'];
+  if (note) k['downtimeNote'] = note;
+  else delete k['downtimeNote'];
+  const w = await deps.schreibeGeprueft({ ...roh, components: { ...roh.components, PlayerCharacter: k } });
+  if ('issues' in w) return { code: 422, error: `This downtime is not one the character can take: ${w.issues.map((i) => i.message ?? i.code).join('; ')}. Choose one from the list.` };
+  return { code: 200, entity: w.stored };
 }
 
 export function registerBesitz(app: FastifyInstance, deps: BesitzDeps): void {
   app.post<{ Params: { id: string }; Body: { hidden?: unknown } | null }>('/api/taverns/:id/week', async (request, reply) => {
     const user = await deps.viewerOf(request);
     if (!user) return reply.code(401).send({ error: 'Sign in first.' });
-    if (!deps.feed) return reply.code(503).send({ error: 'Rolling is not available here.' });
-    const r = await tavernenwoche({ ...deps, feed: deps.feed }, request, user, request.params.id, request.body ?? {});
+    if (!deps.feed || !deps.schreibeGeprueft) return reply.code(503).send({ error: 'Rolling is not available here.' });
+    const r = await tavernenwoche({ ...deps, feed: deps.feed, schreibeGeprueft: deps.schreibeGeprueft }, request, user, request.params.id, request.body ?? {});
     if (r.error) return reply.code(r.code).send({ error: r.error });
     return reply.send(r.week);
+  });
+
+  app.put<{ Params: { id: string }; Body: { activity?: unknown; note?: unknown } | null }>('/api/characters/:id/downtime', async (request, reply) => {
+    const user = await deps.viewerOf(request);
+    if (!user) return reply.code(401).send({ error: 'Sign in first.' });
+    if (!deps.schreibeGeprueft) return reply.code(503).send({ error: 'Downtime cannot be set here.' });
+    const r = await downtimeSetzen({ ...deps, schreibeGeprueft: deps.schreibeGeprueft }, request, user, request.params.id, request.body ?? {});
+    if (r.error) return reply.code(r.code).send({ error: r.error });
+    return reply.send({ id: r.entity!.id, downtime: (r.entity!.components?.['PlayerCharacter'] as { downtime?: string } | undefined)?.downtime ?? null });
   });
 
   app.get<{ Params: { id: string } }>('/api/places/:id/holdings', async (request, reply) => {

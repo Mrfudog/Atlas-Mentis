@@ -3683,6 +3683,24 @@ wurde, und ein eigener Wochenstand wäre eine zweite Wahrheit. Gebucht
 wird nichts: ob die Bilanz in die Kasse geht und wer eine Stufe steigt,
 entscheidet die Leitung.
 
+### Ein Ereignis der Woche ist ein Zustand der Taverne (D112)
+
+Die Ereignistabelle der Taverne sagt in Worten, was eine Woche bringt:
+„Lieferung bleibt aus: Getränke −1", „Fest: Einnahmen × 1,5". Damit der
+Wurf die Zahlen ändert, ohne dass jemand Text auswertet, ist ein
+Ereignis, das rechnet, ein **Zustand** — derselbe `Condition`-Artikel mit
+Wirkungen, den eine Kreatur trägt, nur mit Zielen an der Taverne
+(`tavern.drinks`, `tavern.income`). Die Zeile verlinkt ihn, der Wurf der
+Leitung setzt ihn an die Taverne, und er gilt, bis die nächste Woche
+gewürfelt wird. Ein zweites Wirkungssystem nur für Tavernen wäre die
+zweite Stelle, an der „was ändert diese Zahl" steht.
+
+**Downtime** steht an der Figur, nicht an der Taverne: was eine Figur
+diese Woche tut, setzt ihre Spielerin, und die Taverne gehört der
+Leitung. Wer kocht, bedient oder unterhält, zählt wie eine Angestellte
+eine Stufe besser als die beste in dieser Funktion — die Regel der
+Tavernenwoche — und bekommt keinen Lohn.
+
 ### Rezepte lernen ist eine Ebene, beibringen ist Wissen (D108)
 
 „Gewöhnliche Rezepte kennt man, den Rest bringt die Leitung bei" ist eine

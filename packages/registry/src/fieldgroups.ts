@@ -2083,6 +2083,18 @@ export const fieldGroups = {
            Eingetippt wäre sie die dritte Stelle neben den Kanten und nach der
            ersten Stufe falsch. Ohne Klasse keine Stufe. */
         level: { type: 'number', title: 'Level', derived: 'sum(hasClass.level)' },
+        /* **Was die Figur diese Woche tut** (Downtime, D112): eine
+           Tätigkeit je Woche. Kochen, Bedienen und Unterhalten arbeiten in
+           der Taverne der Gruppe — eine Stufe besser als die beste
+           Angestellte, ohne Lohn. Die Liste hat einen Nutzer, also steht sie
+           hier. */
+        downtime: {
+          type: 'string',
+          title: 'Downtime this week',
+          enum: ['cook', 'serve', 'entertain', 'craft', 'build', 'suppliers', 'rumours', 'reputation', 'training', 'other'],
+          description: 'One activity a week. Cook, serve or entertain work in the party’s tavern — one level better than its best staff in that role, at least 1, without wage.',
+        },
+        downtimeNote: { type: 'string', title: 'Downtime note', description: 'What exactly — the recipe being crafted, the rumour sought, the training.' },
         /* The 5e proficiency bonus follows from the level, so it is computed
            on read (D8) and never stored — truncated, like every derived value.
            Es liest die Kanten selbst: eine Rechnung sieht gespeicherte
@@ -3309,6 +3321,16 @@ export const fieldGroups = {
           default: 1,
           title: 'Licences per week (gp)',
           description: 'What the guild licences cost each week, in gold. Subtracted in the weekly balance.',
+        },
+        /* **Die Zustände dieser Woche** (D112): wie `Vitals.conditions` an
+           einer Kreatur, die Ids von `Condition`-Artikeln, deren Wirkungen
+           auf `tavern.*` zielen. „Roll the week" setzt sie aus der Zeile der
+           Ereignistabelle; die Leitung darf sie auch von Hand setzen. */
+        conditions: {
+          type: 'array', format: 'link', title: 'Conditions this week',
+          items: { type: 'string' },
+          target: { interfaces: ['Condition'] },
+          description: 'What holds for the tavern this week — conditions whose effects target tavern values (tavern.drinks add -1, tavern.income add 50). Rolling the week sets them from the event row.',
         },
       },
     },

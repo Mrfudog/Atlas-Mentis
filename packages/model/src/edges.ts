@@ -362,8 +362,8 @@ export const EDGE_READERS: readonly EdgeReader[] = [
       [M + 'holdings.ts']: ['carries', 'controls', 'holds', 'ownedBy', 'partOf', 'shopkeeper', 'worksAt'],
       /* Abzeichen je Marker der Karte, Vorschlag, Bestätigung und Ausbau. */
       [S + 'ausbau.ts']: ['buildOption', 'hasStage', 'marker'],
-      /* Play › Alley (REQ-406): wer arbeitet (`worksAt`), worauf die Woche würfelt (`tableFor`). */
-      [S + 'besitz.ts']: ['buildOption', 'carries', 'controls', 'hasStage', 'holds', 'instanceOf', 'mapOf', 'needs', 'ownedBy', 'partOf', 'requires', 'shopkeeper', 'tableFor', 'worksAt'],
+      /* Play › Alley (REQ-406): wer arbeitet (`worksAt`), worauf die Woche würfelt (`tableFor`); D112: wer in der Gruppe Downtime hat (`memberOfParty`). */
+      [S + 'besitz.ts']: ['buildOption', 'carries', 'controls', 'hasStage', 'holds', 'instanceOf', 'mapOf', 'memberOfParty', 'needs', 'ownedBy', 'partOf', 'requires', 'shopkeeper', 'tableFor', 'worksAt'],
     },
   },
   {
