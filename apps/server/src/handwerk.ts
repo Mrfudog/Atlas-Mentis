@@ -101,6 +101,7 @@ import {
   isRawMaterial,
   recipeHours,
   resolvedStack,
+  introExcerpt,
   partiesOf as gruppenDerKampagne,
   workshopTrades,
   type BoardHolding,
@@ -1003,7 +1004,8 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
       if (!intro && !text(ebene) && !regeln.length) continue;
       konzept.push({
         layer: { id: ebene.id, name: entityName(ebene) },
-        text: text(intro) || text(ebene),
+        /* Eine kurze Einführung (Handwerk 4); das Ganze liest man im Buch (`/read/:layer`). */
+        text: introExcerpt(text(intro) || text(ebene), intro ? entityName(intro).replace(/^.*:\s*/, '') : ''),
         ...(intro ? { intro: { id: intro.id, name: entityName(intro) } } : {}),
         rules: regeln.filter((r) => r !== intro).map((r) => ({ id: r.id, name: entityName(r) })),
       });

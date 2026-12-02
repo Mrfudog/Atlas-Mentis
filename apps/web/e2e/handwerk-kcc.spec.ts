@@ -10,7 +10,19 @@ import { test, expect } from './hilfen';
 test('crafting 3b: concept first, a trade explains itself, a building stage is one of its recipes', async ({ leitung, spielerin, api, lauf, eindeutig }) => {
   const fertig = { 'Status.status': 'ready' };
   /* Die Kampagnenebene bringt Crafting nach Play — und damit ihre Einleitung. */
-  await api.setzen('leitung', lauf.campaign.layer, { Layer: { play: ['crafting'] } });
+  /* desktop und phone teilen die Testkampagne: nur setzen, wenn es fehlt, und bei 409 neu lesen. */
+  const ctx = await api.als('leitung');
+  for (let versuch = 0; versuch < 5; versuch++) {
+    const ebene = (await (await ctx.get(`/api/entities/${lauf.campaign.layer}`)).json()) as { components: Record<string, Record<string, unknown>>; refs?: unknown };
+    const play = (ebene.components['Layer']?.['play'] as string[] | undefined) ?? [];
+    if (play.includes('crafting')) break;
+    delete ebene.refs;
+    const res = await ctx.put(`/api/entities/${lauf.campaign.layer}`, {
+      data: { ...ebene, components: { ...ebene.components, Layer: { ...ebene.components['Layer'], play: [...play, 'crafting'] } } },
+    });
+    if (res.ok()) break;
+    if (res.status() !== 409) throw new Error(`Kampagnenebene: ${res.status()} ${await res.text()}`);
+  }
   const intro = await api.anlegen('leitung', 'Rule', eindeutig('Crafting: Introduction'), {
     fields: { ...fertig, 'Description.description': 'Gather materials, then make things at a workbench.' },
   });
@@ -34,7 +46,11 @@ test('crafting 3b: concept first, a trade explains itself, a building stage is o
     await seite.goto('/crafting');
     const konzept = seite.getByRole('region', { name: /^How crafting works/ });
     await expect(konzept.first()).toContainText('Gather materials, then make things at a workbench.');
-    await expect(konzept.first().getByRole('link', { name: intro.name })).toBeVisible();
+    /* desktop und phone legen je eine Einleitung in dieselbe Testkampagne — die Seite zeigt eine davon. */
+    await expect(konzept.first().getByRole('link', { name: 'Read the full introduction' })).toHaveAttribute('href', /^\/artikel\/e_/);
+    void intro;
+    /* Ins Buch (Handwerk 4): die Leseansicht der Ebene. */
+    await expect(konzept.first().getByRole('link', { name: 'Open the book' })).toHaveAttribute('href', `/read/${lauf.campaign.layer}`);
 
     /* Der Beruf für sich: wie er funktioniert, und seine Rezepte samt Ausbaustufe. */
     await seite.goto(`/artikel/${beruf.id}`);

@@ -76,11 +76,20 @@ const MATERIAL_FORM: PlainQueryForm<keyof MaterialQuery> = { keys: ['text', 'rar
           <section class="konzept" [attr.aria-label]="'How crafting works: ' + k.layer.name">
             <details open>
               <summary><h2>How crafting works <small>{{ k.layer.name }}</small></h2></summary>
-              @if (k.text) { <nw-text [text]="k.text" /> }
-              <p class="weiter">
-                @if (k.intro; as i) { <a [routerLink]="['/artikel', i.id]">{{ i.name }}</a> }
-                @for (r of k.rules; track r.id) { <a [routerLink]="['/artikel', r.id]" [nwQuick]="r.id">{{ r.name }}</a> }
+              <!-- Eine kurze Einführung, dann ins Buch (Handwerk 4): die Leseansicht der Ebene mit Kapiteln und Inhaltsverzeichnis. -->
+              @if (k.text) { <div class="einfuehrung"><nw-text [text]="k.text" /></div> }
+              <p class="buch">
+                <a class="knopf" [routerLink]="['/read', k.layer.id]">Open the book</a>
+                @if (k.intro; as i) { <a [routerLink]="['/artikel', i.id]">Read the full introduction</a> }
               </p>
+              @if (k.rules.length) {
+                <details class="kapitel">
+                  <summary>All {{ k.rules.length }} chapters of {{ k.layer.name }}</summary>
+                  <p class="weiter">
+                    @for (r of k.rules; track r.id) { <a [routerLink]="['/artikel', r.id]" [nwQuick]="r.id">{{ r.name }}</a> }
+                  </p>
+                </details>
+              }
             </details>
           </section>
         }
@@ -408,6 +417,10 @@ const MATERIAL_FORM: PlainQueryForm<keyof MaterialQuery> = { keys: ['text', 'rar
     .konzept summary h2 { display: inline; border: none; }
     .konzept summary small { font-size: .6em; color: var(--dim); font-weight: normal; }
     .konzept .weiter { display: flex; flex-wrap: wrap; gap: .2rem .9rem; font-size: .9em; }
+    .konzept .einfuehrung { max-width: 46rem; font-size: 1.05em; line-height: 1.55; }
+    .konzept .buch { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
+    .konzept .knopf { padding: .3rem .8rem; border: 1px solid var(--accent); border-radius: 4px; background: var(--accent); color: var(--accent-ink); text-decoration: none; }
+    .konzept .kapitel summary { cursor: pointer; color: var(--dim); font-size: .9em; }
     .marke { margin-right: .4rem; color: var(--dim); }
     .reiter { display: flex; gap: .2rem; margin: 1rem 0 0; border-bottom: 1px solid var(--line); }
     .reiter a { padding: .35rem .8rem; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; color: var(--ink); text-decoration: none; }
