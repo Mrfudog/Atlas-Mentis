@@ -11,7 +11,7 @@
  */
 
 import { Injectable, signal } from '@angular/core';
-import type { AbilityMethod, BuildingRow, StockEntry, TavernAccount, TavernWeek, FollowerContext, DefaultShape, ShapeGroup, ShapeItem, Audience, AudienceSource, LayerRelease, TransformStep, VisibilityRule, AssetMeta, Entity, EquipmentMethod, GlossaryEntry, GoldRoll, HitPointRule, AlignIssue, ChildGrid, LiftedGroup, PlacementSuggestion, MapLink, MapLinkDefaults, MapLinkShow, MapRules, MapToolGroup, MarkerView, PassageRules, Purchase, Registry, RegistryUsage, Relation, RollEntry, PlanStep, PlanTerrain, PlanTile, RolledScores, RuleSortState, StructureGraph, TokenLook, TrackerOp, TrackerView, TurnPlan, TurnPlanner, ZoneRuleSummary } from '@nw/model';
+import type { AbilityMethod, BuildingRow, StockEntry, TavernAccount, TavernCondition, TavernWeek, FollowerContext, DefaultShape, ShapeGroup, ShapeItem, Audience, AudienceSource, LayerRelease, TransformStep, VisibilityRule, AssetMeta, Entity, EquipmentMethod, GlossaryEntry, GoldRoll, HitPointRule, AlignIssue, ChildGrid, LiftedGroup, PlacementSuggestion, MapLink, MapLinkDefaults, MapLinkShow, MapRules, MapToolGroup, MarkerView, PassageRules, Purchase, Registry, RegistryUsage, Relation, RollEntry, PlanStep, PlanTerrain, PlanTile, RolledScores, RuleSortState, StructureGraph, TokenLook, TrackerOp, TrackerView, TurnPlan, TurnPlanner, ZoneRuleSummary } from '@nw/model';
 
 export class ApiError extends Error {
   constructor(
@@ -405,6 +405,7 @@ export interface Tavernenwoche {
   tavern: { id: string; name: string };
   week: TavernWeek;
   event?: { table: { id: string; name: string }; die: string; total: number; row: number; text: string };
+  conditions: TavernCondition[];
   entry: RollEntry;
 }
 
@@ -2097,6 +2098,11 @@ export class Api {
 
   holdings(place: string): Promise<Besitzuebersicht> {
     return this.call(`/api/places/${encodeURIComponent(place)}/holdings`);
+  }
+
+  /** **Downtime setzen** (D112): was die Figur diese Woche tut; leer nimmt sie weg. */
+  setDowntime(character: string, activity: string, note?: string): Promise<{ id: string; downtime: string | null }> {
+    return this.call(`/api/characters/${encodeURIComponent(character)}/downtime`, { method: 'PUT', body: JSON.stringify({ activity, ...(note ? { note } : {}) }) });
   }
 
   /** **Die Woche der Taverne würfeln** (REQ-406): Bilanz und Ereignis, ein Eintrag im Log der Taverne. */
