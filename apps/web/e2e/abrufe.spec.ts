@@ -35,7 +35,8 @@ test('a statblock asks for all its proficiencies in one request', async ({ leitu
     namen.push(s.name);
   }
   const sb = await api.anlegen('leitung', 'Statblock', eindeutig('Polyglot'), {
-    fields: { 'Proficiencies.proficient': namen, 'Status.status': 'ready' },
+    /* Statblocks sind Spielenden verborgen (REQ-405, SV-1 b); dieser ist freigegeben, damit beide dieselbe Seite laden. */
+    fields: { 'Proficiencies.proficient': namen, 'Status.status': 'ready', 'Visibility.audience': 'public' },
   });
 
   for (const seite of [leitung, spielerin]) {
