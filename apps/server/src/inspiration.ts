@@ -34,7 +34,9 @@ import {
   entityName,
   gainPoints,
   inspirationApplies,
-  inspirationCap,
+  campaignsOf,
+  capFor,
+  primaryInterface,
   inspirationEventText,
   inspirationRulesOf,
   inspirationStateOf,
@@ -50,12 +52,14 @@ import {
   type Entity,
   type InspirationEvent,
   type InspirationPatch,
+  type InspirationRules,
   type InspirationRefusal,
   type InspirationState,
   type RollPayload,
   type validateEntity,
 } from '@nw/model';
 import type { User } from './auth.js';
+import type { ChangeFeed } from './live.js';
 import type { Repository, StoredEvent } from './repo.js';
 import { kontoKampagne } from './kampagne.js';
 import { leitetTisch, tischSitzung } from './wuerfe.js';
@@ -71,14 +75,22 @@ export interface InspirationDeps {
   roh: () => Promise<Stand>;
   sieve: (request: FastifyRequest, entities: Entity[], bestand?: Map<string, Entity>) => Promise<Entity[]>;
   schreibeGeprueft: (entity: Entity) => Promise<{ stored: Entity } | { issues: ReturnType<typeof validateEntity> }>;
+  /** Der Live-Kanal: von hier hört der Sitzungsbeginn von selbst (`inspirationAuto: session`). */
+  feed?: ChangeFeed;
 }
 
 /** So weit zurück liest das Protokoll Würfe und Einträge. */
 const FENSTER = 500;
 
-/** Der Stand einer Figur, mit ihrer Grenze. */
-function stand(map: Map<string, Entity>, figur: Entity): InspirationState {
-  return inspirationStateOf(figur, inspirationCap(figur, statblockOfCreature(figur, map)));
+/** Der Stand einer Figur, mit ihrer Grenze nach der Regel der Kampagne (REQ-410). */
+function stand(map: Map<string, Entity>, figur: Entity, rules: Pick<InspirationRules, 'max'>): InspirationState {
+  return inspirationStateOf(figur, capFor(rules, figur, statblockOfCreature(figur, map)));
+}
+
+/** Läuft an dieser Sitzung etwas (Karte, Kampf, Szene)? Dieselbe Frage wie `tischSitzung`. */
+export function sitzungLaeuft(e: Entity): boolean {
+  const st = (e.components?.['Session'] ?? e.components?.['SessionState'] ?? {}) as Record<string, unknown>;
+  return ['activeMap', 'activeEncounter', 'activeScene'].some((k) => typeof st[k] === 'string' && st[k]);
 }
 
 /** `Vitals` mit dem Patch — `undefined` leert das Feld. */
@@ -116,7 +128,8 @@ export function registerInspiration(app: FastifyInstance, deps: InspirationDeps)
     const applies = inspirationApplies(st.map, kampagne);
     const figuren = gruppenFiguren(st.map, kampagne);
     const eigene = new Set(user.actorIds ?? []);
-    return { user, st, kampagne, kid, lead, rolle, applies, figuren, eigene };
+    const rules = inspirationRulesOf(kampagne);
+    return { user, st, kampagne, kid, lead, rolle, applies, figuren, eigene, rules };
   }
   type Lage = NonNullable<Awaited<ReturnType<typeof lage>>>;
 
@@ -177,7 +190,7 @@ export function registerInspiration(app: FastifyInstance, deps: InspirationDeps)
     const figuren = l.figuren.filter((f) => sichtbar.has(f.id) || l.eigene.has(f.id));
     const name = (id: string | null) => (id ? entityName(l.st.map.get(id)) || null : null);
     const characters = figuren.map((f) => {
-      const s = stand(l.st.map, f);
+      const s = stand(l.st.map, f, l.rules);
       return { id: f.id, name: entityName(f), ...s, offerToName: name(s.offerTo), mine: l.eigene.has(f.id) };
     });
     /* Die Regelartikel der Optionen (`Rule.key`), gesiebt wie jeder Artikel. */
@@ -219,23 +232,81 @@ export function registerInspiration(app: FastifyInstance, deps: InspirationDeps)
     };
   });
 
+  /**
+   * **Der Sitzungsbeginn**, vom Knopf und von selbst: je Figur der Gruppe
+   * Punkte und Potenz nach der Regel, ein Eintrag im Protokoll mit vorher
+   * und nachher und der Sitzung, für die er gilt.
+   */
+  async function sitzungsbeginn(
+    map: Map<string, Entity>,
+    kampagne: Entity,
+    sitzung: Entity | null,
+    by: { id: string; name: string },
+  ): Promise<{ changes: NonNullable<InspirationEvent['changes']> } | { fehler: string }> {
+    const rules = inspirationRulesOf(kampagne);
+    const changes: NonNullable<InspirationEvent['changes']> = [];
+    for (const f of gruppenFiguren(map, kampagne)) {
+      const s = stand(map, f, rules);
+      const patch = atSessionStart(s, rules);
+      const fehler = await schreib(f, patch);
+      if (fehler) return { fehler: `${entityName(f)} could not be written: ${fehler}` };
+      changes.push({ id: f.id, name: entityName(f), before: { points: s.points, potency: s.potency }, after: { points: patch.inspirationPoints ?? s.points, potency: patch.inspirationPotency ?? s.potency } });
+    }
+    const payload: InspirationEvent = { kind: 'sessionStart', campaign: kampagne.id, session: sitzung?.id ?? null, by, changes };
+    await repo.appendEvent(INSPIRATION_EVENT, kampagne.id, payload);
+    return { changes };
+  }
+
   app.post('/api/inspiration/session-start', async (request, reply) => {
     const l = await lage(request);
     if (!l) return reply.code(401).send({ error: 'Nicht angemeldet' });
-    if (!l.applies) return reply.code(409).send({ error: 'Inspiration (Arcadia) is not switched on in this campaign. Turn on the rule system Inspiration in the campaign’s layers.' });
+    if (!l.applies || !l.kampagne) return reply.code(409).send({ error: 'Inspiration (Arcadia) is not switched on in this campaign. Turn on the rule system Inspiration in the campaign’s layers.' });
     if (!l.lead) return reply.code(403).send({ error: 'Only the GM starts the session.' });
-    const rules = inspirationRulesOf(l.kampagne);
-    const changes: NonNullable<InspirationEvent['changes']> = [];
-    for (const f of l.figuren) {
-      const s = stand(l.st.map, f);
-      const patch = atSessionStart(s, rules);
-      const fehler = await schreib(f, patch);
-      if (fehler) return reply.code(422).send({ error: `${entityName(f)} could not be written: ${fehler}` });
-      changes.push({ id: f.id, name: entityName(f), before: { points: s.points, potency: s.potency }, after: { points: patch.inspirationPoints ?? s.points, potency: patch.inspirationPotency ?? s.potency } });
-    }
-    await protokoll(l, l.kid ?? undefined, { kind: 'sessionStart', changes });
-    return { changes };
+    const r = await sitzungsbeginn(l.st.map, l.kampagne, tischSitzung(l.st.alle), { id: l.user.id, name: l.user.name });
+    if ('fehler' in r) return reply.code(422).send({ error: r.fehler });
+    return r;
   });
+
+  /**
+   * **Sitzungsbeginn von selbst** (REQ-410, `Campaign.inspirationAuto:
+   * session`): meldet der Live-Kanal eine Sitzung, an der jetzt etwas läuft,
+   * und hat die Kampagne, der sie gehört, für diese Sitzung noch keinen
+   * Sitzungsbeginn im Protokoll, wird er einmal gebucht — von „Atlas“, mit
+   * der Sitzung. Ein Knopfdruck für dieselbe Sitzung zählt auch: dann
+   * geschieht nichts mehr.
+   */
+  const laufend = new Set<string>();
+  async function vonSelbst(sitzungId: string): Promise<void> {
+    if (laufend.has(sitzungId)) return;
+    laufend.add(sitzungId);
+    try {
+      const sitzung = await repo.getEntity(sitzungId);
+      if (!sitzung || primaryInterface(sitzung) !== 'Session' || !sitzungLaeuft(sitzung)) return;
+      const st = await roh();
+      const kampagnen = [...(campaignsOf(st.map, sitzung) ?? [])].flatMap((id) => st.map.get(id) ?? []);
+      for (const k of kampagnen) {
+        if (!inspirationRulesOf(k).auto || !inspirationApplies(st.map, k)) continue;
+        const bisher = await repo.listEvents({ name: INSPIRATION_EVENT, limit: FENSTER });
+        const schon = bisher.some((e) => {
+          const p = e.payload as InspirationEvent | undefined;
+          return p?.kind === 'sessionStart' && p.campaign === k.id && p.session === sitzung.id;
+        });
+        if (schon) continue;
+        await sitzungsbeginn(st.map, k, sitzung, { id: 'atlas', name: 'Atlas (session start)' });
+      }
+    } finally {
+      laufend.delete(sitzungId);
+    }
+  }
+  deps.feed?.subscribe((buendel) => {
+    for (const m of buendel) {
+      if (m.kind !== 'entity' || ('deleted' in m && m.deleted)) continue;
+      void vonSelbst(m.id).catch(() => {
+        /* Ein Fehler hier hält den Live-Kanal nicht auf; der Knopf bleibt. */
+      });
+    }
+  });
+
 
   app.post<{ Body: { actor?: unknown; use?: unknown; note?: unknown } | null }>('/api/inspiration/spend', async (request, reply) => {
     const l = await lage(request);
@@ -246,7 +317,7 @@ export function registerInspiration(app: FastifyInstance, deps: InspirationDeps)
     if (!f) return reply.code(403).send({ error: 'Choose one of your own characters in the party.' });
     const use = INSPIRATION_USES.find((u) => u.key === b.use);
     if (!use) return reply.code(422).send({ error: `Choose how to spend it: ${INSPIRATION_USES.map((u) => u.key).join(', ')}.` });
-    const r = spendInspiration(stand(l.st.map, f), use, inspirationRulesOf(l.kampagne));
+    const r = spendInspiration(stand(l.st.map, f, l.rules), use, inspirationRulesOf(l.kampagne));
     if ('refused' in r) return absage(reply, r.refused);
     const fehler = await schreib(f, r.patch);
     if (fehler) return reply.code(422).send({ error: fehler });
@@ -264,8 +335,8 @@ export function registerInspiration(app: FastifyInstance, deps: InspirationDeps)
     if (!von) return reply.code(403).send({ error: 'Choose one of your own characters in the party.' });
     const an = figurFuer(l, b.to, false);
     if (!an) return reply.code(422).send({ error: 'Choose another character in the party to give your potency to.' });
-    const sv = stand(l.st.map, von);
-    const sa = stand(l.st.map, an);
+    const sv = stand(l.st.map, von, l.rules);
+    const sa = stand(l.st.map, an, l.rules);
     const r = offerPotency({ id: von.id, state: sv }, { id: an.id, state: sa });
     if ('refused' in r) return absage(reply, r.refused);
     /* Die Leitung muss sich nicht selbst fragen: ihr Angebot gilt sofort. */
@@ -295,9 +366,9 @@ export function registerInspiration(app: FastifyInstance, deps: InspirationDeps)
     const von = figurFuer(l, b.from, false);
     if (!von) return reply.code(404).send({ error: 'There is no such character in the party.' });
     if (!l.lead && (accept || !l.eigene.has(von.id))) return reply.code(403).send({ error: 'Only the GM confirms or vetoes a potency. You can withdraw your own offer.' });
-    const sv = stand(l.st.map, von);
+    const sv = stand(l.st.map, von, l.rules);
     const an = sv.offerTo ? l.figuren.find((x) => x.id === sv.offerTo) ?? null : null;
-    const r = settleOffer(sv, an ? stand(l.st.map, an) : null, accept && !!an);
+    const r = settleOffer(sv, an ? stand(l.st.map, an, l.rules) : null, accept && !!an);
     if ('refused' in r) return absage(reply, r.refused);
     const f1 = await schreib(von, r.giver);
     if (f1) return reply.code(422).send({ error: f1 });
@@ -326,7 +397,7 @@ export function registerInspiration(app: FastifyInstance, deps: InspirationDeps)
       await protokoll(l, f.id, { kind: 'nat1Declined', actor: ref(f), roll: ev.id });
       return { ok: true, gained: 0 };
     }
-    const g = gainPoints(stand(l.st.map, f), 1);
+    const g = gainPoints(stand(l.st.map, f, l.rules), 1);
     if (g.gained) {
       const fehler = await schreib(f, g.patch);
       if (fehler) return reply.code(422).send({ error: fehler });
@@ -345,11 +416,11 @@ export function registerInspiration(app: FastifyInstance, deps: InspirationDeps)
       const b = request.body ?? {};
       const f = figurFuer(l, b.actor, false);
       if (!f) return reply.code(404).send({ error: 'Choose a character in the party.' });
-      const s = stand(l.st.map, f);
+      const s = stand(l.st.map, f, l.rules);
       const dp = Math.trunc(Number(b.points) || 0);
       const dq = Math.trunc(Number(b.potency) || 0);
       const patch: InspirationPatch = {};
-      if (dp) patch.inspirationPoints = Math.max(0, Math.min(s.cap, s.points + dp));
+      if (dp) patch.inspirationPoints = gainPoints(s, dp).patch.inspirationPoints!;
       if (dq) patch.inspirationPotency = Math.max(0, s.potency + dq);
       if (b.rest === true) patch.legendaryActionUsed = undefined;
       if (!Object.keys(patch).length) return reply.code(422).send({ error: 'Say what changes: points, potency (+1 or −1) or rest.' });

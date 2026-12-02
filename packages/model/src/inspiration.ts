@@ -90,14 +90,28 @@ export interface InspirationRules {
   start: 'reset' | 'carry';
   /** Ist die Legendäre Aktion in diesem Spiel frei? */
   legendaryAction: boolean;
+  /**
+   * **Sitzungsbeginn von selbst** (REQ-410): sobald eine Sitzung der
+   * Kampagne am Tisch läuft (Karte, Szene oder Kampf gesetzt) und für sie
+   * noch kein Sitzungsbeginn im Protokoll steht. Sonst nur per Knopf.
+   */
+  auto: boolean;
+  /**
+   * **Die Grenze der Punkte** (REQ-410): `null` heisst Übungsbonus (die
+   * Hausregel), `0` heisst keine Grenze, eine Zahl darüber gilt für alle.
+   */
+  max: number | null;
 }
 
 /** Die Regeln der Kampagne (`Campaign.inspirationStart`, `Campaign.inspirationLegendary`). */
 export function inspirationRulesOf(campaign: Entity | null | undefined): InspirationRules {
   const c = (campaign?.components?.['Campaign'] ?? {}) as Record<string, unknown>;
+  const max = typeof c['inspirationMax'] === 'number' ? c['inspirationMax'] : typeof c['inspirationMax'] === 'string' && c['inspirationMax'].trim() ? Number(c['inspirationMax']) : NaN;
   return {
     start: c['inspirationStart'] === 'carry' ? 'carry' : 'reset',
     legendaryAction: c['inspirationLegendary'] === 'on' || c['inspirationLegendary'] === true,
+    auto: c['inspirationAuto'] === 'session',
+    max: Number.isFinite(max) && max >= 0 ? Math.floor(max) : null,
   };
 }
 
@@ -122,7 +136,8 @@ export function inspirationApplies(entities: Map<EntityId, Entity>, campaign: En
 export interface InspirationState {
   points: number;
   potency: number;
-  cap: number;
+  /** Die Grenze der Punkte; `null` heisst keine. */
+  cap: number | null;
   /** Wem die Potenz angeboten ist, bis die Leitung entscheidet. */
   offerTo: EntityId | null;
   legendaryUsed: boolean;
@@ -143,8 +158,25 @@ export function inspirationCap(character: Entity | undefined, statblock?: Entity
   return proficiencyBonus(characterLevel(character)) ?? 2;
 }
 
+/**
+ * **Die Grenze nach der Regel der Kampagne** (REQ-410): `max` 0 — keine
+ * (`null`), eine Zahl darüber — diese, sonst der Übungsbonus.
+ */
+export function capFor(rules: Pick<InspirationRules, 'max'>, character: Entity | undefined, statblock?: Entity | undefined): number | null {
+  if (rules.max === 0) return null;
+  if (rules.max !== null && rules.max > 0) return rules.max;
+  return inspirationCap(character, statblock);
+}
+
+/** Ist die Figur an ihrer Grenze? Ohne Grenze nie. */
+export function atCap(s: Pick<InspirationState, 'points' | 'cap'>): boolean {
+  return s.cap !== null && s.points >= s.cap;
+}
+
+const deckel = (cap: number | null, n: number): number => (cap === null ? n : Math.min(cap, n));
+
 /** Der Stand an der Figur (`Vitals`). */
-export function inspirationStateOf(character: Entity | undefined, cap: number): InspirationState {
+export function inspirationStateOf(character: Entity | undefined, cap: number | null): InspirationState {
   const v = (character?.components?.['Vitals'] ?? {}) as Record<string, unknown>;
   const offer = v['potencyOffer'];
   return {
@@ -181,14 +213,14 @@ export const INSPIRATION_REFUSALS: Record<InspirationRefusal, string> = {
   not_allowed: 'The GM has not unlocked this option for this game.',
   used: 'Already used. It is available again after a long rest.',
   self: 'A potency cannot be used on yourself — give it to another character.',
-  at_cap: 'That character already holds as much inspiration as their proficiency bonus allows.',
+  at_cap: 'That character already holds as much inspiration as the campaign allows (by default their proficiency bonus).',
   no_offer: 'There is no open offer to decide.',
   offer_open: 'An offer is already waiting for the GM. Withdraw it first.',
 };
 
 /** Ein Punkt dazu (oder `n`), höchstens bis zur Grenze. Wie viele tatsächlich dazukamen, sagt `gained`. */
 export function gainPoints(s: InspirationState, n = 1): { patch: InspirationPatch; gained: number } {
-  const neu = Math.max(0, Math.min(s.cap, s.points + n));
+  const neu = Math.max(0, deckel(s.cap, s.points + n));
   return { patch: { inspirationPoints: neu }, gained: neu - s.points };
 }
 
@@ -199,7 +231,7 @@ export function gainPoints(s: InspirationState, n = 1): { patch: InspirationPatc
  * nicht gegebene verfällt, ein offenes Angebot mit ihr.
  */
 export function atSessionStart(s: InspirationState, rules: InspirationRules): InspirationPatch {
-  const points = rules.start === 'carry' ? Math.min(s.cap, s.points + 1) : Math.min(s.cap, 1);
+  const points = rules.start === 'carry' ? deckel(s.cap, s.points + 1) : deckel(s.cap, 1);
   return { inspirationPoints: points, inspirationPotency: 1, potencyOffer: undefined };
 }
 
@@ -223,7 +255,7 @@ export function offerPotency(
   if (giver.id === to.id) return { refused: 'self' };
   if (giver.state.potency < 1) return { refused: 'no_potency' };
   if (giver.state.offerTo) return { refused: 'offer_open' };
-  if (to.state.points >= to.state.cap) return { refused: 'at_cap' };
+  if (atCap(to.state)) return { refused: 'at_cap' };
   return { patch: { potencyOffer: to.id } };
 }
 
@@ -241,7 +273,7 @@ export function settleOffer(
   if (!giver.offerTo) return { refused: 'no_offer' };
   if (!accept || !receiver) return { giver: { potencyOffer: undefined } };
   if (giver.potency < 1) return { refused: 'no_potency' };
-  if (receiver.points >= receiver.cap) return { refused: 'at_cap' };
+  if (atCap(receiver)) return { refused: 'at_cap' };
   return {
     giver: { inspirationPotency: giver.potency - 1, potencyOffer: undefined },
     receiver: { inspirationPoints: receiver.points + 1 },

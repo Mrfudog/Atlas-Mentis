@@ -417,7 +417,15 @@
                     [class.ziehbar]="darfSchreiben() && !k.platz.locked"
                     (pointerdown)="greifen($event, k, 'schieben')"
                   >
-                    @if (k.abfrage || k.struktur) {
+                    @if (k.widget) {
+                      <!-- Ein Widget (REQ-410): Titel, GM und × — es hat keine Einstellungen. -->
+                      <span class="kart">Widget</span>
+                      <span class="kname abfrage-titel">{{ k.rel.props?.['title'] || 'Inspiration' }}</span>
+                      @if (darfSchreiben()) {
+                        <button type="button" class="weg gm" [class.an]="!!k.platz.hidden" (click)="verbergen(k.rel)" [attr.aria-pressed]="!!k.platz.hidden" aria-label="GM only: inspiration card" title="GM only — not sent to players">GM</button>
+                        <button type="button" class="weg" (click)="wegnehmen(k.rel)" aria-label="Take the inspiration card off the board" title="Take off the board">×</button>
+                      }
+                    } @else if (k.abfrage || k.struktur) {
                       <!-- Abfrage- und Struktur-Kachel (T-340, T-341): Titel und Einstellungen statt Art und Ansicht. -->
                       <span class="kart">{{ k.struktur ? 'Structure' : 'Query' }}</span>
                       <span class="kname abfrage-titel">{{ k.rel.props?.['title'] || (k.struktur ? 'Structure' : 'Query') }}</span>
@@ -482,7 +490,16 @@
                     }
                     }
                   </header>
-                  @if (k.abfrage) {
+                  @if (k.widget) {
+                    <div class="kinhalt widget">
+                      <!-- Erst laden, wenn es zu sehen ist (T-348: Startpaket). -->
+                      @defer (on viewport) {
+                        <nw-inspiration [kompakt]="true" />
+                      } @placeholder {
+                        <p class="laedt">Inspiration…</p>
+                      }
+                    </div>
+                  } @else if (k.abfrage) {
                     <div class="kinhalt">
                       <nw-abfrage
                         [board]="b.id"
@@ -525,7 +542,7 @@
                   }
                   <!-- Das Fach des Artikels nur an einer Artikelkachel (T-368): an Abfrage und
                        Struktur stand es leer daneben und nahm ihnen die halbe Höhe. -->
-                  @if (!k.abfrage && !k.struktur) {
+                  @if (!k.abfrage && !k.struktur && !k.widget) {
                     <div class="kinhalt" [class.mit-karte]="istKarte(k)">
                       @if (k.ziel && istKarte(k)) {
                         <!-- Die Karte selbst (T-339): dieselbe Komponente wie auf der Artikelseite, gesiebt am Server. -->

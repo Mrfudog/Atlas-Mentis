@@ -23,9 +23,11 @@ type Option = InspirationTisch['uses'][number];
   selector: 'nw-inspiration',
   imports: [RouterLink],
   template: `
-    <section class="insp" [class.kompakt]="kompakt()" aria-labelledby="insp-titel">
+    <section class="insp" [class.kompakt]="kompakt()" [attr.aria-labelledby]="kompakt() ? null : 'insp-titel'" [attr.aria-label]="kompakt() ? 'Inspiration' : null">
       <header class="kopf">
-        <h2 id="insp-titel">Inspiration</h2>
+        @if (!kompakt()) {
+          <h2 id="insp-titel">Inspiration</h2>
+        }
         @if (d(); as t) {
           @if (t.session) {
             <span class="sitzung">Session: {{ t.session.name }}</span>
@@ -98,11 +100,11 @@ type Option = InspirationTisch['uses'][number];
                 }
               </div>
               <div class="werte">
-                <span class="punkte" [attr.aria-label]="c.points + ' of ' + c.cap + ' inspiration'" title="Inspiration points, at most the proficiency bonus">
-                  @for (p of reihe(c.cap); track $index) {
+                <span class="punkte" [attr.aria-label]="c.points + (c.cap === null ? '' : ' of ' + c.cap) + ' inspiration'" [attr.title]="c.cap === null ? 'Inspiration points — this campaign sets no maximum' : 'Inspiration points, at most ' + c.cap">
+                  @for (p of reihe(c.cap ?? c.points); track $index) {
                     <span class="punkt" [class.an]="$index < c.points"></span>
                   }
-                  <span class="zahl">{{ c.points }}/{{ c.cap }}</span>
+                  <span class="zahl">{{ c.points }}{{ c.cap === null ? '' : '/' + c.cap }}</span>
                 </span>
                 <span class="potenz" [class.weg]="!c.potency" title="Potency: give it to another character, where it becomes an inspiration point">
                   ✦ {{ c.potency }} potency
@@ -157,8 +159,8 @@ type Option = InspirationTisch['uses'][number];
                     <div class="ziele">
                       @for (z of t.characters; track z.id) {
                         @if (z.id !== c.id) {
-                          <button type="button" (click)="gib(c.id, z.id)" [disabled]="z.points >= z.cap || laeuft()" [attr.title]="z.points >= z.cap ? 'Already at their cap' : null">
-                            {{ z.name }} <span class="takes">{{ z.points }}/{{ z.cap }}</span>
+                          <button type="button" (click)="gib(c.id, z.id)" [disabled]="voll(z) || laeuft()" [attr.title]="voll(z) ? 'Already at their maximum' : null">
+                            {{ z.name }} <span class="takes">{{ z.points }}{{ z.cap === null ? '' : '/' + z.cap }}</span>
                           </button>
                         }
                       }
@@ -278,6 +280,11 @@ export class InspirationKachel {
     }
   }
 
+  /** An der Grenze? Ohne Grenze nie (REQ-410). */
+  voll(c: { points: number; cap: number | null }): boolean {
+    return c.cap !== null && c.points >= c.cap;
+  }
+
   reihe(n: number): number[] {
     return Array.from({ length: Math.max(0, Math.min(10, n)) }, (_, i) => i);
   }
@@ -317,8 +324,9 @@ export class InspirationKachel {
   async sitzungsbeginn(): Promise<void> {
     const t = this.d();
     if (!t) return;
-    const satz = t.rules.start === 'carry' ? 'one more inspiration point (up to their cap)' : 'one inspiration point';
-    if (!confirm(`Start the session? Every character in the party gets ${satz} and one potency. Unused potency and open offers lapse.`)) return;
+    const satz = t.rules.start === 'carry' ? 'one more inspiration point (up to their maximum)' : 'one inspiration point';
+    const schon = t.rules.auto ? ' This campaign also starts it by itself when a session runs; pressing now counts for the session on the table.' : '';
+    if (!confirm(`Start the session? Every character in the party gets ${satz} and one potency. Unused potency and open offers lapse.${schon}`)) return;
     await this.tu('session-start', {});
   }
 

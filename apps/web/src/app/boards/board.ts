@@ -31,6 +31,7 @@ import {
   placementOf,
   placementsOf,
   isQueryPlacement,
+  isWidgetPlacement,
   isStructurePlacement,
   placementView,
   primaryInterface,
@@ -52,6 +53,8 @@ import { Icon } from '../muster/icon';
 import { Ladeanzeige } from '../kern/ladeanzeige';
 import { Abfrage } from './abfrage';
 import { StrukturKachel } from './struktur-kachel';
+import { InspirationKachel } from '../karten/inspiration';
+import { Spielschirm } from '../kern/spielschirm';
 import { BoardSuche } from './suche';
 import { SCHNELL_KONTEXT, type SchnellKontext } from '../artikel/schnell';
 import { BildWahl, bildAdresse } from '../artikel/bild';
@@ -66,7 +69,7 @@ import { Karte as KartenAnsicht } from '../karten/karte';
  * Optionen in der Zeile über der Leinwand. Was ein Werkzeug anlegt, ist
  * eine Form am Board (`Board.shapes`) oder eine Kante (`placed`).
  */
-type Werkzeug = 'auswahl' | 'hand' | 'artikel' | 'abfrage' | 'struktur' | 'text' | 'bild' | 'zeichnen' | 'karte' | 'hintergrund' | 'bereich';
+type Werkzeug = 'auswahl' | 'hand' | 'artikel' | 'abfrage' | 'struktur' | 'inspiration' | 'text' | 'bild' | 'zeichnen' | 'karte' | 'hintergrund' | 'bereich';
 const WERKZEUGE: { key: Werkzeug; sym: string; label: string; title: string; schreibt: boolean }[] = [
   { key: 'auswahl', sym: '↖', label: 'Select', title: 'Select, move and resize; drag the empty canvas to pan', schreibt: false },
   /* **Die Hand** (REQ-398, die Leitung 30.11.2026): nur ansehen — Ziehen
@@ -78,6 +81,8 @@ const WERKZEUGE: { key: Werkzeug; sym: string; label: string; title: string; sch
   { key: 'abfrage', sym: '⚄', label: 'Query', title: 'A card that lists, draws or shows articles from types, tags, layers or a filter', schreibt: true },
   /* Die Struktur-Kachel (T-341): Organigramm oder Beziehungsnetz vom Startartikel. */
   { key: 'struktur', sym: '⌥', label: 'Structure', title: 'A card that draws a faction, place or family as an organisation chart or relationship web', schreibt: true },
+  /* Das Inspiration-Widget (REQ-410): die Inspiration der Gruppe zum Verteilen — nur, wenn die Kampagne das Regelsystem aufschaltet. */
+  { key: 'inspiration', sym: '✦', label: 'Inspiration', title: 'A card with the party’s inspiration points and potency: hand them out, start the session', schreibt: true },
   { key: 'text', sym: 'T', label: 'Text', title: 'Click the canvas to place a heading, paragraph, list or quote', schreibt: true },
   { key: 'bild', sym: '▧', label: 'Image', title: 'Upload an image or choose one from the assets', schreibt: true },
   { key: 'zeichnen', sym: '✎', label: 'Draw', title: 'Freehand, line, arrow, rectangle, ellipse', schreibt: true },
@@ -147,6 +152,8 @@ interface Karte {
   abfrage?: boolean;
   /** Eine Struktur-Kachel (T-341): Organigramm oder Netz, kein Artikel. */
   struktur?: boolean;
+  /** Ein Widget (REQ-410): ein Werkzeug statt eines Artikels, heute die Inspiration. */
+  widget?: boolean;
 }
 
 /** Ein Rechteck, das gerade auf der Leinwand gezogen wird (T-073). */
@@ -211,7 +218,7 @@ interface Bzug {
  */
 @Component({
   selector: 'nw-board',
-  imports: [RouterLink, Kachel, Abfrage, StrukturKachel, BoardSuche, BildWahl, Text, Blatt, KartenAnsicht, Icon, Ladeanzeige],
+  imports: [RouterLink, Kachel, Abfrage, StrukturKachel, InspirationKachel, BoardSuche, BildWahl, Text, Blatt, KartenAnsicht, Icon, Ladeanzeige],
   templateUrl: './board.html',
   styleUrls: ['./board.scss', './werkzeuge.scss'],
   /* Was aus der Suche neu angelegt wird, folgt der Ebene des Boards (T-131). */
@@ -251,6 +258,8 @@ export class Board implements SchnellKontext {
   private readonly brett = inject(Brett);
 
   constructor() {
+    /* Welche Dashboards die Kampagne bringt — für das Inspiration-Widget, einmal je Kampagne (P2). */
+    this.schirm.brauche();
     void this.bestand.load();
     effect(() => {
       void this.bestand.oeffnen(this.id(), false, false);
@@ -405,7 +414,7 @@ export class Board implements SchnellKontext {
   });
   /** Die Kacheln mit einem Artikel — eine Abfrage-Kachel zeigt auf das Board selbst. */
   protected readonly kanten = computed<Relation[]>(() =>
-    this.platzierungen().filter((r) => !isQueryPlacement(r) && !isStructurePlacement(r)),
+    this.platzierungen().filter((r) => !isQueryPlacement(r) && !isStructurePlacement(r) && !isWidgetPlacement(r)),
   );
   /** Welche Abfrage-Kachel ihre Einstellungen zeigt (⚙). */
   protected readonly abfrageOffen = signal<string | null>(null);
@@ -426,7 +435,7 @@ export class Board implements SchnellKontext {
     const z = this.zug();
     const anker = this.anker();
     return this.platzierungen().map((rel) => {
-      if (isQueryPlacement(rel) || isStructurePlacement(rel)) {
+      if (isQueryPlacement(rel) || isStructurePlacement(rel) || isWidgetPlacement(rel)) {
         const liegt = placementOf(rel);
         const platz = z && z.id === rel.id ? z.jetzt : this.mitBereich(liegt, anchorAreaOf(anker, liegt));
         return {
@@ -439,7 +448,7 @@ export class Board implements SchnellKontext {
           ansicht: '',
           bereich: 'abfrage',
           liegtIn: anchorAreaOf(anker, z && z.id === rel.id ? z.von : liegt),
-          ...(isStructurePlacement(rel) ? { struktur: true } : { abfrage: true }),
+          ...(isWidgetPlacement(rel) ? { widget: true } : isStructurePlacement(rel) ? { struktur: true } : { abfrage: true }),
         };
       }
       const ziel = voll.get(rel.to);
@@ -891,6 +900,24 @@ export class Board implements SchnellKontext {
     this.kantenSchreiben([...this.alleKanten(), neu]);
   }
 
+  /** Ein Widget (REQ-410): eine Kante des Boards auf sich selbst mit `widget`, gleich fertig — es braucht keine Einstellung. */
+  protected widgetHinlegen(widget: 'inspiration'): void {
+    const b = this.board();
+    if (!b) return;
+    const buehne = this.buehne()?.nativeElement;
+    const sichtbar = buehne ? buehne.clientWidth / this.zoom() : undefined;
+    const platz = nextPlacement({ ...b, relations: this.platzierungen() }, 460, 420, sichtbar);
+    const neu: Relation = {
+      id: `r-${crypto.randomUUID()}`,
+      type: PLACED_RELATION,
+      to: b.id,
+      props: { x: platz.x, y: platz.y, w: platz.w, h: platz.h, z: Math.max(platz.z, this.obenauf() + 1), title: 'Inspiration', widget },
+    };
+    this.gewaehlt.set(neu.id);
+    this.werkzeug.set('auswahl');
+    this.kantenSchreiben([...this.alleKanten(), neu]);
+  }
+
   protected wegnehmen(rel: Relation): void {
     this.kantenSchreiben(this.alleKanten().filter((r) => r.id !== rel.id));
   }
@@ -1011,7 +1038,11 @@ export class Board implements SchnellKontext {
   protected readonly werkzeug = signal<Werkzeug>('auswahl');
   /** Die Leiste nur mit Zeichen (wie auf der Karte). */
   protected readonly leisteZu = signal(false);
-  protected readonly werkzeuge = computed(() => WERKZEUGE.filter((w) => !w.schreibt || this.darfSchreiben()));
+  /** Gilt Inspiration nach Arcadia? Das Regelsystem bringt sein Dashboard (REQ-410) — sonst gibt es das Widget nicht. */
+  private readonly schirm = inject(Spielschirm);
+  protected readonly werkzeuge = computed(() =>
+    WERKZEUGE.filter((w) => (!w.schreibt || this.darfSchreiben()) && (w.key !== 'inspiration' || (this.schirm.da()?.dashboards ?? []).some((d) => d.key === 'inspiration'))),
+  )
 
   protected werkzeugWaehlen(w: Werkzeug): void {
     /* Die Abfrage-Kachel liegt gleich da, mit offenen Einstellungen — eine
@@ -1023,6 +1054,10 @@ export class Board implements SchnellKontext {
     }
     if (w === 'struktur') {
       this.strukturHinlegen();
+      return;
+    }
+    if (w === 'inspiration') {
+      this.widgetHinlegen('inspiration');
       return;
     }
     this.werkzeug.set(this.werkzeug() === w ? 'auswahl' : w);

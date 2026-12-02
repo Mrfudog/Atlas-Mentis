@@ -584,7 +584,7 @@ export type PlayDashboardKey = 'story' | 'maps' | 'boards' | 'crafting' | 'holdi
 /** Inspiration nach Arcadia (REQ-407): was `GET /api/inspiration` liefert. */
 export interface InspirationTisch {
   applies: boolean;
-  rules: { start: 'reset' | 'carry'; legendaryAction: boolean };
+  rules: { start: 'reset' | 'carry'; legendaryAction: boolean; auto: boolean; max: number | null };
   lead: boolean;
   session?: { id: string; name: string } | null;
   rule?: { id: string; name: string; text: string } | null;
@@ -593,7 +593,8 @@ export interface InspirationTisch {
     name: string;
     points: number;
     potency: number;
-    cap: number;
+    /** Die Grenze; `null` heisst keine (REQ-410). */
+    cap: number | null;
     offerTo: string | null;
     offerToName: string | null;
     legendaryUsed: boolean;
