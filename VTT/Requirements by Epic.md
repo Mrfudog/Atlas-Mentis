@@ -14,7 +14,7 @@ Sprung: [[#EP-01 Inhaltsgerüst]] · [[#EP-02 Zugang & Betrieb]] · [[#EP-03 Kre
 
 ## EP-01 Inhaltsgerüst
 
-56 Stories · 190 Punkte · 33 steht · 10 teils · 7 offen · 4 ersetzt · 2 verworfen — [[EP-01 Inhaltsgerüst]]
+57 Stories · 195 Punkte · 33 steht · 10 teils · 8 offen · 4 ersetzt · 2 verworfen — [[EP-01 Inhaltsgerüst]]
 
 ### F-001 Artikelmodell
 
@@ -102,6 +102,7 @@ Overview, Quick, Full, Print, Search und eigene Ansichten; Anordnung am Typ, ohn
 | [[REQ-164]] | Darstellungsstufen als eigenes System | – | 2 | 3 | ersetzt |
 | [[REQ-376]] | Sammlungsansichten neben Artikelansichten | Spielleitung | 2 | 5 | offen |
 | [[REQ-383]] | Ansicht je Artikeltyp teilen, mit Vorschau als Spieler | Spielleitung | 2 | 5 | offen |
+| [[REQ-413]] | Play als Ansicht: Werkzeuge je Play und Edit, Karte direkt in Play öffnen | Spielleitung | 2 | 5 | offen |
 
 ### F-007 Verweise & Platzhalter
 
@@ -540,7 +541,7 @@ Ein Modul, das aus einem Wurf auf eine Quest- oder Encounter-Tabelle Quest, Ques
 
 ## EP-06 Welt & Lore
 
-21 Stories · 81 Punkte · 9 steht · 4 teils · 6 offen · 2 ersetzt — [[EP-06 Welt & Lore]]
+22 Stories · 84 Punkte · 9 steht · 4 teils · 7 offen · 2 ersetzt — [[EP-06 Welt & Lore]]
 
 ### F-037 Bereich World
 
@@ -587,6 +588,7 @@ Läden mit Waren und Preisen, Fraktionspreise, andere Währungen. — [[F-040 L�
 | [[REQ-406]] | Play › Alley: Taverne mit Werten, Angestellten und Wochenwurf, darunter der Ausbau | Spieler | 1 | 5 | teils |
 | [[REQ-410]] | Play › Alley: Werte der Taverne und Personal direkt im Spiel ändern | Spielleitung | 1 | 3 | steht |
 | [[REQ-284]] | Läden mit Waren und Preisen | Spielleitung | 2 | 3 | steht |
+| [[REQ-416]] | Assets für Plätze und weitere Erweiterungen der Allee | Spielleitung | 2 | 3 | offen |
 | [[REQ-285]] | Fraktionspreise | Spielleitung | 3 | 2 | teils |
 | [[REQ-185]] | Andere Währungen und Tausch | Spielleitung | 5 | 2 | offen |
 
@@ -765,7 +767,7 @@ Widgets: Notizen, Schnellanlage, Begegnung, Timer, Tabellen, Musik, Fragen. — 
 
 ## EP-09 Karten
 
-29 Stories · 132 Punkte · 20 steht · 6 teils · 3 offen — [[EP-09 Karten]]
+31 Stories · 140 Punkte · 20 steht · 6 teils · 5 offen — [[EP-09 Karten]]
 
 ### F-055 Karte & Kartenebenen
 
@@ -774,6 +776,8 @@ Karte mit Bild, Gitter, Massstab; Unterkarten zum Hineinzoomen. — [[F-055 Kart
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
 | [[REQ-385]] | Karten-Widget mit Werkzeugen, Ebenen und Grössen | Spielleitung | 2 | 8 | offen |
+| [[REQ-414]] | Gitter je Stockwerk: Ursprung, Farbe, Ausrichtung gegenüber dem Grundstock | Spielleitung | 2 | 5 | offen |
+| [[REQ-415]] | Zwei Bilder für denselben Stock: Varianten wie sauber und verwahrlost | Spielleitung | 2 | 3 | offen |
 | [[REQ-130]] | Karte mit Gitter und Massstab | Spielleitung | 3 | 2 | steht |
 | [[REQ-131]] | Unterkarten zum Hineinzoomen | Spielleitung | 3 | 8 | steht |
 | [[REQ-132]] | Kartenebene festhalten | Spielleitung | 3 | 1 | steht |
