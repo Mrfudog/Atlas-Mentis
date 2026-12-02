@@ -2483,6 +2483,13 @@ export const fieldGroups = {
         deathSuccess: { type: 'number', title: 'Death saves passed', default: 0, glossary: 'Death saving throw' },
         deathFail: { type: 'number', title: 'Death saves failed', default: 0, glossary: 'Death saving throw' },
         inspiration: { type: 'boolean', title: 'Inspiration', glossary: 'Inspiration' },
+        /* **Inspiration nach Arcadia** (REQ-407): Punkte und Potenz statt des
+           Häkchens, wenn die Kampagne die Mechanik aufschaltet. Die Grenze
+           (Übungsbonus) wird gerechnet (`inspirationCap`), nicht gespeichert. */
+        inspirationPoints: { type: 'number', title: 'Inspiration points', min: 0, glossary: 'Inspiration', description: 'Inspiration points held now, at most the proficiency bonus. Spent in Play › Inspiration.' },
+        inspirationPotency: { type: 'number', title: 'Inspiration potency', min: 0, description: 'Potency to give to another character, where it becomes an inspiration point. One per session.' },
+        potencyOffer: { type: 'string', format: 'link', target: { interfaces: ['Creature'] }, title: 'Potency offered to', description: 'The character this one’s potency is offered to, until the GM confirms or vetoes it.' },
+        legendaryActionUsed: { type: 'boolean', title: 'Legendary action used', description: 'Inspiration (Arcadia): the legendary action was taken and comes back after a long rest.' },
         /* **Ein Zustand ist ein Artikel der Art `Condition`**, kein Wort aus
            einer Einstellung (Abgleich A3, 7.10.; D48): „prone" hat eine
            Beschreibung, die am Tisch jemand lesen will. Hier stehen die Ids;
@@ -3554,6 +3561,23 @@ export const fieldGroups = {
           enum: ['table', 'gm'],
           default: 'table',
         },
+        /* **Inspiration nach Arcadia** (REQ-407): gilt nur mit der Mechanik
+           `inspiration` (Regelsystem „Inspiration"). Gelesen über
+           `inspirationRulesOf`. */
+        inspirationStart: {
+          type: 'string',
+          title: 'Inspiration at session start',
+          enum: ['reset', 'carry'],
+          default: 'reset',
+          description: 'With Inspiration (Arcadia): reset — every character starts the session with one inspiration point; carry — one more, up to the proficiency bonus. Potency is always one.',
+        },
+        inspirationLegendary: {
+          type: 'string',
+          title: 'Inspiration: legendary action',
+          enum: ['off', 'on'],
+          default: 'off',
+          description: 'With Inspiration (Arcadia): whether characters may spend inspiration and a reaction for an extra action at the end of a turn, once per long rest.',
+        },
         /* **Regeln am Tisch** (REQ-357): laufen die Regelgraphen im
            Zugplan? An führt der Graph — auch die Gelegenheitsattacke kommt
            dann aus ihrer Regel. Gelesen über `ruleGraphsOn`. */
@@ -3800,8 +3824,8 @@ export const fieldGroups = {
         method: {
           type: 'string',
           title: 'Mechanic',
-          enum: ['weight', 'slots', 'grid', 'shapes', 'crafting', 'recipeLearning'],
-          description: 'What the app runs for this mechanic: weight, slots, the grid, default shapes for items, crafting with recipes, or learning recipes (common ones known from the start, others taught).',
+          enum: ['weight', 'slots', 'grid', 'shapes', 'crafting', 'recipeLearning', 'inspiration'],
+          description: 'What the app runs for this mechanic: weight, slots, the grid, default shapes for items, crafting with recipes, learning recipes (common ones known from the start, others taught), or inspiration after Arcadia (points and potency).',
         },
       },
     },
@@ -3901,9 +3925,9 @@ export const fieldGroups = {
         play: {
           type: 'array',
           items: { type: 'string' },
-          enum: ['story', 'maps', 'boards', 'crafting', 'holdings'],
+          enum: ['story', 'maps', 'boards', 'crafting', 'holdings', 'inspiration'],
           title: 'In Play',
-          description: 'The dashboards this layer brings to Play while a campaign has it in play: story (arcs, sessions, scenes), boards, maps, crafting, holdings. Empty: it brings none.',
+          description: 'The dashboards this layer brings to Play while a campaign has it in play: story (arcs, sessions, scenes), boards, maps, crafting, holdings, inspiration. Empty: it brings none.',
           facet: false,
         },
         /* **Was hier angelegt wird** (D106): Arten, die ohne genannte

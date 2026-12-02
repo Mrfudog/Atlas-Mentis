@@ -507,6 +507,16 @@
           ]
         },
         {
+          "heading": "Playing with inspiration after Arcadia",
+          "text": [
+            "Turn on the rule system Inspiration for the campaign (Campaign › Layers). Play gets the tab Inspiration, and character sheets show inspiration points as dots up to the proficiency bonus, with the potency (✦) beside them. Under Rules & options › Character options choose what Start session does (start with one point, or add one) and whether the legendary action is unlocked.",
+            "At the start of each session the GM opens Play › Inspiration and presses Start session: every character in the party gets their point and one potency; unused potency and open offers lapse. The log notes who had how much before and after.",
+            "To spend a point, a player presses Use inspiration on their character, picks an option — its cost and the rule text of the campaign's rule article show below — adds a note if they like and presses Spend 1 inspiration.",
+            "To give potency, a player presses Give potency and chooses another character who can see or hear them. The GM presses Confirm — the potency becomes an inspiration point there — or Veto. Until then the player can withdraw it.",
+            "A natural 1 on a d20 rolled for a character shows as a question at the top: +1 inspiration, or No for a group check. For heroic deeds the GM uses +1 pt and +1 ✦ on the character; Long rest gives back a spent legendary action."
+          ]
+        },
+        {
           "heading": "Sharing ability scores with a group pool",
           "text": [
             "1. As GM, open the campaign under Rules & options › Ability score methods and tick Group pool. The campaign gets its own article for it in the campaign layer, based on the built-in method.",

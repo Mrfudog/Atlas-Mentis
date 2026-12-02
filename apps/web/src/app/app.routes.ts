@@ -88,6 +88,15 @@ export const routes: Routes = [
     title: 'Alley · Atlas Mentis',
   },
   { path: 'play/holdings', redirectTo: 'play/alley' },
+  /* Play › Inspiration (REQ-407): Inspiration nach Arcadia — Punkte und
+     Potenz der Gruppe, einsetzen, geben, Sitzungsbeginn. Da, wenn das
+     Regelsystem Inspiration aufgeschaltet ist (`Layer.play: inspiration`). */
+  {
+    path: 'play/inspiration',
+    canActivate: [wache],
+    loadComponent: () => import('./karten/inspiration').then((m) => m.InspirationSeite),
+    title: 'Inspiration · Atlas Mentis',
+  },
   /* Play › Maps (T-202): der feste Ort für Karten — Liste mit Vorschau,
      Unterkarten eingerückt, „New map“ aus einem Bild. */
   {

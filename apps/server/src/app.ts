@@ -239,6 +239,7 @@ import { registerVorgabeformen } from './vorgabeformen.js';
 import { registerWissen } from './wissen.js';
 import { registerSichtbarkeit } from './sichtbarkeit.js';
 import { registerZugplan, zugSperre } from './zugplan.js';
+import { registerInspiration } from './inspiration.js';
 import { registerTueren } from './tueren.js';
 import { registerKampfstart } from './kampfstart.js';
 import { registerTracker } from './initiative.js';
@@ -1509,6 +1510,8 @@ export function buildApp({
     if (/^\/api\/maps\/[^/]+\/passage$/.test(url) && request.method === 'POST') return;
     /* Eine Tür öffnen (T-118): die Route prüft Leitung, Kampagnenregel und Figur an der Tür selbst (`tueren.ts`). */
     if (/^\/api\/maps\/[^/]+\/door$/.test(url) && request.method === 'POST') return;
+    /* Inspiration nach Arcadia (REQ-407): die Routen prüfen eigene Figur und Leitung selbst (`inspiration.ts`). */
+    if (/^\/api\/inspiration\/(session-start|spend|offer|decide|nat1|award)$/.test(url) && request.method === 'POST') return;
     /* Eine Begegnung beginnen (T-203): die Route prüft die Leitung selbst (`kampfstart.ts`). */
     if (/^\/api\/encounters\/[^/]+\/start$/.test(url) && request.method === 'POST') return;
     /* Der Initiative-Tracker (T-022): die Route prüft Leitung und eigenen Zug selbst (`initiative.ts`). */
@@ -4494,6 +4497,8 @@ export function buildApp({
   registerZugplan(app, { repo, feed: live, viewerOf, roh, sieve, geltend, schreibeGeprueft: (e) => schreibeGeprueft(e), insSpiel: insSpiel(spielDeps) });
   /* Türen am Tisch (T-118): öffnen, schliessen, verschliessen — und aufdecken, was dahinter liegt. */
   registerTueren(app, { repo, viewerOf, roh, sieve, geltend, schreibeGeprueft: (e) => schreibeGeprueft(e) });
+  /* Inspiration nach Arcadia (REQ-407): Punkte, Potenz, Sitzungsbeginn. */
+  registerInspiration(app, { repo, viewerOf, roh, sieve, schreibeGeprueft: (e) => schreibeGeprueft(e) });
   /* Eine Begegnung beginnen (T-203): Initiative, vorplatzierte Tokens, die Sitzung führt sie. */
   /* Karten und Begegnungen im Spiel als Instanz (T-289): „In Play nehmen“ und „Played“. */
   registerSpielinstanz(app, spielDeps);

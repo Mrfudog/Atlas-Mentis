@@ -38,6 +38,7 @@ import { mapLinkDefaultsOf } from './maplinks.js';
 import { substitutionsOf, substitutionText } from './substitutes.js';
 import { entityName } from './entity.js';
 import { playerStartOf } from './campaignboard.js';
+import { inspirationRulesOf } from './inspiration.js';
 import type { Entity, EntityId } from './types.js';
 
 export type RuleSortKey = 'inventory' | 'items' | 'crafting' | 'abilities' | 'equipment' | 'character' | 'travel' | 'units' | 'map' | 'combat' | 'table';
@@ -154,6 +155,32 @@ export const RULE_OPTIONS: readonly RuleOptionDef[] = [
       { key: 'either', label: 'Roll or average', does: 'Each player chooses per level: roll the hit die or take its average.', rules: ['Hit Points'] },
       { key: 'average', label: 'Average', does: 'Every level adds the average of the hit die; nobody rolls.', rules: ['Hit Points'] },
       { key: 'roll', label: 'Roll', does: 'Every level rolls the hit die.', rules: ['Hit Points'] },
+    ],
+  },
+  {
+    /* **Inspiration nach Arcadia** (REQ-407): gilt nur mit der Mechanik
+       im Regelsystem „Inspiration"; die beiden Felder sagen, was der
+       Sitzungsbeginn tut und ob die Legendäre Aktion frei ist. */
+    key: 'inspirationStart',
+    glossary: 'Inspiration',
+    sort: 'character',
+    label: 'Inspiration at session start',
+    does: 'With the rule system Inspiration (Arcadia): what starting a session does with each character’s inspiration points. Potency is always reset to one.',
+    source: { field: 'inspirationStart' },
+    variants: [
+      { key: 'reset', label: 'Start with one', does: 'Every character starts the session with one inspiration point and one potency.' },
+      { key: 'carry', label: 'Add one', does: 'Every character gains one inspiration point, up to their proficiency bonus, and one potency.' },
+    ],
+  },
+  {
+    key: 'inspirationLegendary',
+    sort: 'character',
+    label: 'Legendary action',
+    does: 'With the rule system Inspiration (Arcadia): whether a character may spend inspiration and a reaction for an extra action at the end of a turn, once per long rest.',
+    source: { field: 'inspirationLegendary' },
+    variants: [
+      { key: 'off', label: 'Locked', does: 'The legendary action is not offered in this game.' },
+      { key: 'on', label: 'Unlocked', does: 'Characters may take the legendary action, once per long rest.' },
     ],
   },
   {
@@ -958,6 +985,10 @@ function feldwert(campaign: Entity | null | undefined, feld: string): unknown {
       return initiativeRulesOf(campaign).quickActions;
     case 'playerStart':
       return playerStartOf(campaign);
+    case 'inspirationStart':
+      return inspirationRulesOf(campaign).start;
+    case 'inspirationLegendary':
+      return inspirationRulesOf(campaign).legendaryAction ? 'on' : 'off';
     default: {
       const roh = campaign?.components?.['Campaign']?.[feld];
       /* Die übrigen Vorgaben stehen am Register (`CampaignInfo`): Talente ja, Würfe für den Tisch. */

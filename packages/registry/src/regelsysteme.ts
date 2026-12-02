@@ -39,6 +39,7 @@ const ebene = (
 
 const INV = 'ly_rs_inventory';
 const CRAFT = 'ly_rs_crafting';
+const INSP = 'ly_rs_inspiration';
 
 export const RULE_SYSTEM_LAYERS: readonly Entity[] = [
   ebene(INV, 'RuleSystem', 'Inventory', { kind: 'group', order: 5 }, { sort: 'inventory' },
@@ -66,4 +67,14 @@ export const RULE_SYSTEM_LAYERS: readonly Entity[] = [
   ebene('ly_rm_recipe_learning', 'RuleMechanic', 'Recipe learning', { kind: 'pack', order: 6 }, { method: 'recipeLearning' },
     'Characters know every common recipe of a tool they are proficient with from the start; other recipes are learned when the GM teaches them.',
     [{ type: 'partOf', to: CRAFT }, { type: 'extendsMechanic', to: 'ly_rm_crafting' }]),
+  /* **Inspiration nach Arcadia** (REQ-407, Leitung 2.12.): Homebrew,
+     abschaltbar wie jedes Regelsystem. Aufgeschaltet ersetzt es das
+     Häkchen der Grundregeln durch Punkte und Potenz und bringt das
+     Dashboard Inspiration in Play. Der Regeltext steht als Regelartikel
+     in der Kampagne, nicht hier. */
+  ebene(INSP, 'RuleSystem', 'Inspiration', { kind: 'group', order: 5, play: ['inspiration'] }, { sort: 'character' },
+    'How a table hands out and spends inspiration. Turned on in a campaign it replaces the yes/no inspiration of the basic rules with its mechanic.'),
+  ebene('ly_rm_inspiration', 'RuleMechanic', 'Inspiration (Arcadia)', { kind: 'pack', order: 5 }, { method: 'inspiration' },
+    'Inspiration points and potency: one of each per session, potency given to another character becomes a point there (the GM may veto), a natural 1 brings a point, at most the proficiency bonus.',
+    [{ type: 'partOf', to: INSP }]),
 ];

@@ -206,6 +206,21 @@
     },
     {
       "routes": [
+        "play/inspiration"
+      ],
+      "title": "Play › Inspiration",
+      "sections": [
+        {
+          "text": [
+            "Inspiration after Arcadia, for the whole party: every character’s inspiration points (dots up to the proficiency bonus) and potency (✦). Everyone at the table sees who has how much. It stands in Play when the campaign has the rule system Inspiration turned on; the character sheet then shows the dots instead of the yes/no inspiration.",
+            "Use inspiration on your character: pick an option — its cost and the rule text from the campaign’s rule article show below — add a note if you like, and spend one point. Give potency: choose another character; it becomes an inspiration point there once the GM confirms. You can withdraw an open offer.",
+            "A natural 1 on a d20 rolled for a character suggests +1 inspiration; the player or the GM confirms, or says No for a group check. The GM confirms or vetoes potency, adds or takes points and potency for heroic deeds, gives back the legendary action after a long rest, and presses Start session at the start of each session. Log lists every change."
+          ]
+        }
+      ]
+    },
+    {
+      "routes": [
         "maps"
       ],
       "title": "Maps",

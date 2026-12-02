@@ -17,6 +17,7 @@ import { abilityMod, derivedValue } from './calc.js';
 import { effectsAt, effectTotals } from './effects.js';
 import { hitPointLevels } from './hitpoints.js';
 import { proficienciesOf, proficiencyNames } from './proficiency.js';
+import { inspirationCap, inspirationStateOf } from './inspiration.js';
 import type { Entity, EntityId, Registry } from './types.js';
 
 // ------------------------------------------------------------ Trefferpunkte
@@ -312,6 +313,12 @@ export interface SheetHeader {
   hitDice: { die: string; max: number; left: number } | null;
   slots: SlotLevel[];
   inspiration: boolean;
+  /**
+   * **Inspiration nach Arcadia** (REQ-407): Punkte, Potenz und Grenze
+   * (Übungsbonus). Steht immer da; ob der Kopf sie statt des Häkchens
+   * zeigt, sagt das Regelsystem der Kampagne (`inspirationApplies`).
+   */
+  arcadia: { points: number; potency: number; cap: number; offerTo: string | null };
   abilities: SheetAbility[];
 }
 
@@ -437,6 +444,10 @@ export function sheetHeader(
     hitDice,
     slots,
     inspiration: v['inspiration'] === true,
+    arcadia: (() => {
+      const st = inspirationStateOf(character, prof !== null && prof > 0 ? prof : inspirationCap(character, statblock));
+      return { points: st.points, potency: st.potency, cap: st.cap, offerTo: st.offerTo };
+    })(),
     abilities,
   };
 }
