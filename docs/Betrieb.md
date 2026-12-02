@@ -1362,6 +1362,18 @@ Verweise (auch Bilder) einen Schritt. Was dabei mitkommt, steht in der
 Vorschau und lässt sich abwählen; fehlt auf prod ein Kantenziel, lehnt die
 Prüfung ab und nennt es.
 
+### Ganze Ebenen mit dem Skript (T-477, E-219 a)
+
+`scripts/uebernahme-ebenen.mjs` fährt dieselbe Übernahme Ebene für Ebene
+(Probelauf ohne `--run`, Bericht mit `--out`). Ohne weitere Angabe schreibt
+es nur, was auf prod neu ist, und lässt eine Ebene mit Konflikten ganz
+stehen. Mit **`--konflikte dev`** nehmen Konfliktfelder den Stand von dev —
+**nur** in Artikeln, die ganz in 5e.tools-Ebenen liegen (E-219 a); was nur
+prod hat oder nur prod geändert hat, bleibt. Ein Konflikt ausserhalb von
+5e.tools hält die Ebene weiter an. Die Wahl steht in
+`scripts/uebernahme-wahl.mjs` und ist getestet
+(`apps/server/test/uebernahme-wahl.test.ts`).
+
 ### Überklonen (prod → dev, alles)
 
 Bestückt dev **ganz** aus prod neu: Register, alle Artikel, die Bilder.
