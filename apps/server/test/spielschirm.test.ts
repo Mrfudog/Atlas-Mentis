@@ -1,5 +1,5 @@
 /**
- * **Play als Sammlung der Dashboards** (D106, REQ-409 vorgeschlagen):
+ * **Play als Sammlung der Dashboards** (D106, REQ-409):
  * `GET /api/play/dashboards` nennt, was die aufgeschalteten Ebenen der
  * laufenden Kampagne bringen — Leitung und Spielerin nebeneinander; eine
  * Ebene, die jemand nicht sieht, bringt ihm nichts. Dazu die Teilebenen:

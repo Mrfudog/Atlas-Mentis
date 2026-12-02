@@ -222,8 +222,8 @@ export const RULE_OPTIONS: readonly RuleOptionDef[] = [
     rules: ['Carrying Capacity'],
     variants: [
       { key: 'anytime', label: 'Any time', does: 'Loot and purchases wait until someone stows them.' },
-      { key: 'bySessionEnd', label: 'By the end of the session', does: 'Whatever is still unstowed when the session ends is left behind.' },
-      { key: 'immediately', label: 'Immediately', does: 'Whatever is unstowed when the scene, fight or map changes is left behind.' },
+      { key: 'bySessionEnd', label: 'By the end of the session', does: 'Whatever is still unstowed when the session ends goes into the party inventory, still not stowed — or is left behind, if the Grid mechanic says floor.' },
+      { key: 'immediately', label: 'Immediately', does: 'Whatever is unstowed when the scene, fight or map changes goes into the party inventory, still not stowed — or is left behind, if the Grid mechanic says floor.' },
     ],
   },
   {

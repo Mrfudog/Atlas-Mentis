@@ -1,5 +1,5 @@
 /**
- * **Play als Sammlung von Dashboards** (D106, REQ-409 vorgeschlagen).
+ * **Play als Sammlung von Dashboards** (D106, REQ-409).
  *
  * Jede Ebene sagt in ihrem Manifest (`Layer.play`), welche Dashboards sie
  * in Play bringt; Play zeigt die der Ebenen, die die laufende Kampagne

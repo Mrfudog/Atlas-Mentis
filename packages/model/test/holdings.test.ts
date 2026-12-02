@@ -3,6 +3,9 @@ import {
   alleyOf,
   buildingRows,
   applyTavernConditions,
+  bookCoins,
+  leftOverOf,
+  moveUnstowedToParty,
   cooks,
   downtimeStaff,
   entertains,
@@ -426,5 +429,48 @@ describe('tavern conditions, musicians and downtime (D112)', () => {
     expect(t.balance).toEqual({ evenings: 7, income: 52.5, supplies: 10.5, wages: 2.8, license: 1, balance: 38.2, incomePct: 150 });
     expect(t.conditions!.map((c) => c.name)).toEqual(['Festival', 'Delivery late']);
     expect(t.downtime).toEqual([{ id: 'p', name: 'Pia', activity: 'cook' }]);
+  });
+});
+
+/* REQ-408, D115: Unverstautes in die Gruppe statt zu Boden; Geld kommt unverstaut an. */
+describe('unstowed goes to the party; coins arrive not stowed (REQ-408)', () => {
+  const inv = (id: string, relations: Entity['relations'] = [], card: Record<string, unknown> = {}): Entity => ({ id, interfaces: ['Inventory'], name: id, components: { Inventory: card }, relations });
+
+  it('moveUnstowedToParty: unstowed stacks move, stowed and reserved stay; same item grows the party stack', () => {
+    const party = inv('pt', [{ id: 'p1', type: 'holds', to: 'rope', props: { qty: 2, unstowed: true } }]);
+    const rook = inv('rook', [
+      { id: 'r1', type: 'holds', to: 'rope', props: { qty: 1, unstowed: true } },
+      { id: 'r2', type: 'holds', to: 'torch', props: { qty: 3, unstowed: true } },
+      { id: 'r3', type: 'holds', to: 'sack', props: { qty: 1, gx: 0, gy: 0 } },
+      { id: 'r4', type: 'holds', to: 'ore', props: { qty: 1, unstowed: true, reservedFor: 'order' } },
+    ]);
+    let n = 0;
+    const r = moveUnstowedToParty([rook, party], party, () => `neu${++n}`);
+    expect(r.moved.map((m) => [m.item, m.qty])).toEqual([['rope', 1], ['torch', 3]]);
+    expect(r.party.relations!.map((k) => [k.to, k.props?.['qty'], k.props?.['unstowed']])).toEqual([['rope', 3, true], ['torch', 3, true]]);
+    expect(r.inventories.map((i) => i.relations!.map((k) => k.id))).toEqual([['r3', 'r4']]);
+  });
+
+  it('nothing unstowed: nothing changes', () => {
+    const party = inv('pt');
+    expect(moveUnstowedToParty([inv('a', [{ id: 'x', type: 'holds', to: 'i', props: { qty: 1 } }])], party, () => 'n')).toEqual({ party, inventories: [], moved: [] });
+  });
+
+  it('bookCoins: a gain lands not stowed; a loss takes from there, then the purse, never below 0', () => {
+    expect(bookCoins(inv('a', [], { copper: 50 }), 1234).inventory.components!['Inventory']).toEqual({ copper: 50, unstowedCopper: 1234 });
+    const r = bookCoins(inv('a', [], { copper: 50, unstowedCopper: 30 }), -100);
+    expect(r.inventory.components!['Inventory']).toEqual({ copper: 0 });
+    expect(r.shortfall).toBe(20);
+    expect(bookCoins(inv('a'), 0).inventory.components!['Inventory']).toEqual({});
+  });
+
+  it('leftOverOf: party by default and without a campaign; floor only when the grid mechanic in play says so', () => {
+    expect(leftOverOf(new Map(), null)).toBe('party');
+    const grid = (leftOver?: string): Entity => ({ id: 'ly_g', interfaces: ['RuleMechanic'], name: 'Grid', components: { Layer: { kind: 'pack', order: 5 }, RuleMechanic: { method: 'grid', ...(leftOver ? { leftOver } : {}) } }, relations: [] });
+    const camp: Entity = { id: 'c', interfaces: ['Campaign'], name: 'c', components: {}, relations: [{ id: 'a', type: 'activates', to: 'ly_g', props: {} }] };
+    expect(leftOverOf(new Map([['ly_g', grid('floor')], ['c', camp]]), camp)).toBe('floor');
+    expect(leftOverOf(new Map([['ly_g', grid()], ['c', camp]]), camp)).toBe('party');
+    const ohne: Entity = { ...camp, relations: [] };
+    expect(leftOverOf(new Map([['ly_g', grid('floor')], ['c', ohne]]), ohne)).toBe('party');
   });
 });

@@ -1,5 +1,5 @@
 /**
- * **Was Play zeigt** (D106, REQ-409 vorgeschlagen).
+ * **Was Play zeigt** (D106, REQ-409).
  *
  * `GET /api/play/dashboards` — je Dashboard, das eine aufgeschaltete Ebene
  * der laufenden Kampagne in ihrem Manifest nennt (`Layer.play`), ein
@@ -63,7 +63,7 @@ interface Kurz {
 }
 
 /**
- * **Der Spieltisch** (Auftrag der Leitung 01.12.2026, REQ-409 vorgeschlagen):
+ * **Der Spieltisch** (Auftrag der Leitung 01.12.2026, REQ-409):
  * alles, was eine Sitzung am Tisch braucht, in **einem** Abruf (P1) —
  * die laufende Sitzung mit Karte, Begegnung, Szene und Boards, die eigenen
  * Figuren, die Gruppe mit allen Mitgliedern und ihrem Inventar und was der

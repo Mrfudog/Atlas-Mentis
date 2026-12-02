@@ -60,7 +60,7 @@ export const OVERRIDES_RELATION = 'overrides';
 export const COMPARE_MODE = 'compare';
 export const LAYER_COMPONENT = 'Layer';
 /**
- * **Eine Teilebene der Kampagne** (D106, REQ-409 vorgeschlagen): eine
+ * **Eine Teilebene der Kampagne** (D106, REQ-409): eine
  * Ebene, die ausdrücklich zu einer Kampagne gehört — ihr Aufbau (Arcs,
  * Sitzungen, Szenen) oder ihre Boards. Gespeichert an der Ebene, vorwärts.
  */
