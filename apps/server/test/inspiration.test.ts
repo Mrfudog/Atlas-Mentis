@@ -164,4 +164,64 @@ describe('Inspiration nach Arcadia', () => {
     const p = await t.json<Stand>('Sela', 'GET', '/api/inspiration');
     expect(p.uses.find((u) => u.key === 'fullPockets')!.rule!.text).toBe('Erster.\n\nZweiter.');
   });
+
+  it('eine Grenze der Kampagne gilt für alle, 0 heisst keine (REQ-410)', async () => {
+    const k = (await t.repo.getEntity('k'))!;
+    await t.repo.putEntity({ ...k, components: { ...k.components, Campaign: { inspirationMax: 1 } } });
+    expect((await figur('Mira', 'bo')).cap).toBe(1);
+    expect((await t.als('Sela', 'POST', '/api/inspiration/offer', { payload: { from: 'ada', to: 'bo' } })).statusCode).toBe(409);
+    await t.repo.putEntity({ ...k, components: { ...k.components, Campaign: { inspirationMax: 0 } } });
+    expect((await figur('Mira', 'bo')).cap).toBeNull();
+    await t.json('Mira', 'POST', '/api/inspiration/award', { actor: 'bo', points: 5 });
+    expect((await figur('Mira', 'bo')).points).toBe(6);
+  });
+});
+
+/* Sitzungsbeginn von selbst (REQ-410): läuft eine Sitzung der Kampagne an, bucht der Server ihn einmal. */
+describe('Inspiration: Sitzungsbeginn von selbst', () => {
+  const mitSitzung = (auto: boolean): Entity[] => {
+    const basis = bestand().map((e) =>
+      e.id === 'k'
+        ? { ...e, components: { ...e.components, Campaign: auto ? { inspirationAuto: 'session' } : {} }, relations: [...(e.relations ?? []), { id: 'k~ly', type: 'activates', to: 'ly_k', props: {} }] }
+        : e,
+    );
+    return [
+      ...basis,
+      art('ly_k', 'Layer', 'Run layer', 'layer-0101', { components: { Layer: { kind: 'campaign' } } }),
+      art('sz', 'Scene', 'Gate', 'scene-0001', { relations: [{ id: 'sz~ly', type: 'inLayer', to: 'ly_k', props: {} }] }),
+      art('s1', 'Session', 'Session 1', 'session-0001', { relations: [{ id: 's1~ly', type: 'inLayer', to: 'ly_k', props: {} }] }),
+    ];
+  };
+  const warte = async (t: Tisch, bis: () => Promise<boolean>) => {
+    for (let i = 0; i < 40 && !(await bis()); i += 1) await new Promise((r) => setTimeout(r, 25));
+  };
+  const starts = async (t: Tisch) => (await t.json<Stand>('Mira', 'GET', '/api/inspiration')).log.filter((l) => l.kind === 'sessionStart').length;
+  const anspielen = async (t: Tisch) => {
+    const s = (await t.json<{ entity?: Entity } & Entity>('Mira', 'GET', '/api/entities/s1'));
+    const e = (s.entity ?? s) as Entity;
+    const r = await t.als('Mira', 'PUT', '/api/entities/s1', { payload: { ...e, components: { ...e.components, Session: { ...(e.components?.['Session'] ?? {}), activeScene: 'sz' } } } });
+    expect(r.statusCode, r.body).toBeLessThan(300);
+  };
+
+  it('mit „session“: einmal je Sitzung, von Atlas, Punkte und Potenz auf eins', async () => {
+    const t = await tisch({ kampagne: 'k', artikel: mitSitzung(true), konten });
+    await anspielen(t);
+    await warte(t, async () => (await starts(t)) > 0);
+    const s = await t.json<Stand>('Sela', 'GET', '/api/inspiration');
+    expect(s.characters.map((c) => [c.id, c.points, c.potency])).toEqual([['ada', 1, 1], ['bo', 1, 1]]);
+    expect(s.log[0]!.text).toContain('Session start');
+    /* Ein zweites Schreiben an derselben Sitzung bucht nicht noch einmal. */
+    await t.json('Mira', 'POST', '/api/inspiration/award', { actor: 'bo', points: 1 });
+    await anspielen(t);
+    await new Promise((r) => setTimeout(r, 150));
+    expect(await starts(t)).toBe(1);
+    expect((await t.json<Stand>('Mira', 'GET', '/api/inspiration')).characters.find((c) => c.id === 'bo')!.points).toBe(2);
+  });
+
+  it('ohne „session“ (Vorgabe): nur per Knopf', async () => {
+    const t = await tisch({ kampagne: 'k', artikel: mitSitzung(false), konten });
+    await anspielen(t);
+    await new Promise((r) => setTimeout(r, 150));
+    expect(await starts(t)).toBe(0);
+  });
 });
