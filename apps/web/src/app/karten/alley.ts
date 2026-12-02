@@ -5,7 +5,7 @@ import { Api, ApiError, type Besitzuebersicht, type Tavernenwoche } from '../ker
 import { KurzLink } from '../kern/kurzansicht';
 import { Spielschirm } from '../kern/spielschirm';
 import { Session } from '../kern/session';
-import { zahl } from '../artikel/taverne';
+import { preisWoher, zahl } from '../artikel/taverne';
 import { PlayLeiste } from './play-leiste';
 import { Text } from '../artikel/text';
 import { Personal, TaverneWerte } from './taverne-leitung';
@@ -317,7 +317,10 @@ const AKTIVITAETEN: { key: string; label: string }[] = [
                     <div class="naechste" [class.bereit]="n.ready && (n.stocked || !n.resources.length)">
                       <p>
                         Next: <a [routerLink]="['/artikel', n.rule]" [nwQuick]="n.rule">{{ n.level }} · {{ n.name }}</a>
-                        @if (n.gold !== undefined) { <span class="gold">{{ zahl(n.gold) }} gp</span> }
+                        @if (n.economy?.price !== undefined) {
+                        <span class="gold" [title]="preisWoher(n, d.economy)">{{ zahl(n.economy!.price!) }} gp</span>
+                        @if (n.economy?.days) { <small class="dim bau">{{ zahl(n.economy!.days!) }} d · {{ zahl(n.economy!.workers ?? 0) }} builders</small> }
+                      } @else if (n.gold !== undefined) { <span class="gold">{{ zahl(n.gold) }} gp</span> }
                       </p>
                       @if (n.bonus) { <small>{{ n.bonus }}</small> }
                       @if (n.resources.length) {
@@ -720,6 +723,7 @@ export class Alley {
   /** `?place=` — welcher Ort, wenn es mehrere gibt. */
   readonly place = input<string | undefined>();
 
+  protected readonly preisWoher = preisWoher;
   protected readonly zahl = zahl;
   protected readonly daten = signal<Besitzuebersicht | null>(null);
   protected readonly fehler = signal<string | null>(null);

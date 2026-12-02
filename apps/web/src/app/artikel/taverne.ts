@@ -11,6 +11,18 @@ export function zahl(n: number | null | undefined): string {
 }
 
 /**
+ * Woher ein Preis kommt, als Tooltip (REQ-413): Grundpreis × Geldniveau —
+ * damit niemand am Tisch rätselt, warum die Stufe hier anders kostet als
+ * in ihrem Artikel.
+ */
+export function preisWoher(n: { gold?: number; economy?: { price?: number; material?: number; labour?: number } }, e?: { weeklyIncome: number | null; factor: number }): string {
+  const teile = n.economy?.price !== undefined ? ` Of it about ${zahl(n.economy.material ?? 0)} gp material and ${zahl(n.economy.labour ?? 0)} gp labour.` : '';
+  if (!e || e.weeklyIncome === null) return `Base cost as written — the campaign sets no money level.${teile}`;
+  const basis = n.gold !== undefined ? `base cost ${zahl(n.gold)} gp` : 'half the base cost of stage 1';
+  return `${basis} × money level ${zahl(e.weeklyIncome)} ÷ 500 gp a week.${teile}`;
+}
+
+/**
  * **Der Abend einer Taverne** (REQ-400): Ansehen, Verpflegung,
  * Unterhaltung und der Erfolg in Gold, wie der Server sie aus den Feldern
  * und der Gasse rechnet (`refs.tavern`, D8). Hier wird nur gezeigt — wer

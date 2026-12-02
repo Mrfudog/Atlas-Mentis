@@ -11,7 +11,7 @@
  */
 
 import { Injectable, signal } from '@angular/core';
-import type { Recording, RecordingState, AbilityMethod, BuildingRow, StockEntry, TavernAccount, TavernCondition, TavernWeek, FollowerContext, DefaultShape, ShapeGroup, ShapeItem, Audience, AudienceSource, LayerRelease, TransformStep, VisibilityRule, AssetMeta, Entity, EquipmentMethod, GlossaryEntry, GoldRoll, HitPointRule, AlignIssue, ChildGrid, LiftedGroup, PlacementSuggestion, MapLink, MapLinkDefaults, MapLinkShow, MapRules, MapToolGroup, MarkerView, PassageRules, Purchase, Registry, RegistryUsage, Relation, RollEntry, PlanStep, PlanTerrain, PlanTile, RolledScores, RuleSortState, StructureGraph, TokenLook, TrackerOp, TrackerView, TurnPlan, TurnPlanner, ZoneRuleSummary } from '@nw/model';
+import type { Recording, RecordingState, AbilityMethod, BuildingRow, Ledger, StockEntry, TavernAccount, TavernCondition, TavernWeek, FollowerContext, DefaultShape, ShapeGroup, ShapeItem, Audience, AudienceSource, LayerRelease, TransformStep, VisibilityRule, AssetMeta, Entity, EquipmentMethod, GlossaryEntry, GoldRoll, HitPointRule, AlignIssue, ChildGrid, LiftedGroup, PlacementSuggestion, MapLink, MapLinkDefaults, MapLinkShow, MapRules, MapToolGroup, MarkerView, PassageRules, Purchase, Registry, RegistryUsage, Relation, RollEntry, PlanStep, PlanTerrain, PlanTile, RolledScores, RuleSortState, StructureGraph, TokenLook, TrackerOp, TrackerView, TurnPlan, TurnPlanner, ZoneRuleSummary } from '@nw/model';
 
 export class ApiError extends Error {
   constructor(
@@ -400,6 +400,10 @@ export interface Besitzuebersicht {
   rows: BuildingRow[];
   /** Der Vorrat der Gruppe: ihr Inventar (Absprung) und je Grundartikel die Menge. */
   party?: { id: string; name: string; inventory?: string; stock: StockEntry[] };
+  /** Das Geldniveau der laufenden Kampagne (REQ-413): woraus die Preise gerechnet sind. */
+  economy?: { weeklyIncome: number | null; factor: number };
+  /** Das Hauptbuch — nur für die Leitung (REQ-413). */
+  ledger?: Ledger;
 }
 
 /** Die gewürfelte Woche einer Taverne (`POST /api/taverns/:id/week`, REQ-406). */
