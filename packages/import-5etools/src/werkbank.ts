@@ -135,8 +135,11 @@ export function herausgeberEbeneId(herausgeber: string): string {
  * Kapitel war bis E-026 eine `Story` (`kind: 'chapter'`) und ist jetzt ein
  * `Arc`. Die Migration 041 ändert nur die Art, nicht die Id — mit dem neuen
  * Namen im Hash legte `--only-new` jedes Kapitel ein zweites Mal an.
+ * Ebenso eine magische Variante: bis T-324 ein `Item`, seither ein
+ * `Enhancement`; Migration 163 behielt die Id (E-220: der Probelauf vom
+ * 25.11. hätte alle 87 umgebauten Varianten ein zweites Mal angelegt).
  */
-const PEG_TYP: Record<string, string> = { Arc: 'Story' };
+const PEG_TYP: Record<string, string> = { Arc: 'Story', Enhancement: 'Item' };
 
 export class Werkbank {
   readonly entities: Entity[] = [];
