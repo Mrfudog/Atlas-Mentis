@@ -279,6 +279,11 @@ export interface Repository {
   touchSession(tokenHash: string, until: string): Promise<StoredUser | undefined>;
   dropSession(tokenHash: string): Promise<void>;
   dropSessionsOf(userId: string): Promise<number>;
+  /** **Zuletzt gesehen** (REQ-229): je Konto der jüngste Gebrauch einer
+   *  offenen Sitzung. Abgelaufene Sitzungen sind weg — dann bleibt es leer. */
+  lastSeen?(): Promise<Map<string, string>>;
+  /** **Migrationsstand** (REQ-229): wie viele gelaufen sind und die letzte. */
+  migrationState?(): Promise<{ count: number; latest: string | null; at: string | null }>;
 
   /* API-Tokens (W9). Wie die Sitzung: der Hash steht hier, der Klartext
      nur in der Antwort auf das Anlegen. */
@@ -623,6 +628,11 @@ export class InMemoryRepository implements Repository {
 
   async createSession(row: SessionRow): Promise<void> {
     this.sessions.set(row.tokenHash, { ...row });
+    this.gesehen.set(row.userId, new Date().toISOString());
+  }
+  private gesehen = new Map<string, string>();
+  async lastSeen(): Promise<Map<string, string>> {
+    return new Map(this.gesehen);
   }
   async touchSession(tokenHash: string, until: string): Promise<StoredUser | undefined> {
     const row = this.sessions.get(tokenHash);
@@ -632,6 +642,7 @@ export class InMemoryRepository implements Repository {
       return undefined;
     }
     row.expiresAt = until;
+    this.gesehen.set(row.userId, new Date().toISOString());
     return this.getUser(row.userId);
   }
   async dropSession(tokenHash: string): Promise<void> {

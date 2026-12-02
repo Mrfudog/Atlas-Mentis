@@ -96,3 +96,7 @@ flowchart LR
   S[BuildingStage] -->|partOf| T
   T --> P[/Berufsseite: Flavor, How it works, Rezepte + Stufen/]
 ```
+
+## Handwerk 4: kurze Einführung, das Buch zum Lesen (2.12.2026)
+
+Die Crafting-Seite zeigt statt des ganzen Einleitungstexts eine kurze Einführung (`introExcerpt`: ganze Absätze bis etwa 600 Zeichen, der doppelte Titel aus dem PDF fällt weg), dazu „Open the book“ in die Leseansicht der Ebene (`/read/:layer`) und die Kapitel zum Aufklappen. Die Berufe tragen auf dev eine kurze Beschreibung; das ganze Kapitel öffnet „How it works“. Den Buchtext wie das PDF zu setzen (Tabellen, Kästen, Bilder), braucht das Paket mit Bildern — Rückfrage im PR. Construction auflösen und die Siedlungsbau-Werte übernehmen: Vorschlag im PR, Umsetzung nach dem Code-Stopp.

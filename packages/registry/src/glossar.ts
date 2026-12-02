@@ -885,6 +885,15 @@ const APP: AppTerm[] = [
     see: '/werkbank',
   },
   {
+    term: 'Admin',
+    aliases: ['Administration', 'is_admin'],
+    sort: 'app',
+    definition: 'An admin of the installation: sees and manages every campaign, account and layer, beyond any role at a table.',
+    effect: 'Made on the Admin page by another admin; the last active admin cannot be removed.',
+    translations: { de: 'Verwaltung' },
+    see: '/admin',
+  },
+  {
     term: 'Rule option',
     aliases: ['Rules & options', 'House rule'],
     sort: 'app',

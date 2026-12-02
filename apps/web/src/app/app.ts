@@ -146,6 +146,10 @@ import { Basisleiste } from './start/basisleiste';
           @if (session.darfRegister()) {
             <a routerLink="/registry" routerLinkActive="an" ariaCurrentWhenActive="page">Registry</a>
           }
+          <!-- Konten und Installation (REQ-229): nur die Verwaltung. -->
+          @if (session.isAdmin()) {
+            <a routerLink="/admin" routerLinkActive="an" ariaCurrentWhenActive="page">Admin</a>
+          }
           <!-- Nur für wen die Seite etwas zeigt: Verwaltung, Leitung, Mitleitung (W3). -->
           @if (session.verwaltet()) {
             <a routerLink="/campaign" routerLinkActive="an" ariaCurrentWhenActive="page"
