@@ -803,7 +803,7 @@
         {
           "heading": "Trades",
           "text": [
-            "The page starts with how crafting works: the introduction of the layer that brings crafting to Play, with links to its other rules. Below it the trades.",
+            "The page starts with how crafting works: a short introduction from the layer that brings crafting to Play, Open the book for the whole rulebook in the reader, and its chapters. Below it the trades.",
             "Crafting stands in the bar of Play when a layer of the campaign brings it (In Play on the layer, such as a crafting book).",
             "Everything about crafting in the running campaign on one page, in two tabs: Overview and Materials. Trades are tiles, drawn from the Trade articles — open one for its page with tools, recipes and materials. + New trade creates a Trade article; a new trade needs no code.",
             "A recipe belongs to the trade it names and to every trade practised with the tool it asks for, so one recipe can count for two trades. A tile shows a workshop of the party’s holdings when its name or bonus names the trade or one of its tools.",

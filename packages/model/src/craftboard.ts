@@ -374,3 +374,38 @@ export function arrangeRecipes<R extends ArrangeableRecipe>(rows: readonly R[], 
     .sort((a, b) => (group === 'dc' || group === 'duration' ? a.rang - b.rang : a.rang - b.rang || a.label.localeCompare(b.label)))
     .map(({ key, label, rows }) => ({ key, label, rows }));
 }
+
+// ------------------------------------------------- Handwerk 4 (Leitung 2.12.)
+
+/**
+ * **Eine kurze Einführung aus einem langen Buchtext** (Handwerk 4): die
+ * ersten Absätze bis etwa `max` Zeichen, an einer Absatzgrenze — ein
+ * Absatz, der allein länger ist, endet am letzten Satzende davor. Steht
+ * der Titel doppelt vorn („Blacksmithing Blacksmithing is …", ein Rest
+ * der PDF-Überschrift), fällt er weg, ebenso eine Überschrift als eigener
+ * Absatz oder vor dem ersten Satz. Den ganzen Text liest man im Buch.
+ * Gerechnet beim Lesen, gespeichert wird nichts (D8).
+ */
+export function introExcerpt(text: string | null | undefined, title = '', max = 600): string {
+  const absaetze = (text ?? '').split(/\n\s*\n/).map((a) => a.trim()).filter(Boolean);
+  if (!absaetze.length) return '';
+  const t = title.trim();
+  if (t && absaetze[0]!.toLowerCase().startsWith(`${t.toLowerCase()} ${t.toLowerCase()}`)) absaetze[0] = absaetze[0]!.slice(t.length).trim();
+  /* Eine Überschrift vorn ist kein Text: als eigener kurzer Absatz ohne Satzende … */
+  while (absaetze.length > 1 && absaetze[0]!.length < 80 && !/[.!?…:]$/.test(absaetze[0]!)) absaetze.shift();
+  /* … oder vor dem ersten Satz („Cooking  Adventurers need …", „Poisoncraft A subdomain …"). */
+  if (t) absaetze[0] = absaetze[0]!.replace(new RegExp(`^${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s+(?=[A-Z])`), '');
+  const raus: string[] = [];
+  let laenge = 0;
+  for (const a of absaetze) {
+    if (raus.length && laenge + a.length > max) break;
+    if (a.length > max) {
+      const satz = a.slice(0, max).match(/^[\s\S]*[.!?…](?=\s|$)/);
+      raus.push(satz ? satz[0] : `${a.slice(0, max).replace(/\s+\S*$/, '')} …`);
+      break;
+    }
+    raus.push(a);
+    laenge += a.length;
+  }
+  return raus.join('\n\n');
+}

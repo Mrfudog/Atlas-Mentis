@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-02-crafting-book",
+      "date": "2026-12-02",
+      "title": "Crafting: a short introduction and the rulebook to read",
+      "text": "The Crafting page now opens with a short introduction and Open the book, which leads to the crafting rules in the reader with their chapters. A trade’s page starts with a short description; its full chapter is one click away under How it works.",
+      "area": "Rules",
+      "link": "/crafting"
+    },
+    {
       "id": "2026-12-02-alley-gm-edits",
       "date": "2026-12-02",
       "title": "Change the tavern and its staff right in Play › Alley",
