@@ -11,7 +11,7 @@
  */
 
 import { Injectable, signal } from '@angular/core';
-import type { AbilityMethod, DefaultShape, ShapeGroup, ShapeItem, Audience, AudienceSource, TransformStep, VisibilityRule, AssetMeta, Entity, EquipmentMethod, GlossaryEntry, GoldRoll, HitPointRule, AlignIssue, ChildGrid, LiftedGroup, PlacementSuggestion, MapLink, MapLinkDefaults, MapLinkShow, MapRules, MapToolGroup, MarkerView, PassageRules, Purchase, Registry, RegistryUsage, Relation, RollEntry, PlanStep, PlanTerrain, PlanTile, RolledScores, RuleSortState, StructureGraph, TokenLook, TrackerOp, TrackerView, TurnPlan, TurnPlanner, ZoneRuleSummary } from '@nw/model';
+import type { Recording, RecordingState, AbilityMethod, BuildingRow, StockEntry, TavernAccount, TavernCondition, TavernWeek, FollowerContext, DefaultShape, ShapeGroup, ShapeItem, Audience, AudienceSource, LayerRelease, TransformStep, VisibilityRule, AssetMeta, Entity, EquipmentMethod, GlossaryEntry, GoldRoll, HitPointRule, AlignIssue, ChildGrid, LiftedGroup, PlacementSuggestion, MapLink, MapLinkDefaults, MapLinkShow, MapRules, MapToolGroup, MarkerView, PassageRules, Purchase, Registry, RegistryUsage, Relation, RollEntry, PlanStep, PlanTerrain, PlanTile, RolledScores, RuleSortState, StructureGraph, TokenLook, TrackerOp, TrackerView, TurnPlan, TurnPlanner, ZoneRuleSummary } from '@nw/model';
 
 export class ApiError extends Error {
   constructor(
@@ -245,6 +245,8 @@ export interface InventarLage {
   rules: 'grid' | 'weight' | 'slots';
   /** Wie lange Unverstautes liegen darf (T-140); fehlt es, beliebig lange. */
   stowing?: 'anytime' | 'bySessionEnd' | 'immediately';
+  /** Wohin Unverstautes dann geht (REQ-408): ins Gruppeninventar (Vorgabe) oder zu Boden. */
+  leftOver?: 'party' | 'floor';
   parties: {
     id: string;
     name: string;
@@ -301,8 +303,16 @@ export interface Bezuege {
   craft?: Fertigungswerte;
   /** Was ein Laden führt, und zu welchem Preis (T-129). */
   shop?: Ladenwaren;
+  /** Ausbau eines Gebäudes (T-479): Stufe, Bonus, nächster Ausbau, Optionen, Vorschlag, was dieses Konto darf. */
+  development?: Ausbau;
+  /** An einer Karte (T-479): das Abzeichen je Marker-Ziel („Stage 2", „Lot"). */
+  stages?: Record<string, string>;
+  /** An einer Taverne (REQ-400): der Abend, am Server gerechnet. */
+  tavern?: TavernAccount;
   /** An einer Begegnung (T-215): Haltungen der Beteiligten, freigegebene Hinweise. */
   encounter?: Begegnungsbezug;
+  /** Wem die Kreatur (oder die Kreatur dieses Statblocks) folgt (T-497): Stufe und Übungsbonus des Anführers. */
+  follower?: FollowerContext;
   /** Das Bild des Artikels, wie der Server es rechnet (`articleImage`, T-211): an einer Kreatur ohne eigenes das ihres Statblocks (`from`). */
   image?: { id: string; version?: string; from?: string };
   /** Die Version jeder Bilddatei, die der Artikel nennt (T-211) — mit ihr darf der Browser das Bild behalten. */
@@ -372,6 +382,50 @@ export interface Verkaeuflich {
   /** `notBought`: der Laden kauft es nicht (er nennt, was er kauft). */
   refused?: 'notBought';
 }
+/** Eine Stufe eines Gebäudes (T-479, `BuildingStage`). */
+export interface Ausbaustufe {
+  level: number;
+  rule: string;
+  name: string;
+  bonus?: string;
+  cost?: string;
+  yield?: string;
+}
+
+/** Die Besitzübersicht eines Orts, wie der Server sie rechnet (`GET /api/places/:id/holdings`, REQ-400). */
+export interface Besitzuebersicht {
+  place: { id: string; name: string };
+  map?: { id: string; name: string };
+  alley: number | null;
+  rows: BuildingRow[];
+  /** Der Vorrat der Gruppe: ihr Inventar (Absprung) und je Grundartikel die Menge. */
+  party?: { id: string; name: string; inventory?: string; stock: StockEntry[] };
+}
+
+/** Die gewürfelte Woche einer Taverne (`POST /api/taverns/:id/week`, REQ-406). */
+export interface Tavernenwoche {
+  tavern: { id: string; name: string };
+  week: TavernWeek;
+  event?: { table: { id: string; name: string }; die: string; total: number; row: number; text: string };
+  conditions: TavernCondition[];
+  /** Wohin die Bilanz ging (REQ-408): ins Gruppeninventar, als Münzen nicht verstaut. */
+  booked?: { inventory: { id: string; name: string }; copper: number; shortfall: number };
+  entry: RollEntry;
+}
+
+/** Der Ausbau eines Gebäudes, wie der Server ihn rechnet (`refs.development`, T-479). */
+export interface Ausbau {
+  stage: number;
+  business?: { id: string; name: string };
+  stages: Ausbaustufe[];
+  current?: Ausbaustufe;
+  next?: Ausbaustufe;
+  options: { rule: string; name: string; bonus?: string; cost?: string }[];
+  open: boolean;
+  proposal?: { option: string; name: string; by: string; at: string };
+  may: { decide: boolean; propose: boolean };
+}
+
 export interface Ladenwaren {
   table: Ware[];
   /** Je eigener Figur: ihre Preise, ihr Geld und was sie verkaufen kann (T-133) — ohne Inventar fehlt beides. */
@@ -483,10 +537,14 @@ export interface HandwerkRezept {
   time: string;
   days: number | null;
   checks: number | null;
-  yields: { id: string; name: string; rarity: string } | null;
+  /** `kind`: was das Ergebnis ist (Gegenstandstyp oder Art) — die Gruppe „Effect" (Handwerk 3). */
+  yields: { id: string; name: string; rarity: string; kind?: string } | null;
   needs: { item: string; name: string; qty: number }[];
   /** Ob die Figur es gelernt hat — nur an einer Figur, für Leitung und Führende. */
   learned?: boolean;
+  /** Eine Ausbaustufe als Rezept ihres Berufs (Handwerk 3b): ohne Probe, mit Gold. */
+  stage?: true;
+  gold?: number;
 }
 export interface HandwerkWerkzeug {
   name: string;
@@ -497,6 +555,13 @@ export type HandwerkUebersicht =
   | {
       kind: 'trade';
       trade: { id: string; name: string; tools: HandwerkWerkzeug[] };
+      /** Wie der Beruf funktioniert (Handwerk 3b): die Regel, aus der er stammt, und was seine Rezepte verlangen. */
+      guide?: {
+        rule?: { id: string; name: string };
+        abilities: string[];
+        dc: { min: number; max: number } | null;
+        hours: { min: number; max: number } | null;
+      };
       recipes: HandwerkRezept[];
       materials: { item: string; name: string; recipes: number; qty: number }[];
     }
@@ -512,6 +577,122 @@ export type HandwerkUebersicht =
       stock?: Record<string, { qty: number; where: string[] }>;
       orders?: { id: string; name: string; recipe: { id: string; name: string } | null; progress: number; needed: number; outcome: string }[];
     };
+
+/** Ein Dashboard, das Play zeigt, und die Ebenen, die es bringen (D106, `GET /api/play/dashboards`). */
+export type PlayDashboardKey = 'story' | 'maps' | 'boards' | 'crafting' | 'holdings' | 'inspiration';
+
+/** Inspiration nach Arcadia (REQ-407): was `GET /api/inspiration` liefert. */
+export interface InspirationTisch {
+  applies: boolean;
+  rules: { start: 'reset' | 'carry'; legendaryAction: boolean; auto: boolean; max: number | null };
+  lead: boolean;
+  session?: { id: string; name: string } | null;
+  rule?: { id: string; name: string; text: string } | null;
+  characters: {
+    id: string;
+    name: string;
+    points: number;
+    potency: number;
+    /** Die Grenze; `null` heisst keine (REQ-410). */
+    cap: number | null;
+    offerTo: string | null;
+    offerToName: string | null;
+    legendaryUsed: boolean;
+    mine: boolean;
+  }[];
+  uses: {
+    key: string;
+    label: string;
+    takes: 'none' | 'action' | 'bonus action' | 'reaction';
+    short: string;
+    gmDecides?: boolean;
+    perLongRest?: boolean;
+    rule?: { id: string; name: string; text: string };
+  }[];
+  nat1: { roll: string; at: string; actor: { id: string; name?: string }; label: string | null; expr?: string; mine: boolean }[];
+  lastStart?: string | null;
+  log: { id: string; at: string; kind: string; text: string }[];
+}
+export interface PlayDashboards {
+  campaign: { id: string; name: string } | null;
+  dashboards: { key: PlayDashboardKey; layers: { id: string; name: string }[] }[];
+  /** Nur, wenn eine Ebene die Besitzübersicht bringt: die Orte mit Gebäuden. */
+  holdings?: { id: string; name: string; buildings: number }[];
+}
+
+/** Der Spieltisch (`GET /api/play/table`, Auftrag 01.12.2026): Sitzung, Boards, eigene Figuren, Gruppe, Besitz. */
+/** Aktuelle Sitzung und Modus einer Kampagne (REQ-411), wie `GET /api/play/table` sie nennt. */
+export interface KampagnenStand {
+  session: { id: string; name: string } | null;
+  /** `null`: nicht gesetzt — Play wie vorher. */
+  mode: 'prep' | 'play' | null;
+  sessions?: { id: string; name: string }[];
+  playBoards?: { id: string; name: string }[];
+}
+
+export interface Spieltisch {
+  campaign: { id: string; name: string } | null;
+  leads: boolean;
+  session: {
+    id: string;
+    name: string;
+    map: { id: string; name: string } | null;
+    encounter: { id: string; name: string } | null;
+    scene: { id: string; name: string } | null;
+  } | null;
+  /** Boards der Sitzung, der Kampagne und — nur die Leitung — weitere (`extra`, REQ-412). */
+  boards: { id: string; name: string; of?: 'session' | 'campaign' | 'extra' }[];
+  /** Der Stand der Kampagne (REQ-411); Sitzungen zur Wahl und weitere Boards nur für die Leitung. */
+  state?: KampagnenStand;
+  characters: { id: string; name: string }[];
+  parties: {
+    id: string;
+    name: string;
+    inventory: { id: string; name: string } | null;
+    members: { id: string; name: string; own: boolean; type: string }[];
+  }[];
+  holdings: { id: string; name: string; stage: number; owner: string; street: { id: string; name: string } | null }[];
+}
+
+/** `GET /api/crafting/overview` — das Handwerks-Dashboard (REQ-401, vorgeschlagen). */
+export interface HandwerkDashboard {
+  campaign: { id: string; name: string } | null;
+  /** Das Konzept zuerst (Handwerk 3b): je Ebene, die Crafting bringt, ihre Einleitung und ihre Regeln. */
+  concept?: { layer: { id: string; name: string }; text: string; intro?: { id: string; name: string }; rules: { id: string; name: string }[] }[];
+  leitet: boolean;
+  /** Wie Blaupausen gelernt werden (T-280): `all`, `taught`, `rarity`. */
+  learning: string;
+  /** Gilt die Ebene „Recipe learning" (Handwerk 2)? */
+  learningLayer: boolean;
+  /** Die Figuren am Tisch — nur für die Leitung, zum Beibringen. */
+  table?: { id: string; name: string }[];
+  /** Alle Materialien (Handwerk 2): jedes Material im Stapel und was ein sichtbares Rezept braucht. */
+  catalog: { item: string; name: string; rarity?: string; kind?: string; recipes: string[]; trades: string[]; also?: string[] }[];
+  /** Die eigenen Figuren — wer fertigen kann. */
+  actors: { id: string; name: string }[];
+  trades: { id: string; name: string; tools: string[]; description: string; recipes: number }[];
+  /** `tradeIds`: alle Berufe des Rezepts; `knownBy`: wer es kennt, nur für die Leitung. */
+  recipes: (HandwerkRezept & { source: string; tradeIds: string[]; knownBy?: string[] })[];
+  orders: {
+    id: string;
+    name: string;
+    actor: { id: string; name: string } | null;
+    recipe: { id: string; name: string } | null;
+    progress: number;
+    needed: number;
+    unit: 'checks' | 'days';
+    outcome: string;
+    waiting: number;
+    started: string;
+  }[];
+  workshops: { id: string; name: string; stage: number; bonus: string; business?: string; trades: string[] }[];
+  /** Nur für die Leitung. */
+  materials?: {
+    rows: { item: string; name: string; stock: number; holders: { id: string; name: string; qty: number; inventory?: string }[]; recipes: number; most: number; total: number; short: boolean }[];
+    missing: { recipe: { id: string; name: string }; lacks: { item: string; name: string; need: number; have: number }[] }[];
+    groups: string[];
+  };
+}
 
 /** `GET /api/crafting/:id` — am Rezept oder am Auftrag (T-128), an Beruf, Werkzeug und Figur (T-196). */
 export type Handwerk =
@@ -713,6 +894,8 @@ export interface Liste {
     partsHidden: number;
     /** **Hinzugefügt von** (T-382): je Konto, `∅` für unbekannt. */
     addedBy?: { id: string; name: string; count: number }[];
+    /** Die Namen der gewählten Orte und Ebenen(gruppen) (REQ-404), für die Chips. */
+    named?: Record<string, string>;
     /** **Beziehungen und Felder** (T-389): wonach `@has` fragt, je mit Zahl; je gewählter Kante die Ziele. */
     has?: {
       choices: { ref: string; label: string; kind: 'edge' | 'field'; count: number }[];
@@ -831,8 +1014,14 @@ export interface KampagnenGeschichte {
   adventures: (GeschichtsZeile & { layer: string; chapters: GeschichtsZeile[] })[];
 }
 
+/** `If-Match` für ein Schreiben gegen einen gelesenen Stand (T-449); ohne Revision nichts. */
+export function ifMatch(revision: number | null | undefined): RequestInit {
+  return typeof revision === 'number' ? { headers: { 'If-Match': `"${revision}"` } } : {};
+}
+
 export interface KampagnenEbenen {
-  campaign: { id: string; name: string };
+  /** `revision`: gegen diesen Stand schickt die Seite den ganzen Stapel (`If-Match`, T-449). */
+  campaign: { id: string; name: string; revision?: number | null };
   may: Recht;
   /** Die aufgeschalteten von unten nach oben, darunter die übrigen. */
   layers: KampagnenEbene[];
@@ -1018,6 +1207,8 @@ export interface ListenFrage {
   allLayers?: boolean | undefined;
   /** Nur, was diese Figur erfüllt (T-180); Unprüfbares bleibt, markiert. */
   usable?: string | undefined;
+  /** **Mit diesen Trägern oder Ebenen geteilt** (REQ-346): gezeigt, gewusst, in der Ebene oder aus einer sichtbaren Sitzung verknüpft. */
+  shared?: string[] | undefined;
   /** Auch die Artikel der Vergleichsebenen, als eigener Block (T-213). */
   compare?: boolean | undefined;
   /** **Gewählte Spalten** (T-343): genau diese statt der `overview`; leer heisst nur der Name. */
@@ -1093,6 +1284,14 @@ export interface HerkunftBuendel {
   variants: Entity[];
   tables: Entity[];
   features: Entity[];
+}
+
+/** `GET /api/recording` (REQ-196): Spielende bekommen nur Id, Stand, Beginn und Sitzung. */
+export interface AufnahmeStand {
+  active: (Partial<Recording> & Pick<Recording, 'id' | 'state' | 'startedAt' | 'sessionName'>) | null;
+  leads: boolean;
+  free?: number | null;
+  campaign?: string | null;
 }
 
 export interface Me {
@@ -1194,12 +1393,43 @@ export interface LaufendeKampagne {
   compare?: number;
   /** Die Ebene der Kampagne (T-251) — Listen nennen nur andere. */
   campaignLayer?: { id: string; name: string } | null;
+  /** Die eigene Sicht (T-496, REQ-396): ganz, enger oder eigene Ebenen. */
+  view?: 'campaign' | 'narrowed' | 'mine';
+}
+/** Eine Kampagne zur Wahl (T-496, REQ-395): mit Rolle, für die Verwaltung jede. */
+export interface KampagneZurWahl {
+  id: string;
+  name: string;
+  role: TableRole | null;
 }
 export interface Kampagnen {
   campaigns: KampagneKurz[];
   canCreate: boolean;
   isAdmin: boolean;
   current?: LaufendeKampagne | null;
+  /** Die Kampagnen, unter denen dieses Konto wählt (T-496). */
+  choices?: KampagneZurWahl[];
+  /** Die Vorgabe der Installation — wer nichts wählt, ist dort. */
+  default?: string | null;
+}
+/** Eine Ebene zur Wahl in der eigenen Sicht (T-496, REQ-396). */
+export interface EigeneSichtEbene {
+  id: string;
+  name: string;
+  group: boolean;
+  /** Schaltet die Kampagne sie auf? */
+  inCampaign: boolean;
+}
+/** Die eigene Sicht auf den Stapel (`/api/me/view`). */
+export interface Sichtstand {
+  campaign: { id: string; name: string } | null;
+  mode: 'campaign' | 'mine';
+  hide: string[];
+  mine: string[];
+  /** Die Ebenen der Kampagne, von unten nach oben — zum Enger-Filtern. */
+  stack: EigeneSichtEbene[];
+  /** Jede lesbare Ebene — für „My view". */
+  layers: EigeneSichtEbene[];
 }
 export interface Mitglied {
   id: string;
@@ -1586,6 +1816,10 @@ export class Api {
   boardReset(board: string, rel: string): Promise<{ drawn: string[] }> {
     return this.call(`/api/boards/${encodeURIComponent(board)}/query/${encodeURIComponent(rel)}/reset`, { method: 'POST', body: '{}' });
   }
+  /** Der Ablauf einer Sitzung (REQ-402): die ganze Reihenfolge, je Teil Gruppe und „optional". */
+  flow(id: string, items: readonly { id: string; group?: string; optional?: boolean }[]): Promise<{ ok: true; written: string[] }> {
+    return this.call(`/api/entities/${encodeURIComponent(id)}/flow`, { method: 'PUT', body: JSON.stringify({ items }) });
+  }
   putEntity(entity: Entity): Promise<Entity> {
     return this.call<Entity>(`/api/entities/${encodeURIComponent(entity.id)}`, {
       method: 'PUT',
@@ -1692,7 +1926,7 @@ export class Api {
   ruleArticles(): Promise<Entity[]> {
     return this.call<Entity[]>('/api/rule-articles');
   }
-  campaignRules(id: string): Promise<{ campaign: { id: string; name: string }; sorts: RuleSortState[]; missing?: number; choices?: Record<string, { id: string; name: string; does: string }[]> }> {
+  campaignRules(id: string): Promise<{ campaign: { id: string; name: string }; sorts: RuleSortState[]; missing?: number; choices?: Record<string, { id: string; name: string; does: string; generic?: string }[]> }> {
     return this.call(`/api/campaigns/${encodeURIComponent(id)}/rules`);
   }
   /** Die Vorgabeformen der laufenden Kampagne (T-394): Ebenen, Gruppen, je Gegenstand Form und Herkunft. */
@@ -1707,9 +1941,28 @@ export class Api {
   setShapeItem(id: string, patch: Record<string, unknown>): Promise<{ layer: string }> {
     return this.call(`/api/inventory/shapes/items/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(patch) });
   }
+  /** Bilder per Name zuweisen — der Vorschlag (Basil, 01.12.2026): je Bild die Gegenstände gleichen Namens oder Alias. */
+  matchShapeImages(assets: string[]): Promise<BildZuordnung> {
+    return this.call('/api/inventory/shapes/match-images', { method: 'POST', body: JSON.stringify({ assets }) });
+  }
+  /** Inventarbilder in eine Formebene schreiben: `shapeItems: [{id: Gegenstand, image: Bild}]`, mit den übrigen Werten zusammengelegt. */
+  assignShapeImages(layer: string | null, pairs: { item: string; asset: string }[]): Promise<{ layer: string; items: { added: number; changed: number } }> {
+    return this.call('/api/inventory/shapes', {
+      method: 'PUT',
+      body: JSON.stringify({ ...(layer ? { layer } : {}), shapeItems: pairs.map((x) => ({ id: x.item, image: x.asset })) }),
+    });
+  }
   /** Regelset und Gruppen der laufenden Kampagne, mit den Inventaren, zwischen denen Sachen wandern (T-127). */
   inventory(): Promise<InventarLage> {
     return this.call('/api/inventory');
+  }
+  /** Das Handwerks-Dashboard (REQ-401): Berufe, Rezepte, Aufträge, Werkstätten, Material für die Leitung — ein Abruf. */
+  craftingOverview(): Promise<HandwerkDashboard> {
+    return this.call('/api/crafting/overview');
+  }
+  /** Ein Rezept einer Figur beibringen oder wieder nehmen (Handwerk 2, nur die Leitung). */
+  teachRecipe(recipe: string, actor: string, learned = true): Promise<{ recipe: string; actor: string; learned: boolean }> {
+    return this.call(`/api/crafting/${encodeURIComponent(recipe)}/teach`, { method: 'POST', body: JSON.stringify({ actor, learned }) });
   }
   /** Das Handwerk an einem Rezept oder Auftrag (T-128). */
   crafting(id: string): Promise<Handwerk> {
@@ -1741,7 +1994,7 @@ export class Api {
     return this.call(`/api/shops/${encodeURIComponent(shop)}/buy`, { method: 'POST', body: JSON.stringify({ actor, edge, qty, ...(item ? { item } : {}) }) });
   }
   /** Die Sitzung beenden (T-140): je nach Kampagne bleibt Unverstautes liegen. */
-  endSession(id: string): Promise<{ rule: string; left: { inventory: string; edge: string; item: string; qty: number }[] }> {
+  endSession(id: string): Promise<{ rule: string; leftOver?: 'party' | 'floor'; left: { inventory: string; edge: string; item: string; qty: number }[] }> {
     return this.call(`/api/sessions/${encodeURIComponent(id)}/end`, { method: 'POST', body: '{}' });
   }
   /** Liegengelassenes aufheben (T-140): in ein Inventar, das man schreibt. */
@@ -1769,6 +2022,10 @@ export class Api {
     return this.call('/api/players');
   }
   /** Würfeln am Server — der Wurf steht im Protokoll (E-016 a). */
+  /** **Eine Vorgabe für die Attributswerte wählen** (T-491): legt ihre Instanz in der Kampagnenebene an und nennt sie. */
+  addAbilityMethod(campaign: string, template: string): Promise<Entity> {
+    return this.call(`/api/campaigns/${encodeURIComponent(campaign)}/ability-methods`, { method: 'POST', body: JSON.stringify({ template }) });
+  }
   rollAbilities(method: string, party?: string): Promise<RolledScores & { at: string }> {
     return this.call('/api/abilities/roll', { method: 'POST', body: JSON.stringify({ method, ...(party ? { party } : {}) }) });
   }
@@ -1885,6 +2142,78 @@ export class Api {
   /** Welche Karte auf dem Tisch liegt (`SessionState.activeMap`, T-115). */
   /** Eine Karte oder Begegnung in die Sitzung nehmen (T-289): als Instanz, die Sitzung zeigt danach darauf. */
   /** Was sich an dieses Stück hängen liesse, und ob man darf (T-300). */
+  /** Die Besitzübersicht eines Orts (REQ-400): Karte, Gasse und je Gebäude eine Zeile, gesiebt. */
+  /** Was Play zeigt: die Dashboards der aufgeschalteten Ebenen (D106). */
+  /** Der Spieltisch: alles, was eine Sitzung am Tisch braucht, in einem Abruf. */
+  /** **Den Stand der Kampagne setzen** (REQ-411, REQ-412): aktuelle Sitzung, Modus, weitere Boards der Leitung; `null` leert. */
+  setCampaignState(campaign: string, patch: { session?: string | null; mode?: 'prep' | 'play' | null; boards?: string[]; addBoard?: string; removeBoard?: string }): Promise<{ session: string | null; mode: 'prep' | 'play' | null; boards: string[] }> {
+    return this.call(`/api/campaigns/${encodeURIComponent(campaign)}/state`, { method: 'PUT', body: JSON.stringify(patch) });
+  }
+  playTable(session?: string | null): Promise<Spieltisch> {
+    return this.call(`/api/play/table${session ? `?session=${encodeURIComponent(session)}` : ''}`);
+  }
+
+  playDashboards(): Promise<PlayDashboards> {
+    return this.call('/api/play/dashboards');
+  }
+
+  /** Inspiration nach Arcadia (REQ-407): Stand der Gruppe, Optionen, Vorschläge, Protokoll. */
+  inspiration(): Promise<InspirationTisch> {
+    return this.call('/api/inspiration');
+  }
+
+  /** Eine Buchung der Inspiration: `session-start`, `spend`, `offer`, `decide`, `nat1`, `award`. */
+  inspirationAction(
+    was: 'session-start' | 'spend' | 'offer' | 'decide' | 'nat1' | 'award',
+    body: Record<string, unknown> = {},
+  ): Promise<{ ok?: boolean; settled?: boolean; gained?: number }> {
+    return this.call(`/api/inspiration/${was}`, { method: 'POST', body: JSON.stringify(body) });
+  }
+
+  holdings(place: string): Promise<Besitzuebersicht> {
+    return this.call(`/api/places/${encodeURIComponent(place)}/holdings`);
+  }
+
+  /** **Downtime setzen** (D112): was die Figur diese Woche tut; leer nimmt sie weg. */
+  setDowntime(character: string, activity: string, note?: string): Promise<{ id: string; downtime: string | null }> {
+    return this.call(`/api/characters/${encodeURIComponent(character)}/downtime`, { method: 'PUT', body: JSON.stringify({ activity, ...(note ? { note } : {}) }) });
+  }
+
+  /** **Die Woche der Taverne würfeln** (REQ-406): Bilanz und Ereignis, ein Eintrag im Log der Taverne. */
+  tavernWeek(tavern: string, hidden = false): Promise<Tavernenwoche> {
+    return this.call(`/api/taverns/${encodeURIComponent(tavern)}/week`, { method: 'POST', body: JSON.stringify(hidden ? { hidden: true } : {}) });
+  }
+
+  /** **Werte der Taverne im Spiel** (REQ-410): eine Zahl setzt, `null` leert auf die Vorgabe. Nur die Leitung. */
+  tavernValues(tavern: string, values: Record<string, number | null>): Promise<{ id: string; values: Record<string, unknown> }> {
+    return this.call(`/api/taverns/${encodeURIComponent(tavern)}/values`, { method: 'PUT', body: JSON.stringify(values) });
+  }
+
+  /** **Personal zuweisen** (REQ-410): `worksAt` an der Kreatur, mit Rolle und Stufe; ändert eine bestehende. */
+  hireStaff(tavern: string, creature: string, role: string, level: number): Promise<{ ok: true }> {
+    return this.call(`/api/taverns/${encodeURIComponent(tavern)}/staff/${encodeURIComponent(creature)}`, { method: 'PUT', body: JSON.stringify({ role, level }) });
+  }
+
+  /** **Personal entfernen** (REQ-410): nimmt `worksAt` zu dieser Taverne weg; die Kreatur bleibt. */
+  dismissStaff(tavern: string, creature: string): Promise<{ ok: true }> {
+    return this.call(`/api/taverns/${encodeURIComponent(tavern)}/staff/${encodeURIComponent(creature)}`, { method: 'DELETE' });
+  }
+
+  /** Die Gruppe schlägt vor, was ein Bauplatz wird (T-479). */
+  proposeBuilding(place: string, option: string): Promise<{ proposal: { option: string; name: string; by: string } }> {
+    return this.call(`/api/places/${encodeURIComponent(place)}/development/propose`, { method: 'POST', body: JSON.stringify({ option }) });
+  }
+
+  /** Die Leitung bestätigt, was ein Bauplatz wird — danach Stufe 1 (T-479). */
+  chooseBuilding(place: string, option: string): Promise<Entity> {
+    return this.call(`/api/places/${encodeURIComponent(place)}/development/choose`, { method: 'POST', body: JSON.stringify({ option }) });
+  }
+
+  /** Die Leitung baut ein Gebäude auf seine nächste Stufe aus (T-479). */
+  upgradeBuilding(place: string): Promise<Entity> {
+    return this.call(`/api/places/${encodeURIComponent(place)}/development/upgrade`, { method: 'POST' });
+  }
+
   enhancements(piece: string): Promise<{ may: boolean; piece: boolean; options: { id: string; name: string; fits: boolean; surcharge?: string }[] }> {
     return this.call(`/api/entities/${encodeURIComponent(piece)}/enhancements`);
   }
@@ -2209,6 +2538,24 @@ export class Api {
     return this.call<Entity>(`/api/entities/${encodeURIComponent(id)}/ready`, { method: 'POST' });
   }
 
+  /* Verwaltung › Konten und Installation (REQ-229) — nur `is_admin`; der Server prüft. */
+  adminAccounts(): Promise<{ accounts: AdminKonto[] }> {
+    return this.call<{ accounts: AdminKonto[] }>('/api/admin/accounts');
+  }
+  adminAccountSet(id: string, aenderung: { isAdmin?: boolean; disabled?: boolean }): Promise<AdminKonto> {
+    return this.call<AdminKonto>(`/api/admin/accounts/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(aenderung) });
+  }
+  adminAccountLog(): Promise<{ events: AdminEreignis[] }> {
+    return this.call<{ events: AdminEreignis[] }>('/api/admin/accounts/log');
+  }
+  adminSite(): Promise<AdminSeite> {
+    return this.call<AdminSeite>('/api/admin/site');
+  }
+  /** Ein Konto zum Besitzer einer Ebene machen (T-098, bestehende Route). */
+  adminLayerOwner(layer: string, user: string): Promise<unknown> {
+    return this.call(`/api/layers/${encodeURIComponent(layer)}/editors`, { method: 'POST', body: JSON.stringify({ user, owner: true }) });
+  }
+
   /** Prüfungen; `limit` 0 heisst nur die Zahlen, `'all'` jeden Treffer. */
   checks(check?: string, limit: number | 'all' = 0): Promise<ChecksAntwort> {
     const q = new URLSearchParams({ limit: String(limit) });
@@ -2284,9 +2631,11 @@ export class Api {
    */
   async uploadAsset(
     datei: Blob,
-    felder: { for?: string; name?: string; filename?: string; kind?: string; variantOf?: string } = {},
+    felder: { for?: string; name?: string; filename?: string; kind?: string; variantOf?: string; layer?: string } = {},
   ): Promise<Entity & { url: string; thumb: string }> {
     const form = new FormData();
+    /* Die Ebene für das neue Bild (Basil, 01.12.) — eine meiner Schreibziele, der Server prüft. */
+    if (felder.layer) form.append('layer', felder.layer);
     if (felder.for) form.append('for', felder.for);
     if (felder.name) form.append('name', felder.name);
     /* Die Klasse, die das Feld anbietet (T-119), und die Fassung eines Bildes. */
@@ -2337,6 +2686,42 @@ export class Api {
     return b!;
   }
 
+  /** Die Aufnahme der Sitzung (REQ-196): die laufende der eigenen Kampagne — Spielende erfahren nur, dass. */
+  recording(): Promise<AufnahmeStand> {
+    return this.call<AufnahmeStand>('/api/recording', {}, false);
+  }
+  startRecording(session: string): Promise<Recording> {
+    return this.call<Recording>('/api/recording', { method: 'POST', body: JSON.stringify({ session }) });
+  }
+  setRecordingState(id: string, state: RecordingState): Promise<Recording> {
+    return this.call<Recording>(`/api/recording/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ state }) });
+  }
+  recordings(session?: string): Promise<{ recordings: Recording[] }> {
+    return this.call(`/api/recordings${session ? `?session=${encodeURIComponent(session)}` : ''}`);
+  }
+  deleteRecording(id: string): Promise<{ ok: true }> {
+    return this.call(`/api/recording/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+  recordingSegmentUrl(id: string, seg: number): string {
+    return `${this.base}/api/recording/${encodeURIComponent(id)}/segments/${seg}`;
+  }
+  /**
+   * Ein Stück Ton hochladen. Ohne `call`: kein Warten auf „Retry", keine
+   * Ladeanzeige — die Warteschlange der Aufnahme wiederholt selbst und darf
+   * die Seite nicht anhalten. Gibt Status und Körper zurück, wirft nur,
+   * wenn das Netz weg ist.
+   */
+  async sendRecordingChunk(id: string, seg: number, seq: number, blob: Blob, ms: number): Promise<{ status: number; body: Record<string, unknown> | null }> {
+    const res = await fetch(`${this.base}/api/recording/${encodeURIComponent(id)}/chunks/${seg}/${seq}`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'content-type': blob.type || 'audio/webm', 'x-recording-ms': String(Math.round(ms)) },
+      body: blob,
+    });
+    const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    return { status: res.status, body };
+  }
+
   campaigns(): Promise<Kampagnen> {
     return this.call<Kampagnen>('/api/campaigns');
   }
@@ -2350,7 +2735,7 @@ export class Api {
   }
   setVisibilityRule(
     campaign: string,
-    rule: { id: string; audience?: Audience | null; show?: string[]; hide?: string[] },
+    rule: { id: string; audience?: Audience | null; release?: LayerRelease | null; show?: string[]; hide?: string[] },
   ): Promise<{ ok: true; rules: VisibilityRule[] }> {
     return this.call(`/api/campaigns/${encodeURIComponent(campaign)}/visibility/rules`, { method: 'PUT', body: JSON.stringify(rule) });
   }
@@ -2377,6 +2762,10 @@ export class Api {
   }
   members(campaign: string): Promise<Mitglieder> {
     return this.call<Mitglieder>(`/api/campaigns/${encodeURIComponent(campaign)}/members`);
+  }
+  /** **Vorschläge beim Dazunehmen** (REQ-241): Konten nach Namen, ab zwei Zeichen, ohne die am Tisch. */
+  suggestMembers(campaign: string, q: string): Promise<{ accounts: { id: string; name: string }[] }> {
+    return this.call(`/api/campaigns/${encodeURIComponent(campaign)}/members/suggest?q=${encodeURIComponent(q)}`, {}, false);
   }
   addMember(
     campaign: string,
@@ -2431,11 +2820,19 @@ export class Api {
   }
   /** Der ganze Stapel, von unten nach oben; was fehlt, ist danach aus.
    *  `off` (T-088): die Ebenen, die trotz aufgeschalteter Gruppe aus sind;
-   *  ohne bleiben die Abschaltungen, wie sie sind. */
-  setCampaignLayers(campaign: string, layers: string[], off?: string[]): Promise<{ ok: true; layers: string[]; state?: KampagnenEbenen | null }> {
+   *  ohne bleiben die Abschaltungen, wie sie sind. `revision` (T-449):
+   *  der Stand, gegen den die Liste gerechnet ist — hat inzwischen jemand
+   *  anders geschaltet, antwortet der Server 409 statt still zu überschreiben. */
+  setCampaignLayers(
+    campaign: string,
+    layers: string[],
+    off?: string[],
+    revision?: number | null,
+  ): Promise<{ ok: true; layers: string[]; state?: KampagnenEbenen | null }> {
     return this.call(`/api/campaigns/${encodeURIComponent(campaign)}/layers`, {
       method: 'PUT',
       body: JSON.stringify(off ? { layers, off } : { layers }),
+      ...ifMatch(revision),
     });
   }
   /** Quellenkürzel → voller Titel (T-088) und → Herausgeber (T-094). */
@@ -2446,10 +2843,13 @@ export class Api {
   setCampaignCompare(
     campaign: string,
     neu: { layers?: string[]; players?: boolean },
+    revision?: number | null,
   ): Promise<{ ok: true; layers: string[]; state?: KampagnenEbenen | null }> {
     return this.call(`/api/campaigns/${encodeURIComponent(campaign)}/compare`, {
       method: 'PUT',
       body: JSON.stringify(neu),
+      /* Nur die ganze Liste ist ein Stand; `players` allein ist eine Änderung. */
+      ...(neu.layers ? ifMatch(revision) : {}),
     });
   }
   /** Eine Ebene dazuschalten; der Server sucht ihr den Platz im Stapel. */
@@ -2492,9 +2892,23 @@ export class Api {
       method: on ? 'PUT' : 'DELETE',
     });
   }
-  /** Die laufende Kampagne wechseln — nur die Verwaltung (T-143). */
+  /** Die Vorgabe der Installation setzen — nur die Verwaltung (T-143, seit T-496 nur Vorgabe). */
   setCurrentCampaign(id: string): Promise<{ ok: true; current: string }> {
     return this.call('/api/campaigns/current', { method: 'PUT', body: JSON.stringify({ id }) });
+  }
+  /** Die eigene Kampagne wählen (T-496, REQ-395); `null` folgt der Vorgabe. */
+  setMyCampaign(id: string | null): Promise<{ ok: true; current: string | null }> {
+    return this.call('/api/me/campaign', { method: 'PUT', body: JSON.stringify({ id }) });
+  }
+  /** Die eigene Sicht auf den Stapel (T-496, REQ-396). */
+  myView(): Promise<Sichtstand> {
+    return this.call<Sichtstand>('/api/me/view', {}, false);
+  }
+  setMyView(view: { mode: 'campaign' | 'mine'; hide?: string[]; mine?: string[] }): Promise<Sichtstand> {
+    return this.call<Sichtstand>('/api/me/view', { method: 'PUT', body: JSON.stringify(view) });
+  }
+  resetMyView(): Promise<{ ok: true }> {
+    return this.call('/api/me/view', { method: 'DELETE' });
   }
   /** Eine ganze Gruppe an oder aus, mit allem darin (T-185). */
   switchGroup(campaign: string, group: string, on: boolean): Promise<{ ok: true; layers: string[]; state?: KampagnenEbenen | null }> {
@@ -2775,6 +3189,15 @@ export interface Quelleninhalt {
   onlyInPlay?: true;
 }
 
+/** Der Vorschlag „per Name zuweisen" (`POST /api/inventory/shapes/match-images`). */
+export interface BildZuordnung {
+  matches: { asset: string; name: string; key: string; candidates: { id: string; name: string; layers: string[] }[] }[];
+  unique: number;
+  ambiguous: number;
+  unmatched: number;
+  missing: number;
+}
+
 /** Die Übersicht der Vorgabeformen (T-394, `GET /api/inventory/shapes`). */
 export interface FormenUebersicht {
   campaign: { id: string; name: string } | null;
@@ -2801,3 +3224,32 @@ export interface FormenUebersicht {
   }[];
 }
 
+
+/** Eine Kontozeile der Verwaltung (REQ-229) — ohne Passwort, ohne Hash. */
+export interface AdminKonto {
+  id: string;
+  name: string;
+  isAdmin: boolean;
+  disabled: boolean;
+  self: boolean;
+  lastSeen: string | null;
+  createdAt: string | null;
+  roles: { campaign: string; name: string; role: string }[];
+}
+export interface AdminEreignis {
+  id: string;
+  name: string;
+  subject: string | null;
+  at: string;
+  payload: { isAdmin?: boolean; disabled?: boolean; by?: string; byName?: string; name?: string };
+}
+export interface AdminSeite {
+  env: 'dev' | 'prod' | null;
+  build: string | null;
+  migrations: { count: number; latest: string | null; at: string | null } | null;
+  accounts: { total: number; admins: number; disabled: number };
+  articles: number;
+  currentCampaign: { id: string; name: string } | null;
+  campaigns: { id: string; name: string }[];
+  layers: { id: string; name: string; owners: { id: string; name: string }[] }[];
+}

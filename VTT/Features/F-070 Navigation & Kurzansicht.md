@@ -15,7 +15,7 @@ Epic: [[EP-11 Oberfläche & Navigation]]
 ## Stories
 
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
-7 Stories · 22 Punkte · 5 steht · 2 teils
+8 Stories · 23 Punkte · 6 steht · 2 teils
 
 | Story | Rolle | Prio | Stand |
 |---|---|---|---|
@@ -26,6 +26,7 @@ Epic: [[EP-11 Oberfläche & Navigation]]
 | [[REQ-342]] Handbuch: alle Erklärungen an einer Stelle | Spielleitung | 1 | steht |
 | [[REQ-345]] Schwebende Werkzeugleiste für eine Auswahl | Spieler | 2 | teils |
 | [[REQ-361]] Lange Seiten: Bereiche klappen und springen | Spielleitung | 1 | teils |
+| [[REQ-403]] Kurzansicht deckt den Inhalt dahinter ganz | Spielleitung | 2 | steht |
 <!-- stories:ende -->
 
 ## Klappleiste (T-220, [[REQ-361]])

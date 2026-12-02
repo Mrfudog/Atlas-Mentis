@@ -131,12 +131,24 @@ describe('GET /api/rolls — das Log am Artikel (T-172)', () => {
     await wirf('Gwen', { expr: '1d6', subject: 'cr_wolf', label: 'erst' });
     await wirf('Gwen', { expr: '+4', subject: 'sb_wolf', label: 'Bite' });
     await wirf('Gwen', { expr: '1d4', subject: 'pc_rook' });
-    const r = (await log('Sela', 'subject=cr_wolf')).json() as { entries: RollEntry[]; people: { name: string }[] };
+    const r = (await log('Gwen', 'subject=cr_wolf')).json() as { entries: RollEntry[]; people: { name: string }[] };
     expect(r.entries.map((e) => e.label)).toEqual(['Bite', 'erst']);
     expect(r.entries[0]!.subjectName).toBe('Wolf stats');
     expect(r.people.map((p) => p.name)).toEqual(['Gwen']);
-    const sb = (await log('Sela', 'subject=sb_wolf')).json() as { entries: RollEntry[] };
+    const sb = (await log('Gwen', 'subject=sb_wolf')).json() as { entries: RollEntry[] };
     expect(sb.entries.map((e) => e.label)).toEqual(['Bite']);
+  });
+
+  it('ein Wurf auf einem verborgenen Statblock verrät ihn nicht (SV-1 b, REQ-405)', async () => {
+    const { wirf, log } = await aufbau();
+    await wirf('Gwen', { expr: '1d6', subject: 'cr_wolf', label: 'erst' });
+    await wirf('Gwen', { expr: '+4', subject: 'sb_wolf', label: 'Bite' });
+    /* Der Statblock ist Spielenden verborgen (Vorgabe `gm`): weder „Bite" noch „Wolf stats" kommen an. */
+    const r = (await log('Sela', 'subject=cr_wolf')).json() as { entries: RollEntry[] };
+    expect(r.entries.map((e) => e.label)).toEqual(['erst']);
+    expect(JSON.stringify(r)).not.toContain('Wolf stats');
+    /* Das Log eines Artikels, den sie nicht sieht, gibt es für sie nicht. */
+    expect((await log('Sela', 'subject=sb_wolf')).statusCode).toBe(404);
   });
 
   it('an der Sitzung alle Würfe, die während ihr fielen; filterbar nach Person, seitenweise', async () => {

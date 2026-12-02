@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { stepsFromString, stepsToString, type Audience, type TransformStep } from '@nw/model';
+import { groupKeyLink, keyParts, stepsFromString, stepsToString, type Audience, type LayerRelease, type ListLink, type TransformStep } from '@nw/model';
 import { Api, ApiError, type SichtKnoten, type SichtSpalte, type SichtUebersicht } from '../kern/api';
 import { Session } from '../kern/session';
 import { Transformationen, type GespeicherteKette } from '../muster/transformationen';
@@ -99,7 +99,14 @@ const VORLAGEN: GespeicherteKette[] = [
                     </span>
                     <small class="herkunft">{{ herkunft(z) }}</small>
                   </th>
-                  <td class="zahl">{{ z.count }}</td>
+                  <!-- Die Zählung führt in die gefilterte Liste (REQ-404): Ebene › Art → Kompendium. -->
+                  <td class="zahl">
+                    @if (absprung(z); as l) {
+                      <a [routerLink]="l.path" [queryParams]="l.queryParams" [attr.aria-label]="'Show the ' + z.count + ' articles of ' + z.label + ' in the list'" title="Show these articles in the list">{{ z.count }}</a>
+                    } @else {
+                      {{ z.count }}
+                    }
+                  </td>
                   @for (s of d.columns; track s.key) {
                     <td>
                       @if (s.kind === 'player' && darf()) {
@@ -126,6 +133,18 @@ const VORLAGEN: GespeicherteKette[] = [
                       }
                     } @else {
                       <span class="dim">{{ stufenText(z) }}</span>
+                    }
+                    @if (darf() && istEbene(z)) {
+                      <!-- REQ-405: wie ein Modul — geladen, freigegeben, alles. -->
+                      <span class="seg freigabe" role="group" [attr.aria-label]="'Release of ' + z.label">
+                        @for (f of freigaben; track f.key) {
+                          <button type="button" [attr.aria-pressed]="z.rule?.release === f.key" [attr.title]="f.title" [disabled]="laeuft()" (click)="freigabeSetzen(z, f.key)">
+                            {{ f.label }}
+                          </button>
+                        }
+                      </span>
+                    } @else if (z.rule?.release; as r) {
+                      <span class="dim">{{ freigabeName(r) }}</span>
                     }
                     @if (z.exceptions.count) {
                       <button type="button" class="klein ausnahme" (click)="ausnahmenVon.set(z.key)">{{ z.exceptions.count }} own</button>
@@ -399,6 +418,15 @@ export class KampagnenSichtbarkeit {
     this.steps.set(st);
   }
 
+  /**
+   * **Der Absprung** (REQ-404): der Schlüssel der Zeile (`layer:…|type:…`)
+   * als gefilterte Liste. Zeilen nach Ebenengruppe, Ort oder Sichtbarkeit
+   * haben keinen — die Liste kann danach nicht filtern.
+   */
+  protected absprung(z: SichtKnoten): ListLink | null {
+    return groupKeyLink(keyParts(z.key));
+  }
+
   protected umschalten(key: string): void {
     const s = new Set(this.offen());
     if (s.has(key)) s.delete(key);
@@ -417,7 +445,9 @@ export class KampagnenSichtbarkeit {
     if (z.rule?.audience) teile.push(`campaign: ${STUFE_NAME[z.rule.audience]}`);
     else if (q.campaign) teile.push(`campaign rule${q.campaign < z.count ? ` (${q.campaign})` : ''}`);
     if (q.layer) teile.push(`layer default${q.layer < z.count ? ` (${q.layer})` : ''}`);
-    if (q.default && !q.layer && !q.campaign) teile.push('no default: public');
+    if (q.type) teile.push(`type default${q.type < z.count ? ` (${q.type})` : ''}`);
+    if (z.rule?.release) teile.push(`release: ${this.freigabeName(z.rule.release)}`);
+    if (q.default && !q.layer && !q.campaign && !q.type) teile.push('no default: public');
     if (z.rule?.show?.length || z.rule?.hide?.length) teile.push('per player');
     return teile.join(' · ');
   }
@@ -483,6 +513,32 @@ export class KampagnenSichtbarkeit {
   protected async ansehen(s: SichtSpalte): Promise<void> {
     await this.session.viewAsUser(s.key.slice(2));
     await this.router.navigateByUrl('/compendium');
+  }
+
+  /** Die drei Stufen einer Ebene (REQ-405), wie ein Modul in Fantasy Grounds. */
+  protected readonly freigaben: readonly { key: LayerRelease; label: string; title: string }[] = [
+    { key: 'loaded', label: 'Loaded', title: 'Loaded: only the GM sees this layer' },
+    { key: 'released', label: 'Released', title: 'Released: players see it, except what its type keeps for the GM (hazards, statblocks)' },
+    { key: 'all', label: 'All', title: 'All: players see everything in it, statblocks included' },
+  ];
+
+  protected freigabeName(r: LayerRelease): string {
+    return this.freigaben.find((f) => f.key === r)?.label ?? r;
+  }
+
+  /** Eine Zeile für genau eine Ebene: nur dort gilt die Freigabe. */
+  protected istEbene(z: SichtKnoten): boolean {
+    return z.key.startsWith('layer:') && !z.key.includes('|');
+  }
+
+  /** Nochmals dieselbe Stufe nimmt sie weg: dann gelten Ebene und Art wie vorher. */
+  protected async freigabeSetzen(z: SichtKnoten, f: LayerRelease): Promise<void> {
+    const c = this.kampagne();
+    const weg = z.rule?.release === f;
+    await this.tun(async () => {
+      await this.api.setVisibilityRule(c, { id: z.key, release: weg ? null : f });
+      this.meldung.set(weg ? `${z.label}: no release set — the layer and type defaults apply.` : `${z.label}: ${this.freigabeName(f)}.`);
+    });
   }
 
   protected async stufeSetzen(z: SichtKnoten, stufe: Audience | null): Promise<void> {

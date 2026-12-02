@@ -54,6 +54,9 @@ export class PgRepository implements Repository {
         ...(r['icon'] ? { icon: r['icon'] as string } : {}),
         /* Pflicht je Stand für diese Art (T-425, E-177, Migration 151). */
         ...(r['required_for'] ? { requiredFor: r['required_for'] as InterfaceDef['requiredFor'] } : {}),
+        /* Vorgabe der Sichtbarkeit je Art (REQ-405, Migration 179). */
+        ...(r['default_audience'] ? { defaultAudience: r['default_audience'] as InterfaceDef['defaultAudience'] } : {}),
+        ...(r['default_audience_except'] ? { defaultAudienceExcept: r['default_audience_except'] as InterfaceDef['defaultAudienceExcept'] } : {}),
       };
     }
     for (const r of relations.rows) {
@@ -153,6 +156,13 @@ export class PgRepository implements Repository {
           /* `required_for` (T-425, Migration 151) ebenso nur, wo die Art es sagt. */
           if (def.requiredFor && Object.keys(def.requiredFor).length) {
             await client.query('update interface_def set required_for = $2 where name = $1', [name, JSON.stringify(def.requiredFor)]);
+          }
+          /* `default_audience` (REQ-405, Migration 179) ebenso nur, wo die Art es sagt. */
+          if (def.defaultAudience) {
+            await client.query('update interface_def set default_audience = $2 where name = $1', [name, def.defaultAudience]);
+          }
+          if (def.defaultAudienceExcept) {
+            await client.query('update interface_def set default_audience_except = $2 where name = $1', [name, JSON.stringify(def.defaultAudienceExcept)]);
           }
         }
       } else if (part === 'relations') {
@@ -1051,6 +1061,26 @@ export class PgRepository implements Repository {
 
   async dropSession(tokenHash: string): Promise<void> {
     await this.pool.query('delete from app_session where token_hash = $1', [tokenHash]);
+  }
+
+  async lastSeen(): Promise<Map<string, string>> {
+    const { rows } = await this.pool.query<Row>('select user_id, max(seen_at) as seen from app_session group by user_id');
+    return new Map(rows.map((r) => [String(r['user_id']), new Date(r['seen'] as string).toISOString()]));
+  }
+
+  async migrationState(): Promise<{ count: number; latest: string | null; at: string | null }> {
+    const { rows } = await this.pool.query<Row>(
+      `select count(*)::int as n,
+              (select name from schema_migrations order by name desc limit 1) as latest,
+              (select max(run_at) from schema_migrations) as at
+         from schema_migrations`,
+    );
+    const r = rows[0] ?? {};
+    return {
+      count: Number(r['n'] ?? 0),
+      latest: (r['latest'] as string | null) ?? null,
+      at: r['at'] ? new Date(r['at'] as string).toISOString() : null,
+    };
   }
 
   async dropSessionsOf(userId: string): Promise<number> {

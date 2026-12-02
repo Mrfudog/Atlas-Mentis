@@ -15,7 +15,7 @@ Epic: [[EP-02 Zugang & Betrieb]]
 ## Stories
 
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
-17 Stories · 53 Punkte · 11 steht · 1 teils · 3 offen · 1 ersetzt · 1 verworfen
+18 Stories · 58 Punkte · 11 steht · 2 teils · 3 offen · 1 ersetzt · 1 verworfen
 
 | Story | Rolle | Prio | Stand |
 |---|---|---|---|
@@ -36,4 +36,5 @@ Epic: [[EP-02 Zugang & Betrieb]]
 | [[REQ-368]] Artikel mit ihrer Ebene in Layers und Visibility der Kampagne, einzeln und mehrfach entscheiden | Spielleitung | 2 | teils |
 | [[REQ-371]] Informationen selbst definieren: benannte Auswahl aus Feldern, Textteilen und Beziehungen | Spielleitung | 2 | offen |
 | [[REQ-372]] Regeln lernen, wenn sie vorkommen | Spieler | 3 | offen |
+| [[REQ-405]] Sichtbarkeit je Art, Freigabe je Ebene und über Collections | Spielleitung | 1 | teils |
 <!-- stories:ende -->

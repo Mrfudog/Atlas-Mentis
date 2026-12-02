@@ -351,3 +351,92 @@ h1 {
 .weg-bild:focus-visible {
   border-color: var(--warn);
 }
+
+/* Ebenenwahl und Stand je Datei beim Hochladen (Basil, 01.12.). */
+.ebenenwahl {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.hochladungen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 16rem;
+    overflow-y: auto;
+  }
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 0.4rem;
+    padding: 0.15rem 0;
+    border-bottom: 1px dotted var(--line);
+  }
+  .hname {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .hstand {
+    color: var(--dim);
+  }
+  .done .hstand {
+    color: var(--accent);
+  }
+  .failed .hstand,
+  .hfehler {
+    color: var(--danger, #a33);
+  }
+  .hfehler {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Bilder per Name zuweisen (Basil, 01.12.2026). */
+.zuweisung {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  margin: 0.5rem 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  p {
+    margin: 0;
+  }
+  select {
+    min-height: 40px;
+    max-width: 100%;
+  }
+}
+.zuliste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+    gap: 0.5rem;
+    align-items: center;
+  }
+  li.offen .bname {
+    color: var(--warn, #a60);
+  }
+  .bname {
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 760px) {
+    li {
+      grid-template-columns: 1fr;
+    }
+  }
+}

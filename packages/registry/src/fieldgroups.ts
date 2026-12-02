@@ -653,6 +653,54 @@ export const fieldGroups = {
            Rettungswurf) auf den ganzen Bonus. Was hier nicht steht, rechnet
            der Bogen. */
         bonuses: { type: 'object', title: 'Fixed bonuses' },
+        /* **Ein eigener Übungsbonus für Rettungswürfe** (T-497): manche
+           Statblöcke (Gefolge, Begleiter aus MCDM-Büchern) nennen für
+           Rettungswürfe einen anderen Bonus als für Angriffe und
+           Fertigkeiten. Leer heisst: der Übungsbonus. Eine feste Zahl je
+           Wurf steht weiter unter `bonuses`. */
+        saveProf: {
+          type: 'number', title: 'Saving throw proficiency', format: 'signed',
+          description: 'Added to proficient saving throws instead of the proficiency bonus, when the statblock names a different one. Empty: the proficiency bonus.',
+          glossary: 'Saving throw',
+        },
+        /* **Minion** (T-497, Flee, Mortals!): stirbt an jedem Treffer und
+           handelt mit seinesgleichen — beim Kampfstart würfeln Minions
+           derselben Vorlage eine Initiative (`startEncounter`), der Schaden
+           im Tracker setzt sie auf 0 und nennt den Überschuss, wenn die
+           Kampagne „Overkill" spielt. Ein Wahrheitswert und kein Wort an
+           `combatRole`: die Laufzeit liest ihn. */
+        minion: {
+          type: 'boolean', title: 'Minion',
+          description: 'Dies to any damage from an attack or failed save, and takes its turn together with the other minions of its kind.',
+          glossary: 'Minion',
+        },
+        /* **Gefolge und Begleiter** (T-497): Werte, die mit der Stufe des
+           Gefolgsmanns oder dem Übungsbonus seines Anführers wachsen. Die
+           Stufe und der Anführer stehen an der Kante `follows` der
+           Kreatur; gerechnet wird beim Lesen (D8, `followerStats`). */
+        primaryAbility: {
+          type: 'string', title: 'Primary ability', enumRef: 'Ability',
+          description: 'The ability a retainer is built around; attacks with the ability “primary” use it.',
+        },
+        pbFrom: {
+          type: 'string', title: 'Proficiency bonus from', enum: ['leader', 'level'],
+          description: 'Where the proficiency bonus comes from, instead of the number above: the leader it follows (a mount or companion), or its own level on the “follows” edge (a retainer).',
+          glossary: 'Proficiency bonus',
+        },
+        addPb: {
+          type: 'array', title: 'Adds the proficiency bonus to', items: { type: 'string' },
+          enum: ['ac', 'damage', 'dc', 'hp'],
+          description: 'Values written as “+ PB” in the book: armour class, the damage of its attacks, the save DCs of its actions, its hit points.',
+        },
+        hpPerLevel: {
+          type: 'number', min: 0, title: 'Hit points per level',
+          description: 'Added once per level of the follower to the hit points above.',
+        },
+        tempHpPerLevel: {
+          type: 'number', min: 0, title: 'Temporary hit points per level',
+          description: 'Temporary hit points it gains, per level of the follower — say in the text when.',
+          glossary: 'Temporary hit points',
+        },
         /* Das Bild auf der Karte. Ein Asset und keine URL: die Bilder von
            5e.tools kommen nicht herein (E5). */
         token: { type: 'string', format: 'asset', title: 'Token', target: { where: { component: 'Asset', property: 'kind', value: 'token' } } },
@@ -811,7 +859,7 @@ export const fieldGroups = {
         ability: {
           type: 'string',
           title: 'Ability',
-          enum: ['str', 'dex', 'con', 'int', 'wis', 'cha', 'finesse', 'spell'],
+          enum: ['str', 'dex', 'con', 'int', 'wis', 'cha', 'finesse', 'spell', 'primary'],
         },
         toHitBonus: { type: 'number', title: 'To-hit bonus', format: 'signed' },
         reach: { type: 'number', min: 0, unit: 'ft', title: 'Reach' },
@@ -826,6 +874,19 @@ export const fieldGroups = {
            ohne Modifikator, mitgewürfelt. */
         extraDamageDice: { type: 'string', title: 'Extra damage dice' },
         extraDamageType: { type: 'string', title: 'Extra damage type', enumRef: 'DamageType' },
+        /* **Ein Rettungswurf mit SG** (T-497): der Statblock rechnet ihn
+           nicht, er steht im Buch — aber „+ PB" eines Begleiters kommt
+           dazu (`Statblock.addPb`). */
+        saveDc: { type: 'number', min: 1, title: 'Save DC', description: 'The DC of the saving throw this action asks for, as the book prints it.' },
+        saveAbility: { type: 'string', title: 'Save ability', enumRef: 'Ability' },
+        /* **Villain Actions** (T-497, MCDM): je Runde eine, in der
+           Reihenfolge des Buchs; der Bogen ordnet danach. Die Aktionsart
+           ist ein Artikel wie jede andere, hier steht nur die Runde. */
+        round: {
+          type: 'number', min: 1, max: 10, title: 'Round',
+          description: 'For actions used once in a set round, such as villain actions: the round (1, 2, 3 …). The statblock lists them in this order.',
+          glossary: 'Villain action',
+        },
       },
     },
   },
@@ -1121,6 +1182,18 @@ export const fieldGroups = {
         dice: { type: 'string', title: 'Dice per score' },
         count: { type: 'number', min: 1, max: 12, title: 'Scores rolled', default: 6 },
         scope: { type: 'string', title: 'Rolled for', enum: ['character', 'party'], default: 'character' },
+        /* T-491: Instanz einer Vorgabe und Zuschläge je Figur (der Gruppenpool). */
+        template: {
+          type: 'string',
+          title: 'Based on',
+          enum: ['standard-array', 'point-buy', 'roll', 'group-pool'],
+          description: 'The built-in method this one is an instance of. Whatever this article leaves empty comes from it; set only what differs, such as the scores your table rolled.',
+        },
+        adjustments: {
+          type: 'object',
+          title: 'Adjustments per character',
+          description: 'Named bonuses or penalties a character may take on top of the scores, such as {"Best rolls": 1, "Worst rolls": -1}. In the character builder the player picks the one that applies and the ability it goes to.',
+        },
       },
     },
   },
@@ -2010,6 +2083,18 @@ export const fieldGroups = {
            Eingetippt wäre sie die dritte Stelle neben den Kanten und nach der
            ersten Stufe falsch. Ohne Klasse keine Stufe. */
         level: { type: 'number', title: 'Level', derived: 'sum(hasClass.level)' },
+        /* **Was die Figur diese Woche tut** (Downtime, D112): eine
+           Tätigkeit je Woche. Kochen, Bedienen und Unterhalten arbeiten in
+           der Taverne der Gruppe — eine Stufe besser als die beste
+           Angestellte, ohne Lohn. Die Liste hat einen Nutzer, also steht sie
+           hier. */
+        downtime: {
+          type: 'string',
+          title: 'Downtime this week',
+          enum: ['cook', 'serve', 'entertain', 'craft', 'build', 'suppliers', 'rumours', 'reputation', 'training', 'other'],
+          description: 'One activity a week. Cook, serve or entertain work in the party’s tavern — one level better than its best staff in that role, at least 1, without wage.',
+        },
+        downtimeNote: { type: 'string', title: 'Downtime note', description: 'What exactly — the recipe being crafted, the rumour sought, the training.' },
         /* The 5e proficiency bonus follows from the level, so it is computed
            on read (D8) and never stored — truncated, like every derived value.
            Es liest die Kanten selbst: eine Rechnung sieht gespeicherte
@@ -2040,6 +2125,14 @@ export const fieldGroups = {
       properties: {
         capacity: { type: 'number', title: 'Slots' },
         copper: { type: 'number', title: 'Purse in copper' },
+        /* **Geld, das noch nicht im Beutel ist** (REQ-408): die Bilanz der
+           Taverne und anderes, das ankommt, liegt erst unverstaut da, wie
+           ein Gegenstand (`holds.props.unstowed`). „Stow" legt es in den
+           Beutel. */
+        unstowedCopper: {
+          type: 'number', min: 0, title: 'Coins not stowed (copper)',
+          description: 'Money that has arrived but is not in the purse yet — a tavern’s weekly balance, for one. Stow moves it into the purse.',
+        },
       },
     },
   },
@@ -2398,6 +2491,13 @@ export const fieldGroups = {
         deathSuccess: { type: 'number', title: 'Death saves passed', default: 0, glossary: 'Death saving throw' },
         deathFail: { type: 'number', title: 'Death saves failed', default: 0, glossary: 'Death saving throw' },
         inspiration: { type: 'boolean', title: 'Inspiration', glossary: 'Inspiration' },
+        /* **Inspiration nach Arcadia** (REQ-407): Punkte und Potenz statt des
+           Häkchens, wenn die Kampagne die Mechanik aufschaltet. Die Grenze
+           (Übungsbonus) wird gerechnet (`inspirationCap`), nicht gespeichert. */
+        inspirationPoints: { type: 'number', title: 'Inspiration points', min: 0, glossary: 'Inspiration', description: 'Inspiration points held now, at most the proficiency bonus. Spent in Play › Inspiration.' },
+        inspirationPotency: { type: 'number', title: 'Inspiration potency', min: 0, description: 'Potency to give to another character, where it becomes an inspiration point. One per session.' },
+        potencyOffer: { type: 'string', format: 'link', target: { interfaces: ['Creature'] }, title: 'Potency offered to', description: 'The character this one’s potency is offered to, until the GM confirms or vetoes it.' },
+        legendaryActionUsed: { type: 'boolean', title: 'Legendary action used', description: 'Inspiration (Arcadia): the legendary action was taken and comes back after a long rest.' },
         /* **Ein Zustand ist ein Artikel der Art `Condition`**, kein Wort aus
            einer Einstellung (Abgleich A3, 7.10.; D48): „prone" hat eine
            Beschreibung, die am Tisch jemand lesen will. Hier stehen die Ids;
@@ -3076,6 +3176,181 @@ export const fieldGroups = {
    * Das ist nicht dasselbe wie Sichtbarkeit und nicht dasselbe wie Wissen:
    * ein Ort kann bekannt und trotzdem unerkundet sein.
    */
+  /**
+   * **Ausbau eines Gebäudes** (T-479, REQ-397; vorbereitet in T-470): die
+   * Stufe, auf der ein Betrieb steht, und als was ein Bauplatz betrieben
+   * wird, nachdem die Leitung die Wahl der Gruppe bestätigt hat. Was eine
+   * Stufe bringt und kostet, steht nicht hier, sondern an den Kanten
+   * `hasStage` — am Ort selbst oder an der Regel, als die er betrieben
+   * wird. Gerechnet wird beim Lesen (`developmentOf`, D8).
+   */
+  Development: {
+    schema: {
+      type: 'object',
+      properties: {
+        stage: {
+          type: 'number',
+          min: 0,
+          max: 10,
+          title: 'Stage',
+          description: 'The stage this building is developed to. 0: an empty lot or a building not yet run. What each stage brings and costs is on the stages (has stage edges) of the place or of what it is run as.',
+        },
+        business: {
+          type: 'string',
+          format: 'link',
+          title: 'Run as',
+          target: { interfaces: ['Rule'] },
+          description: 'What this building is run as — one of the build options of the lot, chosen by the group and confirmed by the GM. Its stages apply when the place has none of its own.',
+        },
+      },
+    },
+  },
+
+  /**
+   * **Eine Ausbaustufe als eigener Artikel** (REQ-400, D104; Grundlage
+   * T-479): was die Stufe bringt (`bonus`), was sie in Gold kostet
+   * (`gold`) und was vorher gelten muss (`requirements`, als Satz). Die
+   * Materialien hängen mit `needs` an (Menge an der Kante, wie am Rezept),
+   * eine Stufe, die erreicht sein muss, mit `requires`. Nummer, Kosten im
+   * Einzelfall und Ertrag bleiben an `hasStage`: dieselbe Stufe darf an
+   * zwei Gebäuden verschieden stehen.
+   */
+  BuildingStageInfo: {
+    schema: {
+      type: 'object',
+      properties: {
+        bonus: {
+          type: 'string',
+          title: 'Bonus',
+          description: 'What a building at this stage brings, in one line — a workshop bonus, a discount, a new service. Without it the description of the stage is the bonus.',
+        },
+        gold: {
+          type: 'number',
+          min: 0,
+          title: 'Gold (gp)',
+          description: 'What developing to this stage costs in gold pieces. Paying with materials instead: the resources on its needs edges.',
+        },
+        requirements: {
+          type: 'string',
+          format: 'long',
+          title: 'Requirements',
+          description: 'What must hold before this stage can be built, as a sentence (a mason in the street, the group’s standing with the owner). A stage that must be reached first is a requires edge — that one is checked.',
+        },
+      },
+    },
+  },
+
+  /**
+   * **Die Werte einer Taverne** (REQ-400, D104; nach „Akt 3 - Taverne“):
+   * die Eingaben, aus denen der Server Ansehen, Verpflegung, Unterhaltung
+   * und den Erfolg eines Abends rechnet (`tavernAccount`, D8 — nichts davon
+   * wird gespeichert). `alley` bleibt leer, solange die Strasse ihn rechnen
+   * soll: die mittlere Stufe der betriebenen Gebäude daneben.
+   */
+  TavernInfo: {
+    schema: {
+      type: 'object',
+      properties: {
+        cook: {
+          type: 'number',
+          min: 0,
+          max: 5,
+          title: 'Cook (recipe level)',
+          description: 'The recipe level the cooks work at, 0 to 5 — 0 while nobody cooks. Fare is cook × kitchen bonus + drinks.',
+        },
+        kitchen: {
+          type: 'number',
+          min: 0,
+          max: 3,
+          default: 1,
+          title: 'Kitchen bonus',
+          description: 'What the kitchen adds to the cooking, 1 to 2: pots, utensils, a butcher’s block. Multiplies the recipe level.',
+        },
+        drinks: {
+          type: 'number',
+          min: 0,
+          max: 5,
+          title: 'Drinks',
+          description: 'What the drinks add to the fare, 0 to 3: standard ale 1, sourced wine and beer more.',
+        },
+        appeal: {
+          type: 'number',
+          min: 0,
+          max: 1000,
+          title: 'Appeal',
+          description: 'How the tavern looks, 0 to 1000 points from its furnishings and displays. Adds appeal ÷ 100 to both standing and entertainment.',
+        },
+        reputation: {
+          type: 'number',
+          min: 0,
+          max: 10,
+          title: 'Reputation',
+          description: 'The tavern’s reputation in the city, 0 to 10, set by the GM. Adds reputation ÷ 10 to its standing.',
+        },
+        contentment: {
+          type: 'number',
+          min: -5,
+          max: 10,
+          title: 'Contentment bonus',
+          description: 'Performances, exhibitions and how content the guests were last week. Added to the entertainment.',
+        },
+        alley: {
+          type: 'number',
+          min: 0,
+          max: 10,
+          title: 'Alley (by hand)',
+          description: 'Leave empty: the street computes it — the average stage of the buildings run beside the tavern. Set it only to override that. Adds alley ÷ 10 to the standing.',
+        },
+        seats: {
+          type: 'number',
+          min: 0,
+          title: 'Seats',
+          description: 'How many guests the tavern seats. Shown with the evening; not yet part of the reckoning.',
+        },
+        evenings: {
+          type: 'number',
+          min: 0,
+          max: 7,
+          default: 7,
+          title: 'Evenings open',
+          description: 'How many evenings a week the tavern is open, 0 to 7. The week’s income is the success of an evening times this.',
+        },
+        supplies: {
+          type: 'number',
+          min: 0,
+          max: 100,
+          default: 20,
+          title: 'Supplies (% of income)',
+          description: 'What restocking food and drink costs each week, as a percentage of the income. Subtracted in the weekly balance.',
+        },
+        wage: {
+          type: 'number',
+          min: 0,
+          default: 0.1,
+          title: 'Wage per level (gp)',
+          description: 'What each member of staff earns per level and evening, in gold — 0.1 is one silver. Staff are creatures that “work at” the tavern.',
+        },
+        license: {
+          type: 'number',
+          min: 0,
+          default: 1,
+          title: 'Licences per week (gp)',
+          description: 'What the guild licences cost each week, in gold. Subtracted in the weekly balance.',
+        },
+        /* **Die Zustände dieser Woche** (D112): wie `Vitals.conditions` an
+           einer Kreatur, die Ids von `Condition`-Artikeln, deren Wirkungen
+           auf `tavern.*` zielen. „Roll the week" setzt sie aus der Zeile der
+           Ereignistabelle; die Leitung darf sie auch von Hand setzen. */
+        conditions: {
+          type: 'array', format: 'link', title: 'Conditions this week',
+          items: { type: 'string' },
+          target: { interfaces: ['Condition'] },
+          description: 'What holds for the tavern this week — conditions whose effects target tavern values (tavern.drinks add -1, tavern.income add 50). Rolling the week sets them from the event row.',
+        },
+      },
+    },
+  },
+
   Explored: {
     schema: {
       type: 'object',
@@ -3158,6 +3433,50 @@ export const fieldGroups = {
    * 2024-Fassung eines Zaubers sieht, den die Runde nach 2014 spielt, sieht
    * etwas, das am Tisch nicht gilt. Die Leitung kann es freigeben.
    */
+  /**
+   * **Der Stand der Kampagne** (REQ-411, REQ-412): ein eigener Typ und
+   * keine Felder von `CampaignInfo` — die sind Regeloptionen (T-190), und
+   * welche Sitzung gerade läuft ist keine Regel. Eigene Karte
+   * `CampaignState` an der Kampagne.
+   */
+  CampaignState: {
+    schema: {
+      type: 'object',
+      properties: {
+        /* **Der Stand der Kampagne** (REQ-411, 02.12.2026): welche Sitzung
+           gerade dran ist und ob die Leitung vorbereitet oder spielt. Gesetzt
+           in der Leitungsansicht von Play; Play nimmt die Sitzung, wenn die
+           Adresse keine nennt, und die Leitung sieht im Modus `prep` zuerst
+           das Kampagnenboard. **Ohne Vorgabe:** nicht gesetzt verhält sich
+           Play wie vorher (Karte zuerst, kein Hinweis). Gelesen über
+           `campaignStateOf`. */
+        currentSession: {
+          type: 'string',
+          format: 'link',
+          title: 'Current session',
+          description: 'The session at the table now. Play opens it for everyone unless a link names another session.',
+          target: { interfaces: ['Session'] },
+        },
+        mode: {
+          type: 'string',
+          title: 'Mode',
+          description: 'Preparing or playing. While preparing, the GM’s Play opens on the campaign board and players see that the session has not started.',
+          enum: ['prep', 'play'],
+        },
+        /* **Weitere Boards in Play** (REQ-412): Boards, die die Leitung in
+           Play zur Wahl hat, neben denen der Sitzung und der Kampagne. Nur
+           für die Leitung — die Spieleransicht bleibt, wie sie ist. */
+        playBoards: {
+          type: 'array',
+          format: 'link',
+          title: 'Boards in Play (GM)',
+          description: 'More boards the GM can switch to in Play, besides the session’s and the campaign’s. Players do not see this choice.',
+          items: { type: 'string' },
+          target: { interfaces: ['Board'] },
+        },
+      },
+    },
+  },
   CampaignInfo: {
     schema: {
       type: 'object',
@@ -3294,6 +3613,38 @@ export const fieldGroups = {
           enum: ['table', 'gm'],
           default: 'table',
         },
+        /* **Inspiration nach Arcadia** (REQ-407): gilt nur mit der Mechanik
+           `inspiration` (Regelsystem „Inspiration"). Gelesen über
+           `inspirationRulesOf`. */
+        inspirationStart: {
+          type: 'string',
+          title: 'Inspiration at session start',
+          enum: ['reset', 'carry'],
+          default: 'reset',
+          description: 'With Inspiration (Arcadia): reset — every character starts the session with one inspiration point; carry — one more, up to the proficiency bonus. Potency is always one.',
+        },
+        /* REQ-410 (Leitung 2.12.): Sitzungsbeginn von selbst oder per Knopf,
+           und die Grenze der Punkte — leer der Übungsbonus, 0 keine. */
+        inspirationAuto: {
+          type: 'string',
+          title: 'Inspiration: session start',
+          enum: ['manual', 'session'],
+          default: 'manual',
+          description: 'With Inspiration (Arcadia): manual — the GM presses Start session; session — it happens by itself once a session of this campaign is running at the table (a map, scene or fight set), once per session.',
+        },
+        inspirationMax: {
+          type: 'number',
+          title: 'Inspiration: maximum points',
+          min: 0,
+          description: 'With Inspiration (Arcadia): the most inspiration points a character may hold. Empty: their proficiency bonus; 0: no maximum.',
+        },
+        inspirationLegendary: {
+          type: 'string',
+          title: 'Inspiration: legendary action',
+          enum: ['off', 'on'],
+          default: 'off',
+          description: 'With Inspiration (Arcadia): whether characters may spend inspiration and a reaction for an extra action at the end of a turn, once per long rest.',
+        },
         /* **Regeln am Tisch** (REQ-357): laufen die Regelgraphen im
            Zugplan? An führt der Graph — auch die Gelegenheitsattacke kommt
            dann aus ihrer Regel. Gelesen über `ruleGraphsOn`. */
@@ -3315,6 +3666,10 @@ export const fieldGroups = {
         initHealth: { type: 'string', title: 'Foes’ health shown to players', enum: ['none', 'coarse', 'exact'], default: 'coarse' },
         initEffects: { type: 'string', title: 'Effects shown to players', enum: ['all', 'party', 'none'], default: 'all' },
         initActions: { type: 'string', title: 'Foes’ actions shown to players', enum: ['hidden', 'shown'], default: 'hidden' },
+        /* **Overkill** (T-497, Flee, Mortals!): Schaden über das hinaus,
+           was ein Minion noch hatte, nennt der Tracker als Rest für den
+           nächsten in Reichweite. Gelesen über `initiativeRulesOf`. */
+        overkill: { type: 'string', title: 'Overkill', enum: ['off', 'on'], default: 'off' },
         initColumns: {
           type: 'array',
           title: 'Tracker columns',
@@ -3536,8 +3891,16 @@ export const fieldGroups = {
         method: {
           type: 'string',
           title: 'Mechanic',
-          enum: ['weight', 'slots', 'grid', 'shapes'],
-          description: 'What the app runs for this mechanic: weight, slots, the grid, or default shapes for items.',
+          enum: ['weight', 'slots', 'grid', 'shapes', 'crafting', 'recipeLearning', 'inspiration'],
+          description: 'What the app runs for this mechanic: weight, slots, the grid, default shapes for items, crafting with recipes, learning recipes (common ones known from the start, others taught), or inspiration after Arcadia (points and potency).',
+        },
+        /* **Was liegen bleibt** (REQ-408, D115): eine Einstellung der
+           Raster-Mechanik. Ohne Angabe `party`. */
+        leftOver: {
+          type: 'string',
+          title: 'Left lying',
+          enum: ['party', 'floor'],
+          description: 'Grid: what happens to items not stowed when the session ends or the table moves on (the campaign’s stowing rule). party — they go into the party inventory, still not stowed; floor — they are left behind where the session is. Empty: party.',
         },
       },
     },
@@ -3586,7 +3949,7 @@ export const fieldGroups = {
           editOnly: true,
           facet: false,
           title: 'Item shapes',
-          description: 'Per item: its group, its reference item, its own shape or stack size.',
+          description: 'Per item: its group, its reference item, its own shape or stack size, and the inventory image that fits the shape.',
           items: { type: 'object' },
           entry: {
             type: 'object',
@@ -3597,6 +3960,8 @@ export const fieldGroups = {
               ref: { type: 'string', format: 'link', title: 'Reference item', target: { interfaces: ['Item'] } },
               rows: { type: 'array', format: 'grid', title: 'Shape', items: { type: 'string' } },
               stackSize: { type: 'number', min: 1, title: 'Stack size' },
+              /* Das Inventarbild als Beitrag dieser Ebene (Basil, 01.12.2026). */
+              image: { type: 'string', format: 'asset', title: 'Inventory image', description: 'An image that fits the shape; shown in the grid unless the item names its own.' },
             },
           },
         },
@@ -3625,6 +3990,32 @@ export const fieldGroups = {
         levels: { type: 'string', title: 'Levels' },
         storyline: { type: 'string', title: 'Storyline', suggest: true },
         groupBy: { type: 'string', title: 'Groups by', enum: ['category', 'publisher'] },
+        /* **Was die Ebene in Play bringt** (D106, REQ-409):
+           ihr Manifest für den Spielschirm. Play zeigt die Dashboards der
+           Ebenen, die die laufende Kampagne aufschaltet — das Handwerk aus
+           einem Handwerksbuch, die Besitzübersicht aus einem Regelwerk für
+           Strassen und Siedlungen, die Boards aus der Board-Ebene. Ein
+           Wert ist ein Dashboard, das die Seite kennt; das Brett zeichnet
+           Code, ob es da ist, sagt die Ebene. */
+        play: {
+          type: 'array',
+          items: { type: 'string' },
+          enum: ['story', 'maps', 'boards', 'crafting', 'holdings', 'inspiration'],
+          title: 'In Play',
+          description: 'The dashboards this layer brings to Play while a campaign has it in play: story (arcs, sessions, scenes), boards, maps, crafting, holdings, inspiration. Empty: it brings none.',
+          facet: false,
+        },
+        /* **Was hier angelegt wird** (D106): Arten, die ohne genannte
+           und ohne gewählte Schreibebene in diese Ebene kommen — eine
+           Sitzung in den Aufbau der Kampagne, ein Board in ihre Boards.
+           Gilt die `extends`-Kette hoch. */
+        takes: {
+          type: 'array',
+          items: { type: 'string' },
+          title: 'New articles of',
+          description: 'Kinds of article that are created in this layer when nobody names or chooses another — a session in the campaign’s structure, a board in its boards. Subtypes count.',
+          facet: false,
+        },
         /* **Die Vorgabe der Ebene für ihre Artikel** (T-252, E-098) — nicht
            zu verwechseln mit `Visibility.audience` der Ebene selbst (wer die
            Ebene sieht). Gilt überall, wo die Kampagne nichts sagt; liegt

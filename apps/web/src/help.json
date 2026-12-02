@@ -4,8 +4,37 @@
       "routes": [
         "play"
       ],
-      "title": "Play — the table map",
+      "title": "Play — the table",
       "sections": [
+        {
+          "heading": "Dashboards",
+          "text": [
+            "The bar at the top of Play is the table and the dashboards the layers of your campaign bring: Story, Maps, Boards, Crafting, Alley. Which ones stand there says each layer on its page under In Play — turn a layer on for the campaign and its dashboards appear; turn it off and they go. Hover a tab to see which layer brings it.",
+            "Every campaign has two part layers just below its own: Structure (arcs, chapters, sessions, scenes; brings Story and Maps) and Boards. New sessions and scenes land in Structure, new boards in Boards, unless you name or choose another layer."
+          ]
+        },
+        {
+          "heading": "At the table",
+          "text": [
+            "Play is built like a game board: in the middle the stage — the board of the session, or the campaign board when the session has none. The buttons above it switch between the session's boards and the map; a map on the table comes first.",
+            "While an encounter runs, initiative stands under the board when the board is in front. The badge beside the title says whether you see Play as GM or as player.",
+            "Under the map stands the table of the session: the session with its scene and encounter, its boards, your character, the party and what it owns. Everything folds; a folded member costs nothing to load.",
+            "Your character shows its sheet — hit points with damage and healing, spell slots, hit dice — and under Actions and quick rolls every action with its roll. The GM chooses whose sheet to show.",
+            "The party lists every member; open one for their card. Party inventory opens the chest as on the party’s page, with moving between character and party. Holdings lists what the party or a member owns, with its stage and street; the street opens Play › Alley.",
+            "Players see the same table with less in it: what is hidden from them is not there, not even its name.",
+            "GMs see the same table and more: the scene and the session as dashed GM panels, with their secrets and notes, and links to set the map, encounter and scene. There is no second layout; players simply do not get these panels.",
+            "Campaign state (GM), the dashed line under the stage: the current session — Play opens it for everyone unless a link names another — and the mode. Prep opens your stage on the campaign board and tells players the session has not started; Play opens on the map.",
+            "Boards in Play (GM, in the same line) adds more boards you can switch to on the stage, marked GM; players do not get them."
+          ]
+        },
+        {
+          "heading": "Recording the session",
+          "text": [
+            "As GM, press ● Record at the right end of the Play bar, choose the session and the microphone (the conference speakerphone — Find microphones shows the names), then ● Start recording. The bar shows REC with the running time and the input level; Pause, Resume and Stop sit beside it; on another device ▾ shows the running recording with Stop recording.",
+            "Audio goes to the server every 10 seconds and is kept in the browser until the server has it. If the network drops, the chunks wait and go out by themselves; if the tab crashes, open Play again and recording continues in a new part. Keep the tab in front and the device plugged in: the screen stays on while recording where the browser allows it.",
+            "Everyone at the table sees “This session is being recorded” in Play. Only the GM can list, download (one WebM file per part) and delete recordings, under ▾ beside it."
+          ]
+        },
         {
           "heading": "Which map you see",
           "text": [
@@ -27,6 +56,7 @@
             "Sub-maps › Link settings: per linked map, how much of the view it must fill before zooming in enters it, how the GM and the players see it (click to jump, frame only, icon, hidden), and whether it shows this map faded around it. The campaign default is under Rules & options › Map.",
             "Align to parent grid (in Link settings) sizes the sub-map from both scales and snaps it to this map's grid; both grids show while Sub-maps is open. It needs a length in both scales — not “1 day”. Measuring inside a sub-map also shows the distance in the unit of the map above; Add to route keeps legs across maps and sums them up.",
             "Markers and tokens of a sub-map show on the map above at their place, smaller and dashed — many as one number that leads in. A marker the GM sets on the map above inside a sub-map's area shows in the sub-map under To place: Confirm puts it at the suggested spot, Move… where you tap, Keep on … leaves it on the map above.",
+            "Hand (H): only look — drag pans, the wheel or two fingers zoom, and no token moves, no tap opens or sets anything; hold Space for it for a moment.",
             "Select: drag a marker to move it, tap it for its quick view. Measure: tap two points. Tokens (GM): Add marker — tap where it goes, then pick the article: one line per name, the creature first (then statblock, then image), + shows the others. Remove — tap a marker to take it off the map; or tap a token in Select and use Remove above it, or press Delete.",
             "Place combatants puts the creatures of the running encounter on the map, Clear play tokens removes them again — prepared markers and the party stay.",
             "Markers show as (Tokens, GM): Symbol (initials), Name (symbol and name), Image (token or picture) or Quick card (the article’s quick view, small). Tap a marker in Select to set it for that one alone.",
@@ -54,7 +84,8 @@
             "When a turn changes, the new row lights up briefly; ✦ turns this off for your account, and it stays still if your device asks for reduced motion.",
             "An effect is a condition or a note with a duration: it counts down at the start or end of a combatant's turn — its own or another's — and drops at zero. Without rounds it stays until removed; hidden effects show only to the GM.",
             "Players see the party, and a foe once its turn has come; what else they see — cover names, health as nothing, a word or numbers, effects, actions — is the campaign's choice under Rules & options › Combat.",
-            "When it is your turn, End turn passes it on. Rules & options › Combat › Initiative picks the initiative system — D&D 5e (standard) — or turns the tracker off."
+            "When it is your turn, End turn passes it on. Rules & options › Combat › Initiative picks the initiative system — D&D 5e (standard) — or turns the tracker off.",
+            "Minions of the same kind roll one initiative when the encounter starts. Damage drops a minion to 0; with the rule Overkill (Rules & options › Combat) the result names the damage left over for another minion within reach."
           ]
         },
         {
@@ -157,6 +188,46 @@
             "A weapon in your character's hand is an attack in the turn plan, with to-hit and damage from the statblock: proficiency counts if the character is trained with it, finesse takes the better of STR and DEX, a +1 on the weapon adds itself. Two light weapons give an off-hand attack as a bonus action.",
             "When no tile fits, take “Other action” (or bonus action, reaction, free action) and say in a note what happens. It uses its slot, checks no rule, and the result shows it as manual."
           ]
+        },
+        {
+          "heading": "Buildings on a street map",
+          "text": [
+            "A marker on a place that has a stage shows it as a badge — “Stage 2”, or “Lot” for an empty lot with build options. Tap it: the quick view says what the stage brings and yields, the next stage and what it costs.",
+            "Open the place to act: on an empty lot players press Propose beside an option and the GM presses Confirm — the building is then run at stage 1. Develop to stage … (GM) takes it one stage up. Players see everything and set nothing."
+          ]
+        }
+      ]
+    },
+    {
+      "routes": [
+        "play/alley"
+      ],
+      "title": "Play › Alley",
+      "sections": [
+        {
+          "text": [
+            "Your street as a game board. Tavern: its values as tiles, what it is made of, its staff with role and level, this week’s conditions, and the week’s balance after supplies, wages and licences. Musicians and storytellers add to the entertainment (+1, from level 3 +2).",
+            "The GM presses Roll the week: a d20 on the tavern’s event table. Conditions linked in the rolled row become the tavern’s conditions for this week and change the numbers. The balance goes into the party inventory as coins not stowed (a loss is taken from there, then the purse); balance and event go to the week log.",
+            "GMs change the tavern right here: every value is a number field (empty means the default), saved when you leave it. Staff: change role and level, × removes someone (the creature stays); + Add staff finds an existing NPC or creates a new one with name, role and level — the level sets the wage.",
+            "Downtime this week: each character picks one activity — players their own, the GM any. Cooking, serving or entertaining works in the tavern one level above its best staff, without wage.",
+            "Development: every building as a card with stars, owner, bonus and the next stage — gold, materials with what the party holds, requirements. Develop opens the building. /play/holdings leads here."
+          ]
+        }
+      ]
+    },
+    {
+      "routes": [
+        "play/inspiration"
+      ],
+      "title": "Play › Inspiration",
+      "sections": [
+        {
+          "text": [
+            "Inspiration after Arcadia, for the whole party: every character’s inspiration points (dots up to the proficiency bonus) and potency (✦). Everyone at the table sees who has how much. It stands in Play when the campaign has the rule system Inspiration turned on; the character sheet then shows the dots instead of the yes/no inspiration.",
+            "Use inspiration on your character: pick an option — its cost and the rule text from the campaign’s rule article show below — add a note if you like, and spend one point. Give potency: choose another character; it becomes an inspiration point there once the GM confirms. You can withdraw an open offer.",
+            "A natural 1 on a d20 rolled for a character suggests +1 inspiration; the player or the GM confirms, or says No for a group check. The GM confirms or vetoes potency, adds or takes points and potency for heroic deeds, gives back the legendary action after a long rest, and presses Start session at the start of each session. Log lists every change.",
+            "Under Rules & options › Character options the GM sets the session start — by hand (Start session) or by itself once a session of the campaign is running at the table, once per session — and the maximum points: empty is the proficiency bonus, 0 is no maximum. The same card, without its title, can lie on a board (Inspiration in the board's tools) and stands for the GM under the map in Play."
+          ]
         }
       ]
     },
@@ -170,7 +241,9 @@
           "text": [
             "Every map you can see, with a preview; sub-maps stand indented under their map. Filter by layer and tag.",
             "Transformations › + Group by … groups the maps by map kind, location (the place the map shows, or the place of its parent map), region (the outermost place above it), layer, parent map or tag, with a count per group; ▾ closes a group. Your grouping is kept for your account; Save… names it, Copy link shares it. Without a step the list stays the tree by parent map.",
-            "“New map” turns an uploaded or chosen image into a map. To put a map on the table, set “Map on the table” on the session — then it shows under Play."
+            "↗ beside a group opens its maps in the Compendium, filtered by that location, region, layer or tag.",
+            "“New map” turns an uploaded or chosen image into a map. To put a map on the table, set “Map on the table” on the session — then it shows under Play.",
+            "Search, layer and tag stay in the address and show as chips with the number of maps; Reset clears them."
           ]
         }
       ]
@@ -183,11 +256,15 @@
       "sections": [
         {
           "text": [
-            "All images you can see. Filter by kind, tag, layer, or “unused” for images nothing refers to yet.",
+            "All images you can see. Filter by kind, tag, layer, or “unused” for images nothing refers to yet. Under When & who, filter by when an image was uploaded and by who uploaded it, and sort newest first.",
+            "Search and filters stay in the address, so a copied link opens the same images; the bar above the grid shows how many match, a chip per filter and Reset.",
             "Each image names its resolution, aspect ratio, size and layer. Tags stand as badges: × removes one, “+ tag” adds one; select several images to tag them together.",
             "“Use as…” turns an image into a map (with a grid suggested from its resolution), a creature's token or a prop, and links to the result.",
             "Delete removes the selected images — or one image with 🗑 — but only those in your write layer; images from other layers are deselected, and the message says how many. Undo right after brings them back, and for 30 days they wait in Deleted; to delete the others, switch your write layer in the header.",
-            "Upload images opens your device's file menu: on a phone Files, OneDrive and other storage as well as photos and the camera. Any file can be chosen; it is checked afterwards — JPEG, PNG, WebP, GIF and AVIF go up, anything else (HEIC, SVG, PDF …) says what to do instead. Animated GIF and WebP are kept as they are."
+            "Upload images opens your device's file menu: on a phone Files, OneDrive and other storage as well as photos and the camera. Any file can be chosen; it is checked afterwards — JPEG, PNG, WebP, GIF and AVIF go up, anything else (HEIC, SVG, PDF …) says what to do instead. Animated GIF and WebP are kept as they are.",
+            "Pick “Into layer” first to choose where the new images go — one of the layers you write in; it starts at your write layer.",
+            "GMs: select images (or press “Assign … to items” after an upload) and choose Assign to items…. Each image is matched to the item with the same name or alias, without “Base”; pick the item where several or none fit, choose the inventory layer and press Assign. The image is stored in that layer and shows in the grid; the item itself stays unchanged.",
+            "Several files go up one after another. The list under the button shows each file as waiting, uploading, done or failed, with the reason; a failed file does not stop the others. “Retry failed” sends only those again. A file kept online only in OneDrive cannot be read by the browser — make it available offline first."
           ]
         }
       ]
@@ -203,6 +280,7 @@
           "text": [
             "The assistant walks through a character step by step: ancestry, class, background, ability scores, each open choice, then the name. A step you are unsure of can be left with “Decide later”. Its steps and options come from the articles in play — what the campaign's layers bring. A long step (a class with its choices, the equipment) has ‹ and › to go from one choice to the next (Alt+↑/↓).",
             "An Ability Score Improvement asks again at each level that grants it: +2 to one score, +1 to two, or a feat where the campaign allows feats.",
+            "With a group pool every character of the party assigns the same scores — rolled once in the assistant, or the scores your table rolled together, which the GM entered on the method. If the method has adjustments per character (such as +1 for the best rolls), pick yours under the table and the ability it goes to; your sheet adds it and says where it comes from.",
             "Started under New article? “Use the character builder” there takes along what you entered — the name, the layer and required fields — so the assistant does not ask again. A character created there first opens in the assistant with what it already has: class, ancestry and scores count as earlier choices.",
             "“Edit” on a character opens the same assistant with every step. To level up, raise a class in the class step with + — or add another class (multiclass), which by the rules needs the minimum scores of every class you have and of the new one. What the new level asks for, and its hit points, follow as steps “Full edit” on the article is the plain field form.",
             "A spellcaster chooses its cantrips and spells as steps — from the spell list of its class, up to the highest level it casts; level up adds the new ones. A spell you already have from another source is locked.",
@@ -226,7 +304,7 @@
             "On a wider screen the chapters are framed areas: the fields on the left, relations and what links here on the right, Admin and Log below, collapsed until you open them. The row above them jumps to each.",
             "Expand all and Collapse all open and close Admin and Log (and the groups inside, such as a layer’s contents by type); ‹ and › go from section to section (Alt+↑/↓, with Shift: collapse/expand all). Whether Admin and Log stand open is kept for your account.",
             "Fields that suggest (an encounter’s kind, a place type) offer their list and the values already in use as you type — pick one or type your own. A colour field opens a colour picker.",
-          "Identity › Icon (under “+ Add field” while editing) gives this article its own icon instead of its type’s; search the set by name or tag and pick one. None returns to the type’s icon.",
+            "Identity › Icon (under “+ Add field” while editing) gives this article its own icon instead of its type’s; search the set by name or tag and pick one. None returns to the type’s icon.",
             "Edit starts with the Layer field: the layer this article belongs to. Choose another layer you write in (the same list as Writes to in the header, also layers this campaign does not turn on, marked “not in this campaign”) and Save moves it there; the page then says where it is now. Its links, versions and parts stay where they are. Only the administration can take an article out of every layer.",
             "Under the title stands only the layer of this version. Admin, on every kind of article, names all its layers and those of its other versions — click one to open that version — and why you see it: in play, from a compare layer, enabled as extra content, or in no layer.",
             "Admin also says who can see it, with the level that applies and where it comes from (set here, a campaign rule, the layer’s default), what is known about it, its versions and its source.",
@@ -274,11 +352,16 @@
             "Overview, Combat, Gear, Crafting and Ties are tabs; a link such as the gold in the header opens its tab.",
             "Gear starts with your hands. Tap an item — in the grid, in the list or under “Not stowed” — then tap Main hand or Off hand; with a mouse you can also drag it there. A two-handed weapon takes both hands, a shield only the off hand; One hand / Two hands switches the grip of a versatile weapon.",
             "If a hand is full, a warning asks whether to stow what is there, drop it (free) or cancel. Stow puts a held item back into the grid, or under “Not stowed” when there is no room.",
+            "Money that arrives — a tavern’s weekly balance — lies under “Not stowed” as coins; Stow puts it into the purse. What is still not stowed when the session ends (or the table moves on) goes into the party inventory, still not stowed — unless the Grid mechanic says Left lying: floor.",
             "Beside the hands, the picked item lists every place it can go: ✓ fits, ⚠ moves something else out, ✗ not there, with the reason. Under the hands, ✓ and ✗ say what your hands allow right now — spellcasting, a shield without training, a free hand for a potion — and Your turn in Combat locks the same actions with the same reason.",
-            "Body lists the places your campaign’s sheet names: armor, legs, four rings on each hand, necklaces. Pick an item, then tap a place (or a button under Wear on the right): rings only go on ring places, armor only on Armor; whatever was there goes back into the grid. Attuned n / 3 counts what you are attuned to; Attune on a worn item that asks for it, End attunement to free the slot.",
+            "Body lists the places your campaign’s sheet names: shoulders, armor and legs in one row, four rings on each hand, one necklace (the campaign sets how many under Rules & options).",
+            "Pick an item, then tap a place (or a button under Wear on the right): rings only go on ring places, armor only on Armor; whatever was there goes back into the grid. Attuned n / 3 counts what you are attuned to; Attune on a worn item that asks for it, End attunement to free the slot.",
             "Above the grid one line says how big it is and why — e.g. Small 4×4 + extra 2×2 (STR 14 → +2); hatched cells are blocked, a thin line marks where the extra square starts. Cells are tinted by zone, explained in the legend below the grid.",
             "Every item says how long it takes to draw and why — in the list, when picked (Draw: …) and in the tooltip of its cells: turn (zone action, Bag of Holding +1) means the bag lies in an action zone and anything inside it takes one step more. Each container you carry gets its own box beside Carried (stacked on a phone); ▾ folds a box away, and it stays folded for your account.",
             "The party’s inventory and the page of an inventory or container show the same boxes: the first is named after the inventory when no one carries it.",
+            "In the grid each piece is one tile with its name; a piece one cell wide and longer than high reads lengthwise. Zones are a pale tint beneath. The head of each box counts its items; an empty box says how something gets in, and a container that is still loading shows a grey outline.",
+            "To hand a piece to the party, pick it in the list and press “Party: …” under Move to (or a member’s name, or “Into …” for a container). It lands in the first free spot of the chest’s grid. “Set aside” next to it hands it over without a place: it waits in the party’s list under “not in the grid” until someone puts it in. More than four targets come as a list.",
+            "To split a stack, pick it, set Split off to the number to take and press Split — those wait in the list until you place them. To merge, press “Merge with …” on a stack of the same item, or drag one stack onto the other; the stack you drop onto keeps its place.",
             "Log, at the bottom, lists the rolls made on the character and on its statblock, newest first; filter by who rolled or by session. On the statblock, click a skill or saving throw bonus (Stealth +6, Dex +4) or an ability modifier to roll it — Shift for advantage, Alt for disadvantage; the log says what was rolled.",
             "Below the statblock on Overview, “Proficiencies and where they come from” lists saving throws, proficiencies and expertise, each with its source — class, background, origin, feature, feat, a choice you made, an item, or added by hand on the statblock — linked to that article. Crafting, the sheet and “usable by” count exactly these.",
             "Below that, “How the numbers come about” opens each value — abilities as base plus origin, background, choices and items; proficiency bonus, hit points, AC, initiative, speed, senses — each part linked to its article.",
@@ -289,13 +372,30 @@
             "Your classes give the spellcasting ability and the slots for your level; your origin, feats, features and the items you hold add their spells, and the spells you chose in the character assistant stand there too. A value set on the statblock by hand wins.",
             "Each spell names its source. One cast with another ability than the header — a cantrip of your origin, say — shows that ability with its save DC and attack.",
             "Crafting lists your blueprints: what you know or all of them, ready now, almost, by tool. Pick one for its workbench — materials from you and your party, then Start crafting. Your running orders stand below with their checks as circles.",
-            "Campaign shows what the campaign gave your character: handouts (letters, maps, pictures and knowledge you hold), sessions, quests, people, encounters, maps and places. It only holds what the server lets you see."
+            "Campaign shows what the campaign brought to your character: handouts (letters, maps, pictures and knowledge you hold), sessions, quests, people, encounters, maps and places. It only holds what the server lets you see.",
+            "A row counts when the GM revealed it to the character or the party, when they know it, when it lies in the campaign’s own layer, or when a session you can see links it. People you met is only whom such a session names or the GM revealed — not everyone in an open adventure book.",
+            "A GM opening a character’s Campaign tab sees it as that character’s player would — without what only the GM may see, such as people marked GM. A character nobody plays yet is shown as a player holding only it."
           ]
         },
         {
           "heading": "Sessions",
           "text": [
-            "A session article holds what is happening at the table: the map on the table, the running encounter and the scene. What the GM sets here reaches every screen at once — Play follows it."
+            "A session article holds what is happening at the table: the map on the table, the running encounter and the scene. What the GM sets here reaches every screen at once — Play follows it.",
+            "Right below that, the session shows what matters tonight: its scenes and encounters, the people in those scenes, who fights in the encounters, the places they happen at and the maps they are fought on. Link a scene or encounter to the session with part of, and its people, place and map appear here; a click opens the article. Players see only what they may see.",
+            "Above all of it stands the session's board itself — read it with the hand (drag to look around, wheel or two fingers to zoom); Edit opens every board tool right there, Done goes back to reading, Open board opens its own page.",
+            "Below the board: Notes for your first thoughts (Add note, Edit, Delete — without opening the whole form), the Scenes in their running order, and the chapter the session is part of: open its row to read it right there.",
+            "Scenes shows the scenes and encounters that are part of the session in the order you set, each with its scene notes. Drag a row by ⋮⋮ (or use ▲▼) to change the order; type a group name such as Faction scenes to group scenes and tick optional for scenes you may skip. The order lives on the part of edge, so the same scene keeps its place in its chapter.",
+            "Every section of the session folds: click its title. What you fold stays folded for your account, on every device; Expand all and Collapse all at the top open or close them together."
+          ]
+        },
+        {
+          "heading": "Statblocks: followers, villain actions, minions",
+          "text": [
+            "A retainer, companion or mount follows a character: add the relation “follows” on the creature and give its level.",
+            "Its statblock says what grows with it — Proficiency bonus from (the leader, or its own level), Adds the proficiency bonus to (AC, damage, save DCs, hit points) and Hit points per level. The sheet then shows the numbers; without a leader or level it shows the book’s formula, such as “13 + PB”.",
+            "An action on a follower’s statblock can unlock at a level: set From level on its “composed of” relation. The sheet lists it with “(level 3)” and dims it until the follower reaches that level.",
+            "Villain actions are an action type like legendary actions; give each its Round, and the sheet lists them in that order. Save DC and Save ability on an action print “DC 13 Wisdom saving throw.”",
+            "Tick Minion on a statblock for a creature that drops at any damage. Saving throw proficiency replaces the proficiency bonus on its saves where the statblock names a different one."
           ]
         },
         {
@@ -310,7 +410,9 @@
           "heading": "Crafting (recipes)",
           "text": [
             "On a recipe, “Start crafting” makes a crafting order. Its material stays reserved in the inventory of the character and the party until the order ends.",
-            "“Work a day” advances an order. Where the recipe asks for a check, “Roll check” rolls a d20 plus the crafter's bonus from their statblock (ability, tool proficiency) on the server, into the order's log; or enter a total you rolled at the table. The GM accepts or rejects the result. How long crafting takes and what it costs are the campaign's rules."
+            "“Work a day” advances an order. Where the recipe asks for a check, “Roll check” rolls a d20 plus the crafter's bonus from their statblock (ability, tool proficiency) on the server, into the order's log; or enter a total you rolled at the table. The GM accepts or rejects the result. How long crafting takes and what it costs are the campaign's rules.",
+            "On a trade, the recipes can be sorted by name, difficulty (DC), duration or number of ingredients and grouped by effect (what the result is), ingredient, DC or duration. A result is shown beside the recipe only when it has another name.",
+            "A trade explains itself: its text, How it works (check, DC and time of its recipes, a link to the rule it comes from) and its recipes. A building stage that is part of the trade stands among them, with its gold and materials instead of a check."
           ]
         },
         {
@@ -345,6 +447,15 @@
           "text": [
             "+1 Weapon, Silvered or Adamantine Armor are enhancements: rules articles of their own (Rules › Enhancement), not items. On a piece in an inventory, add one under Enhancements; the piece’s name, price, rarity and bonuses are worked out from the base item and what is on it.",
             "Item properties such as Finesse or Versatile are rules articles too. What one does on the sheet is its field “On the sheet” (two-handed, versatile, light, finesse), not its name — a house property can take both hands under any name. What it means for one item, such as Versatile 1d10 or Thrown 20/60, stands on that item’s edge “has property”."
+          ]
+        },
+        {
+          "heading": "Holdings of a street",
+          "text": [
+            "On a street, district or settlement that has a map, choose Holdings under View: the map stands in the middle, below it one row per building — its stage, what the stage brings, who owns it (or keeps the shop, or a faction that controls it), the next stage with its price in gold, the materials it needs and its requirements (✓ met, ✗ not yet).",
+            "A building appears here when it is part of the place (“part of”). Its stages are building stages of their own, its owners “owned by” edges. Players see the same rows with less in them. Developing happens on the building itself (Develop to stage …, GM).",
+            "Beside each material stands what the party inventory holds, such as 9 / 12 — the number opens the inventory. Below the rows, Resources of the party lists everything in it, with what this street needs in bold.",
+            "A tavern shows its evening: standing × fare + entertainment in gold, worked out from cook, kitchen bonus, drinks, appeal, reputation and contentment, and from the alley — the average stage of the buildings run in the same street, unless set by hand."
           ]
         },
         {
@@ -394,10 +505,12 @@
         {
           "text": [
             "World, Story and Rules are areas; the Compendium holds everything. Narrow the list in the sidebar by type, tag and status; the columns come from each type's overview — a place shows its type and environment, a quest its progress and reward, a faction its kind.",
+            "Every filter you set stands as a chip above the table; × removes it, Reset removes them all — type, search and filters — and goes back to the page's default filter group (columns stay). Search, sort and filters stay in the address, so a copied link opens the same list.",
+            "A link from another page, such as a count under Campaign › Visibility or Maps, can arrive with a layer, a layer group or a place set (In: shows what stands at that place or at a place inside it); it shows as a chip like any filter.",
             "Above the filters, Expand all and Collapse all open and close every filter; ‹ and › go from one to the next. Which filters stand open is kept for your account, for each page and type.",
             "“Columns” picks what the table shows: any field of the type (also calculated ones), its edges, and what every row has — type, source, layers, tags, status, ID. Drag or use ↑↓ to order them.",
             "The choice is kept per page and type for your account and in the address, so a shared link shows the same table. “Reset to default” drops your choice: the campaign default shows, else the type's columns. The GM can make a choice the campaign default for everyone without their own.",
-            "Filter groups are saved filters of a page — reach them as tabs or from ▾ in the header. The layers shown follow the running campaign; change them in the popup under the brand. There, “Show comparison articles in lists” adds what only a comparison layer brings, below the list and marked “not in play”; the GM brings one into play with “Enable”.",
+            "Filter groups are saved filters of a page — reach them as tabs or from ▾ in the header. The layers shown follow your running campaign and your view of it (Campaign view or My view in the popup under the brand). There, “Show comparison articles in lists” adds what only a comparison layer brings, below the list and marked “not in play”; the GM brings one into play with “Enable”.",
             "Pick one type and its fields become filters. Where a type has a prerequisite (feats, magic items, classes), “Usable by” keeps what a character meets; a “?” marks a prerequisite that could not be checked.",
             "When & who filters by when an article was added or last changed — today, the last 7 or 30 days, or between two dates — and by who added it; Sort puts the newest first. The choice stays in the address and in a saved filter group, and holds when you change the type.",
             "Relations filters by an article's links and fields: has a link (member of, carries …), has none, at least or at most so many, or linked to one article you pick; with a type chosen also has a field, such as an item's Shape. Several conditions all apply. Only what you may see counts.",
@@ -416,13 +529,16 @@
       "sections": [
         {
           "text": [
-            "A board is a canvas for one story article: place articles on it as cards, arrange them, and choose how large each card shows."
+            "A board is a canvas for one story article: place articles on it as cards, arrange them, and choose how large each card shows.",
+            "While a card's article is still loading it shows its title and a spinner. “Not here — gone, or not yours to see” only stands where the server says the article does not exist for you.",
+            "A board also shows on its own article page and on the session it is part of: there it starts for reading with the hand. Edit opens every tool in place (if you may write the board), Done goes back to reading, Open board opens this page."
           ]
         },
         {
           "title": "Tools",
           "text": [
-            "The tool bar stands on the left (on a phone at the bottom): Select, Article, Query, Structure, Text, Image, Draw, Map, Background and Area. The chosen tool shows its options above the canvas; Esc goes back to Select.",
+            "The tool bar stands on the left (on a phone at the bottom): Select, Hand, Article, Query, Structure, Text, Image, Draw, Map, Background and Area. The chosen tool shows its options above the canvas; Esc goes back to Select.",
+            "Hand (✋, or H): look around without changing anything — drag to pan, also with one finger on a phone, and the wheel or two fingers zoom; nothing is selected, moved or saved. Hold Space for the hand for a moment and let go to return to your tool.",
             "Text: choose a heading, paragraph, list or quote, then click the canvas. A note longer than its box scrolls inside it; drag its corner to make it larger. It is Markdown — [[links]] and {VAR} work as everywhere and are filled in when shown, never in what is saved. Image: upload one or choose from the images. Draw: freehand, line, arrow, rectangle or ellipse, with colour and width.",
             "Select an element to change it in the panel over the canvas — text, colour, fill, width, turn, front or back, GM only — or press Delete. GM only on an element or on a card (the GM button) keeps it from players altogether.",
             "Map: a map as a live card, or as the background — it fills the canvas under the cards; players see only what they would see in play. Background: an image (stretched, tiled or once), a colour, or a map."
@@ -512,7 +628,7 @@
             "Two views are forms for creating: Create (what the quick dialog asks when you create from a picker) and Create (full) (the article page right after New article, with its fields first, even empty). Design them per type under Views; without a design, creating works as before.",
             "Put the element Steps in a create view to guide through pages with Back and Next. The element Character builder makes New article open the builder, as the player character does.",
             "A field or an edge kind can be required always, or only for a state: “to be prepared” or “to be ready”. An idea may go without it, but the article can only be set to that state once it is filled; the workbench lists articles at a state that miss something under Ready with gaps. A character with an open choice stays an idea the same way.",
-          "Under This type, Icon picks the symbol shown before the name of its articles in lists, quick views, titles, edges and board cards; subtypes inherit it, and None falls back to the supertype’s. A field has its own Icon under its settings. The set is Lucide (ISC); the handbook names the licence."
+            "Under This type, Icon picks the symbol shown before the name of its articles in lists, quick views, titles, edges and board cards; subtypes inherit it, and None falls back to the supertype’s. A field has its own Icon under its settings. The set is Lucide (ISC); the handbook names the licence."
           ]
         },
         {
@@ -552,16 +668,22 @@
             "Decisions on the Overview lists everything the campaign has decided, one row each: layers in play, compare layers, members and roles, and every rule. Change opens the tab where just that decision is made again — for a rule, at its system. Installation settings show where they stand; the admin changes them.",
             "Each decision says whether it is decided, a default or still open, and what a change does: ability score methods and starting equipment apply to characters made from now on, while most rules are read at once and nothing stored is rewritten.",
             "Characters are given per campaign: a character given under Members is that member’s only in this campaign.",
-            "The page opens on the running campaign — the one in the header — and follows when it is switched there. If you pick another campaign here, the Overview says it is not the running one; the admin can make it running with “Make this the running campaign”. A new campaign can be picked in the header at once.",
+            "Under Members, Add an existing account suggests accounts as you type two letters or more — those already at the table are left out.",
+            "The page opens on your running campaign — the one in the header — and follows when you switch there. Each account has its own: switching changes it for you only. If you pick another campaign here, the Overview says it is not your running one; “Switch to this campaign” makes it yours, if you have a role in it. A new campaign can be picked in the header at once.",
             "Rules & options shows the campaign’s choices by system. Every system, rule and option is a rule article — its name opens it. Whoever may change the campaign picks “Use this” beside an option to switch it right there. GMs see how many rules of the app still lack an article; those are not listed.",
             "Where several may be allowed — ability score methods, starting equipment, substitutions — each has a tick: tick or untick it right there. With none ticked, the defaults apply.",
             "Under Inventory, GMs set up Basil’s sheet as blocks: each block is a grid with its own zones — select cells, make a zone, give it a duration — and conditions such as a size or a strength. Every block that applies is joined into one grid; “Try it” shows the result for a size and a STR score. Container templates get zones the same way.",
+            "Two people changing the campaign at once — say a GM on a laptop and on a phone — both keep their change: switching a layer, a rule, a release or a priority is applied to the latest state. Only when you send a whole order that someone else changed in the meantime does the page say so and reload; then do it again.",
             "“View as” on a member — or “View as ▾” under the campaign in the header, on every page (Alt+Shift+V) — shows the site as that member sees it, read only. The band at the top says whose view it is; “Exit” or Alt+Shift+V goes back.",
             "“Order in play” lists every layer and group in play, top first: the higher one counts where two bring a version of the same article. Drag a row by its handle (or use ↑ ↓); a group moves as a block. Drag a book out of its group, or use “Own place”, to give it its own place; “Back into …” returns it.",
             "Each row says what its place does: which articles it replaces, and where its versions lose.",
             "Visibility shows who sees what, per group: rows are groups (layer, then type — change the steps above the table), columns are Public, Table, each player and GM, each cell how many articles of the group that column sees.",
+            "Each layer row has Loaded · Released · All, like loading a module: Loaded keeps the layer for the GM, Released shows players what its types allow (hazards stay with the GM), All shares everything. A rule on layer › type (say Statblock: GM) still wins; press the chosen one again to drop it.",
+            "Types carry a default: hazards are GM unless a rule, the layer or the article says otherwise. A new article says nothing itself, so its group decides — a rule on type Scene keeps every scene for the GM. To share a group with players, set a rule on a tag or a collection — a rule-based collection shares what joins it later too.",
+            "The count of a group is a link: it opens the Compendium with that group's layer or layer group, type, area, tag, status or relation set as a filter (Visibility › a book › Items → the items of that book); a single article or collection opens its page. Groups the list cannot filter by — visibility, name — have no link. Under Layers, “N articles” of a layer in play opens its articles the same way.",
             "Pick an audience for a group, click a player's cell to show or hide the group for that player only, ↺ goes back to the layer's default. Articles with their own setting win over the group; “own” lists them, and “Follow the group” removes their setting.",
             "Below the groups, under Layers and under Visibility, “Articles and their layers” lists every article in play with its layer, the layer's publisher, its visibility and where that comes from (own setting, campaign rule, layer default). Filter by name, layer, type and visibility, sort by name, layer, type or visibility.",
+            "Its filters stand as chips with the number of articles and Reset, and stay in the address (aq, af, asort), so a copied link opens the same list.",
             "An article in a layer you do not write — a rulebook several campaigns share — can be set here too: what you choose becomes a rule of this campaign for that one article (“campaign (this article)”), and the book stays as it is. Such a rule wins over every group; the article’s own setting still wins over it. ↺ removes it.",
             "An article with more than one version says so in its row: which one lists and links show, and Prefer this version for the others. Under Layers › Order in play, First for some types puts one layer first for a type only.",
             "To move articles to another layer, tick them, choose Move to layer… and press Move…. A list shows what goes along — parts, own statblock, inventory and pieces, ticked when they lie in the same old layer — and where else each one is linked. Untick what should stay; Undo move takes the whole move back.",
@@ -579,6 +701,27 @@
         {
           "text": [
             "Your layers (“Make default” chooses where new articles go) and API tokens for scripts."
+          ]
+        }
+      ]
+    },
+    {
+      "routes": [
+        "admin"
+      ],
+      "title": "Admin — accounts and installation",
+      "sections": [
+        {
+          "heading": "Accounts",
+          "text": [
+            "Only admins of the installation see this page. Tick Admin to make an account an admin, untick to take it away; Disable signs the account out everywhere, Enable lets it back.",
+            "You cannot remove your own admin right or disable yourself, and the last active admin stays — make another account admin first. Account changes lists who changed what and when. Passwords are not shown or set here."
+          ]
+        },
+        {
+          "heading": "Installation",
+          "text": [
+            "Environment, the build the server delivers, how many database migrations ran and the latest one, and the running campaign — change it here like in the bar. Under Layer owners you add an owner to any layer; adding takes nobody away."
           ]
         }
       ]
@@ -670,6 +813,56 @@
           "text": [
             "Try it holds made-up creatures. Pick an event, who acts and against whom, and Run: the page lists what fires and colours the path through the rule. Nothing is saved and nothing changes at the table.",
             "Amount is the number of the event — damage taken, spell level — and conditions read it as amount. More values gives a creature further numbers such as maxHp=20 or slots1=2. Tap a result to open its rule with the path."
+          ]
+        }
+      ]
+    },
+    {
+      "routes": [
+        "crafting"
+      ],
+      "title": "Crafting",
+      "sections": [
+        {
+          "heading": "Trades",
+          "text": [
+            "The page starts with how crafting works: a short introduction from the layer that brings crafting to Play, Open the book for the whole rulebook in the reader, and its chapters. Below it the trades.",
+            "Crafting stands in the bar of Play when a layer of the campaign brings it (In Play on the layer, such as a crafting book).",
+            "Everything about crafting in the running campaign on one page, in two tabs: Overview and Materials. Trades are tiles, drawn from the Trade articles — open one for its page with tools, recipes and materials. + New trade creates a Trade article; a new trade needs no code.",
+            "A recipe belongs to the trade it names and to every trade practised with the tool it asks for, so one recipe can count for two trades. A tile shows a workshop of the party’s holdings when its name or bonus names the trade or one of its tools.",
+            "Filters of Recipes and Materials stand as chips with the number of matches and Reset, and stay in the address, so a copied link opens the same search. “N recipes without a trade” opens them filtered."
+          ]
+        },
+        {
+          "heading": "Crafting orders",
+          "text": [
+            "Running orders with their progress (checks or days) and who is crafting; “waiting for the GM” means a check needs confirming on the order. Finished or ended orders are folded away below."
+          ]
+        },
+        {
+          "heading": "Recipes",
+          "text": [
+            "Search by text, trade, material, result, rarity and source (the publication or the layer a recipe comes from). + New recipe creates one from the item it makes or from another recipe as template (Use as template on a row) and opens it for editing, in your write layer.",
+            "Players see the recipes their character knows. The GM sees every recipe and, below each, who knows it."
+          ]
+        },
+        {
+          "heading": "Learning recipes",
+          "text": [
+            "Without the layer Recipe learning, knowing a recipe follows the campaign rule for blueprints. Turn on the rule system Crafting (or its mechanics Crafting and Recipe learning) on the campaign page, and every character knows the common recipes of the tools they are proficient with from the start; Recipe learning only applies together with Crafting.",
+            "Everything else is taught: as GM choose a character under Teach… on a recipe row. The × beside a name takes it back. Teaching adds an information about the whole recipe to the campaign layer — the recipe itself, often in a book’s layer, stays as it is."
+          ]
+        },
+        {
+          "heading": "Materials",
+          "text": [
+            "The tab Materials lists the materials in play — reagents, essences, ink, parchment, hides, building materials — not the weapons or tools a recipe asks for as a component, with rarity, type, the trades that use it and the recipes. Search and filter by rarity, trade, type or whether a recipe uses it; the number of recipes leads back to the recipe search, filtered to that material."
+          ]
+        },
+        {
+          "heading": "Material stock",
+          "text": [
+            "For the GM only: how much the party and its characters carry, free (reserved pieces do not count), who holds it — click to open their inventory — and how much one recipe or all recipes once would need. Short marks what does not suffice even for one; Missing to craft once lists the recipes that lack something."
           ]
         }
       ]

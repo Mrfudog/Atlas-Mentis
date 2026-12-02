@@ -35,7 +35,6 @@ import {
   assetVersion,
   tokenLook,
   type TokenLook,
-  currentCampaign,
   carriedLights,
   darkvisionFor,
   passageRulesOf,
@@ -99,9 +98,12 @@ import {
   isAreaRelation,
   zoneRuleSummary,
   type ZoneRuleSummary,
+  tokenShownRegardless,
+  campaignStateOf,
 } from '@nw/model';
 import type { Repository } from './repo.js';
 import { darfZiehen, plaeneDerKarte, zieher } from './zugplan.js';
+import { kontoKampagne } from './kampagne.js';
 
 const SESSION_TYPE = 'Session';
 
@@ -352,7 +354,7 @@ export function registerKarten(app: FastifyInstance, deps: KartenDeps): void {
        für sie gilt (`showPlayers`); die eigenen Angaben der Kante nur die
        Leitung, die sie einstellt. */
     const register = await repo.getRegistry();
-    const kampagne = currentCampaign(stand.map, register.settings ?? null);
+    const kampagne = kontoKampagne(stand.map, register.settings ?? null);
     /* **Ausgerichtet gelesen** (T-329): Grösse aus beiden Massstäben, Lage
        am Raster — die Bildgrössen vom Asset (`mapNatOf`), gerechnet beim
        Lesen (D8). */
@@ -447,9 +449,19 @@ export function registerKarten(app: FastifyInstance, deps: KartenDeps): void {
        Betrachter sieht (`redactMap`); gesiebt wird trotzdem, denn ein Name
        ist ein Feld. */
     const zielIds = [...new Set([...markersOf(karte).map((m) => m.to), ...lifted.flatMap((g) => g.items.map((m) => m.to))])];
+    /* **Ein Statblock-Token steht auch ohne seinen Statblock** (SV-1 b,
+       REQ-405): `redactMap` lässt seinen Marker stehen, also braucht die
+       Seite Name, Bild und Grösse. Gesiebt wird eine Abschrift, die die
+       Sichtbarkeit nicht fragt — das Wissen (Deckname, verborgene Felder)
+       gilt weiter, und hinaus gehen davon nur Name, Tokenbild und Grösse,
+       nie der Statblock selbst. */
+    const alsToken = (e: Entity): Entity =>
+      tokenShownRegardless(e)
+        ? { ...e, components: { ...e.components, Visibility: { audience: 'public' }, Status: { status: 'ready' } } }
+        : e;
     const ziele = await sieve(
       request,
-      zielIds.map((id) => stand.map.get(id)).filter((e): e is Entity => !!e),
+      zielIds.map((id) => stand.map.get(id)).filter((e): e is Entity => !!e).map(alsToken),
       stand.map,
     );
     /* **Das Tokenbild** (T-117, T-119): `Statblock.token` des Statblocks,
@@ -464,7 +476,8 @@ export function registerKarten(app: FastifyInstance, deps: KartenDeps): void {
     );
     const tokenVon = new Map<string, string>();
     const groesseVon = new Map<string, string>();
-    for (const sb of boegen.length ? await sieve(request, boegen, stand.map) : []) {
+    /* Das Tokenbild und die Grösse auch aus einem verborgenen Statblock (SV-1 b). */
+    for (const sb of boegen.length ? await sieve(request, boegen.map(alsToken), stand.map) : []) {
       const t = (sb.components?.['Statblock'] as { token?: unknown } | undefined)?.token;
       const wem = (boegen.find((b) => b.id === sb.id)?.relations ?? []).find((r) => r.type === 'belongsTo' && zielSet.has(r.to))?.to;
       if (wem && typeof t === 'string' && t.trim() && !tokenVon.has(wem)) tokenVon.set(wem, t.trim());
@@ -640,7 +653,7 @@ export function registerKarten(app: FastifyInstance, deps: KartenDeps): void {
     const [karte] = await sieve(request, [gefunden], stand.map);
     if (!karte) return reply.code(404).send({ error: 'Nicht gefunden' });
 
-    const kampagne = currentCampaign(stand.map, (await repo.getRegistry()).settings ?? null);
+    const kampagne = kontoKampagne(stand.map, (await repo.getRegistry()).settings ?? null);
     const gruppeRoh = kampagne ? partiesOf(stand.map, kampagne.id)[0] : undefined;
     const [gruppe] = gruppeRoh ? await sieve(request, [gruppeRoh], stand.map) : [];
     let figures: SideFigure[] = [];
@@ -697,14 +710,15 @@ export function registerKarten(app: FastifyInstance, deps: KartenDeps): void {
 
   /**
    * **Was auf dem Tisch liegt** (REQ-116): die Karte der laufenden Sitzung.
-   * Welche Sitzung läuft, sagt `?session=`; sonst die jüngste, an der eine
+   * Welche Sitzung läuft, sagt `?session=`; sonst die aktuelle der Kampagne
+   * (`CampaignState.currentSession`, REQ-411); sonst die jüngste, an der eine
    * Karte liegt — nach Weltzeit (`Time.sort`), dann nach Nummer. Eine
    * zweite Stelle dafür (am Schirm, im Browser) wäre die, an der der Beamer
    * etwas anderes zeigt als der Laptop.
    */
   app.get<{ Querystring: { session?: string } }>('/api/play', async (request) => {
     const stand = await roh();
-    const kampagne = currentCampaign(stand.map, (await repo.getRegistry()).settings ?? null);
+    const kampagne = kontoKampagne(stand.map, (await repo.getRegistry()).settings ?? null);
     const sitzungen = await sieve(
       request,
       stand.alle.filter((e) => primaryInterface(e) === SESSION_TYPE),
@@ -738,8 +752,13 @@ export function registerKarten(app: FastifyInstance, deps: KartenDeps): void {
     const zeilen = sitzungen
       .map(zeile)
       .sort((a, b) => b.sort - a.sort || b.nummer.localeCompare(a.nummer) || a.id.localeCompare(b.id));
+    /* REQ-411: die aktuelle Sitzung der Kampagne geht vor der Regel „jüngste mit Karte". */
+    const aktuell = campaignStateOf(kampagne).session;
     const gewaehlt =
-      zeilen.find((z) => z.id === request.query.session) ?? zeilen.find((z) => z.activeMap || z.encounter) ?? null;
+      zeilen.find((z) => z.id === request.query.session) ??
+      zeilen.find((z) => z.id === aktuell) ??
+      zeilen.find((z) => z.activeMap || z.encounter) ??
+      null;
     return {
       campaign: kampagne ? { id: kampagne.id, name: entityName(kampagne) } : null,
       sessions: zeilen.map(({ sort: _s, nummer: _n, ...z }) => z),

@@ -28,7 +28,7 @@ export const relations: Record<string, RelationDef> = {
       type: 'object',
       properties: {
         vars: { type: 'object', title: 'Variable bindings' },
-        ability: { type: 'string', title: 'Ability', enum: ['str', 'dex', 'con', 'int', 'wis', 'cha', 'finesse', 'spell'] },
+        ability: { type: 'string', title: 'Ability', enum: ['str', 'dex', 'con', 'int', 'wis', 'cha', 'finesse', 'spell', 'primary'] },
         damageDice: { type: 'string', title: 'Damage dice' },
         damageType: { type: 'string', title: 'Damage type', enumRef: 'DamageType' },
         reach: { type: 'number', min: 0, unit: 'ft', title: 'Reach' },
@@ -41,6 +41,14 @@ export const relations: Record<string, RelationDef> = {
         toHit: { type: 'number', title: 'To hit (book, fixed)', format: 'signed' },
         damageFlat: { type: 'number', title: 'Damage modifier (book, fixed)', format: 'signed' },
         note: { type: 'string', format: 'long', title: 'Only here' },
+        saveDc: { type: 'number', min: 1, title: 'Save DC (here)' },
+        /* **Ab welcher Stufe** (T-497): ein Gefolgsmann (Strongholds &
+           Followers, Flee, Mortals!) schaltet Spezialaktionen mit seiner
+           Stufe frei. Die Stufe steht an seiner Kante `follows`; der Bogen
+           zeigt, was noch gesperrt ist. An der Kante, nicht an der Aktion:
+           dieselbe Aktion kommt bei zwei Gefolgsleuten auf
+           verschiedenen Stufen. */
+        level: { type: 'number', min: 1, max: 20, title: 'From level', description: 'A follower can use this from that level on; its level stands on its “follows” edge.' },
       },
     },
   },
@@ -96,6 +104,123 @@ export const relations: Record<string, RelationDef> = {
     from: ['Condition'],
     to: ['Condition'],
     cardinality: 'one',
+  },
+
+  /**
+   * **Die Stufen eines Gebäudes** (T-479, REQ-397): eine Stufe ist eine
+   * Regel (`Rule.kind: upgrade`), ihr Text sagt den Bonus. Die Nummer der
+   * Stufe, was der Ausbau auf sie kostet und — am Gasthaus — was sie
+   * einbringt, stehen an der Kante wie die Stufe an `grants`: dieselbe
+   * Regel „Werkstatt" darf an zwei Betrieben auf verschiedenen Stufen
+   * stehen. Ausgehend vom Ort selbst oder von der Regel, als die ein
+   * Bauplatz betrieben wird (`Place.business`); die des Orts gehen vor.
+   */
+  hasStage: {
+    type: 'hasStage',
+    label: 'has stage',
+    inverseLabel: 'stage of building',
+    means: 'A building, or what a building is run as, has a stage: its text is the bonus, the edge says which stage, what developing to it costs and what it yields; the stage lists the buildings it belongs to.',
+    from: ['Place', 'Rule'],
+    to: ['Rule'],
+    props: {
+      type: 'object',
+      properties: {
+        level: { type: 'number', min: 1, max: 10, title: 'Stage', description: 'Which stage this is: 1 is what the building has once it is run.' },
+        cost: { type: 'string', title: 'Cost', description: 'What developing to this stage costs: coins, materials, a mission — as text, the GM confirms.' },
+        yield: { type: 'string', title: 'Yield', description: 'What the building brings in at this stage, as text (the inn: +2 gp an evening, rumours). Nothing is computed from it.' },
+      },
+    },
+  },
+
+  /**
+   * **Was auf einem Bauplatz entstehen kann** (T-479): die Optionen eines
+   * leeren Gebäudes, je eine Regel (`Rule.kind: facility`, „Smithy"). Die
+   * Gruppe schlägt eine vor, die Leitung bestätigt; danach steht die Wahl
+   * in `Place.business` und das Gebäude auf Stufe 1. Die Kante bleibt —
+   * sie sagt, was hier möglich war.
+   */
+  buildOption: {
+    type: 'buildOption',
+    label: 'can become',
+    inverseLabel: 'possible at',
+    means: 'An empty lot can become a business — the group proposes one of its options, the GM confirms; the business lists the lots it is possible at.',
+    from: ['Place'],
+    to: ['Rule'],
+    props: {
+      type: 'object',
+      properties: {
+        cost: { type: 'string', title: 'Cost', description: 'What opening this business here costs, as text.' },
+      },
+    },
+  },
+
+  /**
+   * **Was vor einer Ausbaustufe erreicht sein muss** (REQ-400, D104): eine
+   * andere Stufe, irgendwo in derselben Strasse, Siedlung oder demselben
+   * Distrikt — „Pflasterung erst mit Steinmetz Stufe 1". Geprüft beim
+   * Lesen (`requirementsMet`); Sätze ohne Prüfung stehen in
+   * `BuildingStage.requirements`.
+   */
+  requires: {
+    type: 'requires',
+    label: 'requires',
+    inverseLabel: 'required by',
+    means: 'A building stage requires another stage to be reached first, by a building in the same street, district or settlement; the required stage lists what it unlocks.',
+    from: ['BuildingStage'],
+    to: ['Rule'],
+    props: {
+      type: 'object',
+      properties: {
+        note: { type: 'string', title: 'Note', description: 'Why, or where it must be reached — shown beside the requirement.' },
+      },
+    },
+  },
+
+  /**
+   * **Wem ein Gebäude gehört** (REQ-400, D104): einer Figur, der Gruppe
+   * oder einer Fraktion — gespeichert am Gebäude, die Gegenrichtung
+   * („owns") ist eine Abfrage. Wer den Laden *führt*, sagt weiter
+   * `shopkeeper`; wer das Viertel *hält*, `controls`. Für den
+   * Strassenkampf ist das dieselbe Kante: eine Fraktion, die ein Gebäude
+   * erobert, wird sein Besitzer.
+   */
+  ownedBy: {
+    type: 'ownedBy',
+    label: 'owned by',
+    inverseLabel: 'owns',
+    means: 'A building (a place) is owned by a creature, the party or a faction; the owner lists what it owns. Several owners share it.',
+    from: ['Place'],
+    to: ['Creature', 'Party', 'Faction'],
+    props: {
+      type: 'object',
+      properties: {
+        share: { type: 'string', title: 'Share', description: 'What part is theirs, if it is shared — half, the cellar, a silent partner.' },
+      },
+    },
+  },
+
+  /**
+   * **Wer in einem Gebäude arbeitet** (Play › Alley, REQ-406): Rolle und
+   * Stufe stehen an der Kante, denn dieselbe Figur kocht in der einen
+   * Taverne und bedient in der anderen. Die Rolle ist frei (Kampagneninhalt);
+   * wer kocht, setzt die Rezeptstufe der Taverne, und jede Stufe kostet
+   * Lohn in der Wochenbilanz (`tavernWithStaff`). Gespeichert an der
+   * Kreatur, „staff" ist die Rückfrage.
+   */
+  worksAt: {
+    type: 'worksAt',
+    label: 'works at',
+    inverseLabel: 'staff',
+    means: 'A creature works at a building — a tavern, a shop, a workshop — in a role and at a level; the building lists its staff.',
+    from: ['Creature'],
+    to: ['Place'],
+    props: {
+      type: 'object',
+      properties: {
+        role: { type: 'string', title: 'Role', description: 'What they do there — cook, server, entertainer, sommelier, butcher, guard. A cook sets the recipe level of a tavern.' },
+        level: { type: 'number', min: 0, max: 5, title: 'Level', description: 'How good they are at it, 0 to 5; without a level they count as 1. Each level costs wage in the weekly balance.' },
+      },
+    },
   },
 
   /**
@@ -374,6 +499,30 @@ export const relations: Record<string, RelationDef> = {
    * Server (`POST /api/abilities/roll`), und jeder Wurf steht im
    * Protokoll; wer gewürfelt hat, steht dort und nicht hier (REQ-199).
    */
+  /**
+   * **Mit welchem Verfahren eine Figur ihre Werte bekam** (T-491): der
+   * Assistent setzt die Kante, wenn das Verfahren ein Artikel ist. Beim
+   * Gruppenpool trägt sie den Zuschlag, der der Figur gilt (Name aus
+   * `AbilityMethod.adjustments`), und das Attribut dafür; die Zahl liest
+   * der Bogen beim Lesen am Verfahren (D8).
+   */
+  scoredWith: {
+    type: 'scoredWith',
+    label: 'scores from',
+    inverseLabel: 'characters scored',
+    means: 'A character got its ability scores with a method, and takes one of its adjustments on an ability; the method lists the characters scored with it.',
+    from: ['PlayerCharacter'],
+    to: ['AbilityMethod'],
+    cardinality: 'one',
+    props: {
+      type: 'object',
+      properties: {
+        adjustment: { type: 'string', title: 'Adjustment', description: 'The name of the adjustment from the method that applies to this character, if any.' },
+        ability: { type: 'string', title: 'On ability', enumRef: 'Ability', description: 'The ability the adjustment goes to.' },
+      },
+    },
+  },
+
   abilityPool: {
     type: 'abilityPool',
     label: 'rolled ability pool',
@@ -588,6 +737,11 @@ export const relations: Record<string, RelationDef> = {
       type: 'object',
       properties: {
         rank: { type: 'number', title: 'Order' },
+        /* **Der Ablauf einer Sitzung** (REQ-402): Szenen in einer Gruppe
+           („Faction scenes") und ob sie wegfallen dürfen. Gesetzt durch
+           Ziehen im Ablauf der Sitzung (`PUT /api/entities/:id/flow`). */
+        group: { type: 'string', title: 'Group', description: 'A group in the order of the larger article, e.g. “Faction scenes”.' },
+        optional: { type: 'boolean', title: 'Optional', description: 'This part may be skipped, e.g. an optional faction scene.' },
       },
     },
   },
@@ -1241,8 +1395,10 @@ export const relations: Record<string, RelationDef> = {
     type: 'needs',
     label: 'needs',
     inverseLabel: 'used in',
-    means: 'A recipe needs an item — or any piece of a material group — in a quantity; the item lists the recipes that use it.',
-    from: ['Recipe'],
+    means: 'A recipe or a building stage needs an item — or any piece of a material group — in a quantity; the item lists the recipes and stages that use it.',
+    /* `BuildingStage` (REQ-400): die Ressourcen eines Ausbaus — dieselbe
+       Frage wie beim Rezept, also dieselbe Kante. */
+    from: ['Recipe', 'BuildingStage'],
     /* Eine Materialgruppe (T-197) steht für „irgendein Reagenz ab
        ungewöhnlich" — welches Stück, wählt man beim Start. */
     to: ['Item', 'MaterialGroup'],
@@ -1357,6 +1513,14 @@ export const relations: Record<string, RelationDef> = {
         },
         /* Die Struktur-Kachel (T-341): ebenfalls eine Kante des Boards auf
            sich selbst; die Frage ist ein Startartikel und Kanten (`structure.ts`). */
+        /* Ein Widget (REQ-410): ebenfalls eine Kante des Boards auf sich
+           selbst; `widget` sagt, welches Werkzeug sie zeigt (`boardWidgetOf`). */
+        widget: {
+          type: 'string',
+          title: 'Widget',
+          enum: ['inspiration'],
+          description: 'Widget card (REQ-410): a tool instead of an article — inspiration shows the party’s inspiration points and potency for the GM to hand out.',
+        },
         structure: {
           type: 'object',
           title: 'Structure',
@@ -1683,6 +1847,25 @@ export const relations: Record<string, RelationDef> = {
   },
 
   /**
+   * **Eine Teilebene der Kampagne** (D106, REQ-409): der
+   * Aufbau einer Runde (Arcs, Kapitel, Sitzungen, Szenen) und ihre Boards
+   * liegen je in einer eigenen Ebene, die zu genau einer Kampagne gehört.
+   * Die Kante steht an der Ebene, vorwärts; die Kampagne findet ihre
+   * Teilebenen über die Rückfrage. `gm` und `co-gm` schreiben darin wie in
+   * der Ebene der Kampagne, und angelegt wird dort, was ihre Art nimmt
+   * (`Layer.takes`).
+   */
+  layerOf: {
+    type: 'layerOf',
+    label: 'Part of campaign',
+    inverseLabel: 'Part layers',
+    means: 'A layer belongs to one campaign as a part of it — its structure (arcs, sessions, scenes) or its boards; the campaign lists its part layers. Its GM and co-GMs write in it.',
+    from: ['Layer'],
+    to: ['Campaign'],
+    cardinality: 'one',
+  },
+
+  /**
    * **Typ-Regel über viele Quellen** (T-187): was jede Ebene einer Gruppe
    * bringt, wo sie im Spiel ist und selbst nichts sagt — „aus allen
    * Abenteuern nur Regeln, Gegenstände und Zauber", einmal gesetzt statt je
@@ -1865,6 +2048,31 @@ export const relations: Record<string, RelationDef> = {
    * eine eigene Kante und darf etwas ganz anderes sagen — genau da wird es
    * interessant (REQ-081): einer traut, der andere nicht.
    */
+  /**
+   * **Gefolge** (T-497): ein Gefolgsmann, Begleiter oder ein Reittier folgt
+   * einer Figur — seinem Mentor, Reiter oder Besitzer. Die Kante steht beim
+   * Folgenden, denn er folgt einem und der Anführer vielen; an ihr stehen
+   * die Stufe (Spezialaktionen, Trefferpunkte nach Stufe) und die Sorte.
+   * Was mit dem Übungsbonus des Anführers wächst, sagt sein Statblock
+   * (`pbFrom`, `addPb`); gerechnet wird beim Lesen (`followerStats`, D8).
+   */
+  follows: {
+    type: 'follows',
+    label: 'follows',
+    inverseLabel: 'followed by',
+    means: 'A retainer, companion or mount follows a character — its mentor, rider or owner; the edge says its level, and its statblock may grow with the leader’s proficiency bonus.',
+    from: ['Creature'],
+    to: ['Creature'],
+    cardinality: 'one',
+    props: {
+      type: 'object',
+      properties: {
+        as: { type: 'string', title: 'As', suggest: true, description: 'retainer, companion, mount, follower — free text.' },
+        level: { type: 'number', min: 1, max: 20, title: 'Level', description: 'The follower’s level: it unlocks actions and hit points per level.' },
+      },
+    },
+  },
+
   regards: {
     type: 'regards',
     label: 'regards',

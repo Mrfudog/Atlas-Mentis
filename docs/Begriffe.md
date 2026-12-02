@@ -868,6 +868,13 @@ am selben Ort anfängt. Die **Basis-Leiste** daneben ist kein zweites Menü,
 sondern der kurze Weg zurück — Board, die eigene Figur, Karten, Suche,
 Wissen —, denn wer mitspielt, sucht nicht im Kompendium.
 
+**Der Stand der Kampagne** (REQ-411) — aktuelle Sitzung und Modus
+Vorbereitung/Spiel — steht an der Kampagne und nicht am Schirm oder im
+Konto, aus demselben Grund wie „was gerade läuft" an der Sitzung: sonst
+zeigte der Beamer eine andere Sitzung als das Telefon. Die weiteren Boards
+der Leitung (REQ-412) stehen ebenfalls dort, weil sie zur Runde gehören,
+nicht zum Gerät.
+
 **Eine Struktur-Kachel** (T-341) zeigt eine Fraktion, einen Ort, eine
 Familie so, wie die Kanten sie schon sagen: wer Mitglied ist und mit
 welchem Rang, welcher Zirkel zu ihr gehört, was sie beherrscht, wen sie
@@ -1323,6 +1330,21 @@ den niemand eingestuft hat, ist offen — wer etwas verbergen will, sagt es,
 und nicht umgekehrt. Andersherum wäre die halbe Kampagne unsichtbar, und
 niemand wüsste, warum.
 
+**Ausser die Art sagt es** (REQ-405). Eine Falle und ein Statblock sind
+Werkzeug der Leitung; sie einzeln zu verbergen
+hiesse, tausende Artikel anzufassen und beim nächsten Import wieder. Darum
+trägt die Art eine Vorgabe (`defaultAudience`), und sie steht **unter**
+allem, was jemand bewusst gesagt hat: dem Feld, der Regel der Kampagne,
+der Ebene. Der Statblock einer Spielerfigur ist ihr Bogen und so offen wie
+sie. **Das Token ist nicht der Statblock** (SV-1 b): was am Tisch auf der
+Karte steht, sehen alle — wo es steht, wie gross es ist, wie es heisst —,
+die Zahlen dahinter nicht. Hinge das Token am Statblock, verschwände mit
+der Vorgabe jedes Monster von der Kampfkarte. Und eine Ebene lädt man wie ein Modul: **Loaded** für die Leitung,
+**Released** für die Spielenden ohne das, was die Art zurückhält, **All**
+mit allem. Was eine Gruppe von Spielenden braucht (die Tiergestalten eines
+Druiden), gibt man über eine Marke oder eine regelbasierte Collection frei
+— so kommt auch die Tiergestalt mit, die morgen eingelesen wird.
+
 Die vier Stufen von aussen nach innen:
 
 - **`public`** — jedes Konto.
@@ -1438,6 +1460,27 @@ ein Mitleiter sieht die Liste.
 
 `app_user.is_admin` ist etwas anderes: die Verwaltung der **Installation**.
 Sie schaltet Register, Einladungen und unbeschnittenes Lesen.
+
+### Die laufende Kampagne steht am Konto, die Sicht auch (T-496, D100)
+
+**Welche Kampagne läuft, ist eine Frage an das Konto**, nicht an die
+Installation. Solange sie eine Einstellung für alle war, gab es faktisch
+eine Kampagne: wer in zwei Runden spielte, kam in die zweite nur, wenn die
+Verwaltung für alle umschaltete — und der Tisch der ersten sah danach die
+falsche Runde. Jetzt wählt jedes Konto unter den Kampagnen, in denen es
+eine Rolle hat (die Verwaltung unter allen); `settings.campaign` bleibt als
+**Vorgabe** für Konten, die nichts gewählt haben. Gefragt wird die Rolle in
+der gewählten Kampagne — wer in A leitet und in B spielt, ist in B Spieler.
+
+**Die Sicht ist eine Kopie der Kampagne, keine zweite Rechnung.** Enger
+filtern (Campaign view) und eigene Ebenen (My view) gehören dem Konto,
+nicht der Kampagne. Gerechnet werden sie, indem `viewedCampaign` die
+Aufschaltkanten der Kampagne für dieses Konto austauscht — ausgeblendete
+Ebenen werden `mode: 'off'`, eigene ersetzen die aufgeschalteten — und
+dieselbe Stapelrechnung wie immer darüber läuft. Eine eigene Stapellogik
+für die Sicht wäre die zweite Stelle, die mit der ersten auseinanderläuft.
+Die Kopie wird nie geschrieben; Sichtbarkeit, Wissen, Rollen und
+Schreibebene fragen weiter die Kampagne.
 
 > **Nicht mehr:** `Access` — eine Karte mit `userIds` und `role` an der
 > Figur, für einen Tag auch an der Kampagne. Der Server las sie nie, denn
@@ -1603,7 +1646,10 @@ Id, eine Ebene, eine Fassung — es ist ein Artikel. Also ist ein Kapitel
 Reihenfolge. **Die Reihenfolge steht an der Kante** (`partOf.rank`), nicht
 am Teil: derselbe Vorlesetext steht im Kapitel an dritter Stelle und in
 der eigenen Szene an erster, und eine Zahl am Teil gälte nur für eines
-davon. **Lesen und Spielen sind zwei Arten** (E-029 a): ein Regelkapitel
+davon. Dasselbe gilt für den **Ablauf eines Abends** (REQ-402): die Szenen
+einer Sitzung stehen in der Reihenfolge an ihrer `partOf`-Kante zur
+Sitzung, mit einer Gruppe („Faction scenes") und `optional` daneben —
+eine Szene, die am Abend wegfallen darf, ist im Kapitel trotzdem fest. **Lesen und Spielen sind zwei Arten** (E-029 a): ein Regelkapitel
 ist keine Geschichte, und ein Arc trägt Stufen, Hook und Ausgang, die in
 „Chapter 9: Combat" nichts bedeuten. Ein Kapitel eines offiziellen
 Abenteuers ist darum zweimal da — als `Chapter` zum Lesen und als `Arc`
@@ -1978,6 +2024,25 @@ DEX und Übung +4 ergäben. Der Bogen nimmt ihn statt der Rechnung. Was ein
 Monster führt, sagt die Kante `equips` zum Gegenstand aus dem Buch; ein
 Inventar hat erst die Figur am Tisch.
 
+### Wer folgt, rechnet mit seinem Anführer (T-497)
+
+Ein Reittier, ein Begleiter, ein Gefolgsmann aus Strongholds & Followers
+oder Flee, Mortals! hat Zahlen, die nicht feststehen: „AC 12 + PB", „5
+Trefferpunkte je Stufe", „ab Stufe 3". Sie auszurechnen und einzutippen
+hiesse, sie bei jedem Stufenaufstieg neu zu tippen — und zu vergessen. Also
+steht am Statblock die Regel (`pbFrom`, `addPb`, `hpPerLevel`) und an der
+Kante `follows` zur Figur die Stufe; die Zahl rechnet der Bogen beim Lesen
+(D8). Die Stufe steht **an der Kante**, nicht am Statblock: sie ist das
+Verhältnis zur Figur, und ein Statblock aus dem Buch gilt für jeden
+Gefolgsmann dieser Sorte. Ebenso steht „ab Stufe 3" an `composedOf` und
+nicht an der Aktion.
+
+Eine eigene Art „Retainer" gibt es weiterhin nicht: was ihn ausmacht, sind
+Felder am Statblock und eine Kante, und `Creature.kind` sagt das Wort. Ein
+**Minion** ist dagegen ein Wahrheitswert und kein Wort, weil der Tracker
+ihn liest; **Villain Actions** sind eine Aktionsart wie Legendary Actions,
+und ihre Runde ein Feld der Aktion.
+
 ### Der Kopf und die Reiter der Spielerseite
 
 **Der Kopf steht über den Reitern**, nicht in einem (T-247): Trefferpunkte,
@@ -2270,6 +2335,20 @@ die erlaubten (`allowsMethod`). Nennt sie keines, gilt die Vorgabe der
 Grundregeln. **Gewürfelt wird am Server**, weil nur so jeder Wurf im
 Protokoll steht; der Pool einer Gruppe steht an ihr (`abilityPool`), und
 neu würfelt ihn nur die Leitung — sonst würfelte die Gruppe, bis es passt.
+
+**Der Gruppenpool ist eine Vorgabe, die Werte eines Tisches eine Instanz**
+(T-491). Die Leitung wollte den Gruppenpool nicht nur für ihre Runde,
+sondern für jede Kampagne wählbar, und das Ergebnis ihrer Session 0 als
+Instanz davon. Also stehen die vier Grundformen als Vorgaben im Code, und
+wer eine wählt, bekommt einen Artikel mit `template`, der nur sagt, was an
+seinem Tisch anders ist — wie ein Statblock, der aus seiner Vorlage liest.
+Ein Würfelverfahren, das schon Werte trägt, ist gewürfelt: so steht das
+Ergebnis eines Abends am Verfahren und nicht an einer Gruppe, die es damals
+in der App noch nicht gab. **Ein Zuschlag je Figur ist eine Kante, keine
+Zahl am Statblock** (`scoredWith`): am Statblock stünde 19 statt 18, und
+niemand wüsste mehr, warum; an der Kante bleibt der Grundwert der Grundwert,
+der Bogen rechnet den Zuschlag beim Lesen dazu und nennt das Verfahren als
+Quelle, und ändert die Leitung ihn am Verfahren, folgt jede Figur.
 
 **Die Startausrüstung ist ein Verfahren wie die Attribute** (T-096,
 REQ-250). Die Leitung wollte drei Wege — nach den Regeln, mit Gold, oder
@@ -2646,6 +2725,24 @@ Der Referenzgegenstand ist der Grund, warum ein „+1 Longsword“ wie ein
 Longsword aussieht: er erbt dessen Form, und wer die Form des Longswords
 ändert, ändert sie mit. Ein Wert am Gegenstand selbst schlägt alles —
 er ist die Ausnahme, und die Seite sagt bei jeder Form, woher sie kommt.
+
+**Das Bild gehört zur Form, also zum Inventar-Layer** (Basil, 01.12.2026).
+Ein Inventarbild muss die Felder füllen, die die Form belegt — ein Bild
+für ein drei Felder langes Schwert passt nicht auf eine anders gemalte
+Form. Darum trägt der Inventar-Layer neben der Form auch das Bild, als
+Wert je Gegenstand (`image`). Eine Fassung des Longswords nur für ein
+Bild wäre eine zweite Wahrheit über das Schwert, die bei der nächsten
+Korrektur im Buch veraltet; der Wert im Layer ist ein Beitrag, kein
+Ersatz. Über eine Referenz wird das Bild nicht vererbt: ein „+1
+Longsword“ erbt die Form, aber nicht das Bild des gewöhnlichen.
+
+**Teilen und Zusammenführen sind zwei Kanten und eine** (Basil,
+01.12.2026). Ein Stapel ist eine `holds`-Kante mit `qty`; geteilt wird er
+in zwei Kanten auf denselben Gegenstand, zusammengeführt in eine. Gleich
+sind zwei Stapel, wenn sie denselben Gegenstand halten oder zwei Stücke
+derselben Vorlage, die nichts Eigenes tragen — dieselbe Regel, nach der
+ein Kauf auf einen losen Stapel wächst. Ein „+1 Dagger“ ist kein Dolch
+mehr und stapelt nicht mit ihm.
 
 **Fallen lassen heisst nicht weggeben** (D58). Ein Schwert, das mitten im
 Kampf aus der Hand fällt, gehört der Figur weiter und liegt zu ihren
@@ -3485,4 +3582,205 @@ Ein Feld hat einen Wert: jede Kante mit `asField` ist `one`, an welchem Ende
 sie auch liegt. Eine Kreatur trägt ein Inventar, ein Statblock gehört einer
 Kreatur. Was dreissig Wachen gemeinsam haben, steht an einer **Vorlage**, aus
 der jede ihre Instanz liest (siehe Statblock).
+
+### Ein Gebäude hat eine Stufe, die Stufe ist eine Regel (T-479, D102)
+
+**Warum keine Art „Betrieb“:** ein Betrieb ist ein Ort mit einer Zahl
+mehr. Eine eigene Art hätte zwei Sorten Orte bedeutet — die Schmiede der
+Allee wäre nach dem Ausbau ein anderer Artikel als der Bauplatz davor, und
+der Marker auf der Karte zeigte ins Leere. Also bekommt der Ort zwei
+Felder (`stage`, `business`), und was eine Stufe *bringt*, ist eine Regel
+wie jede andere: man kann sie verlinken, im Text nennen, zwei Betrieben
+geben. Die Nummer gehört an die Kante, nicht an die Regel — dieselbe
+„Werkstatt“ ist an der Schreinerei Stufe 2 und an der Schmiede Stufe 3.
+
+**Warum ein Vorschlag kein Schreiben ist:** die Spielenden „setzen nichts
+selbst“ (AM-A005). Ein Vorschlag, der den Ort schriebe, wäre ein halbes
+Setzen, das die Leitung rückgängig machen müsste. Als Ereignis steht er
+neben dem Ort, die Leitung sieht ihn und bestätigt — erst dann ändert
+sich der Artikel.
+
+
+### Ausbaustufen sind Artikel, Besitz ist eine Kante, die Taverne rechnet (REQ-400, D104)
+
+**Warum die Stufe jetzt eine eigene Art hat:** an der Regel (D102) war der
+Bonus ihr Text und die Kosten ein Satz an der Kante. Die Besitzübersicht
+soll aber Goldpreis, Material und Voraussetzungen *nebeneinander* zeigen,
+und der Siedlungsbau will prüfen, ob „erst mit Steinmetz" schon gilt. Das
+sind Felder (`bonus`, `gold`, `requirements`) und Kanten (`needs` wie am
+Rezept, `requires`) — und eine Art, die eigene Felder trägt, ist eine
+Zeile und kein Wort. Sie steht unter `Rule`, damit jede Stufe von gestern
+an `hasStage` weiter gilt.
+
+**Warum Besitz eine Kante ist und kein Feld:** eine Schmiede gehört zwei
+Brüdern, eine Taverne der Gruppe, ein Lagerhaus nach der Schlacht den
+Zhentarim. Ein Feld trüge einen Namen als Text, der beim Umbenennen lügt;
+die Kante zeigt auf den Artikel, und „was besitzt die Gruppe?" ist die
+Rückfrage. `shopkeeper` bleibt daneben: wer hinter der Theke steht, ist
+nicht, wem das Haus gehört.
+
+**Warum der Erfolg der Taverne nicht `derived` ist:** eine Rechnung am
+Feld kennt nur die Karten desselben Artikels und schneidet auf ganze
+Zahlen ab. Der Abend braucht die Gasse — die Stufen der Nachbarn — und
+Bruchteile von Gold (0.6 gp am ersten Abend). Also rechnet der Server beim
+Lesen (`tavernAccount`), aus dem, was der Betrachter sieht, und schickt es
+als `refs.tavern` mit.
+
+### Eine Fassung darf genauer sein als das Original (D105)
+
+Eine Fassung (`overrides`) blieb bis dahin in ihrer Art, damit an der Stelle
+des Originals nichts Fremdes auftaucht — ein Zauber, der eine Kreatur
+ersetzt, wäre eine andere Sache und keine andere Fassung. Ein **Untertyp**
+ist aber dieselbe Sache, genauer gesagt: die Taverne der Kampagne ist der
+Ort aus dem Abenteuer, nur mit ihren Werten. Also darf die Fassung von der
+Art des Originals oder einer darunter sein (`typeChain`), nie umgekehrt
+und nie quer.
+
+### Eine Ebene sagt, was sie in Play bringt (D106, D107)
+
+Play war ein Schirm mit einer Karte. Seit Handwerk, Besitzübersicht und
+bald Strassenschlacht und Siedlungsbau eigene Dashboards haben, wäre jedes
+davon ein weiterer Link in der Kopfleiste — sichtbar für jede Runde, auch
+für eine, die kein Handwerk spielt. Ob eine Runde etwas spielt, sagt aber
+schon ihr **Stapel**: wer ein Handwerksbuch aufschaltet, spielt Handwerk.
+Also trägt die Ebene ein **Manifest** (`Layer.play`): welche Dashboards
+sie mitbringt. Play zeigt die der aufgeschalteten Ebenen; schaltet die
+Leitung das Buch ab, geht auch sein Reiter. Gezeichnet wird ein Dashboard
+weiter von Code — die Ebene sagt nur, *ob* es da ist, nicht *wie* es
+aussieht. Ein Dashboard, das jemand an einer Ebene einträgt und die Seite
+nicht kennt, steht nicht da (`PLAY_DASHBOARDS`).
+
+Der **Tisch** ist kein Beitrag: Karte und Initiative der laufenden Sitzung
+sind Play selbst. Ohne Tisch gäbe es nichts, worauf die Beiträge liegen.
+
+**Aufbau und Boards sind eigene Ebenen der Kampagne** (`layerOf`). Arcs,
+Sitzungen, Szenen und Boards lagen bis dahin mit allem anderen in der
+Kampagnenebene — Orte, Kreaturen, Fraktionen, die Strasse der Taverne. Wer
+die Struktur einer Runde weitergeben, vergleichen oder leeren will, fand
+sie nicht für sich. Jetzt hat jede Kampagne zwei Teilebenen, die ihre
+Leitung schreibt wie die Kampagnenebene, und was sie *nimmt* (`takes`),
+landet ohne Zutun dort. Die Teilebene ist **nie die Kampagnenebene**: eine
+Fassung eines fremden Artikels ist Weltinhalt und gehört dorthin, und die
+Vorgabe zum Schreiben bleibt, wo sie war. Gewählt schlägt gerechnet (T-176):
+wer sich eine Schreibebene gewählt hat, schreibt weiter dorthin.
+
+Die **Vorbelegung** (D107) ist eine einmalige Hilfe beim Umstieg: wer
+Rezepte hält, bringt Handwerk, wer Ausbaustufen hält, die Besitzübersicht.
+Danach gilt das Feld — gerechnet wird es nicht, denn eine Ebene mit drei
+Rezepten aus einem Abenteuer ist noch kein Handwerkssystem.
+
+### Die Allee ist ein Spielbrett, Angestellte sind eine Kante (D111)
+
+Die Besitzübersicht war eine Tabelle zum Lesen. In Play soll die Strasse
+sich spielen: die Taverne vorn, mit dem, was sie diese Woche einbringt,
+und einem Knopf, der die Woche würfelt. Darum heisst der Reiter **Alley**
+— nur der Reiter: das Wort `holdings` an der Ebene und die Ansicht am Ort
+bleiben, denn sie umzubenennen änderte Daten und sonst nichts.
+
+**Angestellte** sind keine Liste an der Taverne, sondern eine Kante
+`worksAt` von der Kreatur, mit Rolle und Stufe daran. Dieselbe Figur kocht
+hier und hilft dort aus, und eine Liste am Gebäude wäre die zweite Stelle,
+an der steht, wo jemand arbeitet. Die Rolle ist ein freies Wort
+(Kampagneninhalt); erkannt wird nur, wer kocht — der beste Koch setzt die
+Rezeptstufe, wenn er besser ist als der Wert an der Taverne (dort steht,
+wenn eine Spielerin kocht).
+
+**Die Woche wird gerechnet, gewürfelt wird das Ereignis.** Einnahmen,
+Vorräte, Löhne und Lizenzen folgen aus Feldern (D8); was die Woche
+zufällig macht, steht in einer Tabelle an der Taverne (`tableFor`). Der
+Wurf geht ins Würfellog — dort steht ohnehin, was am Tisch gewürfelt
+wurde, und ein eigener Wochenstand wäre eine zweite Wahrheit. Gebucht
+wird nichts: ob die Bilanz in die Kasse geht und wer eine Stufe steigt,
+entscheidet die Leitung.
+
+### Nichts fällt zu Boden: Unverstautes wandert in die Gruppe (D115)
+
+Liegenlassen (T-140) hiess: was nach der Regel der Kampagne noch
+unverstaut ist, liegt an der Sitzung und muss dort wieder aufgehoben
+werden. Am Tisch verlor man damit Dinge, die niemand verlieren wollte —
+die Gruppe hätte sie eingesammelt. Die Vorgabe ist darum jetzt **die
+Gruppe**: es liegt danach unverstaut in ihrem Inventar. Wer das alte
+Liegenlassen will, sagt es an der **Raster-Mechanik** (`leftOver:
+floor`), denn ob und wo etwas liegt, ist eine Frage des Inventarmodells
+und keine der Kampagne.
+
+**Geld kommt wie ein Gegenstand an:** nicht gleich im Beutel, sondern
+daneben (`unstowedCopper`) — so sieht man, was die Woche eingebracht hat,
+bevor es verschwindet. Eine eigene Kasse an der Taverne wäre eine zweite
+Stelle für das Geld der Gruppe.
+
+### Ein Ereignis der Woche ist ein Zustand der Taverne (D112)
+
+Die Ereignistabelle der Taverne sagt in Worten, was eine Woche bringt:
+„Lieferung bleibt aus: Getränke −1", „Fest: Einnahmen × 1,5". Damit der
+Wurf die Zahlen ändert, ohne dass jemand Text auswertet, ist ein
+Ereignis, das rechnet, ein **Zustand** — derselbe `Condition`-Artikel mit
+Wirkungen, den eine Kreatur trägt, nur mit Zielen an der Taverne
+(`tavern.drinks`, `tavern.income`). Die Zeile verlinkt ihn, der Wurf der
+Leitung setzt ihn an die Taverne, und er gilt, bis die nächste Woche
+gewürfelt wird. Ein zweites Wirkungssystem nur für Tavernen wäre die
+zweite Stelle, an der „was ändert diese Zahl" steht.
+
+**Downtime** steht an der Figur, nicht an der Taverne: was eine Figur
+diese Woche tut, setzt ihre Spielerin, und die Taverne gehört der
+Leitung. Wer kocht, bedient oder unterhält, zählt wie eine Angestellte
+eine Stufe besser als die beste in dieser Funktion — die Regel der
+Tavernenwoche — und bekommt keinen Lohn.
+
+### Rezepte lernen ist eine Ebene, beibringen ist Wissen (D108)
+
+„Gewöhnliche Rezepte kennt man, den Rest bringt die Leitung bei" ist eine
+Regel, die eine Runde spielt und eine andere nicht. Ein Schalter an der
+Kampagne wäre die zweite Stelle neben den Regelsystemen; also ist es eine
+**Mechanik** im Regelsystem Crafting, die die Grundlage erweitert
+(`extendsMechanic`) und nur mit ihr gilt — aufgeschaltet wie jede Ebene,
+abgeschaltet ist alles wie vorher.
+
+Beibringen schreibt nichts ans Rezept: es liegt oft im Regelwerk eines
+Verlags, das niemand anpassen soll. Die Figur bekommt stattdessen eine
+**Information**, die für genau dieses Rezept gilt (`applies.article`) und
+das ganze Rezept meint — dasselbe Wissen, das der Reiter Knowledge an
+jedem Artikel verteilt. Ob eine Figur ein Rezept kennt, bleibt damit eine
+Frage („weiss sie es?") und kein zweites Feld.
+
+**Warum ein Rezept mehreren Berufen gehört:** das Schnitzwerkzeug führt
+der Holzschnitzer wie der Zauberstabmacher. Der Beruf, den das Rezept
+nennt, steht vorn; dazu zählt jeder, der sein Werkzeug führt — gerechnet,
+damit ein neuer Beruf seine Rezepte bekommt, ohne dass jemand sie anfasst.
+
+### Inspiration nach Arcadia ist eine Ebene, der Stand steht an der Figur (D113)
+
+Wie viel Inspiration eine Figur hat, ändert sich mitten in der Sitzung —
+es gehört zu `Vitals`, neben die Trefferpunkte, und nicht an das Konto:
+„meine Figur" heisst „meine Figur in dieser Runde". Die **Grenze** ist der
+Übungsbonus und wird beim Lesen gerechnet; gespeichert wäre sie beim
+nächsten Stufenaufstieg falsch.
+
+Was geschah — eingesetzt, weitergegeben, eine natürliche 1 — ist kein
+Stand, sondern ein **Ereignis**: ein Eintrag im Protokoll. Aus dem
+Protokoll wird nichts zurückgerechnet; es erklärt, warum der Stand so ist.
+
+Eine **Potenz** wird angeboten und nicht überwiesen: bis die Leitung
+bestätigt, steht das Angebot am Gebenden (`potencyOffer`). So kostet ein
+Veto nichts, und niemand muss eine halbe Buchung rückgängig machen.
+
+**Von selbst** heisst: wenn an einer Sitzung zum ersten Mal etwas läuft.
+Atlas weiss nicht, wann gespielt wird, aber es weiss, wann eine Karte, eine
+Szene oder ein Kampf an einer Sitzung gesetzt wird — dieselbe Frage, die
+auch die Tischsitzung beantwortet. Ob es schon geschah, sagt das
+Protokoll; ein Feld „gestartet" an der Sitzung wäre die zweite Stelle
+dafür (D116).
+
+Die Hausregel selbst ist Kampagneninhalt: ihr Text steht als
+Regelartikel in der Kampagne, das Repository kennt nur, was eine Option
+kostet und wann sie gilt.
+
+### Eine Ausbaustufe ist ein Rezept, ohne dass sie eines wird (Handwerk 3b)
+
+Die Stufen der Allee verlangen Gold und Material wie ein Rezept, und die
+Leitung will sie unter den Rezepten eines Berufs sehen. Eine Kopie als
+`Recipe` wäre die zweite Stelle für dieselben Kosten — ändert jemand die
+Stufe, stimmt das Rezept nicht mehr. Also hängt die Stufe mit `partOf` am
+Beruf, und die Rezeptliste liest sie mit. Ergebnis und Probe hat sie
+nicht; gebaut wird sie weiter in der Besitzübersicht.
 

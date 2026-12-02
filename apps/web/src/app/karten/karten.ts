@@ -1,11 +1,14 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { MAP_TYPE, applyTransform, fromImage, stepsFromString, stepsToString, type Dimension, type TransformNode, type TransformStep } from '@nw/model';
+import { MAP_TYPE, applyTransform, groupKeyLink, keyParts, plainQueryChips, plainQueryFrom, plainQueryParams, type FilterChip, type ListLink, type PlainQueryForm, fromImage, stepsFromString, stepsToString, type Dimension, type TransformNode, type TransformStep } from '@nw/model';
 import { Api, type KartenZeile } from '../kern/api';
 import { Session } from '../kern/session';
 import { Bild, BildWahl } from '../artikel/bild';
 import { Transformationen, type GespeicherteKette } from '../muster/transformationen';
+import { PlayLeiste } from './play-leiste';
+import { Filterleiste } from '../muster/filterleiste';
 
 /**
  * **Play › Maps** (T-202, `/maps`): der feste Ort für Karten. Eine Liste
@@ -21,11 +24,16 @@ import { Transformationen, type GespeicherteKette } from '../muster/transformati
  * die Einrückung nicht zerreissen darf: die Karten über einem Treffer
  * bleiben stehen, blass.
  */
+/** Die Kartenliste in der Adresse (REQ-404): Suche als `q`, Ebene und Marke als Facetten. */
+const KARTEN_FORM: PlainQueryForm<'text' | 'layer' | 'tag'> = { keys: ['text', 'layer', 'tag'], textKey: 'text' };
+
 @Component({
   selector: 'nw-karten',
-  imports: [Bild, BildWahl, NgTemplateOutlet, RouterLink, Transformationen],
+  imports: [PlayLeiste, Bild, BildWahl, NgTemplateOutlet, RouterLink, Transformationen, Filterleiste],
   template: `
     <div class="seite">
+      <!-- Play als Sammlung der Dashboards der aufgeschalteten Ebenen (D106). -->
+      <nw-play-leiste />
       <header class="kopf">
         <h1>Maps</h1>
         <div class="taten">
@@ -49,9 +57,9 @@ import { Transformationen, type GespeicherteKette } from '../muster/transformati
 
       @if (zeilen().length) {
         <div class="filter" role="search">
-          <input type="search" placeholder="Search maps…" aria-label="Search maps" [value]="suche()" (input)="suche.set($any($event.target).value)" />
+          <input type="search" placeholder="Search maps…" aria-label="Search maps" [value]="suche()" (input)="setze({ text: $any($event.target).value })" />
           @if (ebenen().length > 1) {
-            <select aria-label="Layer" [value]="ebene()" (change)="ebene.set($any($event.target).value)">
+            <select aria-label="Layer" [value]="ebene()" (change)="setze({ layer: $any($event.target).value })">
               <option value="">All layers</option>
               @for (l of ebenen(); track l.id) {
                 <option [value]="l.id">{{ l.name }}</option>
@@ -59,11 +67,13 @@ import { Transformationen, type GespeicherteKette } from '../muster/transformati
             </select>
           }
           @for (t of marken(); track t) {
-            <button type="button" class="chip" [class.an]="marke() === t" [attr.aria-pressed]="marke() === t" (click)="marke.set(marke() === t ? '' : t)">
+            <button type="button" class="chip" [class.an]="marke() === t" [attr.aria-pressed]="marke() === t" (click)="setze({ tag: marke() === t ? '' : t })">
               {{ t }}
             </button>
           }
         </div>
+        <!-- Dieselbe Leiste wie jede Liste (REQ-404); der Filter steht in der Adresse (q, f=@layer, f=@tag). -->
+        <nw-filterleiste [anzahl]="laedt() ? null : gezeigtZahl()" [einheit]="['map', 'maps']" [chips]="chips()" beschriftung="Active map filters" (weg)="chipWeg($event)" (zuruecksetzen)="setze({ text: '', layer: '', tag: '' })" />
         <nw-transformationen
           [dimensionen]="dimensionen"
           [steps]="steps()"
@@ -92,6 +102,11 @@ import { Transformationen, type GespeicherteKette } from '../muster/transformati
                 <b>{{ g.label }}</b>
                 <span class="zahl" [attr.aria-label]="g.count + (g.count === 1 ? ' map' : ' maps')">{{ g.count }}</span>
               </button>
+              <!-- Die Gruppe als Liste im Kompendium (REQ-404): Ort, Region, Ebene, Marke als Filter. -->
+              @if (absprung(g); as l) {
+                <a class="absprung" [routerLink]="l.path" [queryParams]="l.queryParams" title="Show these maps in the Compendium"
+                  [attr.aria-label]="'Show the ' + g.count + ' maps of ' + g.label + ' in the Compendium'">↗</a>
+              }
             </li>
           } @else if (p.zeile; as zeile) {
             <li [style.--tiefe]="p.tiefe" [class.pfad]="!p.treffer">
@@ -208,11 +223,24 @@ import { Transformationen, type GespeicherteKette } from '../muster/transformati
       opacity: 0.55;
     }
     .liste li.gruppe {
+      display: flex;
+      align-items: center;
       padding: 0;
       border: 0;
       background: none;
     }
+    .gruppe .absprung {
+      flex: none;
+      padding: 0 0.6rem;
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+      color: var(--accent);
+      text-decoration: none;
+    }
     .gruppe .pfeil {
+      flex: 1;
       display: inline-flex;
       align-items: center;
       gap: 0.5rem;
@@ -313,9 +341,27 @@ export class Karten {
   protected readonly legtAn = signal(false);
   protected readonly problem = signal<string | null>(null);
 
-  protected readonly suche = signal('');
-  protected readonly ebene = signal('');
-  protected readonly marke = signal('');
+  /** Der Filter in der Adresse (REQ-404): `q`, `f=@layer:…`, `f=@tag:…` — wie das Kompendium. */
+  private readonly params = toSignal(this.route.queryParams, { initialValue: {} as Record<string, unknown> });
+  private readonly filter = computed(() => plainQueryFrom(this.params(), KARTEN_FORM));
+  /** Was getippt wird; die Adresse läuft beim Tippen hinterher und überschreibt es nicht. */
+  protected readonly getippt = signal<string | null>(null);
+  protected readonly suche = computed(() => this.getippt() ?? this.filter().text ?? '');
+  protected readonly ebene = computed(() => this.filter().layer ?? '');
+  protected readonly marke = computed(() => this.filter().tag ?? '');
+  protected setze(teil: Partial<Record<'text' | 'layer' | 'tag', string>>): void {
+    if ('text' in teil) this.getippt.set(teil.text ?? '');
+    const neu = { ...this.filter(), text: this.suche(), ...teil };
+    void this.router.navigate([], { queryParams: plainQueryParams(neu, KARTEN_FORM), queryParamsHandling: 'merge', replaceUrl: true });
+  }
+  protected chipWeg(ref: string): void {
+    if (ref === 'text' || ref === 'layer' || ref === 'tag') this.setze({ [ref]: '' });
+  }
+  protected readonly chips = computed<FilterChip[]>(() =>
+    plainQueryChips({ text: this.suche(), layer: this.ebene(), tag: this.marke() }, KARTEN_FORM, (k, v) =>
+      k === 'layer' ? `Layer: ${this.ebenen().find((l) => l.id === v)?.name ?? v}` : `Tag: ${v}`,
+    ),
+  );
 
   /** Ohne Karten steht die Kurz-Hilfe mit „New map“ gleich offen. */
   protected readonly leer = computed(() => !this.laedt() && !this.fehler() && !this.zeilen().length);
@@ -333,6 +379,8 @@ export class Karten {
    * Was der Filter zeigt: die Treffer und die Karten über ihnen — sonst
    * stünde eine Unterkarte eingerückt unter nichts.
    */
+  /** Wie viele Karten treffen — ohne die blassen darüber. */
+  protected readonly gezeigtZahl = computed(() => this.gezeigt().filter((x) => x.treffer).length);
   protected readonly gezeigt = computed(() => kartenGefiltert(this.zeilen(), this.suche(), this.ebene(), this.marke()));
 
   /** Die Kette der Transformationen (T-330); leer heisst: der Baum nach Elternkarte. */
@@ -347,6 +395,10 @@ export class Karten {
   ];
 
   /** Was die Liste zeichnet: ohne Gruppe der Baum, sonst Gruppen mit ihren Karten. */
+  /** Der Absprung einer Gruppe (REQ-404): ihr Schlüssel plus die Art Karte; Elternkarte hat keinen. */
+  protected absprung(g: TransformNode<KartenZeile>): ListLink | null {
+    return groupKeyLink([...keyParts(g.key), ['type', MAP_TYPE]]);
+  }
   protected readonly posten = computed(() => kartenPosten(this.gezeigt(), this.steps(), this.zu()));
 
   constructor() {

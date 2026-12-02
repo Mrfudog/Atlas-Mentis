@@ -37,7 +37,7 @@ test('arc, scene and session show what hangs on them as tiles', async ({ leitung
 
   /* Die Session zeigt ihre seit T-425 über eine Collection (sitzung-sammlung.spec.ts), nicht mehr unter „Contains". */
   await leitung.goto(`/artikel/${sitzung.id}`);
-  const inSitzung = leitung.getByRole('region', { name: 'Scenes and encounters' });
+  const inSitzung = leitung.getByRole('region', { name: 'Scenes', exact: true });
   await expect(inSitzung.getByRole('link', { name: ratten.name, exact: true })).toBeVisible();
   await expect(inSitzung.getByRole('link', { name: gruppe.name })).toHaveCount(0);
   await expect(leitung.getByRole('region', { name: 'Contains' })).toHaveCount(0);

@@ -113,7 +113,11 @@ const grund: Record<string, Record<string, TypeLayout>> = {
   },
   Place: {
     overview: spalten('Place.kind', 'Place.environment'),
-    quick: karte('Place.kind', 'Place.environment', 'Place.state'),
+    /* **Ausbau** (T-479): Stufe, Bonus, nächster Ausbau mit Kosten und die
+       Optionen eines Bauplatzes — oben in der Kurzansicht, denn die öffnet
+       ein Klick auf den Marker der Strassenkarte. Zeichnet nichts, wo der
+       Ort weder Stufe noch Stufen noch Optionen hat. */
+    quick: { adjust: { add: { 'q-f': ['Place.kind', 'Place.environment', 'Place.state'] }, extra: [{ id: 'oq-dev', el: 'development', pos: 5 }] } },
     handout: zettel('Place.kind', 'Place.environment'),
   },
   /* Das Ziel einer Fraktion ist oft ihr Geheimnis — auf dem Zettel nur, was sie ist. */

@@ -55,6 +55,7 @@ import {
   transferKey,
   validateEntity,
   withDependencies,
+  isDevOnly,
   withNumber,
   yieldNumbers,
   type BulkSelect,
@@ -442,6 +443,12 @@ export function uebernahmeRouten(app: FastifyInstance, o: UebernahmeOptionen): v
     const regRows = (body.registry ?? []).filter((r) => registryKey(r.key));
     const alle = await repo.listEntities();
     const roh = new Map(alle.map((e) => [e.id, e]));
+    /* Nur auf dev (REQ-155): prod nimmt es auch dann nicht, wenn eine andere Gegenstelle es schickt. */
+    const kommendeMap = new Map([...roh, ...items.map((i) => [i.entity.id, i.entity] as const)]);
+    const nurDev = items.filter((i) => isDevOnly(i.entity, kommendeMap)).map((i) => i.entity.id);
+    if (nurDev.length) {
+      return reply.code(422).send({ error: `${nurDev.length} Artikel sind als dev-only markiert (Marke oder Ebene) und gehen nicht nach prod — nimm sie aus der Auswahl.`, devOnly: nurDev });
+    }
     const veraltet = items.filter((i) => (roh.get(i.entity.id)?.revision ?? null) !== (i.expect ?? null)).map((i) => i.entity.id);
     if (veraltet.length) {
       return reply.code(409).send({ error: `${veraltet.length} Artikel wurden hier seit der Vorschau geändert — nichts geschrieben.`, stale: veraltet });
@@ -594,6 +601,8 @@ export function uebernahmeRouten(app: FastifyInstance, o: UebernahmeOptionen): v
     if (auftrag.direction === 'push') {
       let ids = auswahl(lokalesRegister, lokalAlle, auftrag.select);
       if (auftrag.dependencies) ids = withDependencies(lokal, ids);
+      /* Nur auf dev (REQ-155): auch nicht als Abhängigkeit. */
+      ids = ids.filter((id) => !isDevOnly(lokal.get(id), lokal));
       quelle = new Map(ids.map((id) => [id, lokal.get(id)!]));
       regQuelle = registerZeilen(lokalesRegister, keys);
       const r = await frage<Lesung & { error?: string }>(peer, 'POST', '/api/transfer/peer/read', { ids, registry: [...regQuelle.keys()] });

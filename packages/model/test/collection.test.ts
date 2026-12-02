@@ -107,8 +107,8 @@ describe('Register (T-425)', () => {
   it('die Session zeigt, was zu ihr gehört, über eine Collection', () => {
     const full = seedRegistry.interfaces['Session']!.views?.['full'];
     const liste = Array.isArray(full) ? full : [];
-    const c = liste.find((x) => x.el === 'collection');
-    expect(c).toMatchObject({ path: [{ relation: 'partOf', dir: 'in' }], types: ['Scene', 'Encounter'], show: 'tiles' });
+    const c = liste.find((x) => x.id === 'se-contains');
+    expect(c).toMatchObject({ path: [{ relation: 'partOf', dir: 'in' }], types: ['Scene', 'Encounter'], show: 'flow', sort: { by: 'rank' }, groupBy: 'group' });
     expect(liste.some((x) => x.el === 'parts')).toBe(false);
   });
 });

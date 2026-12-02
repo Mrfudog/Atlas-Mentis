@@ -10,6 +10,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import fastifyCookie from '@fastify/cookie';
@@ -36,6 +37,8 @@ import {
   storedKey,
   CAMPAIGN_TYPE,
   allowedMethods,
+  fixedPool,
+  genericAbilityMethod,
   allowedEquipmentMethods,
   checkPurchase,
   fixedGold,
@@ -52,6 +55,8 @@ import {
   articleVisible,
   backlinks,
   campaignLayer,
+  campaignPartLayers,
+  layerForType,
   campaignOf,
   isReady,
   reachableState,
@@ -65,6 +70,7 @@ import {
   partiesOf,
   inventoryRulesOf,
   stowingRuleOf,
+  leftOverOf,
   ENCHANTED_RELATION,
   enhancementRefusal,
   enhancementsByOf,
@@ -75,7 +81,11 @@ import {
   STATUS_COMPONENT,
   classParts,
   originParts,
-  currentCampaign,
+  cleanStackView,
+  viewedCampaign,
+  stackViewKey,
+  CAMPAIGN_PREF,
+  STACK_VIEW_PREF,
   campaignVisibility,
   effectiveAudience,
   inStack,
@@ -105,6 +115,10 @@ import {
   registryUsage,
   appliesCount,
   incomingIndex,
+  followerContextOf,
+  creatureStats,
+  followsEdge,
+  type FollowerContext,
   instancesOf,
   isBookPart,
   isInstance,
@@ -112,6 +126,7 @@ import {
   redactEntity,
   initiativeRulesOf,
   redactMap,
+  tokenShownRegardless,
   zoneHidden,
   redactDark,
   zoneLightShapes,
@@ -181,7 +196,7 @@ import {
   missingText,
   duplicateText,
 } from '@nw/model';
-import type { BulkChange, BulkPlan, BulkRequest, CopyMode, CraftCheck, CraftSource, Entity, Registry, ValidationIssue } from '@nw/model';
+import type { BulkChange, BulkPlan, BulkRequest, CopyMode, CraftCheck, CraftSource, Entity, Registry, StackView, ValidationIssue } from '@nw/model';
 import { seedRegistry, UNASSIGNED_LAYER_ROW } from '@nw/registry';
 import { RelationIdTaken, RevisionConflict } from './repo.js';
 import type { ReadyStand, Repository, StoredEvent } from './repo.js';
@@ -194,22 +209,28 @@ import { registerHandwerk } from './handwerk.js';
 import { leitetTisch, registerWuerfe, tischSitzung, wurfEintragen } from './wuerfe.js';
 import { freigegebeneHinweise, haltungen, istBegegnung, type BegegnungsBezug } from './begegnung.js';
 import { registerAufwertung } from './aufwertung.js';
+import { ausbauBezug, registerAusbau } from './ausbau.js';
+import { registerBesitz, tavernBezug } from './besitz.js';
+import { registerSpielschirm } from './spielschirm.js';
 import { registerFiltergruppen } from './filtergruppen.js';
 import { registerSpaltenwahl } from './spaltenwahl.js';
 import { LAYER_SETS_PREF, registerEbenensets } from './ebenensets.js';
+import { darfWaehlen, kontoWahlen, registerKampagnenwahl } from './kampagnenwahl.js';
 import { inventareDerFigur, registerLaden } from './laden.js';
 import { liegenlassen, registerLiegen } from './liegen.js';
 import { registerAbfrage } from './abfrage.js';
+import { registerSzenenfolge } from './szenenfolge.js';
 import { registerStruktur } from './struktur.js';
 import { registerKampagnenboard } from './kampagnenboard.js';
 import { registerGeben, stueckWerkstatt } from './stueck.js';
 import { registerWegwerfen } from './wegwerfen.js';
 import { reservierteSperre, vorDemLoeschen } from './reservierung.js';
 import { eigeneEbenen, registerEbenenrechte } from './ebenenrechte.js';
+import { registerKontenverwaltung } from './kontenverwaltung.js';
 import { ausfuhrName, kampagnenAusfuhr } from './ausfuhr.js';
 import { inDieGruppe } from './gruppe.js';
 import { spielerEbenen, spielerEbeneVon, sorgeSpielerEbene } from './spielerebene.js';
-import { figurDazu, inKampagne } from './figurenzuteilung.js';
+import { figurDazu, figurenIn, inKampagne } from './figurenzuteilung.js';
 import { gewaehlteEbene } from './schreibebene.js';
 import { InMemoryAssetStore, type AssetStore } from './assets.js';
 import { kartenbildAdressen, registerKartenbild, traegtBeschnitt } from './kartenbild.js';
@@ -222,13 +243,15 @@ import { registerVorgabeformen } from './vorgabeformen.js';
 import { registerWissen } from './wissen.js';
 import { registerSichtbarkeit } from './sichtbarkeit.js';
 import { registerZugplan, zugSperre } from './zugplan.js';
+import { registerInspiration } from './inspiration.js';
 import { registerTueren } from './tueren.js';
 import { registerKampfstart } from './kampfstart.js';
 import { registerTracker } from './initiative.js';
 import { insSpiel, registerSpielinstanz } from './spielinstanz.js';
 import { uebernahmeRouten, type Gegenstelle, type Sicherung } from './uebernahme.js';
 import { LocalChangeFeed, mitKanal, registerLive, type ChangeFeed } from './live.js';
-import { messe, messeSync, mitAnfrageSpeicher, mitZeiten, mitZeitmessung, zeitenKopf } from './zeitmessung.js';
+import { AufnahmeAblage, registerAufnahme } from './aufnahme.js';
+import { anfrageKonto, jeAnfrage, jeRegister, messe, messeSync, mitAnfrageSpeicher, mitZeiten, mitZeitmessung, setzeAnfrageKonto, zeitenKopf } from './zeitmessung.js';
 import {
   ATTEMPT_WINDOW_MINUTES,
   MAX_ATTEMPTS,
@@ -249,12 +272,14 @@ import {
   passwordProblem,
   sessionExpiry,
   VIEW_AS_HEADER,
+  FIGUR_SICHT,
   mayViewAs,
   viewedAs,
   type ApiToken,
   type TokenScope,
   type User,
 } from './auth.js';
+import { kontoKampagne } from './kampagne.js';
 
 /* Kanten, über die eine Figur etwas „hat". Was daran hängt, darf ihr
    Spieler schreiben — das Inventar ist seines, der Ort, an dem es liegt,
@@ -378,6 +403,10 @@ export interface AppOptions {
   assets?: AssetStore;
   /** Wie gross ein Bild sein darf, in Bytes (`ASSET_MAX_MB`). */
   assetMaxBytes?: number;
+  /** Wo die Aufnahmen der Sitzungen liegen (REQ-196, `RECORDING_DIR`); ungesetzt ein Ordner unter tmp — für Tests. */
+  recordingDir?: string;
+  /** Freier Platz für Aufnahmen; ungesetzt fragt die Ablage den Datenträger (Tests setzen ihn). */
+  recordingFree?: () => Promise<number | null>;
   /** Die Quelle des Live-Kanals (T-116); ungesetzt eine im Speicher. */
   live?: ChangeFeed;
   /** Wie oft der Live-Kanal ein Lebenszeichen schickt (ms); ungesetzt 25 s — kürzer in Tests (T-399). */
@@ -406,6 +435,8 @@ export function buildApp({
   anlauf,
   assets = new InMemoryAssetStore(),
   assetMaxBytes = 40 * 1024 * 1024,
+  recordingDir = join(tmpdir(), `atlas-recordings-${randomUUID()}`),
+  recordingFree,
   live = new LocalChangeFeed(),
   liveHeartbeatMs,
   transferPeer = null,
@@ -430,6 +461,15 @@ export function buildApp({
         error: `The link id ${error.id} is already used by another article (${error.entity}). Reload the page and try again; if it keeps happening, report it.`,
         relation: error.id,
         entity: error.entity,
+      });
+    }
+    /* **Gleichzeitig geändert** (T-449, REQ-192): was nach dem einen
+       Neurechnen noch kollidiert — oder gegen ein `If-Match` geschrieben
+       war, das nicht mehr gilt —, ist ein 409 mit Ausweg, keine 500. */
+    if (error instanceof RevisionConflict) {
+      return reply.code(409).send({
+        error: `Someone else changed ${error.id} at the same moment. Reload and try again.`,
+        conflict: { id: error.id, expected: error.expected, current: error.current },
       });
     }
     return reply.send(error);
@@ -552,7 +592,12 @@ export function buildApp({
   function werIst(request: FastifyRequest): Promise<Wer | null> {
     let p = gefragt.get(request);
     if (!p) {
-      p = ermittle(request);
+      /* Kampagne und Sicht des Kontos in den Anfrage-Speicher (T-496): jede
+         Stelle, die die laufende Kampagne braucht, liest dort (`kontoKampagne`). */
+      p = ermittle(request).then((wer) => {
+        setzeAnfrageKonto(wer ? { campaign: wer.user.campaign ?? null, stackView: wer.user.stackView ?? null } : null);
+        return wer;
+      });
       gefragt.set(request, p);
     }
     return p;
@@ -565,15 +610,33 @@ export function buildApp({
       const treffer = await repo.useToken(hashToken(roh));
       if (!treffer || treffer.user.disabledAt) return null;
       const { passwordHash: _hash, ...user } = treffer.user;
-      return { user: inKampagne(user, await laufendeKampagne()), token: treffer.token };
+      return { user: await alsKonto(user), token: treffer.token };
     }
     const token = request.cookies?.[COOKIE];
     if (!token) return null;
     const user = await repo.touchSession(hashToken(token), sessionExpiry().toISOString());
     if (!user || user.disabledAt) return null;
     const { passwordHash: _hash, ...rest } = user;
-    return { user: inKampagne(rest, await laufendeKampagne()) };
+    return { user: await alsKonto(rest) };
   }
+  /**
+   * **Das Konto, wie es in seiner Kampagne fragt** (T-496, REQ-395): die
+   * gewählte Kampagne, wenn es dort eine Rolle hat (die Verwaltung jede)
+   * und es sie gibt, sonst die Vorgabe der Installation; „meine Figuren"
+   * sind die dieser Kampagne (T-412), und die Sicht auf ihren Stapel ist
+   * die eigene (REQ-396). Jede Route liest `user.campaign`, keine die
+   * Einstellung allein.
+   */
+  async function alsKonto<U extends User>(user: U): Promise<U> {
+    const wahl = await kontoWahl.lesen(user.id);
+    let kampagne: string | null = null;
+    if (wahl.campaign && darfWaehlen(user, wahl.campaign) && (await repo.getEntity(wahl.campaign))?.interfaces?.[0] === CAMPAIGN_TYPE) {
+      kampagne = wahl.campaign;
+    }
+    kampagne ??= await laufendeKampagne();
+    return { ...inKampagne(user, kampagne), campaign: kampagne, stackView: kampagne ? cleanStackView(wahl.views[kampagne]) : null };
+  }
+  const kontoWahl = kontoWahlen(repo);
   /** Die laufende Kampagne, für `inKampagne` (T-412): eine Anfrage fragt
    *  in ihr, also sind „meine Figuren" die Figuren dieser Kampagne. */
   async function laufendeKampagne(): Promise<string | null> {
@@ -585,7 +648,8 @@ export function buildApp({
     const stempel = `${await repo.version()}|${gesetzt ?? ''}`;
     if (ohneEinstellung?.stempel !== stempel) {
       const alle = await repo.entityMap();
-      ohneEinstellung = { stempel, id: currentCampaign(alle, settings)?.id ?? null };
+      /* Die Vorgabe, nicht die Wahl eines Kontos: `null` fragt den Anfrage-Speicher nicht. */
+      ohneEinstellung = { stempel, id: kontoKampagne(alle, settings, null)?.id ?? null };
     }
     return ohneEinstellung.id;
   }
@@ -629,13 +693,40 @@ export function buildApp({
     if (!zielId) return null;
     const wer = await werIst(request);
     if (!wer) return 'nein';
+    if (zielId.startsWith(FIGUR_SICHT)) return figurenSicht(wer.user, zielId.slice(FIGUR_SICHT.length));
     const gespeichert = await repo.getUser(zielId);
     const ziel = gespeichert ? (({ passwordHash: _h, ...r }) => r)(gespeichert) : null;
     const alle = await repo.entityMap();
-    const kampagne = currentCampaign(alle, (await repo.getRegistry()).settings ?? null)?.id ?? null;
+    /* In der Kampagne dessen, der hineinschaut (T-496): dort leitet er. */
+    const kampagne = kontoKampagne(alle, (await repo.getRegistry()).settings ?? null, wer.user.campaign)?.id ?? null;
     if (!ziel || !kampagne || !mayViewAs(wer.user, ziel, kampagne)) return 'nein';
     await merkeBeginn(wer.user, ziel, kampagne);
-    return { als: viewedAs(wer.user, inKampagne(ziel, kampagne), kampagne), von: wer.user, kampagne };
+    /* Ohne eigene Sicht des Mitglieds: gefragt ist, was es sehen *darf*. Der
+       Anfrage-Speicher rechnet dann ebenso (Fassungen, Ebenennamen). */
+    setzeAnfrageKonto({ campaign: kampagne, stackView: null });
+    return { als: { ...viewedAs(wer.user, inKampagne(ziel, kampagne), kampagne), campaign: kampagne, stackView: null }, von: wer.user, kampagne };
+  }
+
+  /**
+   * **Die Sicht einer Figur** (REQ-346, `x-view-as: actor:<id>`): der Reiter
+   * Campaign zeigt der Leitung, was *diese Figur* kennt, nicht was die
+   * Leitung sieht — sonst stand dort Krentz, der `audience: gm` trägt.
+   * Führt ein Konto die Figur in dieser Kampagne, gilt dessen Sicht (mit
+   * seinem Eigenen); sonst ein Spieler ohne Konto, der nur diese Figur
+   * führt — so prüft die Leitung auch eine Figur, die noch niemand spielt.
+   * Erlaubt wie jede Sicht nur der Leitung der laufenden Kampagne.
+   */
+  async function figurenSicht(von: User, figur: string): Promise<Sicht | 'nein'> {
+    const alle = await repo.entityMap();
+    const kampagne = kontoKampagne(alle, (await repo.getRegistry()).settings ?? null, von.campaign)?.id ?? null;
+    const e = alle.get(figur);
+    if (!kampagne || !e || !leitetTisch(von, kampagne)) return 'nein';
+    const konto = (await repo.listUsers()).find((u) => !u.disabledAt && u.roles?.[kampagne] && figurenIn(u, kampagne).includes(figur));
+    const als: User = konto
+      ? viewedAs(von, inKampagne(konto, kampagne), kampagne)
+      : { id: `${FIGUR_SICHT}${figur}`, name: entityName(e), isAdmin: false, actorIds: [figur], actorCampaigns: { [figur]: kampagne }, roles: { [kampagne]: 'player' } };
+    setzeAnfrageKonto({ campaign: kampagne, stackView: null });
+    return { als: { ...als, campaign: kampagne, stackView: null }, von, kampagne };
   }
 
   /**
@@ -704,6 +795,10 @@ export function buildApp({
         if (!k || primaryInterface(k) !== CAMPAIGN_TYPE) continue;
         const l = campaignLayer(map, k, eigene);
         if (l) raus.add(l.id);
+        /* Die Teilebenen der Kampagne (D106): Aufbau und Boards schreibt
+           ihre Leitung wie die Ebene der Kampagne — nur keine, die einem
+           Konto gehört. */
+        for (const t of campaignPartLayers(map, c)) if (!eigene.has(t.id)) raus.add(t.id);
         /* Die Spielerebenen ihrer Runde schreibt die Leitung mit — wie sie
            schreibt, was Spielende angelegt haben (D72, T-164). */
         for (const [id, s] of spieler) if (s.campaign === c && map.has(id)) raus.add(id);
@@ -915,7 +1010,7 @@ export function buildApp({
   async function augeRechnen(user: User, bestand: ReadonlyMap<string, Entity>, registry: Registry) {
     /* Die Regeln je Gruppe der laufenden Kampagne (T-252, E-098): sagt ein
        Artikel keine Stufe, sagt es seine Gruppe. */
-    const campaignRules = campaignVisibility(bestand, registry, currentCampaign(bestand, registry.settings ?? null));
+    const campaignRules = campaignVisibility(bestand, registry, kontoKampagne(bestand, registry.settings ?? null));
     return {
       actors: user.actorIds ?? [],
       roles: user.roles ?? {},
@@ -949,7 +1044,7 @@ export function buildApp({
     if (user.disabledAt) return false;
     if (user.isAdmin) return true;
     const map = alle ?? await repo.entityMap();
-    const kampagne = currentCampaign(map, (await repo.getRegistry()).settings ?? null);
+    const kampagne = kontoKampagne(map, (await repo.getRegistry()).settings ?? null);
     if (!kampagne) return false;
     if (user.roles?.[kampagne.id] === 'player') return true;
     return (await zielEbenen(user, map, kampagne)).length > 0;
@@ -984,7 +1079,7 @@ export function buildApp({
     const rollen = user.roles ?? {};
     if (!Object.values(rollen).includes('gm')) return false;
     const alle = await repo.entityMap();
-    const kampagne = currentCampaign(alle, (await repo.getRegistry()).settings ?? null);
+    const kampagne = kontoKampagne(alle, (await repo.getRegistry()).settings ?? null);
     return !!kampagne && rollen[kampagne.id] === 'gm';
   }
 
@@ -1260,6 +1355,8 @@ export function buildApp({
 
   /* Einladungen, Kampagnen, Mitglieder und Konten: `verwaltung.ts` (W3). */
   registerVerwaltung(app, { repo, viewerOf });
+  /* Verwaltung › Konten und Installation (REQ-229): nur `is_admin`, die Routen prüfen selbst. */
+  registerKontenverwaltung(app, { repo, viewerOf, env: env ?? null, staticRoot });
   /* Eigene Ebenen und wer darin schreibt: `ebenenrechte.ts` (T-098). */
   registerEbenenrechte(app, { repo, viewerOf, schreibEbenen, zielEbenen, schreibZiele, kampagnenEbene, vorgabeEbene, schreibEbene });
 
@@ -1364,6 +1461,8 @@ export function buildApp({
     if (url.startsWith('/api/me/prefs/')) return;
     /* … und seine gespeicherten Ebenenauswahlen (T-186); geladen wird über die Kampagnenroute. */
     if (url === '/api/me/layer-sets' || url.startsWith('/api/me/layer-sets/')) return;
+    /* … und seine Kampagne und Sicht (T-496); die Routen prüfen selbst, was es wählen darf. */
+    if (url === '/api/me/campaign' || url === '/api/me/view') return;
     if ((url === '/api/bulk' || url.startsWith('/api/bulk/')) && isLeitung(user)) return;
     /* Das eigene Leeren einer Ebene zurücknehmen (T-176): die Route prüft, wer es war. */
     if (/^\/api\/bulk\/[^/]+\/undo$/.test(url)) return;
@@ -1385,11 +1484,15 @@ export function buildApp({
     if (/^\/api\/entities\/[^/]+\/adapt$/.test(url) && request.method === 'POST') return;
     /* Fassung, Variante oder Kopie (T-405): die Route prüft Zielebene und Sichtbarkeit selbst. */
     if (/^\/api\/entities\/[^/]+\/copy$/.test(url) && request.method === 'POST') return;
+    /* Der Ablauf einer Sitzung (REQ-402): die Route prüft Sitzung und jede Szene selbst (`szenenfolge.ts`). */
+    if (/^\/api\/entities\/[^/]+\/flow$/.test(url) && request.method === 'PUT') return;
     /* In die Geschichte holen (E-026): die Route prüft die Ebene der Kampagne selbst (`uebernahmeZiele`). */
     if (/^\/api\/entities\/[^/]+\/take$/.test(url) && request.method === 'POST') return;
     /* Würfeln für die Attribute (E-016 a): die Route prüft die Rolle in
        der laufenden Kampagne selbst. */
     if (url === '/api/abilities/roll' && request.method === 'POST') return;
+    /* Die Aufnahme der Sitzung (REQ-196): die Routen prüfen die Leitung der Kampagne selbst (`aufnahme.ts`). */
+    if (url === '/api/recording' || url.startsWith('/api/recording/')) return;
     /* Würfe auf einem Artikel (T-172): die Route prüft Rolle und Artikel selbst (`wuerfe.ts`). */
     if (url === '/api/rolls' && request.method === 'POST') return;
     /* Die Startausrüstung (T-096): die Routen prüfen Rolle und Figur selbst. */
@@ -1422,16 +1525,31 @@ export function buildApp({
     if (/^\/api\/maps\/[^/]+\/passage$/.test(url) && request.method === 'POST') return;
     /* Eine Tür öffnen (T-118): die Route prüft Leitung, Kampagnenregel und Figur an der Tür selbst (`tueren.ts`). */
     if (/^\/api\/maps\/[^/]+\/door$/.test(url) && request.method === 'POST') return;
+    /* Inspiration nach Arcadia (REQ-407): die Routen prüfen eigene Figur und Leitung selbst (`inspiration.ts`). */
+    if (/^\/api\/inspiration\/(session-start|spend|offer|decide|nat1|award)$/.test(url) && request.method === 'POST') return;
     /* Eine Begegnung beginnen (T-203): die Route prüft die Leitung selbst (`kampfstart.ts`). */
     if (/^\/api\/encounters\/[^/]+\/start$/.test(url) && request.method === 'POST') return;
     /* Der Initiative-Tracker (T-022): die Route prüft Leitung und eigenen Zug selbst (`initiative.ts`). */
     if (/^\/api\/encounters\/[^/]+\/tracker$/.test(url) && request.method === 'POST') return;
     /* Eine Karte oder Begegnung ins Spiel nehmen (T-289): die Route prüft die Leitung selbst (`spielinstanz.ts`). */
     if (url === '/api/play/take' && request.method === 'POST') return;
+    /* Ausbau eines Gebäudes (T-479): die Routen prüfen Leitung und Vorschlag selbst (`ausbau.ts`). */
+    if (/^\/api\/places\/[^/]+\/development\/(propose|choose|upgrade)$/.test(url) && request.method === 'POST') return;
+    /* Die Woche der Taverne würfeln (REQ-406): die Route prüft Rolle und Sieb selbst und schreibt nur ins Log (`besitz.ts`). */
+    if (/^\/api\/taverns\/[^/]+\/week$/.test(url) && request.method === 'POST') return;
+    /* Der Stand der Kampagne (REQ-411): die Route prüft die Leitung selbst (`spielschirm.ts`). */
+    if (/^\/api\/campaigns\/[^/]+\/state$/.test(url) && request.method === 'PUT') return;
+    /* Werte und Personal der Taverne im Spiel (REQ-410): die Routen prüfen die Leitung selbst (`besitz.ts`). */
+    if (/^\/api\/taverns\/[^/]+\/values$/.test(url) && request.method === 'PUT') return;
+    if (/^\/api\/taverns\/[^/]+\/staff\/[^/]+$/.test(url) && (request.method === 'PUT' || request.method === 'DELETE')) return;
+    /* Downtime der eigenen Figur (D112): die Route prüft Figur und Leitung selbst (`besitz.ts`). */
+    if (/^\/api\/characters\/[^/]+\/downtime$/.test(url) && request.method === 'PUT') return;
     /* Enhancements an einem Stück (T-300): die Route prüft Leitung und Kampagnenregel selbst (`aufwertung.ts`). */
     if (/^\/api\/entities\/[^/]+\/enhancements(\/[^/]+)?$/.test(url) && (request.method === 'POST' || request.method === 'DELETE')) return;
     /* Die Vorgabeformen (T-394): die Route prüft die Ebene selbst (`vorgabeformen.ts`). */
     if (/^\/api\/inventory\/shapes(\/(groups|items)\/[^/]+)?$/.test(url) && request.method === 'PUT') return;
+    /* Bilder per Name zuweisen — nur ein Vorschlag, gesiebt, schreibt nichts (Basil, 01.12.2026). */
+    if (url === '/api/inventory/shapes/match-images' && request.method === 'POST') return;
     /* Den eigenen Lesestand merken (T-091): die Route schreibt nur am Konto. */
     if (/^\/api\/read\/[^/]+\/position$/.test(url) && request.method === 'PUT') return;
     /* „ready" per Knopf (REQ-237): die Route prüft je Artikel (`maySetReady`). */
@@ -1500,7 +1618,7 @@ export function buildApp({
        zählte den ganzen Bestand und widersprach damit der Liste, die nur
        zeigt, was die laufende Kampagne aufschaltet. Beides steht jetzt da;
        „sichtbar" heisst im Stapel, vor Sichtbarkeit und Wissen. */
-    const kampagne = currentCampaign(map, registry.settings ?? null);
+    const kampagne = kontoKampagne(map, registry.settings ?? null);
     const stapel = kampagne ? playStack(map, kampagne, registry) : null;
     /* Gestaltete Ansichten (T-268): wie viele Artikel jede bekommt —
        gezählt, was im Stapel steht; Teile und Instanzen sind keine Artikel
@@ -1570,23 +1688,39 @@ export function buildApp({
    */
   /* Die laufende Kampagne je Bestand: ohne Einstellung sucht
      `currentCampaign` den ganzen Bestand ab, und das Sieb fragt je Aufruf. */
+  /* Seit T-496 je Konto: die gewählte Kampagne geht vor (`chosen`). */
   const kampagneJe = new WeakMap<ReadonlyMap<string, Entity>, { key: string; kampagne: Entity | null }>();
-  function kampagneIn(map: ReadonlyMap<string, Entity>, settings: Record<string, string> | null): Entity | null {
-    const key = settings?.[CAMPAIGN_SETTING] ?? '';
+  function kampagneIn(map: ReadonlyMap<string, Entity>, settings: Record<string, string> | null, chosen?: string | null): Entity | null {
+    const key = `${chosen ?? ''}|${settings?.[CAMPAIGN_SETTING] ?? ''}`;
     const da = kampagneJe.get(map);
     if (da?.key === key) return da.kampagne;
-    const kampagne = currentCampaign(map, settings);
+    const kampagne = kontoKampagne(map, settings, chosen);
     kampagneJe.set(map, { key, kampagne });
     return kampagne;
   }
 
-  const stapelJe = new WeakMap<ReadonlyMap<string, Entity>, { key: string; stapel: ReturnType<typeof playStack> }>();
-  function stapelFuer(roh: ReadonlyMap<string, Entity>, kampagne: Entity | null, registry: Registry): ReturnType<typeof playStack> {
-    const key = `${kampagne?.id ?? ''}|${registerStempel(registry)}`;
-    const da = stapelJe.get(roh);
-    if (da?.key === key) return da.stapel;
-    const stapel = playStack(roh, kampagne, registry);
-    stapelJe.set(roh, { key, stapel });
+  /* **Mehrere Stapel je Stand** (T-496): je Kampagne und Sicht einer —
+     zwei Konten in zwei Runden oder mit eigener Sicht fragen abwechselnd,
+     und ein Stapel je Stand hiesse, ihn bei jedem Wechsel neu zu rechnen
+     (mit hunderttausend Teilen eine Sekunde, P3). Höchstens wenige: der
+     älteste geht, wenn ein neuer kommt. */
+  const STAPEL_JE_STAND = 8;
+  const stapelJe = new WeakMap<ReadonlyMap<string, Entity>, Map<string, ReturnType<typeof playStack>>>();
+  function stapelFuer(
+    roh: ReadonlyMap<string, Entity>,
+    kampagne: Entity | null,
+    registry: Registry,
+    /* Ohne Angabe die Sicht des fragenden Kontos (Anfrage-Speicher). */
+    sicht: StackView | null | undefined = anfrageKonto()?.stackView,
+  ): ReturnType<typeof playStack> {
+    const key = `${kampagne?.id ?? ''}|${stackViewKey(sicht)}|${registerStempel(registry)}`;
+    let je = stapelJe.get(roh);
+    if (!je) stapelJe.set(roh, (je = new Map()));
+    const da = je.get(key);
+    if (da) return da;
+    const stapel = playStack(roh, viewedCampaign(kampagne, sicht), registry);
+    if (je.size >= STAPEL_JE_STAND) je.delete(je.keys().next().value!);
+    je.set(key, stapel);
     return stapel;
   }
 
@@ -1655,11 +1789,13 @@ export function buildApp({
        überschreibt, ist nicht da — für jeden, auch für die Verwaltung.
        Bis zum 7.10. rechnete das nur der Prototyp, und der Server schickte
        solche Artikel trotzdem hinaus. */
-    const kampagne = messeSync('s.kampagne', () => kampagneIn(roh, registry.settings ?? null));
+    /* Ausdrücklich das Konto, nicht der Anfrage-Speicher: der Live-Kanal siebt im Speicher der schreibenden Anfrage. */
+    const kampagne = messeSync('s.kampagne', () => kampagneIn(roh, registry.settings ?? null, user?.campaign ?? null));
     /* Einmal je Bestand und Register gerechnet, nicht je Aufruf (T-086,
        T-108): mit hunderttausend Teilen kostet der Stapel eine Sekunde,
-       und die Leseansicht siebt je Anfrage zwei- oder dreimal. */
-    const sicht = messeSync('s.stapel', () => stapelFuer(roh, kampagne, registry));
+       und die Leseansicht siebt je Anfrage zwei- oder dreimal. Gerechnet
+       mit der Sicht des Kontos (T-496, REQ-396): enger oder eigene Ebenen. */
+    const sicht = messeSync('s.stapel', () => stapelFuer(roh, kampagne, registry, user?.stackView ?? null));
     const vergleich = (stapel === 'versions' || stapel === 'compare') && siehtVergleich(user, kampagne);
     entities = messeSync('s.imspiel', () => entities
       .filter((e) =>
@@ -1760,7 +1896,7 @@ export function buildApp({
       if (!nebel) {
         const eigene = new Set(augen);
         for (const a of augen) for (const r of alle.get(a)?.relations ?? []) if (r.type === PARTY_RELATION) eigene.add(r.to);
-        nebel = { fog: mapRulesOf(currentCampaign(alle, registry.settings ?? null)).fog, own: (id) => eigene.has(id) };
+        nebel = { fog: mapRulesOf(kampagne).fog, own: (id) => eigene.has(id) };
       }
       return nebel;
     };
@@ -1775,7 +1911,7 @@ export function buildApp({
         zones: (v) => zoneLightShapes(v, (id) => alle.get(id)),
       });
     /* Was die Kampagne Spielenden von der Initiative zeigt (T-022). */
-    const initRegeln = initiativeRulesOf(currentCampaign(alle, registry.settings ?? null));
+    const initRegeln = initiativeRulesOf(kampagne);
     const sichtbar = messeSync('s.sichtbar', () => entities.filter((e) => articleVisible(alle, e, auge)));
     /* Ein Deckname verdeckt für alle ausser der Leitung (REQ-178). */
     /* **Die Leitung der Kampagne des Artikels bekommt ihn ungesiebt im
@@ -1801,6 +1937,8 @@ export function buildApp({
               imDunkeln(redactMap(e, {
                 gm: false,
                 sees: siehtZiel,
+                /* SV-1 b: ein Statblock-Token steht, auch wenn der Statblock verborgen ist. */
+                token: (id) => tokenShownRegardless(alle.get(id)),
                 /* Unter dem Nebel (REQ-139) bleiben die eigenen stehen: die
                    Figuren der Gruppe und wer zu ihr gehört. */
                 keep: (id) => inParty(alle, id),
@@ -1924,7 +2062,7 @@ export function buildApp({
 
   /** Ein kleiner Hash des Registers: ändert es sich, gilt kein Index mehr. */
   function registerStempel(registry: Registry): string {
-    return messeSync('regstempel', () => registerStempelRechnen(registry));
+    return jeRegister(registry, () => messeSync('regstempel', () => registerStempelRechnen(registry)));
   }
   function registerStempelRechnen(registry: Registry): string {
     const s = JSON.stringify(registry);
@@ -1946,7 +2084,7 @@ export function buildApp({
   async function darfAlleEbenen(request: FastifyRequest): Promise<boolean> {
     const [stand, registry, user] = await Promise.all([roh(), repo.getRegistry(), viewerOf(request)]);
     if (!user) return true;
-    const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
     return user.isAdmin || (!!kampagne && !!rechtAn(user, kampagne.id));
   }
   async function indexFor(
@@ -1965,7 +2103,9 @@ export function buildApp({
       !user || user.isAdmin
         ? '*'
         : `${user.id}|${(user.actorIds ?? []).join(',')}|${(user.authoredIds ?? []).join(',')}|${JSON.stringify(user.roles ?? {})}|${[...(await ausgenommen(stand.map, registry))].sort().join(',')}|${(user.layerIds ?? []).join(',')}|${[...(await besessen())].sort().join(',')}`;
-    const key = `${stand.stempel}|${stapel}|${alleEbenen ? 'alle' : ''}|${registerStempel(registry)}|${wer}`;
+    /* Kampagne und Sicht des Kontos gehören in den Schlüssel (T-496): zwei
+       Konten in zwei Runden sehen zwei Listen, auch als Verwaltung. */
+    const key = `${stand.stempel}|${stapel}|${alleEbenen ? 'alle' : ''}|${registerStempel(registry)}|${user?.campaign ?? ''}|${stackViewKey(user?.stackView)}|${wer}`;
     let lauf = indizes.get(key);
     if (lauf) {
       indizes.delete(key);
@@ -1974,8 +2114,10 @@ export function buildApp({
     }
     /* Der Rang je Artikel für die Kopfzeile der Fassungen (T-092) —
        derselbe Stapel, einmal gerechnet. */
-    const kampagne = currentCampaign(stand.map, registry.settings ?? null);
-    const rang = playStack(stand.map, kampagne, registry);
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null, user?.campaign ?? null);
+    /* In der Sicht des Kontos (REQ-396): was es ausblendet, steht nicht da. */
+    const gelesen = viewedCampaign(kampagne, user?.stackView);
+    const rang = playStack(stand.map, gelesen, registry);
     /* **Was nicht aufgeschaltet ist, steht nicht da** (T-207): Ebenen
        ausserhalb des Stapels (und der Vergleichsebenen, wer sie sieht)
        fallen hier heraus — als Zeile, als Name und als Ebene einer Zeile.
@@ -1983,7 +2125,7 @@ export function buildApp({
        Auswahl auf einmal; der Zählindex (`unactivated`) bleibt, wie er war. */
     const genannt =
       (stapel === 'inPlay' && !alleEbenen) || stapel === 'compare'
-        ? shownLayers(stand.map, kampagne, siehtVergleich(user, kampagne))
+        ? shownLayers(stand.map, gelesen, siehtVergleich(user, kampagne))
         : null;
     /* **Der Vergleichsindex** (T-213): was nur eine Vergleichsebene bringt,
        ein eigener Index neben dem des Spiels — im selben zählten Facetten
@@ -2022,7 +2164,11 @@ export function buildApp({
       /* Herkunft (T-382): Zeiten aus dem ungesiebten Bestand, wer hinzufügte
          neben dem Konto. Nur für Zeilen, die ohnehin dastehen. */
       const [creators, konten] = await Promise.all([repo.creators(), repo.listUsers()]);
+      /* Statblöcke je Kreatur, ungesiebt und einmal gesammelt (REQ-405): nur für das Bild der Zeile. */
+      const boegenJe = new Map<string, Entity[]>();
+      for (const e of stand.alle) for (const r of e.relations ?? []) if (r.type === 'belongsTo') (boegenJe.get(r.to) ?? boegenJe.set(r.to, []).get(r.to)!).push(e);
       const herkunft = {
+        statblocks: (id: string) => boegenJe.get(id) ?? [],
         times: (id: string) => {
           const e = stand.map.get(id);
           return e ? { createdAt: e.createdAt, updatedAt: e.updatedAt } : undefined;
@@ -2133,7 +2279,7 @@ export function buildApp({
   ): Promise<{ idx: ListIndex; offset: number; canEnable: { campaign: string } | null } | null> {
     if (roh_['compare'] !== '1' && roh_['compare'] !== 'true') return null;
     const [stand, registry, user] = await Promise.all([roh(), repo.getRegistry(), viewerOf(request)]);
-    const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
     if (!kampagne || !siehtVergleich(user, kampagne)) return null;
     const offset = Math.max(0, Number.parseInt(String(roh_['compareOffset'] ?? '0'), 10) || 0);
     return {
@@ -2237,7 +2383,7 @@ export function buildApp({
     q: ReturnType<typeof parseListQuery>,
   ): Promise<{ campaign: { id: string; name: string }; total: number; canManage: boolean } | null> {
     const [stand, registry, user] = await Promise.all([roh(), repo.getRegistry(), viewerOf(request)]);
-    const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
     if (!kampagne) return null;
     const aus = queryList(await indexFor(request, 'unactivated'), {
       ...q,
@@ -2340,7 +2486,8 @@ export function buildApp({
     const vf = await vorgabeformen();
     if (!vf) return { entity: e };
     const { entity, shape } = withDefaultShape(e, vf.idx, vf);
-    if (shape.source === 'unset') return { entity };
+    /* Ein Bild aus dem Inventar-Layer zählt auch ohne Form (Basil, 01.12.2026). */
+    if (shape.source === 'unset' && !shape.image) return { entity };
     /* Der Name der Gruppe für die Herkunft am Element Shape. */
     const groupName = shape.group ? vf.idx.groups.get(shape.group)?.name : undefined;
     return { entity, shape: groupName ? { ...shape, groupName } : shape };
@@ -2400,7 +2547,7 @@ export function buildApp({
     const registry = await repo.getRegistry();
     if (!typeChain(registry, primaryInterface(e)).includes(RECIPE_COMPONENT)) return null;
     const get = (id: string) => map.get(id);
-    const campaign = currentCampaign(map, registry.settings ?? null);
+    const campaign = kontoKampagne(map, registry.settings ?? null);
     const benannt = (c: CraftCheck) => {
       const quelle = (q: CraftSource) => (q.holder ? { ...q, name: entityName(map.get(q.holder)) } : q);
       return { ...c, source: { tool: quelle(c.source.tool), ability: quelle(c.source.ability), dc: quelle(c.source.dc) } };
@@ -2434,7 +2581,7 @@ export function buildApp({
       .map((id) => map.get(id))
       .filter((x): x is Entity => !!x);
     const sichtbar = ziele.length ? await sieve(request, ziele, map) : [];
-    const kampagne = currentCampaign(map, registry.settings ?? null);
+    const kampagne = kontoKampagne(map, registry.settings ?? null);
     const user = await viewerOf(request);
     const leitet = !!user && leitetTisch(user, kampagne?.id ?? null);
     return {
@@ -2452,7 +2599,7 @@ export function buildApp({
     if (!typeChain(registry, primaryInterface(e)).includes(SHOP_TYPE)) return null;
     /* Gerechnet wird in der Preissicht (T-139): jede Ware mit dem Preis
        ihrer geltenden Fassung, etwa aus „AI generated prices". */
-    const kampagne = currentCampaign(map, registry.settings ?? null);
+    const kampagne = kontoKampagne(map, registry.settings ?? null);
     const roherStand = map;
     map = withVersionPrices(map, kampagne, registry);
     /* Eine Kante auf eine Collection steht für ihre Mitglieder (REQ-439): gesiebt wird jede Ware einzeln. */
@@ -2592,7 +2739,8 @@ export function buildApp({
     const traeger = boegen.find((b) => (tok?.from ? b.sb.id === tok.from : true))?.sb;
     if (traeger) {
       const user = await viewerOf(request);
-      const besitz = user ? await ownedBy(user) : undefined;
+      /* Das Eigene aus dem Auge (P4), nicht noch einmal über den Bestand. */
+      const besitz = user ? (await augeVon(user, stand.map, registry)).own : undefined;
       const changeable = !!user && mayWrite(user, besitz!, traeger.id);
       if (tok && gesehen.has(tok.id)) {
         raus.token = {
@@ -2620,7 +2768,7 @@ export function buildApp({
        oder vergleicht (T-207) — „PHB · Ein Buch, das niemand aufschaltet"
        wäre die Ebene, die nirgends sonst steht. */
     const kampagne = kampagneIn(stand.map, registry.settings ?? null);
-    const genannt = shownLayers(stand.map, kampagne, siehtVergleich(await viewerOf(request), kampagne));
+    const genannt = shownLayers(stand.map, viewedCampaign(kampagne, anfrageKonto()?.stackView), siehtVergleich(await viewerOf(request), kampagne));
     const ids = new Set<string>();
     for (const r of e.relations ?? []) {
       if (!r.to) continue;
@@ -2701,8 +2849,10 @@ export function buildApp({
       : 0;
     if (!basis || !sichtbar) return reply.code(404).send({ error: 'Nicht gefunden' });
     const registry = await repo.getRegistry();
-    const kampagne = currentCampaign(stand.map, registry.settings ?? null);
-    const sicht = playStack(stand.map, kampagne, registry);
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
+    /* Im Spiel heisst: in der Sicht dieses Kontos (T-496, REQ-396). */
+    const gelesen = viewedCampaign(kampagne, anfrageKonto()?.stackView);
+    const sicht = playStack(stand.map, gelesen, registry);
     const roheFassungen = versionsOf(stand.map, basis.id);
     const gesiebt = roheFassungen.length
       ? await sieve(request, roheFassungen, stand.map, undefined, 'versions')
@@ -2710,7 +2860,7 @@ export function buildApp({
     const user = await viewerOf(request);
     const eigene = kampagne && rechtAn(user, kampagne.id) === 'manage' ? await kampagnenEbene(stand.map, kampagne) : null;
     const vergleichsIds = new Set(compareLayers(stand.map, kampagne).map((l) => l.id));
-    const imSpiel = activeLayerRanks(stand.map, kampagne);
+    const imSpiel = activeLayerRanks(stand.map, gelesen);
     /* Übernommen ist eine Fassung, wenn eine Kopie in der Kampagnenebene
        mit `variantOf` auf sie zeigt und etwas überschreibt (`adopt`). */
     const kopieVon = new Map<string, string>();
@@ -2725,7 +2875,7 @@ export function buildApp({
     /* Genannt werden nur Spiel- und Vergleichsebenen (T-207): liegt der
        Artikel auch in einem Buch, das die Kampagne nicht aufschaltet, steht
        es hier nicht. */
-    const genannt = shownLayers(stand.map, kampagne, siehtVergleich(user, kampagne));
+    const genannt = shownLayers(stand.map, viewedCampaign(kampagne, anfrageKonto()?.stackView), siehtVergleich(user, kampagne));
     const ebenenIds = new Set(layersOf(basis));
     /* **Welche Fassung Listen und Verweise zeigen** (T-403): die mit dem
        höchsten Rang unter denen im Spiel — mit dem Vorrang der Kampagne
@@ -2798,7 +2948,7 @@ export function buildApp({
     vergleich: boolean,
   ): Promise<{ enable?: { campaign: string }; enabled?: { campaign: string } } | null> {
     const registry = await repo.getRegistry();
-    const kampagne = currentCampaign(map, registry.settings ?? null);
+    const kampagne = kontoKampagne(map, registry.settings ?? null);
     if (!kampagne || rechtAn(await viewerOf(request), kampagne.id) !== 'manage') return null;
     if (enabledArticles(kampagne).has(entity.id)) return { enabled: { campaign: kampagne.id } };
     return vergleich ? { enable: { campaign: kampagne.id } } : null;
@@ -2835,7 +2985,7 @@ export function buildApp({
       if (rechtAn(user, c) !== 'manage') return reply.code(403).send({ error: 'Übernehmen darf die Leitung.' });
       const stand = await roh();
       const registry = await repo.getRegistry();
-      const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+      const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
       if (!kampagne || kampagne.id !== c) {
         return reply.code(409).send({ error: 'Übernehmen geht nur in der laufenden Kampagne.' });
       }
@@ -2902,6 +3052,54 @@ export function buildApp({
   });
 
   /**
+   * **Eine Vorgabe für die Attributswerte wählen** (T-491): die Kampagne
+   * bekommt eine **Instanz** der Vorgabe — ein Artikel `AbilityMethod` mit
+   * `template` in ihrer Ebene, der sonst nichts sagt — und nennt sie über
+   * `allowsMethod`. Danach trägt die Instanz, was am Tisch abweicht: die
+   * gewürfelte Reihe, die Zuschläge je Figur. Nur die Leitung.
+   */
+  app.post<{ Params: { c: string }; Body: { template?: unknown } | null }>('/api/campaigns/:c/ability-methods', async (request, reply) => {
+    const user = await viewerOf(request);
+    const c = request.params.c;
+    if (rechtAn(user, c) !== 'manage') return reply.code(403).send({ error: 'Verfahren wählt die Leitung der Kampagne.' });
+    const vorlage = genericAbilityMethod(request.body?.template);
+    if (!vorlage) return reply.code(400).send({ error: 'Keine Vorgabe dieses Namens. Wähle eine aus der Liste unter Rules & options.' });
+    const stand = await roh();
+    const registry = await repo.getRegistry();
+    const kampagne = stand.map.get(c);
+    if (!kampagne || primaryInterface(kampagne) !== 'Campaign') return reply.code(404).send({ error: 'Keine Kampagne.' });
+    const ebene = await kampagnenEbene(stand.map, kampagne);
+    if (!ebene) return reply.code(409).send({ error: 'Diese Kampagne hat keine eigene Ebene, in die das Verfahren käme. Lege sie auf der Kampagnenseite an.' });
+    const neueId = (): string => `e_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
+    let id = neueId();
+    while (stand.map.has(id)) id = neueId();
+    const artikel: Entity = {
+      id,
+      interfaces: ['AbilityMethod'],
+      name: vorlage.name,
+      components: {
+        Identity: { name: vorlage.name, id: nextId(stand.alle, 'AbilityMethod') },
+        AbilityMethod: { method: vorlage.method, template: vorlage.id },
+        Status: { status: 'ready' },
+      },
+      relations: [{ id: `${id}~inLayer-1`, type: LAYER_RELATION, to: ebene.id, props: {} }],
+    };
+    const known = new Map(stand.alle.map((e) => [e.id, e.interfaces?.[0] ?? ''] as const));
+    known.set(id, 'AbilityMethod');
+    const issues = validateEntity(registry, artikel, { knownTypes: known });
+    if (issues.length) return reply.code(422).send({ error: 'Validierung fehlgeschlagen', issues });
+    const stored = await repo.putEntity(artikel);
+    const kante = { id: `${kampagne.id}~allowsMethod-${id.slice(2, 10)}`, type: 'allowsMethod', to: id, props: {} };
+    const ergebnis = await schreibeGeprueft({ ...kampagne, relations: [...(kampagne.relations ?? []), kante] });
+    if ('issues' in ergebnis) {
+      await repo.deleteEntity(id);
+      return reply.code(422).send({ error: 'Validierung fehlgeschlagen', issues: ergebnis.issues });
+    }
+    await repo.appendEvent('abilities.method_added', id, { template: vorlage.id, campaign: c, by: user?.id });
+    return reply.code(201).send(stored);
+  });
+
+  /**
    * **Einstellungen je Konto** (T-092): `GET` alle, `PUT …/:key` eine
    * (`{ value }`, `null` nimmt sie weg). Was die Seite sich merkt — ob die
    * Fassungen an den Feldern stehen und welche Ebenen —, gilt auf jedem
@@ -2921,6 +3119,9 @@ export function buildApp({
     if (key === WRITE_LAYER_PREF) return reply.code(400).send({ error: 'Die Schreibebene setzt PUT /api/layers/write oder PUT /api/layers/:layer/default.' });
     /* Gespeicherte Ebenenauswahlen prüft ihre eigene Route (T-186). */
     if (key === LAYER_SETS_PREF) return reply.code(400).send({ error: 'Ebenenauswahlen speichert POST /api/me/layer-sets.' });
+    /* Kampagne und Sicht je Konto prüfen ihre eigenen Routen (T-496). */
+    if (key === CAMPAIGN_PREF) return reply.code(400).send({ error: 'Your campaign is set by PUT /api/me/campaign.' });
+    if (key === STACK_VIEW_PREF) return reply.code(400).send({ error: 'Your view is set by PUT /api/me/view.' });
     const value = request.body?.value ?? null;
     if (JSON.stringify(value).length > 8000) return reply.code(400).send({ error: 'Zu gross.' });
     await repo.putPref(user.id, key, value);
@@ -3100,7 +3301,7 @@ export function buildApp({
   async function verfahren(request: FastifyRequest) {
     const stand = await roh();
     const registry = await repo.getRegistry();
-    const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
     const genannt = (kampagne?.relations ?? []).filter((r) => r.type === 'allowsMethod').map((r) => r.to);
     const sichtbar = genannt.length
       ? new Set((await sieve(request, genannt.map((i) => stand.map.get(i)).filter((e): e is Entity => !!e), stand.map)).map((e) => e.id))
@@ -3114,7 +3315,8 @@ export function buildApp({
       name: entityName(p),
       pools: Object.fromEntries(
         methods.filter((m) => m.scope === 'party').flatMap((m) => {
-          const pool = partyPool(stand.map.get(p.id), m.id);
+          /* Am Tisch festgelegt (T-491): der Pool der Instanz gilt für jede Gruppe. */
+          const pool = fixedPool(m) ?? partyPool(stand.map.get(p.id), m.id);
           return pool ? [[m.id, pool] as const] : [];
         }),
       ),
@@ -3136,7 +3338,7 @@ export function buildApp({
     const user = await viewerOf(request);
     if (!user) return reply.code(401).send({ error: 'Nicht angemeldet' });
     const stand = await roh();
-    const kampagne = currentCampaign(stand.map, (await repo.getRegistry()).settings ?? null);
+    const kampagne = kontoKampagne(stand.map, (await repo.getRegistry()).settings ?? null);
     if (!kampagne) return { campaign: null, players: [] };
     const campaign = { id: kampagne.id, name: entityName(kampagne) };
     if (!user.isAdmin && !user.roles?.[kampagne.id]) return { campaign, players: [] };
@@ -3182,7 +3384,7 @@ export function buildApp({
   app.get('/api/inventory', async (request) => {
     const stand = await roh();
     const registry = await repo.getRegistry();
-    const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
     const gruppen = kampagne ? await sieve(request, partiesOf(stand.map, kampagne.id), stand.map) : [];
     const ids = new Set(gruppen.map((p) => p.id));
     const mitglieder = await sieve(
@@ -3196,6 +3398,8 @@ export function buildApp({
       rules: inventoryRulesOf(kampagne),
       /* Wie lange Unverstautes liegen darf (T-140). */
       stowing: stowingRuleOf(kampagne),
+      /* Wohin es dann geht (REQ-408): ins Gruppeninventar oder zu Boden. */
+      leftOver: leftOverOf(stand.map, kampagne),
       parties: gruppen.map((p) => ({
         id: p.id,
         name: entityName(p),
@@ -3225,6 +3429,8 @@ export function buildApp({
     if (!leitet && rolle !== 'player') return reply.code(403).send({ error: 'Würfeln dürfen, wer in dieser Kampagne spielt oder leitet.' });
     const m = methods.find((x) => x.id === String(request.body?.method ?? ''));
     if (!m || m.method !== 'roll') return reply.code(400).send({ error: 'Kein erlaubtes Verfahren mit Würfeln.' });
+    const fest = fixedPool(m);
+    if (fest) return reply.code(409).send({ error: 'Dieses Verfahren hat seine Werte schon; sie werden nur noch verteilt.', pool: fest });
     const wurf = rollAbilityScores(m);
     if (!wurf) return reply.code(422).send({ error: `Kein Würfelausdruck: ${m.dice ?? '—'}` });
     const at = new Date().toISOString();
@@ -3254,7 +3460,7 @@ export function buildApp({
   async function ausruestungsVerfahren(request: FastifyRequest) {
     const stand = await roh();
     const registry = await repo.getRegistry();
-    const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
     const genannt = (kampagne?.relations ?? []).filter((r) => r.type === 'allowsEquipment').map((r) => r.to);
     const sichtbar = genannt.length
       ? new Set((await sieve(request, genannt.map((i) => stand.map.get(i)).filter((e): e is Entity => !!e), stand.map)).map((e) => e.id))
@@ -3498,6 +3704,15 @@ export function buildApp({
   registerFiltergruppen(app, { repo, viewerOf, roh });
   registerSpaltenwahl(app, { repo, viewerOf, roh });
   registerEbenensets(app, { repo, viewerOf });
+  registerKampagnenwahl(app, {
+    repo,
+    viewerOf,
+    wahl: kontoWahl,
+    inFremderSicht: async (request) => (await sichtVon(request)) !== null,
+    /* Die Ebenen selbst stehen in keinem Stapel; gesiebt wird nur ihre Sichtbarkeit. */
+    lesbareEbenen: (user, ebenen, bestand) =>
+      sieveFuer(user, ebenen, bestand, undefined, { preview: new Set(ebenen.map((e) => e.id)), whole: true }),
+  });
   /* Der Fertigungsauftrag (T-128): Material reservieren, Proben, Abrechnung. */
   registerHandwerk(app, {
     repo,
@@ -3511,6 +3726,8 @@ export function buildApp({
   });
   /* Würfe auf einem Artikel (T-172): am Server gewürfelt, im Protokoll, im Log des Artikels. */
   registerWuerfe(app, { repo, feed: live, viewerOf, roh, sieve });
+  /* Die Aufnahme der Sitzung (REQ-196): stückweise hochgeladen, nur für die Leitung. */
+  registerAufnahme(app, { repo, feed: live, viewerOf, ablage: new AufnahmeAblage(recordingDir), ...(recordingFree ? { frei: recordingFree } : {}) });
   /* Kaufen und Verkaufen im Laden (T-133): der Preis am Server, gegen die gelesene Revision. */
   registerLaden(app, { repo, viewerOf, roh, sieve, schreibeGeprueft: (e, erwartet) => schreibeGeprueft(e, undefined, erwartet), kampagnenEbene });
   /* Die Regeloptionen einer Kampagne (T-190): nach Sorte, mit Regelartikeln. */
@@ -3583,6 +3800,24 @@ export function buildApp({
       return !!user && mayWrite(user, await ownedBy(user), id);
     },
   });
+  /* Der Ablauf einer Sitzung (REQ-402): Szenen umordnen, gruppieren, optional — eine Anfrage, je Szene geprüft. */
+  registerSzenenfolge(app, {
+    repo,
+    viewerOf,
+    /* Einmal gesiebt für alle Teile (P4), nicht je Szene. */
+    sichtbar: async (request, ids) => {
+      const map = await repo.entityMap();
+      const roh = ids.map((id) => map.get(id)).filter((e): e is Entity => !!e);
+      return new Set((await sieve(request, roh, map)).map((e) => e.id));
+    },
+    darfSchreiben: async (request, ids) => {
+      const user = await viewerOf(request);
+      if (!user) return new Set();
+      const eigen = await ownedBy(user);
+      return new Set(ids.filter((id) => mayWrite(user, eigen, id)));
+    },
+    schreibeGeprueft: (e, erwartet) => schreibeGeprueft(e, undefined, erwartet),
+  });
   /* Die Struktur (T-341): Organigramm und Beziehungsnetz, gesiebt je Betrachter. */
   registerStruktur(app, { viewerOf, roh, sieve });
   /* Liegengelassen (T-140): Sitzungsende und Aufheben. */
@@ -3635,6 +3870,7 @@ export function buildApp({
     viewerOf,
     sieveFuer: (user, entities, bestand) => sieveFuer(user, entities, bestand),
     roh,
+    alsKonto,
     ...(liveHeartbeatMs ? { heartbeatMs: liveHeartbeatMs } : {}),
   });
   app.addHook('onClose', async () => kanal.close());
@@ -3663,13 +3899,13 @@ export function buildApp({
        T-082): ein Verweis im Abenteuer zeigt aufs Original, und in einer
        Kampagne, die es angepasst hat, ist die Fassung die Sache. Die
        Seite sieht an der Id, dass sie umgeleitet wurde. */
-    const entity = await geltend(gefunden, stand.map);
+    const entity = await messe('a.geltend', () => geltend(gefunden, stand.map));
     /* **Gilt ein älterer fertiger Stand?** (REQ-237, E-012) Wer den
        Arbeitsstand sieht — Verfasserin, Leitung —, bekommt ihn mit dem
        Datum des fertigen Stands (`refs.ready`), für das Band; mit
        `?stand=ready` den fertigen Stand selbst. Alle anderen bekommen ohnehin
        nur ihn (`sieve`) und erfahren nicht, dass es einen neueren gibt. */
-    const fertig = isReady(entity) ? undefined : (await fertigeStaende()).get(entity.id);
+    const fertig = isReady(entity) ? undefined : (await messe('a.fertig', () => fertigeStaende())).get(entity.id);
     let ready: { at: string; old: boolean } | undefined;
     let zeige = entity;
     if (fertig) {
@@ -3701,7 +3937,7 @@ export function buildApp({
     /* **Form und Stapel aus dem Inventarmodul** (T-394, E-165): gerechnet,
        nie gespeichert (D8); woher, sagt `refs.shape`. Nach dem Sieb, damit
        ein zurückgehaltener Gegenstand nichts verrät. */
-    const vorgabe = gesiebt ? await mitVorgabeform(gesiebt) : null;
+    const vorgabe = gesiebt ? await messe('a.form', () => mitVorgabeform(gesiebt)) : null;
     /* Ein Referenzgegenstand, den der Betrachter nicht sieht, wird nicht genannt — die Form gilt trotzdem. */
     if (vorgabe?.shape?.ref) {
       const r = stand.map.get(vorgabe.shape.ref);
@@ -3722,41 +3958,51 @@ export function buildApp({
     /* Die Namen, die der Artikel braucht, kommen mit (W7) — der Browser
        hält keinen Bestand mehr, aus dem er sie nachschlagen könnte. */
     /* „Im Buch lesen" (T-091): wohin die Quellenangabe führt, wenn seine Ebene Text hat. */
-    const reading = await leseZiel(einer);
-    const craft = await fertigungswert(request, einer, stand.map);
-    const shop = await ladenwaren(request, einer, stand.map);
+    const reading = await messe('a.lesen', () => leseZiel(einer));
+    const craft = await messe('a.craft', () => fertigungswert(request, einer, stand.map));
+    const shop = await messe('a.shop', () => ladenwaren(request, einer, stand.map));
     /* Die geltende Stufe und woher sie kommt (T-252), für das Kapitel
        „Admin" (T-277): sagt der Artikel keine, sagt es seine Gruppe. */
     const registry = await repo.getRegistry();
-    const audience = effectiveAudience(stand.map, einer, campaignVisibility(stand.map, registry, currentCampaign(stand.map, registry.settings ?? null)));
+    const audience = effectiveAudience(stand.map, einer, campaignVisibility(stand.map, registry, kontoKampagne(stand.map, registry.settings ?? null)));
     /* Was aus einer Ergänzung kommt (T-142): das Element Shape schreibt die Form dorthin. */
-    const supplied = await ergaenzungen(einer);
+    const supplied = await messe('a.ergaenzt', () => ergaenzungen(einer));
     /* An einer Begegnung (T-215): die Haltung der Beteiligten zur Gruppe,
        gesiebt wie jeder Artikel, und für die Leitung die schon
        freigegebenen Hinweise. */
-    const encounter = await begegnungsBezug(request, einer, stand.map, registry);
+    const encounter = await messe('a.begegnung', () => begegnungsBezug(request, einer, stand.map, registry));
+    /* Wem eine Kreatur (oder die Kreatur dieses Statblocks) folgt (T-497):
+       Stufe und Übungsbonus des Anführers, für den Bogen. */
+    const follower = await messe('a.gefolge', () => gefolgeVon(request, einer, stand.map));
+    /* Ausbau eines Gebäudes, an einer Karte die Abzeichen ihrer Marker (T-479). */
+    const development = await messe('a.ausbau', () => ausbauBezug({ repo, viewerOf, sieve }, request, einer, stand.map));
+    /* Der Abend einer Taverne (REQ-400): gerechnet beim Lesen, mit der Gasse ihrer Strasse. */
+    const tavern = await messe('a.taverne', () => tavernBezug({ repo, roh, sieve }, request, einer, stand.map));
     const refs = {
       audience,
       ...(Object.keys(supplied).length ? { supplied } : {}),
       ...(vorgabe?.shape ? { shape: vorgabe.shape } : {}),
-      ...(await bezuegeVon(request, einer)),
-      ...(await bilderVon(request, einer)),
+      ...(await messe('a.bezuege', () => bezuegeVon(request, einer))),
+      ...(await messe('a.bilder', () => bilderVon(request, einer))),
       ...(ready ? { ready } : {}),
       ...(vergleich ? { compare: true } : {}),
       ...(reading ? { reading } : {}),
       ...(craft ? { craft } : {}),
       ...(shop ? { shop } : {}),
       ...(encounter ? { encounter } : {}),
+      ...(follower ? { follower } : {}),
+      ...development,
+      ...tavern,
     };
     /* Ob „Adapt" angeboten wird (E-018, T-082) und in welche Ebenen
        (`adaptTo`, T-098): dieselbe Frage wie die Route, damit die Seite
        nichts anbietet, was der Server ablehnt. Wer den Artikel nicht
        schreibt, aber eine Zielebene hat, bekommt an „Edit" eine Fassung. */
-    const ziele = await anpassZiele(request, einer, stand.map);
+    const ziele = await messe('a.anpassen', () => anpassZiele(request, einer, stand.map));
     /* „Take into campaign" (E-026): wohin es gehängt werden kann. */
-    const nehmen = await uebernahmeZiele(request, einer, stand.map);
+    const nehmen = await messe('a.nehmen', () => uebernahmeZiele(request, einer, stand.map));
     const mitNehmen0 = nehmen.length ? { ...refs, takeInto: nehmen.map((x) => ({ id: x.id, name: entityName(x), type: primaryInterface(x) })) } : refs;
-    const freigabe = await freigabeAm(request, entity, stand.map, vergleich);
+    const freigabe = await messe('a.freigabe', () => freigabeAm(request, entity, stand.map, vergleich));
     const mitNehmen = freigabe ? { ...mitNehmen0, ...freigabe } : mitNehmen0;
     return {
       ...einer,
@@ -3764,6 +4010,29 @@ export function buildApp({
         ? { ...mitNehmen, adaptable: true, adaptTo: ziele.map((l) => ({ id: l.id, name: entityName(l) })) }
         : mitNehmen,
     };
+  }
+
+  /**
+   * **Gefolge** (T-497): folgt die Kreatur — oder die Kreatur, der dieser
+   * Statblock gehört — einer Figur (`follows`), kommen Stufe und
+   * Übungsbonus des Anführers mit. Der Anführer wird gesiebt wie jeder
+   * Artikel: wer ihn nicht sieht, bekommt seinen Namen nicht, die Zahl
+   * schon (sie steht ohnehin im Bogen). Ein Gang über den Bestand nur,
+   * wenn es die Kante gibt (`creatureStats` sucht den Statblock).
+   */
+  async function gefolgeVon(request: FastifyRequest, e: Entity, map: ReadonlyMap<string, Entity>): Promise<FollowerContext | null> {
+    const kreatur = primaryInterface(e) === 'Statblock'
+      ? map.get((e.relations ?? []).find((r) => r.type === 'belongsTo')?.to ?? '')
+      : e;
+    if (!followsEdge(kreatur)) return null;
+    const f = followerContextOf(kreatur, map, (leader) => creatureStats(leader, map).prof.value, entityName);
+    if (!f) return null;
+    const leader = f.leader ? map.get(f.leader) : undefined;
+    if (!leader || !(await sieve(request, [leader], map)).length) {
+      const { leader: _l, leaderName: _n, ...ohne } = f;
+      return ohne;
+    }
+    return f;
   }
 
   /** Was sich in die Geschichte holen lässt (E-026): ein Teil der Geschichte, kein Ganzes einer Runde. */
@@ -3788,18 +4057,24 @@ export function buildApp({
     const teil = kette.includes('BookPart');
     if (!(kette.includes('Story') || kette.includes(CHAPTER_TYPE) || teil) || OHNE_UEBERNAHME.has(primaryInterface(e))) return [];
     if ((e.relations ?? []).some((r) => r.type === OVERRIDES_RELATION)) return [];
-    const kampagne = currentCampaign(map, registry.settings ?? null);
+    const kampagne = kontoKampagne(map, registry.settings ?? null);
     if (!kampagne || !inStack(map, e, kampagne, registry)) return [];
     const ebene = await kampagnenEbene(map, kampagne);
     if (!ebene || layersOf(e).includes(ebene.id)) return [];
-    if (!user.isAdmin && !(await zielEbenen(user, map, kampagne)).some((l) => l.id === ebene.id)) return [];
+    if (!user.isAdmin && !(await jeAnfrage(`anpassZiele:${user.id}:${kampagne.id}`, async () =>
+      [await zielEbenen(user, map, kampagne), (await gewaehlteSchreibEbene(user, map, kampagne))?.id] as const,
+    ))[0].some((l) => l.id === ebene.id)) return [];
     /* Ein Teil darf auch in eine eigene Szene (E-028: „in eine Szene deiner Wahl"). */
     const zielArten = teil ? ['Arc', 'Scene'] : ['Arc'];
-    const arcs = [...map.values()]
-      .filter((x) => x.id !== e.id && layersOf(x).includes(ebene.id) && zielArten.some((a) => typeChain(registry, primaryInterface(x)).includes(a)))
-      .filter((x) => inStack(map, x, kampagne, registry))
-      .sort((a, b) => entityName(a).localeCompare(entityName(b), 'en'));
-    return [kampagne, ...arcs];
+    /* Die Arcs der Kampagnenebene hängen nicht am Artikel: je Anfrage einmal
+       über den Bestand (P2), nicht je Karte eines Boards. */
+    const alle = await jeAnfrage(`uebernahmeZiele:${kampagne.id}:${ebene.id}:${teil ? 'teil' : 'sprosse'}`, async () =>
+      [...map.values()]
+        .filter((x) => layersOf(x).includes(ebene.id) && zielArten.some((a) => typeChain(registry, primaryInterface(x)).includes(a)))
+        .filter((x) => inStack(map, x, kampagne, registry))
+        .sort((a, b) => entityName(a).localeCompare(entityName(b), 'en')),
+    );
+    return [kampagne, ...alle.filter((x) => x.id !== e.id)];
   }
 
   /**
@@ -3831,7 +4106,7 @@ export function buildApp({
         into: ziele.map((z) => ({ id: z.id, name: entityName(z), type: primaryInterface(z) })),
       });
     }
-    const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
     const ebene = (await kampagnenEbene(stand.map, kampagne))!;
     /* Ein Teil eines Buchs steht im Ziel an der nächsten Stelle (T-108). */
     const imFluss = [CHAPTER_TYPE, ...BOOK_PART_TYPES].includes(primaryInterface(original));
@@ -3932,7 +4207,7 @@ export function buildApp({
     if ((e.relations ?? []).some((r) => r.type === OVERRIDES_RELATION)) return [];
     if (OHNE_FASSUNG.has(primaryInterface(e))) return [];
     const registry = await repo.getRegistry();
-    const kampagne = currentCampaign(map, registry.settings ?? null);
+    const kampagne = kontoKampagne(map, registry.settings ?? null);
     if (!kampagne || !inStack(map, e, kampagne, registry)) return [];
     const ebenen = layersOf(e);
     /* Die Verwaltung schreibt ohnehin alles; eine Fassung legt sie in die
@@ -3942,16 +4217,22 @@ export function buildApp({
        alle am Tisch, eine Überschreibung darin änderte den Artikel für alle. */
     const spieler = spielerEbenen(await repo.layerGrants());
     /* Die Schreibebene steht vorn (T-161) — die Maske wählt die erste vor. */
+    /* Die Liste hängt am Konto, nicht am Artikel: je Anfrage einmal (P2). */
     const ziele = async () => {
-      const liste = (await zielEbenen(user, map, kampagne)).filter((l) => !ebenen.includes(l.id) && !spieler.has(l.id));
-      const w = (await gewaehlteSchreibEbene(user, map, kampagne))?.id;
-      return [...liste.filter((l) => l.id === w), ...liste.filter((l) => l.id !== w)];
+      const [alle, gewaehlt] = await jeAnfrage(`anpassZiele:${user.id}:${kampagne.id}`, async () =>
+        [await zielEbenen(user, map, kampagne), (await gewaehlteSchreibEbene(user, map, kampagne))?.id] as const,
+      );
+      const liste = alle.filter((l) => !ebenen.includes(l.id) && !spieler.has(l.id));
+      return [...liste.filter((l) => l.id === gewaehlt), ...liste.filter((l) => l.id !== gewaehlt)];
     };
     if (user.isAdmin) {
       if (!ebenen.length) return [];
       return ziele();
     }
-    if ((await ownedBy(user, map.values())).has(e.id)) return [];
+    /* Aus dem Auge des Betrachters (T-398, P4): je Stand und Konto einmal
+       gerechnet. Hier stand `ownedBy` über den ganzen Bestand — je Artikel,
+       und im Sammelabruf eines Boards neunundzwanzigmal (auf dev ~20 s). */
+    if ((await augeVon(user, map, registry)).own.has(e.id)) return [];
     return ziele();
   }
 
@@ -4019,6 +4300,11 @@ export function buildApp({
         if (!schema) continue;
         const karte: Record<string, unknown> = {};
         for (const [k, p] of Object.entries(schema.properties ?? {})) {
+          /* **Keine Stufe aus der Feldvorgabe** (REQ-405): `audience: public`
+             ausdrücklich geschrieben schlug jede Regel der Kampagne, jede
+             Vorgabe der Ebene und der Art — ein neuer Statblock war für alle
+             offen. Sagt der Artikel nichts, sagt es seine Gruppe. */
+          if (t === 'Visibility' && k === 'audience') continue;
           if (!p.derived && p.default !== undefined && !optionen.ohneVorgabe?.includes(`${t}.${k}`)) karte[k] = structuredClone(p.default);
         }
         if (Object.keys(karte).length || (schema.required ?? []).length) components[t] = karte;
@@ -4054,7 +4340,7 @@ export function buildApp({
          hat (T-098), legt dort an — die genannte, sonst die erste. */
       let spielerin = false;
       if (user && !user.isAdmin) {
-        const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+        const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
         /* Genannt oder gewählt werden darf auch eine Ebene ausserhalb des Stapels (T-418). */
         const ziele = (await schreibZiele(user, stand.map, kampagne)).map((x) => x.layer);
         const genannt = relations.filter((r) => r.type === 'inLayer').map((r) => r.to);
@@ -4064,9 +4350,15 @@ export function buildApp({
            in ein geteiltes Regelwerk. */
         /* Ohne genannte Ebene in die Schreibebene (T-161), wenn sie unter
            den Zielebenen steht. */
-        const wahl = (await schreibEbene(user, stand.map, kampagne)).layer;
+        const schreib = await schreibEbene(user, stand.map, kampagne);
+        const wahl = schreib.layer;
+        /* Ohne eigene Wahl dorthin, wo die Art hingehört (D106): eine
+           Sitzung in den Aufbau der Kampagne, ein Board in ihre Boards —
+           nur in eine Ebene, in der man ohnehin schreibt. */
+        const fuerArt = schreib.chosen ? null : layerForType(kette, ziele);
         let ziel =
           ziele.find((l) => genannt.includes(l.id)) ??
+          fuerArt ??
           ziele.find((l) => l.id === wahl?.id) ??
           (spielt ? null : ((await zielEbenen(user, stand.map, kampagne))[0] ?? null));
         /* Als Spielerin in die Vorgabe: die eigene Spielerebene, sonst die
@@ -4118,7 +4410,7 @@ export function buildApp({
            in der Testebene landen und mit „Empty this layer" wieder gehen;
            ohne Wahl in die Parkplatz-Ebene „Unassigned“ (E-182): jeder
            Artikel hat eine Ebene, und die Werkbank führt ihn als offen. */
-        const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+        const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
         const gewaehlt = await gewaehlteSchreibEbene(user, stand.map, kampagne);
         /* Ohne Wahl die Ebene der laufenden Kampagne — dort sucht man, was
            man eben angelegt hat; erst ohne Kampagne der Parkplatz. */
@@ -4179,7 +4471,7 @@ export function buildApp({
           const konto = await repo.getUser(user.id);
           if (konto && !konto.actorIds.includes(id)) {
             /* In der Kampagne, in der sie angelegt wird — der laufenden (T-412). */
-            await repo.putUser(figurDazu(konto, currentCampaign(stand.map, registry.settings ?? null)?.id ?? null, id));
+            await repo.putUser(figurDazu(konto, kontoKampagne(stand.map, registry.settings ?? null)?.id ?? null, id));
           }
         }
       }
@@ -4213,6 +4505,16 @@ export function buildApp({
       const user = await viewerOf(request);
       return !!user && (user.isAdmin || (await mayCreate(user)));
     },
+    /* Die Ebene beim Hochladen (Basil, 01.12.): dieselbe Liste wie beim
+       Anlegen mit genannter Ebene (`schreibZiele`, T-418). */
+    darfInEbene: async (request, layer) => {
+      const user = await viewerOf(request);
+      if (!user) return false;
+      const stand = await roh();
+      const kampagne = kontoKampagne(stand.map, (await repo.getRegistry()).settings ?? null);
+      if (user.isAdmin && !kampagne) return isLayer(stand.map.get(layer));
+      return (await schreibZiele(user, stand.map, kampagne)).some((z) => z.layer.id === layer);
+    },
   });
   /* Der Zugplan auf der Karte (T-198): planen, einreichen, bestätigen —
      gewürfelt wird beim Bestätigen, ins Log (T-172). */
@@ -4221,9 +4523,17 @@ export function buildApp({
   registerZugplan(app, { repo, feed: live, viewerOf, roh, sieve, geltend, schreibeGeprueft: (e) => schreibeGeprueft(e), insSpiel: insSpiel(spielDeps) });
   /* Türen am Tisch (T-118): öffnen, schliessen, verschliessen — und aufdecken, was dahinter liegt. */
   registerTueren(app, { repo, viewerOf, roh, sieve, geltend, schreibeGeprueft: (e) => schreibeGeprueft(e) });
+  /* Inspiration nach Arcadia (REQ-407): Punkte, Potenz, Sitzungsbeginn. */
+  registerInspiration(app, { repo, feed: live, viewerOf, roh, sieve, schreibeGeprueft: (e) => schreibeGeprueft(e) });
   /* Eine Begegnung beginnen (T-203): Initiative, vorplatzierte Tokens, die Sitzung führt sie. */
   /* Karten und Begegnungen im Spiel als Instanz (T-289): „In Play nehmen“ und „Played“. */
   registerSpielinstanz(app, spielDeps);
+  /* Ausbau eines Gebäudes (T-479): Vorschlag der Gruppe, Bestätigung und Ausbau durch die Leitung. */
+  registerAusbau(app, { repo, viewerOf, roh, sieve, schreibeGeprueft: (e) => schreibeGeprueft(e) });
+  /* Besitzübersicht einer Strasse (REQ-400): Gebäudezeilen und Karte, gesiebt. */
+  registerBesitz(app, { repo, feed: live, viewerOf, roh, sieve, schreibeGeprueft: (e) => schreibeGeprueft(e) });
+  /* Was Play zeigt: die Dashboards der aufgeschalteten Ebenen (D106). */
+  registerSpielschirm(app, { repo, viewerOf, roh, sieve, schreibeGeprueft: (e) => schreibeGeprueft(e) });
   /* Enhancements an einem Stück (T-300): +1, versilbert … */
   registerAufwertung(app, {
     repo,
@@ -4317,7 +4627,7 @@ export function buildApp({
           return { code: 403, body: { error: 'Only the administration keeps articles outside every layer. Choose one of your write layers.' } };
         }
         const map = new Map((await repo.listEntities()).map((e) => [e.id, e]));
-        const kampagne = currentCampaign(map, (await repo.getRegistry()).settings ?? null);
+        const kampagne = kontoKampagne(map, (await repo.getRegistry()).settings ?? null);
         const ziele = new Set((await schreibZiele(wer, map, kampagne)).map((x) => x.layer.id));
         const fremd = wechsel.added.filter((l) => !ziele.has(l));
         if (fremd.length) {
@@ -4408,7 +4718,7 @@ export function buildApp({
        Karte eine Begegnung, bewegen Spielende Tokens nur über den Zugplan. */
     if (vorherRoh && isMap(vorherRoh)) {
       const alleJetzt = await repo.listEntities();
-      const kampagneJetzt = currentCampaign(new Map(alleJetzt.map((e) => [e.id, e])), (await repo.getRegistry()).settings ?? null);
+      const kampagneJetzt = kontoKampagne(new Map(alleJetzt.map((e) => [e.id, e])), (await repo.getRegistry()).settings ?? null);
       const sperre = zugSperre(await viewerOf(request), alleJetzt, vorherRoh, entity, kampagneJetzt?.id ?? null);
       if (sperre) return { code: 423, body: { error: sperre } };
     }
@@ -4427,7 +4737,7 @@ export function buildApp({
       const neu = [...nachher].filter((z) => !vorher.has(z));
       if (neu.length || [...vorher].some((z) => !nachher.has(z))) {
         const wer = await viewerOf(request);
-        const kampagneJetzt = currentCampaign(bestand, (await repo.getRegistry()).settings ?? null);
+        const kampagneJetzt = kontoKampagne(bestand, (await repo.getRegistry()).settings ?? null);
         const darf = !!wer && (leitetTisch(wer, kampagneJetzt?.id ?? null) || enhancementsByOf(kampagneJetzt) === 'players');
         if (!darf) return { code: 403, body: { error: 'Enhancements hängt die Leitung an.' } };
         const ohne = { ...entity, relations: (entity.relations ?? []).filter((r) => !(r.type === ENCHANTED_RELATION && neu.includes(r.to))) };
@@ -4498,7 +4808,7 @@ export function buildApp({
        Kampf oder Karte und gilt `immediately`, bleibt liegen, was nicht
        verstaut ist. Nach dem Schreiben — die Sitzung steht dann schon. */
     if (vorherRoh && tableMovedOn(vorherRoh, entity) && typeChain(registry, primaryInterface(entity)).includes('Session')) {
-      const kampagne = currentCampaign(new Map((await repo.listEntities()).map((e) => [e.id, e])), registry.settings ?? null);
+      const kampagne = kontoKampagne(new Map((await repo.listEntities()).map((e) => [e.id, e])), registry.settings ?? null);
       if (kampagne && stowingRuleOf(kampagne) === 'immediately') {
         await liegenlassen({ repo, roh, schreibeGeprueft: (e, erwartet) => schreibeGeprueft(e, undefined, erwartet) }, entity.id, kampagne, 'movedOn');
         const frisch = await repo.getEntity(entity.id);
@@ -4615,7 +4925,12 @@ export function buildApp({
     erwartet: number | null,
   ): Promise<FastifyReply> {
     const stand = await roh();
-    const jetzt = stand.map.get(id) ?? (await repo.getEntity(id));
+    /* **Frisch aus dem Speicher** (REQ-192): der Bestand im Zwischenspeicher
+       kann einen Augenblick hinter dem Schreiben des anderen Geräts liegen —
+       dann nannte die Antwort die alte Revision, und die Maske führte gegen
+       einen Stand zusammen, der schon nicht mehr galt. Der Durchstich traf
+       das Rennen (zwei Geräte zugleich). */
+    const jetzt = (await repo.getEntity(id)) ?? stand.map.get(id);
     const [gesiebt] = jetzt ? await sieve(request, [jetzt], stand.map) : [];
     const current = gesiebt ? { ...gesiebt, refs: await bezuegeVon(request, gesiebt) } : null;
     return reply.code(409).send({
@@ -4810,7 +5125,7 @@ export function buildApp({
        ein Original, das schon eine Fassung ersetzt, steht im Stapel. */
     const gesehen = original ? (await sieve(request, [original], stand.map, undefined, 'versions')).length > 0 : false;
     if (!original || !gesehen) return reply.code(404).send({ error: 'Nicht gefunden' });
-    const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
     const ziele = await anpassZiele(request, original, stand.map);
     if (!kampagne || !ziele.length) {
       if (!user.isAdmin) return reply.code(403).send({ error: 'Dafür hast du keine Ebene, in der du schreibst.' });
@@ -4885,7 +5200,7 @@ export function buildApp({
       const original = stand.map.get(request.params.id);
       const gesehen = original ? (await sieve(request, [original], stand.map, undefined, 'versions')).length > 0 : false;
       if (!original || !gesehen || isLayer(original)) return reply.code(404).send({ error: 'Nicht gefunden' });
-      const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+      const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
       const ziele: { id: string; name: string }[] = (
         mode === 'version'
           ? await anpassZiele(request, original, stand.map)
@@ -5349,7 +5664,7 @@ export function buildApp({
       const alle = await repo.listEntities();
       const roh = new Map(alle.map((e) => [e.id, e]));
       const registry = await repo.getRegistry();
-      const kampagne = currentCampaign(roh, registry.settings ?? null);
+      const kampagne = kontoKampagne(roh, registry.settings ?? null);
       const ebene = user.isAdmin
         ? await gewaehlteSchreibEbene(user, roh, kampagne)
         : await vorgabeEbene(user, roh, kampagne);
@@ -5427,7 +5742,7 @@ export function buildApp({
         return reply.code(403).send({ error: 'Only the administration keeps articles outside every layer. Choose one of your write layers.' });
       }
       if (layer && !user.isAdmin) {
-        const kampagne = currentCampaign(roh, registry.settings ?? null);
+        const kampagne = kontoKampagne(roh, registry.settings ?? null);
         const ziele = new Set((await schreibZiele(user, roh, kampagne)).map((x) => x.layer.id));
         if (!ziele.has(layer)) {
           return reply.code(403).send({

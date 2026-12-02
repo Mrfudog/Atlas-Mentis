@@ -304,6 +304,19 @@ Für die Kopie nach aussen eignet sich eine Hetzner Storage Box
 Sie nimmt `backups/bilder/` mit; **ohne `--delete`**, sonst ginge ein Bild,
 das am Tisch gelöscht wurde, auch draussen.
 
+### Aufnahmen der Sitzungen
+
+Aufnahmen (REQ-196) liegen im selben Volume wie die Bilder, unter
+`daten/bilder/recordings/` (im Container `/data/assets/recordings`,
+`RECORDING_DIR` setzt einen anderen Ort): je Aufnahme ein Ordner
+`rec_<uuid>/` mit `manifest.json` (Sitzung, Kampagne, Abschnitte) und je
+Abschnitt `seg-<n>.webm` (Opus, 64 kbit/s — vier Stunden ≈ 115 MB). Der
+Server nimmt keine neue an, wenn weniger als 400 MB frei sind.
+
+`bilder-sichern.sh` nimmt sie mit nach `backups/bilder/recordings/`. Wer
+eine Aufnahme nach der Auswertung löscht, löscht sie dort von Hand mit —
+sie ist Ton vom Tisch und gehört nicht länger aufbewahrt als nötig.
+
 ### Bilder
 
 Hochgeladene Bilder (T-114) liegen als Dateien im Volume
@@ -818,6 +831,50 @@ ein Server ohne Konto liest ohne Anmeldung, solange sein Bestand leer ist
 die Schalter kennt (`--only-new`, `--replace-layer`, `--layers`, `--dry-run`);
 `import.sh` prüft das und verweigert sonst, statt einen Probelauf schreiben
 oder ein Ergänzen überschreiben zu lassen.
+
+### Nachtragen mit Prüfung (E-220)
+
+Kommen beim Ergänzen Artikel einer Art herein, die es in anderer Form
+schon gibt (eine umgebaute Art, ein älterer Lauf), wird **nicht direkt**
+eingelesen, sondern erst geprüft und zusammengeführt (E-220, D114). Der
+Weg, wie er am 02.12.2026 für Enhancements und Encounters auf dev lief:
+
+1. **Datei lokal erzeugen, mit den Quellen der Umgebung.** Welche das
+   sind, steht im letzten Lauf (`SOURCES` im Log, auf dev zurzeit
+   `WDH,PHB,MM,DMG,XGE,TCE,VGM,MTF,MPMM,FTD,SCAG,ERLW,GoS,WDMM,AAG,BMT,SCC,Screen,ScreenDungeonKit`).
+   `node packages/import-5etools/dist/cli.js <data> --sources … --types
+   Enhancement,Encounter --out <datei>` — ohne dieselben Quellen teilt
+   der Lauf anders und alles sieht neu aus.
+2. **Abgleichen über die API**, als Leitung mit `allLayers=1`
+   (`GET /api/list?type=…&allLayers=1`, Ziele über
+   `GET /api/entities/batch`, höchstens 100 Ids je Anfrage und nicht
+   parallel — acht gleichzeitige Einzelabfragen brachten dev auf 502).
+   Je Artikel: gleiche Peg-Id (steht schon), gleicher Name in gleicher
+   Ebene mit anderer Id (Doppel), Ziel jeder Kante vorhanden, Verweise
+   aus Kampagnenebenen.
+3. **Doppel zusammenführen statt anlegen:** fehlende Felder als
+   Massenänderung `set` mit `values` je Artikel und `ifEmpty: true`
+   (`POST /api/bulk`, erst `dryRun`) — mit Vorschau und Rückgängig in der
+   Werkbank. Was die Leitung am Bestand geändert hat, bleibt. Ohne
+   Verwaltungskonto (die Buchebenen schreibt nur sie) geht dasselbe als
+   Migration, die je Peg-Id nur leere Felder füllt (so 185 für die 87
+   Varianten von E-220). Rechnet der
+   Importer für eine umgebaute Art eine andere Peg-Id als die Migration
+   behielt, gehört das in `PEG_TYP` (`werkbank.ts`) — sonst kommt das
+   Doppel beim nächsten Lauf wieder.
+4. **Neues über die Pipeline** mit `mode` = `only-new`, denselben
+   `sources` und `types`: angelegt wird genau, was die Prüfung als neu
+   fand, mit den Peg-Ids des Importers. `import.sh` sichert vorher die
+   Datenbank; zurück geht es mit der Sicherung oder einer Massenänderung
+   `delete` über die neuen Ids. Eine eigene Prüf-Ebene (Marke
+   `dev-only`) nimmt nur auf, was die Verwaltung mit Peg-Id anlegt — die
+   Leitung legt über die API nur mit neuer Id an, und die verdoppelte
+   der nächste Lauf.
+5. **Nach prod** nicht mit einem zweiten Import, sondern mit der
+   Übernahme dev → prod ([Übernahme dev ↔ prod](#übernahme-dev--prod)):
+   die neuen Artikel und die zusammengeführten Felder kommen als
+   Änderungen von dev mit, mit Vorschau und Rückgängig je Übernahme.
+   Die Prüf-Ebene trägt `dev-only` und bleibt draussen.
 
 ### Von Hand (Notlösung)
 
@@ -1347,11 +1404,32 @@ angelegt hat, wer in welcher Ebene schreibt, Tokens (REQ-199). Gelöschtes
 wird nicht übertragen: was auf dev gelöscht ist, bleibt auf prod stehen
 und umgekehrt.
 
+**Nur dev** (Marke `dev-only`, REQ-155): ein Artikel mit dieser Marke
+oder in einer Ebene mit dieser Marke geht nie nach prod — nicht in der
+Auswahl, nicht als Abhängigkeit, und prod weist ihn ab (422), auch wenn
+eine andere Gegenstelle ihn schickt. So lebt die Testfigur, mit der die
+Leitung die Sicht der Spielenden prüft, in der Spielerebene des
+Testkontos, ohne je in die Produktion zu wandern. Zeigt einer Testfigur
+etwas über die **Gruppe**, nicht über die Figur: ein `revealedTo` auf
+sie bliebe in einem übernommenen Artikel als Verweis ins Leere stehen.
+
 **Abhängigkeiten** (Häkchen „with dependencies"): Statblock, Instanz,
 Inventar und Inhalt, Kapitelteile und die Vorlage ganz; Kantenziele und
 Verweise (auch Bilder) einen Schritt. Was dabei mitkommt, steht in der
 Vorschau und lässt sich abwählen; fehlt auf prod ein Kantenziel, lehnt die
 Prüfung ab und nennt es.
+
+### Ganze Ebenen mit dem Skript (T-477, E-219 a)
+
+`scripts/uebernahme-ebenen.mjs` fährt dieselbe Übernahme Ebene für Ebene
+(Probelauf ohne `--run`, Bericht mit `--out`). Ohne weitere Angabe schreibt
+es nur, was auf prod neu ist, und lässt eine Ebene mit Konflikten ganz
+stehen. Mit **`--konflikte dev`** nehmen Konfliktfelder den Stand von dev —
+**nur** in Artikeln, die ganz in 5e.tools-Ebenen liegen (E-219 a); was nur
+prod hat oder nur prod geändert hat, bleibt. Ein Konflikt ausserhalb von
+5e.tools hält die Ebene weiter an. Die Wahl steht in
+`scripts/uebernahme-wahl.mjs` und ist getestet
+(`apps/server/test/uebernahme-wahl.test.ts`).
 
 ### Überklonen (prod → dev, alles)
 

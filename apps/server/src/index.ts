@@ -28,6 +28,7 @@ const app = buildApp({
   env: config.env,
   assets,
   assetMaxBytes: config.assetMaxBytes,
+  recordingDir: config.recordingDir,
   /* Die Übernahme dev ↔ prod (T-130): Gegenstelle, Annahme, Sicherung. */
   transferPeer: gegenstelleAus(config.peerUrl ?? undefined, config.peerToken ?? undefined),
   transferAccept: config.transferAccept,

@@ -33,7 +33,7 @@ import { z } from 'zod';
 import type { Entity, Registry, Relation } from './types.js';
 import { BulkSelectSchema } from './bulk.js';
 import { stableJson } from './checks.js';
-import { articleId, entityName, nextId } from './entity.js';
+import { articleId, entityName, nextId, tagsOf } from './entity.js';
 import { LAYER_RELATION } from './visibility.js';
 import { INSTANCE_RELATION } from './instance.js';
 
@@ -352,6 +352,22 @@ export function withDependencies(all: ReadonlyMap<string, Entity>, ids: Iterable
     peg(e.components);
   }
   return [...raus];
+}
+
+/**
+ * **Nur auf dev** (REQ-155): die Marke an einem Artikel oder an seiner
+ * Ebene. Was sie trägt, geht nie nach prod — die Testfigur, mit der die
+ * Leitung die Sicht der Spielenden prüft, und alles in ihrer Ebene. Eine
+ * Auswahl nach Ebene oder Art nähme sie sonst mit, und `withDependencies`
+ * zöge sie über jeden Verweis herein.
+ */
+export const DEV_ONLY_TAG = 'dev-only';
+
+/** Trägt der Artikel oder eine seiner Ebenen die Marke `dev-only`? */
+export function isDevOnly(e: Entity | undefined, all: ReadonlyMap<string, Entity>): boolean {
+  if (!e) return false;
+  if (tagsOf(e).includes(DEV_ONLY_TAG)) return true;
+  return (e.relations ?? []).some((r) => r.type === LAYER_RELATION && tagsOf(all.get(r.to)).includes(DEV_ONLY_TAG));
 }
 
 /** Die Teile des Registers, die eine Übernahme kennt. */

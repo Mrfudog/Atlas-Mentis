@@ -1,7 +1,9 @@
 import { Component, computed, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { arrangeRecipes, hoursLabel, yieldDiffers, type FilterChip, type RecipeGroup, type RecipeSort } from '@nw/model';
 import type { HandwerkRezept, HandwerkUebersicht } from '../kern/api';
 import { KurzLink } from '../kern/kurzansicht';
+import { Filterleiste } from '../muster/filterleiste';
 
 /**
  * **Die Handwerksübersicht** (T-196): an einem Beruf seine Werkzeuge,
@@ -13,12 +15,24 @@ import { KurzLink } from '../kern/kurzansicht';
  */
 @Component({
   selector: 'nw-handwerksuebersicht',
-  imports: [RouterLink, KurzLink],
+  imports: [RouterLink, KurzLink, Filterleiste],
   template: `
     @let s = sicht();
     <section class="uebersicht" [attr.aria-label]="s.kind === 'trade' ? 'Trade overview' : 'Can craft'">
       @switch (s.kind) {
         @case ('trade') {
+          <!-- Wie der Beruf funktioniert (Handwerk 3b, Aufbau wie im KCC): Regel, Werkzeug, Proben, Dauer. -->
+          @if (s.guide; as gd) {
+            <section class="anleitung" aria-label="How this trade works">
+              <h3>How it works</h3>
+              <dl>
+                @if (gd.abilities.length) { <dt>Check</dt><dd>{{ gd.abilities.join(', ').toUpperCase() }} with the trade’s tool</dd> }
+                @if (gd.dc; as dc) { <dt>Difficulty</dt><dd>DC {{ dc.min === dc.max ? dc.min : dc.min + '–' + dc.max }}</dd> }
+                @if (gd.hours; as h) { <dt>Time</dt><dd>{{ dauer(h.min) }}{{ h.min === h.max ? '' : ' to ' + dauer(h.max) }} per recipe</dd> }
+              </dl>
+              @if (gd.rule; as rg) { <p><a [routerLink]="['/artikel', rg.id]" [nwQuick]="rg.id">Read the rules: {{ rg.name }}</a></p> }
+            </section>
+          }
           <h3>Recipes</h3>
           <p class="kopf">
             @if (s.trade.tools.length) {
@@ -67,8 +81,23 @@ import { KurzLink } from '../kern/kurzansicht';
               <option value="no">Not learned</option>
             </select>
           }
-          <small>{{ zahl() }} of {{ alleZeilen().length }}</small>
+          <!-- Sortieren und gruppieren (Handwerk 3): nach Effekt, Zutat, Schwierigkeit, Dauer. -->
+          <select [value]="sortierung()" (change)="sortierung.set($any($event.target).value)" aria-label="Sort recipes by">
+            <option value="name">Sort by name</option>
+            <option value="dc">Sort by difficulty (DC)</option>
+            <option value="duration">Sort by duration</option>
+            <option value="ingredients">Sort by number of ingredients</option>
+          </select>
+          <select [value]="gruppierung()" (change)="gruppierung.set($any($event.target).value)" aria-label="Group recipes by">
+            <option value="">No groups</option>
+            <option value="effect">Group by effect (result type)</option>
+            <option value="ingredient">Group by ingredient</option>
+            <option value="dc">Group by difficulty (DC)</option>
+            <option value="duration">Group by duration</option>
+          </select>
         </div>
+        <!-- Dieselbe Leiste wie jede Liste (REQ-404): Zahl, Chips, Reset. -->
+        <nw-filterleiste [anzahl]="zahl()" [einheit]="['recipe of ' + alleZeilen().length, 'recipes of ' + alleZeilen().length]" [chips]="chips()" beschriftung="Active recipe filters" (weg)="weg($event)" (zuruecksetzen)="zurueck()" />
       }
       @for (g of gruppen(); track g.key) {
         @if (g.tool; as w) {
@@ -77,18 +106,26 @@ import { KurzLink } from '../kern/kurzansicht';
             @for (b of g.trades; track b.id) { <small> · <a [routerLink]="['/artikel', b.id]">{{ b.name }}</a></small> }
           </h4>
         }
+        @for (u of geordnet(g.recipes); track u.key) {
+        @if (u.label) { <h5 class="untergruppe">{{ u.label }} <small>{{ u.rows.length }}</small></h5> }
         <ul class="rezepte">
-          @for (r of gefiltert(g.recipes); track r.id) {
+          @for (r of u.rows; track r.id) {
             <li [class.ungelernt]="r.learned === false">
               <span class="name">
                 <a [routerLink]="['/artikel', r.id]" [nwQuick]="r.id">{{ r.name }}</a>
+                @if (r.stage) { <small class="marke">building stage</small> }
                 @if (r.learned === true) { <small class="marke">learned</small> }
                 @if (r.learned === false) { <small class="marke">not learned</small> }
               </span>
+              <!-- Das Ergebnis nur, wenn es anders heisst als das Rezept (Handwerk 3); die Seltenheit immer. -->
               @if (r.yields; as y) {
-                <span class="ertrag">→ <a [routerLink]="['/artikel', y.id]" [nwQuick]="y.id">{{ y.name }}</a>@if (y.rarity) { <small> {{ y.rarity }}</small> }</span>
+                @if (anders(r)) {
+                  <span class="ertrag">→ <a [routerLink]="['/artikel', y.id]" [nwQuick]="y.id">{{ y.name }}</a>@if (y.rarity) { <small> {{ y.rarity }}</small> }</span>
+                } @else if (y.rarity) {
+                  <small class="ertrag">{{ y.rarity }}</small>
+                }
               }
-              <span class="probe">{{ probe(r) }}</span>
+              <span class="probe">{{ probe(r) }}@if (r.gold !== undefined) { {{ probe(r) ? ' · ' : '' }}{{ r.gold }} gp }</span>
               @if (s.kind !== 'trade' && r.trade) {
                 <span class="beruf">@if (r.tradeId) { <a [routerLink]="['/artikel', r.tradeId]">{{ r.trade }}</a> } @else { {{ r.trade }} }</span>
               }
@@ -100,10 +137,11 @@ import { KurzLink } from '../kern/kurzansicht';
                 </span>
               }
             </li>
-          } @empty {
-            <li class="hinweis">{{ g.recipes.length ? 'No recipe matches the filter.' : leer() }}</li>
           }
         </ul>
+        } @empty {
+          <p class="hinweis">{{ g.recipes.length ? 'No recipe matches the filter.' : leer() }}</p>
+        }
       }
       @if (s.kind === 'trade' && s.materials.length) {
         <h3>Materials</h3>
@@ -120,6 +158,11 @@ import { KurzLink } from '../kern/kurzansicht';
     .uebersicht { margin: 1rem 0; }
     h3, h4 { margin: .8rem 0 .4rem; }
     h4 small { font-weight: normal; }
+    .untergruppe { margin: .9rem 0 .2rem; font-size: 1em; color: var(--heading); }
+    .anleitung dl { display: grid; grid-template-columns: max-content 1fr; gap: .15rem .8rem; margin: .3rem 0; }
+    .anleitung dt { font-weight: 600; }
+    .anleitung dd { margin: 0; }
+    .untergruppe small { font-weight: normal; }
     .hinweis, small { color: var(--dim); }
     .kopf { margin: .2rem 0 .6rem; }
     .filter { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; margin: .4rem 0; }
@@ -145,6 +188,40 @@ export class Handwerksuebersicht {
   protected readonly suche = signal('');
   protected readonly seltenheit = signal('');
   protected readonly gelernt = signal('');
+  protected readonly sortierung = signal<RecipeSort>('name');
+  protected readonly gruppierung = signal<RecipeGroup>('');
+
+  /** Die Zeilen einer Liste gefiltert, sortiert und in Gruppen (`arrangeRecipes`); leer heisst keine Gruppe. */
+  protected geordnet(zeilen: HandwerkRezept[]) {
+    const g = this.gefiltert(zeilen);
+    return g.length ? arrangeRecipes(g, this.sortierung(), this.gruppierung()) : [];
+  }
+
+  protected dauer(h: number): string {
+    return hoursLabel(h);
+  }
+
+  protected anders(r: HandwerkRezept): boolean {
+    return yieldDiffers(r.name, r.yields?.name);
+  }
+
+  protected readonly chips = computed((): FilterChip[] => {
+    const raus: FilterChip[] = [];
+    if (this.suche().trim()) raus.push({ ref: 'q', text: `“${this.suche().trim()}”` });
+    if (this.seltenheit()) raus.push({ ref: 'rarity', text: `Rarity: ${this.seltenheit()}` });
+    if (this.gelernt()) raus.push({ ref: 'learned', text: this.gelernt() === 'yes' ? 'Learned' : 'Not learned' });
+    return raus;
+  });
+  protected weg(ref: string): void {
+    if (ref === 'q') this.suche.set('');
+    if (ref === 'rarity') this.seltenheit.set('');
+    if (ref === 'learned') this.gelernt.set('');
+  }
+  protected zurueck(): void {
+    this.suche.set('');
+    this.seltenheit.set('');
+    this.gelernt.set('');
+  }
 
   /** Alle Zeilen, über die gefiltert wird — an der Figur über alle Werkzeuge. */
   protected readonly alleZeilen = computed((): HandwerkRezept[] => {

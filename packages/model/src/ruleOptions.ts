@@ -38,6 +38,7 @@ import { mapLinkDefaultsOf } from './maplinks.js';
 import { substitutionsOf, substitutionText } from './substitutes.js';
 import { entityName } from './entity.js';
 import { playerStartOf } from './campaignboard.js';
+import { inspirationRulesOf } from './inspiration.js';
 import type { Entity, EntityId } from './types.js';
 
 export type RuleSortKey = 'inventory' | 'items' | 'crafting' | 'abilities' | 'equipment' | 'character' | 'travel' | 'units' | 'map' | 'combat' | 'table';
@@ -157,6 +158,50 @@ export const RULE_OPTIONS: readonly RuleOptionDef[] = [
     ],
   },
   {
+    /* **Inspiration nach Arcadia** (REQ-407): gilt nur mit der Mechanik
+       im Regelsystem „Inspiration"; die beiden Felder sagen, was der
+       Sitzungsbeginn tut und ob die Legendäre Aktion frei ist. */
+    key: 'inspirationStart',
+    glossary: 'Inspiration',
+    sort: 'character',
+    label: 'Inspiration at session start',
+    does: 'With the rule system Inspiration (Arcadia): what starting a session does with each character’s inspiration points. Potency is always reset to one.',
+    source: { field: 'inspirationStart' },
+    variants: [
+      { key: 'reset', label: 'Start with one', does: 'Every character starts the session with one inspiration point and one potency.' },
+      { key: 'carry', label: 'Add one', does: 'Every character gains one inspiration point, up to their proficiency bonus, and one potency.' },
+    ],
+  },
+  {
+    key: 'inspirationAuto',
+    sort: 'character',
+    label: 'Inspiration session start',
+    does: 'With the rule system Inspiration (Arcadia): whether the session start happens by itself or only when the GM presses Start session.',
+    source: { field: 'inspirationAuto' },
+    variants: [
+      { key: 'manual', label: 'By hand', does: 'The GM presses Start session in Play › Inspiration or on the inspiration widget of a board.' },
+      { key: 'session', label: 'When a session runs', does: 'Once a session of this campaign is running at the table — a map, scene or fight set — every character gets their point and potency, once per session.' },
+    ],
+  },
+  {
+    key: 'inspirationMax',
+    sort: 'character',
+    label: 'Inspiration maximum',
+    does: 'With the rule system Inspiration (Arcadia): the most inspiration points a character may hold. Empty: their proficiency bonus; 0: no maximum.',
+    source: { field: 'inspirationMax' },
+  },
+  {
+    key: 'inspirationLegendary',
+    sort: 'character',
+    label: 'Legendary action',
+    does: 'With the rule system Inspiration (Arcadia): whether a character may spend inspiration and a reaction for an extra action at the end of a turn, once per long rest.',
+    source: { field: 'inspirationLegendary' },
+    variants: [
+      { key: 'off', label: 'Locked', does: 'The legendary action is not offered in this game.' },
+      { key: 'on', label: 'Unlocked', does: 'Characters may take the legendary action, once per long rest.' },
+    ],
+  },
+  {
     key: 'languages',
     sort: 'character',
     label: 'Languages in play',
@@ -195,8 +240,8 @@ export const RULE_OPTIONS: readonly RuleOptionDef[] = [
     rules: ['Carrying Capacity'],
     variants: [
       { key: 'anytime', label: 'Any time', does: 'Loot and purchases wait until someone stows them.' },
-      { key: 'bySessionEnd', label: 'By the end of the session', does: 'Whatever is still unstowed when the session ends is left behind.' },
-      { key: 'immediately', label: 'Immediately', does: 'Whatever is unstowed when the scene, fight or map changes is left behind.' },
+      { key: 'bySessionEnd', label: 'By the end of the session', does: 'Whatever is still unstowed when the session ends goes into the party inventory, still not stowed — or is left behind, if the Grid mechanic says floor.' },
+      { key: 'immediately', label: 'Immediately', does: 'Whatever is unstowed when the scene, fight or map changes goes into the party inventory, still not stowed — or is left behind, if the Grid mechanic says floor.' },
     ],
   },
   {
@@ -204,8 +249,8 @@ export const RULE_OPTIONS: readonly RuleOptionDef[] = [
     glossary: 'Carrying capacity',
     sort: 'inventory',
     label: "Basil's sheet: grid, zones and body slots",
-    does: 'The carry blocks — grids with zones for a size, a strength or any other statblock field, joined into one grid —, the draw time per body slot, what dropping and stowing cost, and the container templates.',
-    source: { settings: ['carrySheet', 'carrySquares', 'carryZones', 'slotDraw', 'handActions', 'attunementLimit', 'inventoryCols', 'inventoryRows', 'container:*'] },
+    does: 'The carry blocks — grids with zones for a size, a strength or any other statblock field, joined into one grid —, the draw time per body slot, how many places a slot group has (slotLimits, e.g. neck:1 for one necklace), what dropping and stowing cost, and the container templates.',
+    source: { settings: ['carrySheet', 'carrySquares', 'carryZones', 'slotDraw', 'slotLimits', 'handActions', 'attunementLimit', 'inventoryCols', 'inventoryRows', 'container:*'] },
     rules: ['Grid Inventory'],
     when: { field: 'inventory', is: ['grid'] },
   },
@@ -616,6 +661,20 @@ export const RULE_OPTIONS: readonly RuleOptionDef[] = [
     when: { field: 'combat', is: ['on'] },
   },
   {
+    /* Overkill (T-497, Flee, Mortals!), gelesen über `initiativeRulesOf`. */
+    key: 'overkill',
+    sort: 'combat',
+    label: 'Overkill',
+    does: 'What happens to damage beyond what a minion had left. Minions are marked on their statblock and drop to 0 hit points from any damage the GM enters.',
+    source: { field: 'overkill' },
+    glossary: 'Overkill',
+    variants: [
+      { key: 'off', label: 'Off', does: 'Damage beyond a minion’s hit points is lost.' },
+      { key: 'on', label: 'On', does: 'The tracker names the damage left over, for the GM to deal to another minion within reach of the attack.' },
+    ],
+    when: { field: 'combat', is: ['on'] },
+  },
+  {
     key: 'initColumns',
     sort: 'combat',
     label: 'Tracker columns',
@@ -851,9 +910,14 @@ export interface RuleOptionsContext {
 /** Was ein Attributsverfahren tut, in einem Satz. */
 export function abilityMethodText(m: AbilityMethod): string {
   const wem = m.scope === 'party' ? ' once for the whole party' : '';
-  if (m.method === 'array') return `Assign the fixed scores ${(m.scores ?? []).join(', ')}${wem}.`;
-  if (m.method === 'pointBuy') return `Buy scores with ${m.budget ?? 0} points${wem}.`;
-  return `Roll ${m.count}× ${m.dice ?? '4d6kh3'}${wem}.`;
+  /* Gruppenpool (T-491): festgelegt oder gewürfelt, dazu die Zuschläge je Figur. */
+  const zu = Object.entries(m.adjustments ?? {}).map(([n, z]) => `${n} ${z > 0 ? '+' : ''}${z}`);
+  const zuschlag = zu.length ? ` Adjustments per character: ${zu.join(', ')}.` : '';
+  if (m.method === 'array') return `Assign the fixed scores ${(m.scores ?? []).join(', ')}${wem}.${zuschlag}`;
+  if (m.method === 'pointBuy') return `Buy scores with ${m.budget ?? 0} points${wem}.${zuschlag}`;
+  if (m.scores?.length) return `Everyone assigns the scores ${m.scores.join(', ')}, rolled at the table${wem}.${zuschlag}`;
+  if (m.scope === 'party') return `Roll ${m.count}× ${m.dice ?? '4d6kh3'} once for the whole party; every character assigns the same scores.${zuschlag}`;
+  return `Roll ${m.count}× ${m.dice ?? '4d6kh3'}${wem}.${zuschlag}`;
 }
 
 /** Was ein Ausrüstungsverfahren tut, in einem Satz. */
@@ -939,6 +1003,16 @@ function feldwert(campaign: Entity | null | undefined, feld: string): unknown {
       return initiativeRulesOf(campaign).quickActions;
     case 'playerStart':
       return playerStartOf(campaign);
+    case 'inspirationStart':
+      return inspirationRulesOf(campaign).start;
+    case 'inspirationLegendary':
+      return inspirationRulesOf(campaign).legendaryAction ? 'on' : 'off';
+    case 'inspirationAuto':
+      return inspirationRulesOf(campaign).auto ? 'session' : 'manual';
+    case 'inspirationMax': {
+      const m = inspirationRulesOf(campaign).max;
+      return m === null ? 'proficiency bonus' : m === 0 ? 'no maximum' : String(m);
+    }
     default: {
       const roh = campaign?.components?.['Campaign']?.[feld];
       /* Die übrigen Vorgaben stehen am Register (`CampaignInfo`): Talente ja, Würfe für den Tisch. */

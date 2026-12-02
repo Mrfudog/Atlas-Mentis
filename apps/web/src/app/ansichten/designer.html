@@ -322,14 +322,24 @@
               <p class="sub">Empty: every type. A type takes its subtypes.</p>
               <div class="lbl">Shows as</div>
               <div class="chips">
-                @for (o of ['tiles', 'list', 'table']; track o) {
+                @for (o of ['tiles', 'list', 'table', 'expand', 'board', 'flow']; track o) {
                   <button type="button" class="chipb" [disabled]="!darf()" [attr.aria-pressed]="(el.show ?? 'tiles') === o" (click)="setze({ show: o === 'tiles' ? null : o })">{{ o }}</button>
                 }
               </div>
+              @if (el.show === 'expand') {
+                <p class="sub">Expand: one row per article; opening it shows the article itself, like a chapter in the book. Loaded only when opened.</p>
+                <label class="haken"><input type="checkbox" [checked]="!!el.open" [disabled]="!darf()" (change)="setze({ open: $any($event.target).checked || null })" /> open at first</label>
+              }
+              @if (el.show === 'board') {
+                <p class="sub">Board: each board itself, for reading with the hand; Edit opens every tool in place.</p>
+              }
+              @if (el.show === 'flow') {
+                <p class="sub">Flow: rows in the order on the edge (order by rank), with each article's notes; whoever writes both ends drags them, types a group and ticks optional.</p>
+              }
               <label class="f">
                 <span class="lbl">Each in the view</span>
                 <select [disabled]="!darf()" (change)="setze({ view: optionWert($event) || null })" aria-label="Each in the view">
-                  <option value="" [selected]="!el.view">{{ (el.show ?? 'tiles') === 'tiles' ? 'quick (tiles)' : 'overview (' + el.show + ')' }}</option>
+                  <option value="" [selected]="!el.view">{{ (el.show ?? 'tiles') === 'tiles' ? 'quick (tiles)' : el.show === 'expand' ? 'full (expand)' : 'overview (' + el.show + ')' }}</option>
                   @for (g of ansichtsGruppen(); track g) {
                     <option [value]="g" [selected]="el.view === g">{{ g }}</option>
                   }
@@ -346,8 +356,9 @@
                 </datalist>
               </label>
               <label class="haken"><input type="checkbox" [checked]="!!el.sort?.desc" [disabled]="!darf()" (change)="setzeSortierung(el.sort?.by ?? 'Time.sort', $any($event.target).checked)" /> descending</label>
-              <p class="sub">Time.sort, then number; or name, id, or a field like Scene.difficulty. Without a value it stands last.</p>
+              <p class="sub">Time.sort, then number; or name, id, rank (the order on the edge), or a field like Scene.difficulty. Without a value it stands last.</p>
               <label class="haken"><input type="checkbox" [checked]="el.groupBy === 'type'" [disabled]="!darf()" (change)="setze({ groupBy: $any($event.target).checked ? 'type' : null })" /> group by type</label>
+              <label class="haken"><input type="checkbox" [checked]="el.groupBy === 'group'" [disabled]="!darf()" (change)="setze({ groupBy: $any($event.target).checked ? 'group' : null })" /> group by the group on the edge</label>
               @if (el.show === 'table') {
                 <p class="sub">Columns: the values you add below{{ el.source !== 'filter' && kantenProps().length ? ', and the edge’s own values:' : '.' }}</p>
               }

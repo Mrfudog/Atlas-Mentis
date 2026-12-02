@@ -25,6 +25,9 @@ import {
   CAMPAIGN_TYPE,
   CAMPAIGN_SETTING,
   LAYER_COMPONENT,
+  LAYER_OF_RELATION,
+  CAMPAIGN_PART_LAYERS,
+  partLayerId,
   LAYER_RELATION,
   activeStack,
   campaignsActivating,
@@ -36,11 +39,12 @@ import {
   publisherInfo,
   offLayers,
   resolvedStack,
+  viewedCampaign,
+  isDefaultView,
   withOff,
   groupSwitched,
   GROUP_RELATION,
   campaignsOf,
-  currentCampaign,
   playStack,
   filterOf,
   withFilter,
@@ -77,12 +81,15 @@ import {
   withPreference,
 } from '@nw/model';
 import type { Repository, StoredUser } from './repo.js';
+import { aufFrischemStand } from './kampagnenrevision.js';
 import { sorgeSpielerEbene } from './spielerebene.js';
 import { figurenIn, mitFiguren } from './figurenzuteilung.js';
 import { foldName, hashToken, mayViewAs, newInviteCode, type Invite, type User } from './auth.js';
 import { inDieGruppe, neueGruppe } from './gruppe.js';
 import { BOARD_EVENT } from './kampagnenboard.js';
 import { eigeneEbenen } from './ebenenrechte.js';
+import { kontoKampagne } from './kampagne.js';
+import { darfWaehlen } from './kampagnenwahl.js';
 
 /**
  * **Eine Auswahl aus dem Körper lesen** (T-105, T-187): `{ areas?, types? }`,
@@ -240,8 +247,13 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
     const user = await viewerOf(request);
     if (!user) return nein(reply, 401, 'Nicht angemeldet.');
     const da = await kampagnen();
-    const laufend = currentCampaign(da, (await repo.getRegistry()).settings ?? null);
+    const settings = (await repo.getRegistry()).settings ?? null;
+    /* Die Kampagne dieses Kontos (T-496, REQ-395), nicht die der Installation. */
+    const laufend = kontoKampagne(da, settings, user.campaign ?? null);
+    const vorgabe = kontoKampagne(da, settings, null);
     const alleJetzt = laufend ? await bestandAls(await repo.version()) : new Map<string, Entity>();
+    /* Gezählt in der Sicht des Kontos (REQ-396): die Kopfleiste sagt, was hier steht. */
+    const gelesen = viewedCampaign(laufend, user.stackView);
     const ids = new Set<string>(user.isAdmin ? da.keys() : []);
     for (const [c, r] of Object.entries(user.roles ?? {})) if (r === 'gm' || r === 'co-gm') ids.add(c);
     return {
@@ -261,6 +273,14 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
          Verwaltung (`mayWrite`). */
       canCreate: user.isAdmin,
       isAdmin: user.isAdmin,
+      /* **Zur Wahl** (T-496, REQ-395): jede Kampagne, in der dieses Konto
+         eine Rolle hat, für die Verwaltung jede. `default` ist die Vorgabe
+         der Installation, `chosen`, ob das Konto selbst gewählt hat. */
+      choices: [...da.values()]
+        .filter((c) => darfWaehlen(user, c.id))
+        .map((c) => ({ id: c.id, name: entityName(c), role: user.roles?.[c.id] ?? null }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'de')),
+      default: vorgabe?.id ?? null,
       /* **Die laufende Kampagne** (T-143) — sie steht in der Kopfleiste,
          für jeden am Tisch. Ihr Name ist kein Geheimnis: ihr Inhalt ist,
          was jeder ohnehin sieht. `role` sagt, was man an ihr ist. */
@@ -271,7 +291,9 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
             role: user.roles?.[laufend.id] ?? null,
             may: rechtAn(user, laufend.id),
             /* Wie viele Ebenen Inhalt bringen — Gruppen aufgelöst, ohne sie selbst. */
-            layers: resolvedStack(alleJetzt, laufend).filter((l) => !isGroupLayer(l)).length,
+            layers: resolvedStack(alleJetzt, gelesen).filter((l) => !isGroupLayer(l)).length,
+            /* Die eigene Sicht (REQ-396): `campaign` ganz, `narrowed` enger, `mine` eigene Ebenen. */
+            view: !user.stackView || isDefaultView(user.stackView) ? 'campaign' : user.stackView.mode === 'mine' ? 'mine' : 'narrowed',
             /* Wie viele Vergleichsebenen dieser Betrachter sieht (T-213) —
                ohne eine gibt es den Schalter „Show comparison" nicht. */
             compare: siehtVergleich(user, laufend) ? compareLayers(alleJetzt, laufend).length : 0,
@@ -285,14 +307,14 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
   });
 
   /**
-   * **Die laufende Kampagne wechseln** (T-143) — die Einstellung
-   * `campaign` im Register. Sie gilt für die ganze Installation (offen in
-   * CLAUDE.md: „die laufende Kampagne ist eine globale Einstellung"), also
-   * wechselt sie nur die Verwaltung; der Kampagnenmanager (T-141) übernimmt.
+   * **Die Vorgabe der Installation setzen** (T-143, seit T-496 nur noch
+   * Vorgabe) — die Einstellung `campaign` im Register. Sie gilt für jedes
+   * Konto, das selbst keine Kampagne gewählt hat (`PUT /api/me/campaign`),
+   * also setzt sie nur die Verwaltung.
    */
   app.put<{ Body: { id?: unknown } }>('/api/campaigns/current', async (request, reply) => {
     const user = await viewerOf(request);
-    if (!user?.isAdmin) return nein(reply, 403, 'Die laufende Kampagne wechselt die Verwaltung; sie gilt für alle.');
+    if (!user?.isAdmin) return nein(reply, 403, 'Only the administration sets the default campaign. Choose your own with PUT /api/me/campaign.');
     const id = request.body?.id;
     if (typeof id !== 'string' || !(await kampagnen()).has(id)) return nein(reply, 400, 'Diese Kampagne gibt es nicht als Artikel.');
     const registry = await repo.getRegistry();
@@ -346,6 +368,28 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
         { id: `${id}~inLayer-1`, type: 'inLayer', to: ebeneId, props: {} },
       ],
     };
+    /* **Und ihre Teilebenen** (D106): Aufbau und Boards, je eine Ebene
+       mit `layerOf` auf die Kampagne, aufgeschaltet dicht unter ihrer
+       Ebene. Was sie in Play bringen und welche Arten dort angelegt
+       werden, steht an ihnen (`Layer.play`, `Layer.takes`). */
+    const teile: Entity[] = [];
+    for (const t of CAMPAIGN_PART_LAYERS) {
+      const tid = partLayerId(id, t.part);
+      const tname = `${name} · ${t.label}`;
+      teile.push({
+        id: tid,
+        interfaces: [LAYER_COMPONENT],
+        name: tname,
+        components: {
+          Identity: { name: tname, id: nextId([...alle, ebene, ...teile], LAYER_COMPONENT), aliases: [] },
+          Status: { status: 'ready' },
+          Description: { description: t.text },
+          Layer: { kind: 'campaign', order: 100 - t.below, play: [...t.play], takes: [...t.takes] },
+        },
+        relations: [{ id: `${tid}~layerOf-${id}`, type: LAYER_OF_RELATION, to: id, props: {} }],
+      });
+      entity.relations!.push({ id: `${id}~activates-${tid}`, type: 'activates', to: tid, props: { order: 100 - t.below } });
+    }
     const gruppe = neueGruppe(alle, entity, ebeneId);
     /* **Und ihr Board** (T-342): der Startpunkt für Spielende, aus der
        Vorlage im Modell; bestehende bekommen es beim ersten Öffnen. */
@@ -354,17 +398,20 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
     const known = new Map([
       ...alle.map((e) => [e.id, e.interfaces?.[0] ?? ''] as const),
       [ebeneId, LAYER_COMPONENT] as const,
+      ...teile.map((t) => [t.id, LAYER_COMPONENT] as const),
       [id, CAMPAIGN_TYPE] as const,
       [board.id, BOARD_TYPE] as const,
     ]);
     const issues = [
       ...validateEntity(registry, ebene, {}),
+      ...teile.flatMap((t) => validateEntity(registry, t, { knownTypes: known })),
       ...validateEntity(registry, entity, { knownTypes: known }),
       ...validateEntity(registry, gruppe, { knownTypes: known }),
       ...validateEntity(registry, board, { knownTypes: known }),
     ];
     if (issues.length) return reply.code(422).send({ error: 'Validierung fehlgeschlagen', issues });
     await repo.putEntity(ebene);
+    for (const t of teile) await repo.putEntity(t);
     await repo.putEntity(entity);
     await repo.putEntity(gruppe);
     await repo.putEntity(board);
@@ -552,7 +599,8 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
       }))
       .sort((a, b) => a.name.localeCompare(b.name, 'de'));
     return {
-      campaign: { id: c, name: entityName(kampagne) },
+      /* T-449: gegen diesen Stand rechnet die Oberfläche (`If-Match`). */
+      campaign: { id: c, name: entityName(kampagne), revision: kampagne.revision ?? null },
       may: recht,
       layers: [...an, ...aus],
       extra,
@@ -586,35 +634,38 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
     const recht = rechtAn(user, c);
     if (!user || !recht) return nein(reply, 403, 'Nicht für dich.');
     if (recht !== 'manage') return nein(reply, 403, 'Die Ebenen schaltet die Leitung auf; ein Mitleiter sieht sie nur.');
-    const alle = new Map((await repo.listEntities()).map((e) => [e.id, e]));
-    const kampagne = alle.get(c);
-    if (!kampagne || (kampagne.interfaces ?? [])[0] !== CAMPAIGN_TYPE) {
-      return nein(reply, 404, 'Diese Kampagne gibt es nicht als Artikel.');
-    }
-    const roh = neu(alle, kampagne);
-    if (typeof roh === 'string') return nein(reply, 400, roh);
-    const ids = Array.isArray(roh) ? roh : roh.layers;
-    const abgeschaltet = Array.isArray(roh) ? abgeschaltetVorgabe : roh.off;
-    const vorher = new Set(activeStack(alle, kampagne).map((x) => x.layer.id));
-    const mitglieder = groupMembers(alle);
-    const aktiv = activatingIndex(alle);
-    for (const id of ids) {
-      if (!isLayer(alle.get(id))) return nein(reply, 400, `Keine Ebene: ${id}`);
-      if (!vorher.has(id) && !mayActivate(user, alle, id, c, mitglieder, aktiv)) {
-        return nein(reply, 403, `„${entityName(alle.get(id))}" gehört einer anderen Kampagne; aufschalten kann sie die Verwaltung.`);
+    /* T-449: gegen die gelesene Revision, bei Konflikt einmal neu. */
+    return aufFrischemStand(request, async (gegen) => {
+      const alle = new Map((await repo.listEntities()).map((e) => [e.id, e]));
+      const kampagne = alle.get(c);
+      if (!kampagne || (kampagne.interfaces ?? [])[0] !== CAMPAIGN_TYPE) {
+        return nein(reply, 404, 'Diese Kampagne gibt es nicht als Artikel.');
       }
-    }
-    /* Abschalten (T-088) darf die Leitung jede Ebene: aus nimmt nur weg. */
-    for (const id of abgeschaltet ?? []) {
-      if (!isLayer(alle.get(id))) return nein(reply, 400, `Keine Ebene: ${id}`);
-    }
-    let geschrieben = withStack(kampagne, ids);
-    if (abgeschaltet) geschrieben = withOff(geschrieben, abgeschaltet);
-    const issues = validateEntity(await repo.getRegistry(), geschrieben, {});
-    if (issues.length) return reply.code(422).send({ error: 'Validierung fehlgeschlagen', issues });
-    await repo.putEntity(geschrieben);
-    await repo.appendEvent('campaign.layers', c, { layers: ids, ...(abgeschaltet ? { off: abgeschaltet } : {}), by: user.id });
-    return { ok: true, layers: ids, ...(abgeschaltet ? { off: [...offLayers(geschrieben)] } : {}), state: await ebenenSicht(user, c, recht) };
+      const roh = neu(alle, kampagne);
+      if (typeof roh === 'string') return nein(reply, 400, roh);
+      const ids = Array.isArray(roh) ? roh : roh.layers;
+      const abgeschaltet = Array.isArray(roh) ? abgeschaltetVorgabe : roh.off;
+      const vorher = new Set(activeStack(alle, kampagne).map((x) => x.layer.id));
+      const mitglieder = groupMembers(alle);
+      const aktiv = activatingIndex(alle);
+      for (const id of ids) {
+        if (!isLayer(alle.get(id))) return nein(reply, 400, `Keine Ebene: ${id}`);
+        if (!vorher.has(id) && !mayActivate(user, alle, id, c, mitglieder, aktiv)) {
+          return nein(reply, 403, `„${entityName(alle.get(id))}" gehört einer anderen Kampagne; aufschalten kann sie die Verwaltung.`);
+        }
+      }
+      /* Abschalten (T-088) darf die Leitung jede Ebene: aus nimmt nur weg. */
+      for (const id of abgeschaltet ?? []) {
+        if (!isLayer(alle.get(id))) return nein(reply, 400, `Keine Ebene: ${id}`);
+      }
+      let geschrieben = withStack(kampagne, ids);
+      if (abgeschaltet) geschrieben = withOff(geschrieben, abgeschaltet);
+      const issues = validateEntity(await repo.getRegistry(), geschrieben, {});
+      if (issues.length) return reply.code(422).send({ error: 'Validierung fehlgeschlagen', issues });
+      await repo.putEntity(geschrieben, gegen(kampagne));
+      await repo.appendEvent('campaign.layers', c, { layers: ids, ...(abgeschaltet ? { off: abgeschaltet } : {}), by: user.id });
+      return { ok: true, layers: ids, ...(abgeschaltet ? { off: [...offLayers(geschrieben)] } : {}), state: await ebenenSicht(user, c, recht) };
+    });
   }
 
   /** `{ layers, off? }` — `off` (T-088): die Ebenen, die aus sind, obwohl
@@ -688,34 +739,36 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
       const recht = rechtAn(user, c);
       if (!user || !recht) return nein(reply, 403, 'Nicht für dich.');
       if (recht !== 'manage') return nein(reply, 403, 'Was eine Ebene bringt, wählt die Leitung; ein Mitleiter sieht es nur.');
-      const alle = new Map((await repo.listEntities()).map((e) => [e.id, e]));
-      const kampagne = alle.get(c);
-      if (!kampagne || (kampagne.interfaces ?? [])[0] !== CAMPAIGN_TYPE) {
-        return nein(reply, 404, 'Diese Kampagne gibt es nicht als Artikel.');
-      }
-      const registry = await repo.getRegistry();
-      const filter = auswahlLesen(request.body, registry);
-      if (typeof filter === 'string') return nein(reply, 400, filter);
-      let geschrieben = withFilter(kampagne, request.params.layer, filter);
-      if (!geschrieben) {
-        return nein(reply, 409, 'Diese Ebene schaltet die Kampagne nicht selbst auf; sie bringt, was ihre Gruppe bringt.');
-      }
-      /* Von den Typ-Regeln ausnehmen (T-187): „alles, trotz Regel". */
-      const exempt = request.body?.exempt;
-      if (exempt !== undefined) {
-        if (typeof exempt !== 'boolean') return nein(reply, 400, 'exempt: ja oder nein.');
-        geschrieben = withExempt(geschrieben, request.params.layer, exempt) ?? geschrieben;
-      }
-      const issues = validateEntity(registry, geschrieben, {});
-      if (issues.length) return reply.code(422).send({ error: 'Validierung fehlgeschlagen', issues });
-      await repo.putEntity(geschrieben);
-      await repo.appendEvent('campaign.layers', c, {
-        layer: request.params.layer,
-        only: filter,
-        ...(exempt !== undefined ? { exempt } : {}),
-        by: user.id,
+      return aufFrischemStand(request, async (gegen) => {
+        const alle = new Map((await repo.listEntities()).map((e) => [e.id, e]));
+        const kampagne = alle.get(c);
+        if (!kampagne || (kampagne.interfaces ?? [])[0] !== CAMPAIGN_TYPE) {
+          return nein(reply, 404, 'Diese Kampagne gibt es nicht als Artikel.');
+        }
+        const registry = await repo.getRegistry();
+        const filter = auswahlLesen(request.body, registry);
+        if (typeof filter === 'string') return nein(reply, 400, filter);
+        let geschrieben = withFilter(kampagne, request.params.layer, filter);
+        if (!geschrieben) {
+          return nein(reply, 409, 'Diese Ebene schaltet die Kampagne nicht selbst auf; sie bringt, was ihre Gruppe bringt.');
+        }
+        /* Von den Typ-Regeln ausnehmen (T-187): „alles, trotz Regel". */
+        const exempt = request.body?.exempt;
+        if (exempt !== undefined) {
+          if (typeof exempt !== 'boolean') return nein(reply, 400, 'exempt: ja oder nein.');
+          geschrieben = withExempt(geschrieben, request.params.layer, exempt) ?? geschrieben;
+        }
+        const issues = validateEntity(registry, geschrieben, {});
+        if (issues.length) return reply.code(422).send({ error: 'Validierung fehlgeschlagen', issues });
+        await repo.putEntity(geschrieben, gegen(kampagne));
+        await repo.appendEvent('campaign.layers', c, {
+          layer: request.params.layer,
+          only: filter,
+          ...(exempt !== undefined ? { exempt } : {}),
+          by: user.id,
       });
       return { ok: true, only: filter, state: await ebenenSicht(user, c, recht) };
+      });
     },
   );
 
@@ -732,22 +785,24 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
       const recht = rechtAn(user, c);
       if (!user || !recht) return nein(reply, 403, 'Nicht für dich.');
       if (recht !== 'manage') return nein(reply, 403, 'Typ-Regeln setzt die Leitung; ein Mitleiter sieht sie nur.');
-      const alle = new Map((await repo.listEntities()).map((e) => [e.id, e]));
-      const kampagne = alle.get(c);
-      if (!kampagne || (kampagne.interfaces ?? [])[0] !== CAMPAIGN_TYPE) {
-        return nein(reply, 404, 'Diese Kampagne gibt es nicht als Artikel.');
-      }
-      if (!istGruppe(alle.get(request.params.group))) return nein(reply, 400, 'Eine Typ-Regel gilt für eine Gruppe von Ebenen.');
-      const registry = await repo.getRegistry();
-      const filter = auswahlLesen(request.body, registry);
-      if (typeof filter === 'string') return nein(reply, 400, filter);
-      const geschrieben = withRule(kampagne, request.params.group, filter);
-      const known = new Map([...alle.values()].map((e) => [e.id, (e.interfaces ?? [])[0] ?? ''] as const));
-      const issues = validateEntity(registry, geschrieben, { knownTypes: known });
-      if (issues.length) return reply.code(422).send({ error: 'Validierung fehlgeschlagen', issues });
-      await repo.putEntity(geschrieben);
-      await repo.appendEvent('campaign.rules', c, { group: request.params.group, only: filter, by: user.id });
-      return { ok: true, rule: filter, state: await ebenenSicht(user, c, recht) };
+      return aufFrischemStand(request, async (gegen) => {
+        const alle = new Map((await repo.listEntities()).map((e) => [e.id, e]));
+        const kampagne = alle.get(c);
+        if (!kampagne || (kampagne.interfaces ?? [])[0] !== CAMPAIGN_TYPE) {
+          return nein(reply, 404, 'Diese Kampagne gibt es nicht als Artikel.');
+        }
+        if (!istGruppe(alle.get(request.params.group))) return nein(reply, 400, 'Eine Typ-Regel gilt für eine Gruppe von Ebenen.');
+        const registry = await repo.getRegistry();
+        const filter = auswahlLesen(request.body, registry);
+        if (typeof filter === 'string') return nein(reply, 400, filter);
+        const geschrieben = withRule(kampagne, request.params.group, filter);
+        const known = new Map([...alle.values()].map((e) => [e.id, (e.interfaces ?? [])[0] ?? ''] as const));
+        const issues = validateEntity(registry, geschrieben, { knownTypes: known });
+        if (issues.length) return reply.code(422).send({ error: 'Validierung fehlgeschlagen', issues });
+        await repo.putEntity(geschrieben, gegen(kampagne));
+        await repo.appendEvent('campaign.rules', c, { group: request.params.group, only: filter, by: user.id });
+        return { ok: true, rule: filter, state: await ebenenSicht(user, c, recht) };
+      });
     },
   );
 
@@ -764,30 +819,32 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
     const recht = rechtAn(user, c);
     if (!user || !recht) return nein(reply, 403, 'Nicht für dich.');
     if (recht !== 'manage') return nein(reply, 403, 'Freigeben darf die Leitung; ein Mitleiter sieht es nur.');
-    const alle = new Map((await repo.listEntities()).map((e) => [e.id, e]));
-    const kampagne = alle.get(c);
-    if (!kampagne || (kampagne.interfaces ?? [])[0] !== CAMPAIGN_TYPE) {
-      return nein(reply, 404, 'Diese Kampagne gibt es nicht als Artikel.');
-    }
-    const ziel = alle.get(request.params.id);
-    if (!ziel) return nein(reply, 404, 'Nicht gefunden');
-    const registry = await repo.getRegistry();
-    if (on) {
-      if (!(ziel.relations ?? []).some((r) => r.type === LAYER_RELATION)) {
-        return nein(reply, 409, 'Ein Artikel ohne Ebene ist ohnehin im Spiel.');
+    return aufFrischemStand(request, async (gegen) => {
+      const alle = new Map((await repo.listEntities()).map((e) => [e.id, e]));
+      const kampagne = alle.get(c);
+      if (!kampagne || (kampagne.interfaces ?? [])[0] !== CAMPAIGN_TYPE) {
+        return nein(reply, 404, 'Diese Kampagne gibt es nicht als Artikel.');
       }
-      if (enabledArticles(kampagne).has(ziel.id)) return { ok: true, state: await ebenenSicht(user, c, recht) };
-      if (playStack(alle, kampagne, registry).inStack(ziel)) return nein(reply, 409, 'Dieser Artikel ist schon im Spiel.');
-    } else if (!enabledArticles(kampagne).has(ziel.id)) {
-      return nein(reply, 404, 'Dieser Artikel ist in dieser Kampagne nicht freigegeben.');
-    }
-    const geschrieben = withEnabled(kampagne, ziel.id, on);
-    const known = new Map([...alle.values()].map((e) => [e.id, (e.interfaces ?? [])[0] ?? ''] as const));
-    const issues = validateEntity(registry, geschrieben, { knownTypes: known });
-    if (issues.length) return reply.code(422).send({ error: 'Validierung fehlgeschlagen', issues });
-    await repo.putEntity(geschrieben);
-    await repo.appendEvent(on ? 'campaign.enabled' : 'campaign.disabled', c, { article: ziel.id, by: user.id });
-    return { ok: true, enabled: on, state: await ebenenSicht(user, c, recht) };
+      const ziel = alle.get(request.params.id);
+      if (!ziel) return nein(reply, 404, 'Nicht gefunden');
+      const registry = await repo.getRegistry();
+      if (on) {
+        if (!(ziel.relations ?? []).some((r) => r.type === LAYER_RELATION)) {
+          return nein(reply, 409, 'Ein Artikel ohne Ebene ist ohnehin im Spiel.');
+        }
+        if (enabledArticles(kampagne).has(ziel.id)) return { ok: true, state: await ebenenSicht(user, c, recht) };
+        if (playStack(alle, kampagne, registry).inStack(ziel)) return nein(reply, 409, 'Dieser Artikel ist schon im Spiel.');
+      } else if (!enabledArticles(kampagne).has(ziel.id)) {
+        return nein(reply, 404, 'Dieser Artikel ist in dieser Kampagne nicht freigegeben.');
+      }
+      const geschrieben = withEnabled(kampagne, ziel.id, on);
+      const known = new Map([...alle.values()].map((e) => [e.id, (e.interfaces ?? [])[0] ?? ''] as const));
+      const issues = validateEntity(registry, geschrieben, { knownTypes: known });
+      if (issues.length) return reply.code(422).send({ error: 'Validierung fehlgeschlagen', issues });
+      await repo.putEntity(geschrieben, gegen(kampagne));
+      await repo.appendEvent(on ? 'campaign.enabled' : 'campaign.disabled', c, { article: ziel.id, by: user.id });
+      return { ok: true, enabled: on, state: await ebenenSicht(user, c, recht) };
+    });
   };
   /**
    * **Vorrang setzen** (T-403, E-111 a): `PUT { to, over?, types? }` — ein
@@ -804,32 +861,34 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
       const recht = rechtAn(user, c);
       if (!user || !recht) return nein(reply, 403, 'Nicht für dich.');
       if (recht !== 'manage') return nein(reply, 403, 'Den Vorrang setzt die Leitung; ein Mitleiter sieht ihn nur.');
-      const alle = new Map((await repo.listEntities()).map((e) => [e.id, e]));
-      const kampagne = alle.get(c);
-      if (!kampagne || (kampagne.interfaces ?? [])[0] !== CAMPAIGN_TYPE) return nein(reply, 404, 'Diese Kampagne gibt es nicht als Artikel.');
-      const b = request.body ?? {};
-      const ziel = typeof b.to === 'string' ? alle.get(b.to) : undefined;
-      if (!ziel) return nein(reply, 404, 'Nicht gefunden');
-      const registry = await repo.getRegistry();
-      const types = Array.isArray(b.types) ? b.types.filter((t): t is string => typeof t === 'string' && !!t) : [];
-      const fremd = types.filter((t) => !registry.interfaces[t]);
-      if (fremd.length) return nein(reply, 400, `Diese Art gibt es nicht: ${fremd.join(', ')}`);
-      const over = typeof b.over === 'string' && b.over ? b.over : null;
-      if (over && !alle.has(over)) return nein(reply, 404, 'Worüber der Vorrang gelten soll, gibt es nicht.');
-      if (isLayer(ziel)) {
-        if (!types.length) return nein(reply, 400, 'Eine ganze Ebene stellt die Reihenfolge in Order in play nach vorn; hier nennt der Vorrang Arten.');
-        if (!resolvedStack(alle, kampagne).some((l) => l.id === ziel.id)) return nein(reply, 409, 'Diese Ebene ist in dieser Kampagne nicht im Spiel.');
-      } else {
-        if (types.length) return nein(reply, 400, 'Arten nennt nur der Vorrang einer Ebene.');
-        if (!playStack(alle, kampagne, registry).inPlay(ziel)) return nein(reply, 409, 'Dieser Artikel ist in dieser Kampagne nicht im Spiel.');
-      }
-      const geschrieben = withPreference(kampagne, ziel.id, { over, types });
-      const known = new Map([...alle.values()].map((e) => [e.id, (e.interfaces ?? [])[0] ?? ''] as const));
-      const issues = validateEntity(registry, geschrieben, { knownTypes: known });
-      if (issues.length) return reply.code(422).send({ error: 'Validierung fehlgeschlagen', issues });
-      await repo.putEntity(geschrieben);
-      await repo.appendEvent('campaign.prefers', c, { to: ziel.id, over, types, by: user.id });
-      return { ok: true, state: await ebenenSicht(user, c, recht) };
+      return aufFrischemStand(request, async (gegen) => {
+        const alle = new Map((await repo.listEntities()).map((e) => [e.id, e]));
+        const kampagne = alle.get(c);
+        if (!kampagne || (kampagne.interfaces ?? [])[0] !== CAMPAIGN_TYPE) return nein(reply, 404, 'Diese Kampagne gibt es nicht als Artikel.');
+        const b = request.body ?? {};
+        const ziel = typeof b.to === 'string' ? alle.get(b.to) : undefined;
+        if (!ziel) return nein(reply, 404, 'Nicht gefunden');
+        const registry = await repo.getRegistry();
+        const types = Array.isArray(b.types) ? b.types.filter((t): t is string => typeof t === 'string' && !!t) : [];
+        const fremd = types.filter((t) => !registry.interfaces[t]);
+        if (fremd.length) return nein(reply, 400, `Diese Art gibt es nicht: ${fremd.join(', ')}`);
+        const over = typeof b.over === 'string' && b.over ? b.over : null;
+        if (over && !alle.has(over)) return nein(reply, 404, 'Worüber der Vorrang gelten soll, gibt es nicht.');
+        if (isLayer(ziel)) {
+          if (!types.length) return nein(reply, 400, 'Eine ganze Ebene stellt die Reihenfolge in Order in play nach vorn; hier nennt der Vorrang Arten.');
+          if (!resolvedStack(alle, kampagne).some((l) => l.id === ziel.id)) return nein(reply, 409, 'Diese Ebene ist in dieser Kampagne nicht im Spiel.');
+        } else {
+          if (types.length) return nein(reply, 400, 'Arten nennt nur der Vorrang einer Ebene.');
+          if (!playStack(alle, kampagne, registry).inPlay(ziel)) return nein(reply, 409, 'Dieser Artikel ist in dieser Kampagne nicht im Spiel.');
+        }
+        const geschrieben = withPreference(kampagne, ziel.id, { over, types });
+        const known = new Map([...alle.values()].map((e) => [e.id, (e.interfaces ?? [])[0] ?? ''] as const));
+        const issues = validateEntity(registry, geschrieben, { knownTypes: known });
+        if (issues.length) return reply.code(422).send({ error: 'Validierung fehlgeschlagen', issues });
+        await repo.putEntity(geschrieben, gegen(kampagne));
+        await repo.appendEvent('campaign.prefers', c, { to: ziel.id, over, types, by: user.id });
+        return { ok: true, state: await ebenenSicht(user, c, recht) };
+      });
     },
   );
   app.delete<{ Params: { c: string; to: string }; Querystring: { type?: string } }>(
@@ -840,13 +899,15 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
       const recht = rechtAn(user, c);
       if (!user || !recht) return nein(reply, 403, 'Nicht für dich.');
       if (recht !== 'manage') return nein(reply, 403, 'Den Vorrang setzt die Leitung; ein Mitleiter sieht ihn nur.');
-      const kampagne = await repo.getEntity(c);
-      if (!kampagne || (kampagne.interfaces ?? [])[0] !== CAMPAIGN_TYPE) return nein(reply, 404, 'Diese Kampagne gibt es nicht als Artikel.');
-      if (!preferencesOf(kampagne).some((p) => p.to === request.params.to)) return nein(reply, 404, 'Diesen Vorrang gibt es hier nicht.');
-      const geschrieben = withPreference(kampagne, request.params.to, null, request.query.type || undefined);
-      await repo.putEntity(geschrieben);
-      await repo.appendEvent('campaign.prefers', c, { to: request.params.to, removed: request.query.type || true, by: user.id });
-      return { ok: true, state: await ebenenSicht(user, c, recht) };
+      return aufFrischemStand(request, async (gegen) => {
+        const kampagne = await repo.getEntity(c);
+        if (!kampagne || (kampagne.interfaces ?? [])[0] !== CAMPAIGN_TYPE) return nein(reply, 404, 'Diese Kampagne gibt es nicht als Artikel.');
+        if (!preferencesOf(kampagne).some((p) => p.to === request.params.to)) return nein(reply, 404, 'Diesen Vorrang gibt es hier nicht.');
+        const geschrieben = withPreference(kampagne, request.params.to, null, request.query.type || undefined);
+        await repo.putEntity(geschrieben, gegen(kampagne));
+        await repo.appendEvent('campaign.prefers', c, { to: request.params.to, removed: request.query.type || true, by: user.id });
+        return { ok: true, state: await ebenenSicht(user, c, recht) };
+      });
     },
   );
   app.put<{ Params: { c: string; id: string } }>('/api/campaigns/:c/enabled/:id', freigabe(true));
@@ -869,43 +930,45 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
       const recht = rechtAn(user, c);
       if (!user || !recht) return nein(reply, 403, 'Nicht für dich.');
       if (recht !== 'manage') return nein(reply, 403, 'Die Vergleichsebenen wählt die Leitung; ein Mitleiter sieht sie nur.');
-      const alle = new Map((await repo.listEntities()).map((e) => [e.id, e]));
-      const kampagne = alle.get(c);
-      if (!kampagne || (kampagne.interfaces ?? [])[0] !== CAMPAIGN_TYPE) {
-        return nein(reply, 404, 'Diese Kampagne gibt es nicht als Artikel.');
-      }
-      const l = request.body?.layers;
-      if (l !== undefined && (!Array.isArray(l) || !l.every((x) => typeof x === 'string'))) {
-        return nein(reply, 400, 'layers: eine Liste von Ebenen-Ids.');
-      }
-      const ids = (l as string[] | undefined) ?? compareLayers(alle, kampagne).map((x) => x.id);
-      const vorher = new Set(compareLayers(alle, kampagne).map((x) => x.id));
-      const mitglieder = groupMembers(alle);
-      const aktiv = activatingIndex(alle);
-      for (const id of ids) {
-        if (!isLayer(alle.get(id))) return nein(reply, 400, `Keine Ebene: ${id}`);
-        if (!vorher.has(id) && !mayActivate(user, alle, id, c, mitglieder, aktiv)) {
-          return nein(reply, 403, `„${entityName(alle.get(id))}" gehört einer anderen Kampagne; vergleichen kann damit die Verwaltung.`);
+      return aufFrischemStand(request, async (gegen) => {
+        const alle = new Map((await repo.listEntities()).map((e) => [e.id, e]));
+        const kampagne = alle.get(c);
+        if (!kampagne || (kampagne.interfaces ?? [])[0] !== CAMPAIGN_TYPE) {
+          return nein(reply, 404, 'Diese Kampagne gibt es nicht als Artikel.');
         }
-      }
-      let geschrieben = withCompare(kampagne, ids);
-      const players = request.body?.players;
-      if (players !== undefined) {
-        if (typeof players !== 'boolean') return nein(reply, 400, 'players: ja oder nein.');
-        const karte = { ...((geschrieben.components?.[CAMPAIGN_TYPE] ?? {}) as Record<string, unknown>) };
-        karte['compareFor'] = players ? 'players' : 'gm';
-        geschrieben = { ...geschrieben, components: { ...geschrieben.components, [CAMPAIGN_TYPE]: karte } };
-      }
-      const issues = validateEntity(await repo.getRegistry(), geschrieben, {});
-      if (issues.length) return reply.code(422).send({ error: 'Validierung fehlgeschlagen', issues });
-      await repo.putEntity(geschrieben);
-      await repo.appendEvent('campaign.compare', c, { layers: ids, ...(players !== undefined ? { players } : {}), by: user.id });
-      alle.set(c, geschrieben);
-      return {
-        ok: true,
-        layers: compareLayers(alle, geschrieben).map((x) => x.id),
-        state: await ebenenSicht(user, c, recht),
-      };
+        const l = request.body?.layers;
+        if (l !== undefined && (!Array.isArray(l) || !l.every((x) => typeof x === 'string'))) {
+          return nein(reply, 400, 'layers: eine Liste von Ebenen-Ids.');
+        }
+        const ids = (l as string[] | undefined) ?? compareLayers(alle, kampagne).map((x) => x.id);
+        const vorher = new Set(compareLayers(alle, kampagne).map((x) => x.id));
+        const mitglieder = groupMembers(alle);
+        const aktiv = activatingIndex(alle);
+        for (const id of ids) {
+          if (!isLayer(alle.get(id))) return nein(reply, 400, `Keine Ebene: ${id}`);
+          if (!vorher.has(id) && !mayActivate(user, alle, id, c, mitglieder, aktiv)) {
+            return nein(reply, 403, `„${entityName(alle.get(id))}" gehört einer anderen Kampagne; vergleichen kann damit die Verwaltung.`);
+          }
+        }
+        let geschrieben = withCompare(kampagne, ids);
+        const players = request.body?.players;
+        if (players !== undefined) {
+          if (typeof players !== 'boolean') return nein(reply, 400, 'players: ja oder nein.');
+          const karte = { ...((geschrieben.components?.[CAMPAIGN_TYPE] ?? {}) as Record<string, unknown>) };
+          karte['compareFor'] = players ? 'players' : 'gm';
+          geschrieben = { ...geschrieben, components: { ...geschrieben.components, [CAMPAIGN_TYPE]: karte } };
+        }
+        const issues = validateEntity(await repo.getRegistry(), geschrieben, {});
+        if (issues.length) return reply.code(422).send({ error: 'Validierung fehlgeschlagen', issues });
+        await repo.putEntity(geschrieben, gegen(kampagne));
+        await repo.appendEvent('campaign.compare', c, { layers: ids, ...(players !== undefined ? { players } : {}), by: user.id });
+        alle.set(c, geschrieben);
+        return {
+          ok: true,
+          layers: compareLayers(alle, geschrieben).map((x) => x.id),
+          state: await ebenenSicht(user, c, recht),
+        };
+      });
     },
   );
 
@@ -975,7 +1038,7 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
     /* „View as" nur in der laufenden Kampagne (REQ-241): gerechnet wird mit
        ihrem Stapel, und eine andere zu zeigen hiesse, etwas anderes zu
        zeigen, als der Spieler sieht. Der Server sagt es je Mitglied. */
-    const laufend = currentCampaign(alle, (await repo.getRegistry()).settings ?? null)?.id ?? null;
+    const laufend = kontoKampagne(alle, (await repo.getRegistry()).settings ?? null)?.id ?? null;
     const members = (await repo.listUsers())
       .filter((u) => isTableRole(u.roles?.[c]))
       .map((u) => ({
@@ -1039,6 +1102,26 @@ export function registerVerwaltung(app: FastifyInstance, { repo, viewerOf }: Dep
     }
     return { user, ziel };
   }
+
+  /**
+   * **Vorschläge beim Dazunehmen** (REQ-241): Konten, deren Name mit dem
+   * Getippten beginnt oder es enthält — ab zwei Zeichen, höchstens zehn,
+   * ohne gesperrte und ohne die, die schon am Tisch sitzen. Nur Name und
+   * Id: die Kontoliste der Installation bleibt bei der Verwaltung, und wer
+   * leitet, konnte einen Namen ohnehin schon ausprobieren.
+   */
+  app.get<{ Params: { c: string }; Querystring: { q?: string } }>('/api/campaigns/:c/members/suggest', async (request, reply) => {
+    const ok = await aendern(request, reply);
+    if (!ok) return reply;
+    const q = foldName(String(request.query.q ?? ''));
+    if (q.length < 2) return { accounts: [] };
+    const c = request.params.c;
+    const treffer = (await repo.listUsers())
+      .filter((u) => !u.disabledAt && !u.roles?.[c] && foldName(u.name).includes(q))
+      .sort((a, b) => Number(!foldName(a.name).startsWith(q)) - Number(!foldName(b.name).startsWith(q)) || a.name.localeCompare(b.name))
+      .slice(0, 10);
+    return { accounts: treffer.map((u) => ({ id: u.id, name: u.name })) };
+  });
 
   /** Ein Konto dazunehmen, das es schon gibt — beim Namen, oder (für die
    *  Verwaltung aus der Kontoliste) bei der Id. */

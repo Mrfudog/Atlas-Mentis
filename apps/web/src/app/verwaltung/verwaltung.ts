@@ -231,7 +231,19 @@ const ROLLEN: { role: TableRole; text: string }[] = [
             <form class="dazunehmen" (ngSubmit)="kontoDazu()">
               <label>
                 <span>Add an existing account</span>
-                <input name="konto" placeholder="Account name" [(ngModel)]="kontoName" />
+                <input
+                  name="konto"
+                  placeholder="Account name"
+                  autocomplete="off"
+                  list="konto-vorschlaege"
+                  [(ngModel)]="kontoName"
+                  (ngModelChange)="kontenVorschlagen($event)"
+                />
+                <datalist id="konto-vorschlaege">
+                  @for (k of kontoVorschlaege(); track k.id) {
+                    <option [value]="k.name"></option>
+                  }
+                </datalist>
               </label>
               <label>
                 <span>Role</span>
@@ -383,10 +395,11 @@ const ROLLEN: { role: TableRole; text: string }[] = [
                  Kopfleiste; dann sagt sie es, und die Verwaltung schaltet
                  hier um wie dort. -->
             <p class="nicht-laufend">
-              Not the running campaign — the bar shows <b>{{ stapel.laufend()?.name }}</b>.
-              @if (kampagnen()?.isAdmin && m.campaign.exists) {
+              Not your running campaign — the bar shows <b>{{ stapel.laufend()?.name }}</b>.
+              <!-- Seit T-496 je Konto: wer hier eine Rolle hat, wechselt selbst. -->
+              @if (m.campaign.exists && waehlbar(m.campaign.id)) {
                 <button type="button" class="laufend-machen" [disabled]="laeuft()" (click)="laufendMachen(m.campaign.id)">
-                  Make this the running campaign
+                  Switch to this campaign
                 </button>
               }
             </p>
@@ -529,6 +542,9 @@ export class Verwaltung {
   protected readonly kopiert = signal(false);
 
   protected kontoName = '';
+  /** **Vorschläge beim Dazunehmen** (REQ-241): vom Server, je Tastendruck nur die letzte Antwort. */
+  protected readonly kontoVorschlaege = signal<{ id: string; name: string }[]>([]);
+  private kontoFrage = 0;
   protected kontoRolle: TableRole = 'player';
   protected kampagneName = '';
   protected selbstLeiten = true;
@@ -615,7 +631,12 @@ export class Verwaltung {
     });
   }
 
-  /** Die gezeigte Kampagne laufen lassen — dasselbe wie die Wahl in der Kopfleiste (T-143, T-411). */
+  /** Ob dieses Konto in diese Kampagne wechseln darf (T-496): mit Rolle, die Verwaltung jede. */
+  protected waehlbar(id: string): boolean {
+    return this.stapel.kampagnen().some((c) => c.id === id);
+  }
+
+  /** In die gezeigte Kampagne wechseln — dasselbe wie die Wahl in der Kopfleiste (T-143, T-411, seit T-496 je Konto). */
   protected async laufendMachen(id: string): Promise<void> {
     await this.tun(() => this.stapel.wechseln(id));
   }
@@ -797,6 +818,22 @@ export class Verwaltung {
       ),
     );
     await this.tun(() => this.neuLaden());
+  }
+
+  protected async kontenVorschlagen(text: string): Promise<void> {
+    const c = this.gewaehlt();
+    const q = text.trim();
+    const nr = ++this.kontoFrage;
+    if (!c || q.length < 2) {
+      this.kontoVorschlaege.set([]);
+      return;
+    }
+    try {
+      const r = await this.api.suggestMembers(c, q);
+      if (nr === this.kontoFrage) this.kontoVorschlaege.set(r.accounts);
+    } catch {
+      if (nr === this.kontoFrage) this.kontoVorschlaege.set([]);
+    }
   }
 
   protected async kontoDazu(): Promise<void> {

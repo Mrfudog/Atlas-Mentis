@@ -8,7 +8,7 @@
         {
           "heading": "Finding your way",
           "text": [
-            "The header leads to the areas World, Story, Rules and Play, and to the Compendium, which lists everything at once. Under the mark at the left you see the running campaign and how many layers it plays with.",
+            "The header leads to the areas World, Story, Rules and Play, and to the Compendium, which lists everything at once. Under the mark at the left you see your running campaign and how many layers you see in it; “my view” or “narrowed” beside it says you have changed what you see.",
             "Search with Ctrl+K or /. Each hit opens its quick view with +; Enter opens the article."
           ]
         },
@@ -40,8 +40,19 @@
           "text": [
             "A campaign plays with layers — books, homebrew, its own layer and one per player. What no switched-on layer brings is not there, for anyone. Under an article’s title you see which layer this version is in. Its chapter Admin — on every article — names the layers of its other versions too and why it shows: in play, from a compare layer, enabled as extra content, or in no layer.",
             "Players see what is ready, what was revealed to their character and what they made themselves. Nothing has a separate “player view”: you see the same page with less in it.",
+            "Hazards and statblocks are for the GM by default, and a new article follows its group instead of being public by itself. To keep all scenes for the GM, set a rule on the type Scene under Campaign › Visibility. A player character’s statblock and its followers’ stay as open as the character. A monster’s token still stands on a released map — position, size and its name as the map shows it — while its numbers, rolls and statblock page stay with the GM, and what you make yourself you always see. Each layer is Loaded (GM only), Released (what its types allow) or All, and a rule on a tag or a collection shares a group — like a druid’s wild shapes.",
+            "A character’s Campaign tab narrows that further to what came to the table: what the GM revealed to the character or the party, what they know, what lies in the campaign’s own layer, and what a session they can see links (features, happens at). People you met is only the people a visible session names or the GM revealed — an open adventure book adds no one. To check it, give a test character to a test player, tag that player’s layer dev-only, and use View as: dev-only articles never go to prod.",
             "As GM, “View as ▾” under the campaign in the header shows the site as one of your members — players with their characters, spectators, co-GMs. Every page then shows what they would see, read only; the band at the top and Alt+Shift+V lead back. On a phone, View as is in the campaign popup.",
             "Knowledge decides which fields players read. On any article, the Knowledge box (GMs) sets which information exists and which knowledge it belongs to; give the knowledge to characters, a party, a faction — or to an ancestry, background, class or feat, and everyone who has it knows. An information can also hold for a whole group, like every orc. The page of a knowledge writes out all it brings together, so players read what they know in one place. The GM and co-GMs of a campaign read its articles whole — secrets, tactics, solutions, hints and every combatant — even without a character of their own; whoever runs another campaign reads here like any player."
+          ]
+        },
+        {
+          "heading": "Your campaign and your view",
+          "text": [
+            "Each account has its own running campaign. If you have a role in several, choose in the popup under the mark (Running campaign): it changes for you only, on every device — the others at the table stay in theirs. Accounts that have not chosen are in the installation’s default, which the admin sets.",
+            "The popup has two tabs. Campaign view shows the campaign’s layers; untick one to hide it for yourself — the campaign does not change, and Reset brings back all of them. My view lets you pick any layer you can read instead, for example a rulebook the campaign does not use, and save or reuse a selection.",
+            "Your view only changes which layers you see. Who sees which article, what you write and where it goes stay with the campaign: a hidden article stays hidden in My view, and new articles still go to your write layer.",
+            "GMs find “Turn layers on or off for the whole campaign” folded in Campaign view — that changes the campaign for everyone at the table."
           ]
         },
         {
@@ -62,6 +73,12 @@
           "text": [
             "A type carries an icon in the registry (Registry › a type › Icon), its subtypes inherit it, a field may carry one, and an article may choose its own under Identity › Icon. The same icon then stands before the name wherever the article is named: lists, quick views, the title, edges and board cards. Where no name stands beside it, the icon names itself for screen readers.",
             "The icon set is Lucide (https://lucide.dev), used under the ISC licence — portions of it come from Feather Icons under the MIT licence (© 2013–2023 Cole Bemis; © 2025 Lucide Contributors). Icons for game content (weapons, spells, monsters) and a library of your own symbols are planned as modules of a shared asset collection."
+          ]
+        },
+        {
+          "heading": "Linking to a section",
+          "text": [
+            "Every heading in the handbook has its own address. Hover a heading (or tap it on a phone) and press # beside it: the link is copied and the address bar shows it. A help panel’s headings open the same sections."
           ]
         }
       ]
@@ -86,7 +103,10 @@
           "text": [
             "Give a story its shape with part of: an encounter group (a scene) is part of its chapter (an arc), an encounter part of its group, and part of the session in which you play it. Arc, scene and session list what hangs on them under Contains — the session only its own encounters, the chapter all of them.",
             "Create the session under Play, put the scene, the encounter and the map you need on it, and set what you prepare to ready when players may see it.",
+            "Make the session part of its chapter (an arc) and its running order board part of the session: the session's page then shows the board itself at the top — read it with the hand, press Edit to work on it with every tool right there — and the chapter as a row that opens to the chapter's full text, loaded only when you open it.",
+            "Jot down your first thoughts under Notes on the session page. Then set the running order under Scenes: drag the scenes by ⋮⋮ (▲▼ on a phone), type a group such as Faction scenes for scenes that belong together and tick optional for the ones you may skip. Each row shows the scene's own notes, so the page reads as the plan of the evening. Fold what you do not need — the page remembers it for your account.",
             "An encounter carries what you prepare: where it happens (happens at → a place), the map it is fought on, its loot with quantity and chance, and its combatants. Add them under Edit › Relations — the picker offers Create “…” as … for anything that does not exist yet — and the encounter's page shows Place, Map and Loot as groups. Several of the same foe are added in one go in the tracker (Add a combatant, How many): each gets its own row.",
+            "Open the session to see the evening at a glance: below what is running stand its scenes and encounters, the people in the scenes (features), who fights in the encounters, their places (happens at) and maps (fought on). Nothing to arrange — what you link to the scenes and encounters shows up there, and each name opens its article.",
             "To set the foes on the map before the session, press Prepare on map in the encounter's initiative tracker: the map opens with its combatants placed in the middle, hidden from the players until you start the encounter. Drag them where they lurk.",
             "During play the session says which map, encounter and scene run; Play shows them to the table.",
             "Taking a map into play (Take into play on Play, or Start encounter) makes the session's own copy of it — a map in play: tokens, fog and the fight live there, the prepared map stays untouched, and the next session on the same map starts fresh. Players see it only once you press Release to players, with the fog already on. Afterwards the map's page lists every table under Played, to look at again.",
@@ -100,6 +120,31 @@
             "At any image field (an article, a character, a map, a board) tap Upload image; on Images, Upload images.",
             "Your phone shows its file menu (on Android it may open Files or Recent first): choose Browse or Files, then OneDrive (or another storage) and the image. Photos and the camera are in the same menu; Take photo goes straight to the camera.",
             "Any file can be chosen; it is checked afterwards. JPEG, PNG, WebP, GIF and AVIF are taken; animated GIF and WebP are kept as they are. A HEIC photo from Files is refused with a note — save it as JPEG or PNG first."
+          ]
+        },
+        {
+          "heading": "Uploading many images at once",
+          "text": [
+            "Open Images. Under Upload, choose the class (image, map, token, prop) and under Into layer the layer the new images belong in — for item pictures, the layer your items and inventory live in.",
+            "Press Upload images and select all files. They go up one after another; the list below shows each as waiting, uploading, done or failed, with what to do.",
+            "When some failed, fix the cause (a file kept online only in OneDrive: make it available offline) and press Retry failed — only those go again.",
+            "To find what you just uploaded, open When & who in the filters: Added › Today, and tick your name under Added by."
+          ]
+        },
+        {
+          "heading": "Giving items their inventory images",
+          "text": [
+            "Name the image files like the items, with or without “Base” at the end (Salt-Base.png for Salt). An item may also carry the name as an alias.",
+            "Open Images, choose the inventory layer under Into layer and upload all files at once.",
+            "Press Assign … to items under the upload list (or select images and choose Assign to items…). Items with the same name are already picked; pick one where several fit, search one where none does.",
+            "Choose the inventory layer and press Assign. The image shows in the grid of every inventory; the item in its book is not changed."
+          ]
+        },
+        {
+          "heading": "Splitting and merging stacks",
+          "text": [
+            "Pick a stack in the inventory. Under the list, set Split off to how many you want to take and press Split; they stand in the list until you place them.",
+            "To merge, pick one stack and press Merge with … next to a stack of the same item — or drag it onto that stack in the grid or the list. The stack you merge into keeps its place."
           ]
         },
         {
@@ -122,6 +167,16 @@
           ]
         },
         {
+          "heading": "Switching campaign or looking at your own layers",
+          "text": [
+            "1. Click the campaign under the mark in the header. The popup Campaign & layers opens.",
+            "2. To play in another campaign, choose it under Running campaign. Only campaigns you have a role in are listed; the change is for your account only.",
+            "3. To see less of your campaign, stay in Campaign view and untick the layers you do not want. The bar then says “narrowed”. Reset shows them all again.",
+            "4. To see other layers, open My view. It starts with the campaign’s layers; tick or untick any layer you can read. Under Saved selections, “Save my view” keeps the selection under a name and “Use” brings it back.",
+            "5. Back to Campaign view at any time: the campaign’s layers return, and your own selection stays saved for next time."
+          ]
+        },
+        {
           "heading": "Moving an article to another layer",
           "text": [
             "Open the article and press Edit. The first field is Layer, on the phone as on a wide screen.",
@@ -130,6 +185,46 @@
             "The page says Moved to … (with how many more) and the layer mark under the title shows the new one. Undo move puts the articles that went along back. Links to the article stay, and so do its versions.",
             "Several at once: on the campaign page under Layers and Visibility, tick articles in Articles and their layers, choose Move to layer…, then Move…. The same list asks what goes along; the move is one run you can undo there or in the Workbench.",
             "A layer you do not write in is refused with a message; choose one of your write layers or ask the GM."
+          ]
+        },
+        {
+          "heading": "Preparing or playing: the campaign state",
+          "text": [
+            "1. Open Play as GM. Under the stage stands the dashed line Campaign state; open it.",
+            "2. Current session: choose the session at the table. Play opens it for everyone — the beamer and every phone — unless a link names another session. “— newest with a map —” goes back to the old rule.",
+            "3. Mode: Prep while you prepare — your stage opens on the campaign board, and players see that the session has not started. Press Play when the table starts: the stage opens on the map of the session.",
+            "4. Boards in Play: open it, search a board and press + to have it on your stage beside the session’s and the campaign’s boards (marked GM); × takes it out. Players never get these boards in Play."
+          ]
+        },
+        {
+          "heading": "Playing a session at the table",
+          "text": [
+            "1. Open Play. The board of the session (or the campaign board) stands in the middle — or the map, when one lies on the table; the buttons above switch between boards and map. While an encounter runs, initiative stands under the board when it is in front.",
+            "2. Your character: change hit points with the amount and − / +, mark slots and hit dice; open Actions and quick rolls to roll an attack or a check. The GM chooses a character of the party under Show.",
+            "3. The party: open a member for their card. Open Party inventory to see the chest and move things between character and party.",
+            "4. Holdings: what the party owns, with its stage; the street opens Play › Alley with the tavern and the next development.",
+            "5. Crafting, Story and the other tabs at the top come from the layers of the campaign; the table stays under Table.",
+            "6. As GM you also get the scene and the session as dashed panels: their secrets and notes, and links to set map, encounter and scene."
+          ]
+        },
+        {
+          "heading": "Recording a session",
+          "text": [
+            "1. Before the session: plug in the conference microphone, open Play on the laptop that stays at the table, and plug the laptop into power.",
+            "2. Press ● Record at the right end of the Play bar, choose the session and, under Microphone, the conference microphone (press Find microphones once if the names are missing; allow the microphone when the browser asks).",
+            "3. Press ● Start recording. Check that the level moves when someone speaks. Ask everyone to say their name and character once at the start — it helps telling the voices apart later.",
+            "4. During breaks press Pause, then Resume. You can switch to other pages; recording goes on. “… waiting” beside the time means the network is slow — the audio is kept in the browser, do not close the tab.",
+            "5. If the browser or laptop crashes: reopen Atlas, go to Play. Recording continues by itself in a new part, or press Continue.",
+            "6. At the end press Stop and wait for “Recording ended and saved”. ▾ beside it lists the recordings and their parts to download; delete the recording once it is evaluated."
+          ]
+        },
+        {
+          "heading": "Bringing a dashboard to Play",
+          "text": [
+            "1. Open the layer that should bring it — a crafting book, the rules for your street or settlement, or the campaign’s own Structure or Boards layer — and press Edit.",
+            "2. Under In Play (if it is empty: + Add field › In Play) tick what it brings: Story, Maps, Boards, Crafting or Holdings. Under New articles of you may name kinds of article that should be created in this layer (only in a layer you write).",
+            "3. Make sure the campaign has the layer turned on (layers popup in the header, or Campaign › Layers). Its dashboards now stand in the bar of Play; hover a tab to see which layer brings it.",
+            "4. To take a dashboard out of Play, untick it on the layer or turn the layer off for the campaign. Players get the same bar, without what a hidden layer brings."
           ]
         },
         {
@@ -163,7 +258,8 @@
             "Conditions and concentration stand in the status row with how long they last. When you take damage while concentrating, the sheet asks for the Constitution save; roll it, then Passed or Failed.",
             "On your turn open Combat: Your turn lists what you can do, by action type. Mark what you used; New turn clears it. A locked row says why — stow or drop something to free a hand.",
             "To cast, open Spells and press Cast: it uses the lowest free slot, starts concentration where the spell asks for it and marks the action used. Slots come back on a long rest — click the pips in the header.",
-            "To pack, open the Inventory tab. Tap a piece on the cell you want to hold it by, then tap a free cell: it lands with that cell there. Rotate and Mirror turn it; Not stowed holds what you just got until you put it into the grid."
+            "To pack, open the Inventory tab. Tap a piece on the cell you want to hold it by, then tap a free cell: it lands with that cell there. Rotate and Mirror turn it; Not stowed holds what you just got until you put it into the grid.",
+            "To give loot to the party, pick the piece in the list under the grid and press “Party: …” under Move to. It lies in the first free spot of the party’s chest — or press “Set aside” to give it to the party without a place, for the party to stow later; on the party’s page anyone at the table can move it on to a character the same way."
           ]
         },
         {
@@ -211,7 +307,7 @@
             "Registry › Views lists every view; Design opens one in the view designer — from a type’s page with that type chosen, from an article with “Design this view” in Full edit. The preview stands on top; add elements from the groups of the bar below it (or find one by name), move them with ↑ ↓ → ← in the bar of the selected element or by dragging, duplicate, copy and paste them, undo and redo every step until you save, and give each its values — follow an edge to show fields of linked articles, such as the wares of the shop a creature keeps.",
             "Saving asks where the change goes: every article, every article of a type (preselected when you come from a type; saved as an adjustment — only the difference, so new fields of the view still come — wherever that can say it, otherwise as the type’s own arrangement), only this article, or a new view with a condition. The most specific view that applies wins — everywhere: the popup on a named article and on a map marker, the preview beside a list, a board card, the article page and the print ask the same question. Board cards and the View row above an article offer every one that applies.",
             "Every kind of article comes with views that fit it: the card (Quick) — also under the + of a search hit — shows the values you recognise it by at the top — level, school, casting time and range of a spell, phase of an encounter, kind of a map — then its description, and its picture last, where a popup or board tile cuts it off at the bottom when space runs out; the Handout adds what you hand the players with it, such as an item’s rarity or a place’s environment; a spell becomes a spell card. Change any of them in the designer.",
-            "For the rows of a random table use the element Table: its die column and Roll, which saves the roll in the rolls log and marks the row. To show the articles at the end of an edge in their own view — the scenes of a session —, use Collection: follow an edge (from a session: ← partOf), name the types, choose tiles, a list or a table (with the edge’s values and fields as columns), the view of each article, the order and whether to group by type. Or let it gather from a filter — types, tags, field conditions, text — like the Compendium. For a single linked article — the place a scene happens at — use Linked article and follow the edge: it shows the article in the view you choose; without an edge it stays the editable statblock or inventory of a creature. Elements marked “article page only” are drawn by the page and the print; a designed view shows a note in their place."
+            "For the rows of a random table use the element Table: its die column and Roll, which saves the roll in the rolls log and marks the row. To show the articles at the end of an edge in their own view — the scenes of a session —, use Collection: follow an edge (from a session: ← partOf), name the types, choose tiles, a list, a table (with the edge’s values and fields as columns) or expand — one row per article that opens to the article itself, in full unless you choose another view, loaded only when opened (“open at first” opens them all) —, the view of each article, the order and whether to group by type. Or let it gather from a filter — types, tags, field conditions, text — like the Compendium. For a single linked article — the place a scene happens at — use Linked article and follow the edge: it shows the article in the view you choose; without an edge it stays the editable statblock or inventory of a creature. Elements marked “article page only” are drawn by the page and the print; a designed view shows a note in their place."
           ]
         },
         {
@@ -378,9 +474,142 @@
           ]
         },
         {
+          "heading": "Giving a character a retainer or a mount",
+          "text": [
+            "1. Create the follower as a creature (Kind: retainer, companion or mount) with its statblock.",
+            "2. On the creature, add the relation “follows” to the character and set its level.",
+            "3. On the statblock, set Proficiency bonus from: “leader” for a mount or companion that uses its rider’s bonus, “level” for a retainer with its own. Tick where the book writes “+ PB” under Adds the proficiency bonus to, and fill Hit points per level if it has them.",
+            "4. For actions it gains with levels, set From level on their “composed of” relation; a retainer’s signature attack takes the ability “primary” and the statblock’s Primary ability.",
+            "5. Raise the level on “follows” when the follower grows — the sheet recalculates armour class, hit points, saves and attacks, and unlocks the actions of the new level."
+          ]
+        },
+        {
+          "heading": "Developing the buildings of a street",
+          "text": [
+            "1. Make each building a place and mark it on the street’s map (Tokens › add a marker for the place).",
+            "2. Give it stages: draw “has stage” edges from the place to rule elements (kind upgrade). On the edge set the stage number, the cost and — for the inn — the yield as text; the rule’s text is the bonus. Set the place’s Stage field to where it stands today.",
+            "3. For an empty lot draw “can become” edges to rule elements (kind facility) such as Smithy or General store, each with what opening it costs. Stages on such a rule apply to every lot that becomes it.",
+            "4. At the table the group decides: a player opens the lot and presses Propose; you see the proposal and press Confirm. The lot is now run as that business at stage 1, and every marker of it shows the new badge.",
+            "5. To develop a building, open it and press Develop to stage … once the cost is paid. Nothing is computed from cost or yield — they are text for the table."
+          ]
+        },
+        {
+          "heading": "Looking around a board or map without changing it",
+          "text": [
+            "Choose Hand (✋) in the tool bar of the board or the map, or press H. The cursor becomes a hand.",
+            "Drag anywhere — over cards, texts, tokens or the empty canvas — to move the view; on a phone one finger pans. The wheel or two fingers zoom around where you point.",
+            "Nothing under the hand reacts: no card or token is selected or moved, no link opens and nothing is saved. Players can use it as well as the GM.",
+            "Working with another tool, hold Space to get the hand for a moment; let go and your tool is back. Press H again, Esc or Select to leave the hand."
+          ]
+        },
+        {
+          "heading": "Setting up the holdings of a street",
+          "text": [
+            "1. Make the street (or district, or settlement) a place, and on its map draw “map of” to it — the street now offers the view Holdings.",
+            "2. Hang each building on the street with “part of” and an order (rank). A tavern is created as Tavern, every other building as Place or Shop.",
+            "3. Create the stages as Building stage articles: bonus, gold, requirements as a sentence; draw “needs” to the materials with a quantity and “requires” to a stage that must be reached first. Hang them on the building (or on what it is run as) with “has stage” and the stage number; set the building’s Stage field.",
+            "4. Draw “owned by” from the building to its owner — a character, the party or a faction. Factions that hold it keep their “controls”.",
+            "5. On a tavern fill cook, kitchen bonus, drinks, appeal, reputation and contentment; leave Alley empty and the street computes it. The success of an evening appears on the tavern and in its row.",
+            "6. Players open the street, choose Holdings, and read the map and the rows; beside each material they see how much of it the party inventory holds (9 / 12) and jump to it, and below the rows the party’s resources. The party is the one that owns a building of the street, else the party of the campaign. The same stages serve every settlement, district or faction whose buildings name them."
+          ]
+        },
+        {
+          "heading": "Running the tavern week in Play › Alley",
+          "text": [
+            "1. Turn on a layer that brings Holdings to Play (In Play on the layer); the Play bar now shows Alley. With several streets, choose one at the top.",
+            "2. Staff: in Play › Alley press + Add staff — search an existing NPC or create a new one, with a role (cook, server, musician, storyteller …) and a level from 0 to 5; change role and level in the list, × removes someone. (On a creature’s page this is the edge “works at” to the tavern.) The best cook sets the recipe level, unless the tavern’s own Cook field is higher; musicians and storytellers add +1 to the entertainment, from level 3 +2.",
+            "3. Right in Play › Alley (GM) or on the tavern set what the week costs, if it differs from the defaults: evenings open (7), supplies in percent of the income (20), wage per level and evening (0.1 gp, one silver) and licences per week (1 gp).",
+            "4. Events as conditions: create a Condition (kind status) for each event that changes numbers, with effects on tavern values — tavern.drinks add -1, tavern.contentment add -1, tavern.income add 50 (percent), tavern.evenings add 1. Link it in its row of the tavern’s event table (“rolls on”) as [[…]]; rows without a link change nothing.",
+            "5. Downtime: before the week, each player picks their character’s activity under Downtime this week; the GM can set any. Cook, serve or entertain works in the tavern one level above its best staff in that role, at least level 1, without wage.",
+            "6. At the end of the week the GM presses Roll the week: a d20 on the event table. The conditions of the rolled row replace last week’s on the tavern, the balance is worked out with them, and balance, event and conditions go to the week log and the tavern’s rolls log. Tick “hidden from players” to tell the table later.",
+            "7. The balance is booked by the roll: it goes into the inventory of the party that owns the tavern (else the campaign’s party) as coins not stowed — open the chest and press Stow to put them into the purse. A loss is taken from the unstowed coins first, then from the purse. Raise staff levels and set next week’s contentment yourself.",
+            "8. Below, Development shows every building of the street as a card: its stars, owner, bonus, and the next stage with gold, materials (what the party holds of them) and requirements. Develop opens the building to build."
+          ]
+        },
+        {
+          "heading": "Choosing what happens to items not stowed",
+          "text": [
+            "1. The campaign’s stowing rule (Rules & options) says when: any time, by the end of the session, or when the table moves on.",
+            "2. Where they go is a setting of the Grid mechanic (the rule layer Grid under Inventory): Left lying — party (the default) moves them into the party inventory, still not stowed; floor leaves them behind at the session, to be picked up again.",
+            "3. Open the Grid layer, + Add field › Left lying, choose. Without the Grid mechanic in play the default holds: the party inventory."
+          ]
+        },
+        {
+          "heading": "Playing with inspiration after Arcadia",
+          "text": [
+            "Turn on the rule system Inspiration for the campaign (Campaign › Layers). Play gets the tab Inspiration, and character sheets show inspiration points as dots up to the proficiency bonus, with the potency (✦) beside them. Under Rules & options › Character options choose what Start session does (start with one point, or add one) and whether the legendary action is unlocked.",
+            "At the start of each session the GM opens Play › Inspiration and presses Start session: every character in the party gets their point and one potency; unused potency and open offers lapse. The log notes who had how much before and after.",
+            "Set Inspiration session start to When a session runs and the start happens by itself: once a session of the campaign has a map, scene or fight set, every character gets their point and potency — once per session, and pressing Start session for that session counts too. Inspiration maximum sets the most points a character may hold; empty is the proficiency bonus, 0 is no maximum.",
+            "To spend a point, a player presses Use inspiration on their character, picks an option — its cost and the rule text of the campaign's rule article show below — adds a note if they like and presses Spend 1 inspiration.",
+            "To give potency, a player presses Give potency and chooses another character who can see or hear them. The GM presses Confirm — the potency becomes an inspiration point there — or Veto. Until then the player can withdraw it.",
+            "A natural 1 on a d20 rolled for a character shows as a question at the top: +1 inspiration, or No for a group check. For heroic deeds the GM uses +1 pt and +1 ✦ on the character; Long rest gives back a spent legendary action.",
+            "To hand out inspiration from a board — the campaign board or a session's board — pick Inspiration (✦) in the board's tools: a card with every character's points and potency, +1 and −1 for both, Give potency and Start session. Under the map in Play the GM finds the same card."
+          ]
+        },
+        {
+          "heading": "Sharing ability scores with a group pool",
+          "text": [
+            "1. As GM, open the campaign under Rules & options › Ability score methods and tick Group pool. The campaign gets its own article for it in the campaign layer, based on the built-in method.",
+            "2. Open that article. Leave it as it is and the party rolls once in the character assistant (4d6, drop the lowest, six times). If your table already rolled, enter the six scores under Scores to assign: they are the pool, and nobody rolls again.",
+            "3. Optional: under Adjustments per character give names and numbers, such as {\"Best rolls\": 1, \"Worst rolls\": -1}.",
+            "4. Each player opens New article › Player character, picks the method in the ability step and assigns the scores, each once. Whoever got an adjustment picks it under the table, with the ability it goes to.",
+            "5. The sheet adds the adjustment and names its source; change it later with Edit on the character."
+          ]
+        },
+        {
+          "heading": "Crafting from the dashboard",
+          "text": [
+            "Open Crafting in the header. The tiles are the trades of the campaign; open one to see its tools, recipes and materials.",
+            "To find a recipe, type in the search or narrow by trade, material, result, rarity or source. A GM clicks recipes beside a material to see every recipe that needs it.",
+            "To make a new recipe, press + New recipe: choose the item it makes (or a recipe as template with Use as template), pick the trade, and Create and edit. Fill in check, time and materials on the recipe page.",
+            "To craft, open the recipe and press Start crafting; the order appears under Crafting orders with its progress until it is finished.",
+            "As GM, look at Materials before a downtime: short rows and Missing to craft once say what the party still has to buy or find; a holder’s name opens the inventory where it lies.",
+            "To see every material, open the tab Materials: filter by rarity, trade or type; the number of recipes beside a material opens the recipe search for it.",
+            "On a trade’s page, sort the recipes by difficulty or duration and group them by effect, ingredient, DC or duration to see, for example, everything that needs moonleaf or every recipe done in two hours."
+          ]
+        },
+        {
+          "heading": "Teaching a recipe",
+          "text": [
+            "To let characters learn recipes as they play, open the campaign page and turn on the rule system Crafting. Its mechanic Recipe learning makes every common recipe of a tool a character is proficient with known from the start.",
+            "To teach a character another recipe, open Crafting, find the recipe and choose the character under Teach…. The character knows it at once; the player sees it in their list and can start crafting it.",
+            "To take a recipe back, press × beside the character’s name under Known by."
+          ]
+        },
+        {
+          "heading": "Building stages as recipes",
+          "text": [
+            "To show the stages of a street’s buildings among the recipes of a trade, open a building stage, add the edge “part of” to the trade (for example Construction) and save.",
+            "The stage then stands on the trade’s page and in the recipe search, marked building stage, with its gold and the materials it needs. Developing the building still happens on the street’s holdings."
+          ]
+        },
+        {
+          "heading": "Giving a trade its rules text",
+          "text": [
+            "To make a trade’s page explain itself, write its text into the trade’s description and add the edge “variant of” to the rule it comes from, such as the book’s chapter on the trade.",
+            "How it works then links to that rule and sums up the check, DC and time of the trade’s recipes."
+          ]
+        },
+        {
           "heading": "More to come",
           "text": [
             "Further workflows are being written; until then each page’s help in the chapter Pages describes its steps."
+          ]
+        },
+        {
+          "heading": "Filtering a list and sharing it",
+          "text": [
+            "Open a list — Compendium, World, Story, Rules or Images — and narrow it: type a search, pick a type, tick filters in the sidebar (on a phone under Filters).",
+            "Each filter shows as a chip above the list with the number of matches. × on a chip removes that filter; Reset removes all of them and goes back to the page's default filter group.",
+            "Copy the address: search, sort and filters are in it, so whoever opens it sees the same list — each with only what they may see.",
+            "From an overview, follow a count: under Campaign › Visibility the number of a group (a book or a group of books, then Items) opens the Compendium with exactly those articles; under Layers, “N articles” does the same for one layer, and under Maps ↗ beside a location or region opens the maps there."
+          ]
+        },
+        {
+          "heading": "Making someone an admin",
+          "text": [
+            "Open Admin in the bar (only admins see it). Under Accounts, tick Admin in the row of the account — it is an admin at once; untick to take it away.",
+            "Disable signs an account out everywhere and keeps it from signing in; Enable lets it back. You cannot take your own admin right or disable yourself, and the last active admin stays: make another account admin first. Account changes lists who changed what and when."
           ]
         }
       ]

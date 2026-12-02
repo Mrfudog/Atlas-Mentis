@@ -78,6 +78,25 @@ export const routes: Routes = [
     loadComponent: () => import('./karten/play').then((m) => m.Play),
     title: 'Play · Atlas Mentis',
   },
+  /* Play › Alley (REQ-406, D111; vorher Holdings, D106): Taverne und
+     Ausbau der Strasse als Dashboard, wenn eine aufgeschaltete Ebene es
+     bringt (`Layer.play: holdings`). Die alte Adresse leitet weiter. */
+  {
+    path: 'play/alley',
+    canActivate: [wache],
+    loadComponent: () => import('./karten/alley').then((m) => m.Alley),
+    title: 'Alley · Atlas Mentis',
+  },
+  { path: 'play/holdings', redirectTo: 'play/alley' },
+  /* Play › Inspiration (REQ-407): Inspiration nach Arcadia — Punkte und
+     Potenz der Gruppe, einsetzen, geben, Sitzungsbeginn. Da, wenn das
+     Regelsystem Inspiration aufgeschaltet ist (`Layer.play: inspiration`). */
+  {
+    path: 'play/inspiration',
+    canActivate: [wache],
+    loadComponent: () => import('./karten/inspiration').then((m) => m.InspirationSeite),
+    title: 'Inspiration · Atlas Mentis',
+  },
   /* Play › Maps (T-202): der feste Ort für Karten — Liste mit Vorschau,
      Unterkarten eingerückt, „New map“ aus einem Bild. */
   {
@@ -103,6 +122,13 @@ export const routes: Routes = [
     loadComponent: () => import('./werkbank/werkbank').then((m) => m.Werkbank),
     title: 'Workbench · Atlas Mentis',
   },
+  /* Admin (REQ-229): Konten und Installation — nur `is_admin`; der Server prüft. */
+  {
+    path: 'admin',
+    canActivate: [wache],
+    loadComponent: () => import('./verwaltung/admin').then((m) => m.Admin),
+    title: 'Admin · Atlas Mentis',
+  },
   /* Das eigene Konto mit seinen API-Tokens. */
   {
     path: 'account',
@@ -118,6 +144,13 @@ export const routes: Routes = [
     title: 'Deleted · Atlas Mentis',
   },
   /* Was neu ist (T-157): erreichbar über die Kopfleiste, mit Punkt bei Neuem. */
+  /* Das Handwerks-Dashboard (REQ-401, vorgeschlagen): Berufe, Rezepte, Aufträge, Material für die Leitung. */
+  {
+    path: 'crafting',
+    canActivate: [wache],
+    loadComponent: () => import('./handwerk/handwerk').then((m) => m.HandwerkSeite),
+    title: 'Crafting · Atlas Mentis',
+  },
   /* Die Vorgabeformen des Inventars im Überblick (T-394, REQ-333): Rules & options › Inventory › Shapes. */
   {
     path: 'inventory/shapes',

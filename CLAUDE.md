@@ -241,6 +241,8 @@ wiederkommen, werden sie neu geschrieben.
   Kürzel oder Zählung; gesiebt wird im Listenindex am Server, nicht je
   Seite. Ein- und ausgeschaltet wird nur an der Kampagne (Kampagnenseite,
   Popup der Kopfleiste); Bibliothek und Werkbank (`allLayers=1`) sehen alle.
+  „Der Stapel" ist dabei der in der Sicht des Kontos (T-496, unten): wer
+  eine Ebene für sich ausblendet, für den steht sie nicht da.
 - **Zwei Fragen, und die grobe kommt zuerst.** Die **Sichtbarkeit**
   (`articleVisible`) sagt, ob ein Artikel überhaupt an jemanden geht; das
   **Wissen** (`redactEntity`) sagt, welche Felder darin. Beides zu einer
@@ -263,7 +265,16 @@ wiederkommen, werden sie neu geschrieben.
   (`VisibilityRules.visibilityRules`, je Gruppe ein Schlüssel der
   Transformationen wie `layer:dnd|type:Spell`, die genaueste zuerst, auch
   zeigen/verbergen je Träger), sonst die Vorgabe der Ebene
-  (`Layer.defaultAudience`, die engste), sonst `public`. Gelesen wird beim
+  (`Layer.defaultAudience`, die engste), sonst die **Vorgabe der Art**
+  (`InterfaceDef.defaultAudience`, REQ-405: die Gefahr `gm` — Szenen über eine Regel
+  `type:Scene` der Kampagne, umstellbar —; der Statblock `gm` ausser
+  Spielerfigur und Gefolge, und **sein Token steht trotzdem** auf einer
+  freigegebenen Karte — Lage, Grösse, Name, keine Werte
+  (`tokenShownRegardless`, SV-1 b); Eigenes sieht man immer; ein neuer
+  Artikel trägt keine Stufe aus der Feldvorgabe), sonst `public`. **Eine Ebene gibt die Kampagne frei
+  wie ein Modul** (`release` an `layer:<id>`: `loaded`, `released` — die
+  Art entscheidet —, `all`); eine genauere Regel geht vor, und eine Regel
+  darf eine Marke oder eine Collection nennen (`collection:<id>`). Gelesen wird beim
   Lesen (`Viewer.campaignRules`, vom Server mitgegeben), nichts wandert in
   die Artikel; ein ausdrücklich gesetztes `audience`, auch `public`, ist
   ein eigenes Feld und schlägt jede Regel. Gesetzt wird auf der
@@ -322,7 +333,17 @@ wiederkommen, werden sie neu geschrieben.
   Seit Migration 152 hat jeder Artikel eine Ebene (E-182); was keine
   andere hatte, liegt in „Unassigned“ und gehört so niemandem besonders,
   bis es verschoben ist.
-  Ebenso offen: die laufende Kampagne ist eine globale Einstellung.
+  **Die laufende Kampagne wählt jedes Konto selbst** (T-496, REQ-395,
+  D100): unter den Kampagnen mit Rolle, die Verwaltung jede
+  (`PUT /api/me/campaign`); `settings.campaign` ist nur die Vorgabe für
+  Konten ohne Wahl. Am Server liest jede Route sie über `kontoKampagne`
+  (Anfrage-Speicher, gesetzt von `werIst` aus `alsKonto`); wer
+  ausserhalb einer Anfrage rechnet — das Sieb im Live-Kanal —, gibt
+  `user.campaign` ausdrücklich mit. **Die eigene Sicht** (REQ-396,
+  `/api/me/view`): Campaign view blendet Ebenen nur für dieses Konto aus,
+  My view wählt lesbare Ebenen; gerechnet als Kopie der Kampagne mit
+  anderen Aufschaltkanten (`viewedCampaign`), die nie geschrieben wird —
+  Sichtbarkeit, Wissen, Rollen und Schreibebene bleiben bei der Kampagne.
   **Eine Spielerebene gehört der Kampagne, die sie aufschaltet**, wie die
   Kampagnenebene (T-164): genau eine, also sieht deren Leitung darin, was
   sie dort sähe — die Ebene sagt Herkunft und Schreibrecht, die
@@ -897,6 +918,13 @@ wiederkommen, werden sie neu geschrieben.
   beim Wechsel auf eine **andere** Seite; von einem Artikel auf seine Liste
   zurückzugehen behält ihn. Ihn auch dort zu leeren hiesse, ihn jedes Mal
   neu zu setzen.
+  **Ein Filter ist eine Facette in `f=`** (REQ-404, D109): jede Liste
+  liest und schreibt sie nur über `packages/model/src/listfilter.ts`
+  (`parseFacetTerms`, `facetTerms`, `filterDefs`), zeigt sie in der
+  `nw-filterleiste` (Zahl, Chips, Reset) und hält Art, Suche, Sortierung
+  und Facetten in der Adresse; eine Zählung in einer Übersicht ist ein
+  Link in die gefilterte Liste (`groupKeyLink`). Ein neuer Filter ist
+  ein neuer Bezug, kein neuer Parameter.
   **Filtergruppen** (T-137) sind gespeicherte Filter einer Seite, als
   Unterreiter (`?view=<id>`) und in der Kopfleiste (▾) erreichbar; die der
   Kampagne pflegt die Leitung, eigene jedes Konto (`list_filter`, nicht im

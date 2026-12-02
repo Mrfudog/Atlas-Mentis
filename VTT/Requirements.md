@@ -1,7 +1,7 @@
 ---
 tags: [vtt, requirements, registry]
 status: derived
-updated: 2026-11-04
+updated: 2026-12-02
 ---
 
 # Requirements Registry
@@ -28,12 +28,12 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 
 | Prio | Stories | Punkte | Stand |
 |---|---|---|---|
-| 1 | 57 | 182 | 42 steht · 10 teils · 1 offen · 2 ersetzt · 2 verworfen |
-| 2 | 141 | 515 | 70 steht · 26 teils · 37 offen · 5 ersetzt · 3 verworfen |
-| 3 | 128 | 394 | 62 steht · 27 teils · 38 offen · 1 ersetzt |
-| 4 | 49 | 225 | 13 steht · 2 teils · 31 offen · 2 ersetzt · 1 verworfen |
+| 1 | 69 | 234 | 49 steht · 15 teils · 1 offen · 2 ersetzt · 2 verworfen |
+| 2 | 151 | 553 | 75 steht · 28 teils · 40 offen · 5 ersetzt · 3 verworfen |
+| 3 | 128 | 394 | 63 steht · 27 teils · 37 offen · 1 ersetzt |
+| 4 | 49 | 225 | 13 steht · 3 teils · 30 offen · 2 ersetzt · 1 verworfen |
 | 5 | 19 | 154 | 2 steht · 17 offen |
-| **Zusammen** | **394** | **1470** | 189 steht · 65 teils · 124 offen · 10 ersetzt · 6 verworfen |
+| **Zusammen** | **416** | **1560** | 202 steht · 73 teils · 125 offen · 10 ersetzt · 6 verworfen |
 
 ## Register
 
@@ -234,7 +234,7 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | [[REQ-193]] | Gebiete auf der Karte | Spielleitung | [[F-059 Gebiete & Overlays\|Gebiete & Overlays]] | 4 | 3 | done | steht |
 | [[REQ-194]] | Untere Leiste am Telefon wählen | Spieler | [[F-025 Spieleransicht & Telefon\|Spieleransicht & Telefon]] | 4 | 1 | idea | offen |
 | [[REQ-195]] | Statblock nach Obsidian ausführen | Spielleitung | [[F-065 Druck & Ausfuhr\|Druck & Ausfuhr]] | 4 | 2 | idea | offen |
-| [[REQ-196]] | Sitzung aufnehmen | Spielleitung | [[F-036 Sitzungsmitschnitt\|Sitzungsmitschnitt]] | 4 | 5 | idea | offen |
+| [[REQ-196]] | Sitzung aufnehmen | Spielleitung | [[F-036 Sitzungsmitschnitt\|Sitzungsmitschnitt]] | 4 | 5 | in progress | teils |
 | [[REQ-197]] | Transkript und Recap-Entwurf | Spielleitung | [[F-036 Sitzungsmitschnitt\|Sitzungsmitschnitt]] | 4 | 8 | idea | offen |
 | [[REQ-198]] | Sprecher im Transkript | Spielleitung | [[F-036 Sitzungsmitschnitt\|Sitzungsmitschnitt]] | 5 | 5 | idea | offen |
 | [[REQ-199]] | Produktionsdaten nach dev spiegeln | Verwaltung | [[F-017 Ausrollen & Sicherung\|Ausrollen & Sicherung]] | 3 | 3 | done | steht |
@@ -267,7 +267,7 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | [[REQ-226]] | Gegner erscheinen in Runde 1 erst in ihrem Zug | Spieler | [[F-051 Initiative\|Initiative]] | 3 | 1 | done | steht |
 | [[REQ-227]] | Masse im Fliesstext umrechnen | Spieler | [[F-049 Masse & Einheiten\|Masse & Einheiten]] | 3 | 2 | idea | offen |
 | [[REQ-228]] | Verlorene Einladung neu ausgeben | Spielleitung | [[F-010 Anmeldung & Konten\|Anmeldung & Konten]] | 4 | 1 | idea | offen |
-| [[REQ-229]] | Konten in der Seite verwalten | Verwaltung | [[F-010 Anmeldung & Konten\|Anmeldung & Konten]] | 3 | 2 | idea | offen |
+| [[REQ-229]] | Konten in der Seite verwalten | Verwaltung | [[F-010 Anmeldung & Konten\|Anmeldung & Konten]] | 3 | 2 | idea | steht |
 | [[REQ-230]] | Register in der Seite bearbeiten | Spielleitung | [[F-002 Register\|Register]] | 2 | 5 | done | steht |
 | [[REQ-231]] | Klassen wie im Buch | Spieler | [[F-044 Klassen\|Klassen]] | 3 | 3 | done | steht |
 | [[REQ-232]] | Listen rechnet der Server | Spieler | [[F-019 Leistung & Laden\|Leistung & Laden]] | 2 | 5 | done | steht |
@@ -320,7 +320,7 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | [[REQ-279]] | Kampagnenwerte pflegen und in Texten nutzen | Spielleitung | [[F-029 Kampagne\|Kampagne]] | 2 | 2 | in progress | teils |
 | [[REQ-280]] | Umschalter Vorbereitung und Spiel | Spielleitung | [[F-031 Sitzungen & Vorbereitung\|Sitzungen & Vorbereitung]] | 4 | 2 | defined | offen |
 | [[REQ-281]] | Eine Party je Kampagne | Spielleitung | [[F-034 Party\|Party]] | 1 | 2 | done | steht |
-| [[REQ-282]] | Sitzungsansicht für das Spiel | Spielleitung | [[F-031 Sitzungen & Vorbereitung\|Sitzungen & Vorbereitung]] | 2 | 3 | defined | offen |
+| [[REQ-282]] | Sitzungsansicht für das Spiel | Spielleitung | [[F-031 Sitzungen & Vorbereitung\|Sitzungen & Vorbereitung]] | 2 | 3 | defined | teils |
 | [[REQ-283]] | Kampagnen-Ladebildschirm | Spieler | [[F-035 Ladebildschirm-Board\|Ladebildschirm-Board]] | 3 | 3 | defined | offen |
 | [[REQ-284]] | Läden mit Waren und Preisen | Spielleitung | [[F-040 Läden & Wirtschaft\|Läden & Wirtschaft]] | 2 | 3 | done | steht |
 | [[REQ-285]] | Fraktionspreise | Spielleitung | [[F-040 Läden & Wirtschaft\|Läden & Wirtschaft]] | 3 | 2 | in progress | teils |
@@ -433,6 +433,28 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | [[REQ-392]] | Featureseiten im Projektbrett | Spielleitung | [[F-084 Projektsteuerung & Vermittlung\|Projektsteuerung & Vermittlung]] | 2 | 5 | defined | offen |
 | [[REQ-393]] | Demo-Video der Seite | Spielleitung | [[F-084 Projektsteuerung & Vermittlung\|Projektsteuerung & Vermittlung]] | 3 | 3 | in progress | teils |
 | [[REQ-394]] | Artikel löschen, einzeln und mehrere, mit Rückgängig | Spielleitung | [[F-071 Bearbeiten in der Ansicht\|Bearbeiten in der Ansicht]] | 2 | 3 | done | steht |
+| [[REQ-395]] | Kampagne je Konto wählen | Spieler | [[F-029 Kampagne\|Kampagne]] | 1 | 3 | done | steht |
+| [[REQ-396]] | Globalfilter mit Campaign view und My view | Spieler | [[F-069 Filter & Filtergruppen\|Filter & Filtergruppen]] | 1 | 5 | done | steht |
+| [[REQ-397]] | Strassenkarte: Gebäude mit Stufe wählen und ausbauen | Spieler | [[F-040 Läden & Wirtschaft\|Läden & Wirtschaft]] | 1 | 5 | done | teils |
+| [[REQ-398]] | Hand: Board und Karte ansehen, ohne etwas zu ändern | Spieler | [[F-067 Boards\|Boards]] | 2 | 2 | done | steht |
+| [[REQ-399]] | Sitzung zeigt Board und Kapitel, Board lädt sichtbar und schnell | Spielleitung | [[F-031 Sitzungen & Vorbereitung\|Sitzungen & Vorbereitung]] | 2 | 3 | done | steht |
+| [[REQ-400]] | Besitzübersicht: Strasse mit Karte, Gebäuden, Ausbaustufen und Besitzern | Spieler | [[F-040 Läden & Wirtschaft\|Läden & Wirtschaft]] | 1 | 5 | done | teils |
+| [[REQ-401]] | Das Board selbst in Sitzung und Artikelseite, lesen und bearbeiten an Ort und Stelle | Spielleitung | [[F-067 Boards\|Boards]] | 2 | 3 | done | steht |
+| [[REQ-402]] | Ablauf einer Sitzung: Szenen ordnen und gruppieren, Notizen, einklappbare Bereiche | Spielleitung | [[F-031 Sitzungen & Vorbereitung\|Sitzungen & Vorbereitung]] | 2 | 5 | done | steht |
+| [[REQ-403]] | Kurzansicht deckt den Inhalt dahinter ganz | Spielleitung | [[F-070 Navigation & Kurzansicht\|Navigation & Kurzansicht]] | 2 | 1 | done | steht |
+| [[REQ-404]] | Ein Filter-Baukasten für alle Listen, mit Absprung aus jeder Zählung | Spielleitung | [[F-069 Filter & Filtergruppen\|Filter & Filtergruppen]] | 2 | 8 | defined | teils |
+| [[REQ-405]] | Sichtbarkeit je Art, Freigabe je Ebene und über Collections | Spielleitung | [[F-012 Sichtbarkeit & Wissen\|Sichtbarkeit & Wissen]] | 1 | 5 | in progress | teils |
+| [[REQ-406]] | Play › Alley: Taverne mit Werten, Angestellten und Wochenwurf, darunter der Ausbau | Spieler | [[F-040 Läden & Wirtschaft\|Läden & Wirtschaft]] | 1 | 5 | in progress | teils |
+| [[REQ-407]] | Inspiration nach Arcadia: Punkte und Potenz je Figur, Einsatz, Weitergabe und Sitzungsbeginn | Spielleitung | [[F-048 Regelsysteme & Module\|Regelsysteme & Module]] | 1 | 5 | in progress | teils |
+| [[REQ-408]] | Unverstautes wandert ins Gruppeninventar statt zu Boden, einstellbar an der Raster-Ebene | Spielleitung | [[F-026 Inventar\|Inventar]] | 1 | 3 | done | steht |
+| [[REQ-409]] | Play als Spieltisch und Sammlung der Dashboards, die die Ebenen bringen | Spielleitung | [[F-050 Spielleiter-Schirm\|Spielleiter-Schirm]] | 1 | 8 | done | steht |
+| [[REQ-410]] | Play › Alley: Werte der Taverne und Personal direkt im Spiel ändern | Spielleitung | [[F-040 Läden & Wirtschaft\|Läden & Wirtschaft]] | 1 | 3 | in progress | steht |
+| [[REQ-411]] | Stand der Kampagne in Play setzen: aktuelle Sitzung, Vorbereitung oder Spiel | Spielleitung | [[F-050 Spielleiter-Schirm\|Spielleiter-Schirm]] | 1 | 3 | in progress | steht |
+| [[REQ-412]] | Leitungsansicht von Play: Kampagnenboard und weitere Boards umschaltbar | Spielleitung | [[F-050 Spielleiter-Schirm\|Spielleiter-Schirm]] | 1 | 2 | in progress | steht |
+| [[REQ-413]] | Play als Ansicht: Werkzeuge je Play und Edit, Karte direkt in Play öffnen | Spielleitung | [[F-006 Ansichten & Anordnung\|Ansichten & Anordnung]] | 2 | 5 | defined | offen |
+| [[REQ-414]] | Gitter je Stockwerk: Ursprung, Farbe, Ausrichtung gegenüber dem Grundstock | Spielleitung | [[F-055 Karte & Kartenebenen\|Karte & Kartenebenen]] | 2 | 5 | defined | offen |
+| [[REQ-415]] | Zwei Bilder für denselben Stock: Varianten wie sauber und verwahrlost | Spielleitung | [[F-055 Karte & Kartenebenen\|Karte & Kartenebenen]] | 2 | 3 | defined | offen |
+| [[REQ-416]] | Assets für Plätze und weitere Erweiterungen der Allee | Spielleitung | [[F-040 Läden & Wirtschaft\|Läden & Wirtschaft]] | 2 | 3 | defined | offen |
 
 ## Verlauf
 - **0.9** (2026-10-14): Umstellung auf User Stories (T-154): 12 Epics, Features, je Story eine Notiz; REQ-236 … REQ-257 aus dem Projektbrett nachgetragen, REQ-258 ff. aus der Ernte aller Gespräche. Die Tabelle wird seither erzeugt.

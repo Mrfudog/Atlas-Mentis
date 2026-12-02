@@ -122,6 +122,8 @@ import { Basisleiste } from './start/basisleiste';
             }
           }
           <a routerLink="/classes" routerLinkActive="an" ariaCurrentWhenActive="page">Classes</a>
+          <!-- Das Handwerks-Dashboard (REQ-401) steht seit D106 in Play, wenn eine
+               aufgeschaltete Ebene es bringt — nicht mehr in der Kopfleiste. -->
           <a routerLink="/compendium" routerLinkActive="an" ariaCurrentWhenActive="page"
             >Compendium</a
           >
@@ -143,6 +145,10 @@ import { Basisleiste } from './start/basisleiste';
           }
           @if (session.darfRegister()) {
             <a routerLink="/registry" routerLinkActive="an" ariaCurrentWhenActive="page">Registry</a>
+          }
+          <!-- Konten und Installation (REQ-229): nur die Verwaltung. -->
+          @if (session.isAdmin()) {
+            <a routerLink="/admin" routerLinkActive="an" ariaCurrentWhenActive="page">Admin</a>
           }
           <!-- Nur für wen die Seite etwas zeigt: Verwaltung, Leitung, Mitleitung (W3). -->
           @if (session.verwaltet()) {

@@ -167,6 +167,14 @@ export const interfaces: Record<string, InterfaceDef> = {
   /* Die Regeln je Gruppe an der Kampagne (T-252, E-098). Ein eigener
      Typ und kein Feld von CampaignInfo: das sind die Regeloptionen, und
      wer sieht was ist keine Option, wie gespielt wird. */
+  /** Der Stand der Kampagne (REQ-411, REQ-412): aktuelle Sitzung, Modus, weitere Boards der Leitung in Play. */
+  CampaignState: {
+    name: 'CampaignState',
+    label: 'Campaign state',
+    abstract: true,
+    schema: g.CampaignState.schema,
+  },
+
   VisibilityRules: {
     name: 'VisibilityRules',
     label: 'Visibility by group',
@@ -379,7 +387,9 @@ export const interfaces: Record<string, InterfaceDef> = {
     label: 'Place',
     /* `Source`: ein Ort aus einem Buch nennt Quelle und Seite (T-175). */
     extends: ['Identity', 'Prose', 'Notes', 'Status', 'Description', 'Visibility', 'Tags', 'Image', 'Lore', 'ReadAloud', 'Secrets', 'Source'],
-    schema: merge(g.LocationInfo, g.Explored),
+    /* `Development` (T-479): Stufe und Betrieb eines Gebäudes — Felder des
+       Orts, denn nur Orte werden ausgebaut. */
+    schema: merge(g.LocationInfo, g.Explored, g.Development),
     /* Wie diese Art gezeichnet wird. **Die Anordnung wohnt am Typ**;
        Untertypen erben sie, bis einer etwas Eigenes sagt. */
     /* Ein Ort trägt seine Punktreise selbst — sie ist kein eigener Ort,
@@ -388,7 +398,8 @@ export const interfaces: Record<string, InterfaceDef> = {
       full: [
         { id: 'o-img', el: 'image' },
         { id: 'o-desc', el: 'description' },
-        { id: 'o-f', el: 'fields', fields: 'all' },
+        { id: 'o-f', el: 'fields', fields: 'all', except: ['Place.stage', 'Place.business'] },
+        { id: 'o-dev', el: 'development' },
         { id: 'o-b', el: 'prose', fields: 'all' },
         { id: 'o-crawl', el: 'crawl' },
         /* Worauf man hier würfelt. Die Tabelle gehört nicht dem Ort — sie
@@ -421,6 +432,25 @@ export const interfaces: Record<string, InterfaceDef> = {
        Würfeltabelle des Orts bleiben dabei, wenn er sie hat. */
     views: {
       full: { adjust: { extra: [{ id: 'shop-wares', el: 'wares' }], order: ['o-img', 'o-desc', 'o-f', 'shop-wares'] } },
+    },
+  },
+
+  /**
+   * **Eine Taverne ist ein Ort mit Rechnung** (REQ-400, D104): ihre
+   * Eingaben (Koch, Küche, Getränke, Aussehen, Reputation, Zufriedenheit)
+   * stehen als Felder da, Ansehen, Verpflegung, Unterhaltung und der
+   * Erfolg eines Abends rechnet der Server beim Lesen (`refs.tavern`,
+   * `tavernAccount`) — und die Gasse aus der Strasse, in der sie liegt.
+   */
+  Tavern: {
+    name: 'Tavern',
+    icon: 'coins',
+    area: 'world',
+    label: 'Tavern',
+    extends: ['Place'],
+    schema: merge(g.TavernInfo),
+    views: {
+      full: { adjust: { extra: [{ id: 'tav-evening', el: 'tavern', pos: 25 }] } },
     },
   },
 
@@ -724,6 +754,8 @@ export const interfaces: Record<string, InterfaceDef> = {
   Hazard: {
     name: 'Hazard',
     icon: 'target',
+    /* REQ-405: eine Falle, die man vorher kennt, ist keine. */
+    defaultAudience: 'gm',
     area: 'world',
     label: 'Hazard',
     extends: ['Identity', 'Prose', 'Notes', 'Status', 'Description', 'Visibility', 'Tags', 'Image', 'Source', 'Secrets'],
@@ -762,6 +794,12 @@ export const interfaces: Record<string, InterfaceDef> = {
   Statblock: {
     name: 'Statblock',
     icon: 'heart',
+    /* REQ-405, SV-1 b (2.12.2026): die Zahlen bleiben bei der Leitung —
+       ausser am Statblock einer Spielerfigur und ihres Gefolges, der ihr
+       folgt. Das Token auf einer freigegebenen Karte steht trotzdem
+       (`tokenShownRegardless`): Lage, Grösse und Name, keine Werte. */
+    defaultAudience: 'gm',
+    defaultAudienceExcept: { relation: 'belongsTo', types: ['PlayerCharacter'], through: 'follows' },
     area: 'rules',
     label: 'Statblock',
     /* M5: `Proficiencies` (von der Kreatur herüber), `Lore` und `Image`
@@ -951,7 +989,8 @@ export const interfaces: Record<string, InterfaceDef> = {
     icon: 'book-open',
     area: 'story',
     label: 'Story',
-    extends: ['Identity', 'Prose', 'Status', 'Description', 'Visibility', 'Tags', 'Todos', 'Time', 'Lore', 'Secrets', 'ReadAloud', 'Notes'],
+    /* `Source` seit T-497: ein eingelesenes Abenteuer nennt Buch und Seite an Arc, Szene und Begegnung. */
+    extends: ['Identity', 'Prose', 'Status', 'Description', 'Visibility', 'Tags', 'Todos', 'Time', 'Lore', 'Secrets', 'ReadAloud', 'Notes', 'Source'],
     schema: merge(g.StoryInfo),
     /* **Was ohne Rang zu einer Geschichte gehört** (T-425, löst „Contains"
        aus T-422 ab): die Szenen eines Arcs, die Begegnungen einer Szene —
@@ -1099,7 +1138,7 @@ export const interfaces: Record<string, InterfaceDef> = {
     icon: 'compass',
     area: 'story',
     label: 'Campaign',
-    extends: ['Story', 'VisibilityRules'],
+    extends: ['Story', 'VisibilityRules', 'CampaignState'],
     /* Wer die Vergleichsebenen sieht (T-092, E-021 d). */
     schema: merge(g.CampaignInfo),
     /* Wie diese Art gezeichnet wird. **Die Anordnung wohnt am Typ**;
@@ -1144,26 +1183,106 @@ export const interfaces: Record<string, InterfaceDef> = {
      war, bevor er anfing. */
     views: {
       full: [
-        { id: 'se-live', el: 'live' },
-        { id: 'se-prep', el: 'prep' },
-        { id: 'se-desc', el: 'description' },
-        { id: 'se-f', el: 'fields', fields: 'all' },
-        { id: 'se-b', el: 'prose', fields: 'all' },
-        { id: 'se-r', el: 'relations' },
-        /* Was zur Sitzung gehört (T-422, REQ-427): die Szenen und
-           Begegnungen, die `partOf` auf sie zeigen — nur ihre, nicht das
-           ganze Kapitel. Seit T-425 (REQ-430) eine Collection: jede in
-           ihrer eigenen Kurzansicht, als Kacheln, nach Art gruppiert. Sie
-           ersetzt `parts` (Migration 144), das hier nur „Contains" zeigte. */
+        /* **Das Board des Abends und das Kapitel, aus dem er kommt**
+           (REQ-399): das Board als Kachel in seiner Kurzansicht (der
+           Skizze, `boardSketch`) mit Link zum Öffnen; das Kapitel (Arc)
+           aufklappbar, aufgeklappt mit seinem ganzen Inhalt wie im Buch —
+           geladen erst beim Aufklappen. Ganz oben, vor `live`: was die
+           Leitung am Abend zuerst sucht, ist der Ablauf. Migration 174
+           bringt beides nach dev — vorn, damit die Reihenfolge nicht davon
+           abhängt, ob T-151 (Migration 171) vorher oder nachher läuft. */
+        /* **Das Board selbst, nicht sein Bild** (REQ-401): die Leinwand
+           zum Lesen (Hand, REQ-398), mit „Edit" alle Werkzeuge an Ort und
+           Stelle. Jeder Bereich der Sitzung ist einklappbar (`fold`,
+           REQ-402), der Stand gilt je Konto. Migration 177 bringt die
+           Anordnung nach dev. */
+        {
+          id: 'se-boards',
+          el: 'collection',
+          text: 'Board',
+          path: [{ relation: 'partOf', dir: 'in' }],
+          types: ['Board'],
+          show: 'board',
+          sort: { by: 'name' },
+          fold: true,
+        },
+        /* Die ersten Gedanken zum Abend (REQ-402): `Notes.note`, an Ort und Stelle geschrieben. */
+        { id: 'se-notes', el: 'notes', text: 'Notes', fold: true },
+        /* **Der Ablauf** (REQ-402): die Szenen und Begegnungen in der
+           Reihenfolge an der `partOf`-Kante, in Gruppen (Fraktionsszenen,
+           optional), jede mit ihren Notizen; ziehen ordnet um. Ersetzt die
+           Kacheln aus T-422/T-425 an dieser Stelle. */
         {
           id: 'se-contains',
           el: 'collection',
-          text: 'Scenes and encounters',
+          text: 'Scenes',
           path: [{ relation: 'partOf', dir: 'in' }],
           types: ['Scene', 'Encounter'],
-          show: 'tiles',
-          groupBy: 'type',
+          show: 'flow',
+          sort: { by: 'rank' },
+          groupBy: 'group',
+          fold: true,
         },
+        {
+          id: 'se-chapters',
+          el: 'collection',
+          text: 'Chapters',
+          path: [{ relation: 'partOf' }],
+          types: ['Arc', 'Chapter'],
+          show: 'expand',
+          sort: { by: 'name' },
+          fold: true,
+        },
+        { id: 'se-live', el: 'live' },
+        /* **Die Sitzung auf einen Blick** (T-151, REQ-282): wer, wo, welche
+           Karten — zwei Schritte vom Abend weg: `← partOf` zu den Szenen und
+           Begegnungen, dann ihre Kante. Gesiebt hat der Server. */
+        {
+          id: 'se-people',
+          el: 'collection',
+          text: 'People in the scenes',
+          path: [{ relation: 'partOf', dir: 'in' }, { relation: 'features' }],
+          types: ['Creature'],
+          show: 'tiles',
+          sort: { by: 'name' },
+          fold: true,
+        },
+        /* Wer in den Begegnungen kämpft (`participates`); das Zusammenlegen mit `se-people` ist T-464. */
+        {
+          id: 'se-fight',
+          el: 'collection',
+          text: 'In the fights',
+          path: [{ relation: 'partOf', dir: 'in' }, { relation: 'participates' }],
+          types: ['Creature'],
+          show: 'list',
+          sort: { by: 'name' },
+          fold: true,
+        },
+        {
+          id: 'se-places',
+          el: 'collection',
+          text: 'Places',
+          path: [{ relation: 'partOf', dir: 'in' }, { relation: 'happensAt' }],
+          types: ['Place'],
+          show: 'list',
+          sort: { by: 'name' },
+          fold: true,
+        },
+        {
+          id: 'se-maps',
+          el: 'collection',
+          text: 'Maps',
+          path: [{ relation: 'partOf', dir: 'in' }, { relation: 'onMap' }],
+          types: ['Map'],
+          show: 'list',
+          sort: { by: 'name' },
+          fold: true,
+        },
+        { id: 'se-prep', el: 'prep', text: 'Preparation', fold: true },
+        { id: 'se-desc', el: 'description', text: 'Description', fold: true },
+        { id: 'se-f', el: 'fields', fields: 'all', text: 'Fields', fold: true },
+        { id: 'se-b', el: 'prose', fields: 'all', text: 'Text', fold: true },
+        { id: 'se-r', el: 'relations' },
       ],
     },
   },
@@ -1403,6 +1522,24 @@ export const interfaces: Record<string, InterfaceDef> = {
   /* Eine Materialgruppe ist eine Collection mit eigener Regel (E-174): sie
      nimmt Stücke nach Materialart und Seltenheit, und von Hand dazu kommt,
      was über `inCollection` hineinzeigt. Die Karte `MaterialGroup` bleibt. */
+  /**
+   * **Eine Ausbaustufe** (REQ-400, D104): ein eigener Artikel unter
+   * `Rule`, den `hasStage` an ein Gebäude (einen Ort) oder an das hängt,
+   * als was es betrieben wird. Bonus, Goldpreis und Voraussetzungen stehen
+   * an ihr, die Materialien an `needs`, eine vorher nötige Stufe an
+   * `requires`. Dieselbe Stufe gilt für jede Siedlung, jeden Distrikt und
+   * jede Fraktion, deren Gebäude sie nennt.
+   */
+  BuildingStage: {
+    name: 'BuildingStage',
+    icon: 'hammer',
+    area: 'rules',
+    label: 'Building stage',
+    extends: ['Rule'],
+    schema: merge(g.BuildingStageInfo),
+    views: { overview: [{ id: 'bst-ov', el: 'fields', fields: ['BuildingStage.bonus', 'BuildingStage.gold'] }] },
+  },
+
   MaterialGroup: {
     name: 'MaterialGroup',
     area: 'rules',
@@ -1504,6 +1641,7 @@ export const interfaces: Record<string, InterfaceDef> = {
        Untertypen erben sie, bis einer etwas Eigenes sagt. */
     views: {
       full: [
+        /* Das Board auf seiner Artikelseite (REQ-401): lesen und bearbeiten an Ort und Stelle. */
         { id: 'b-board', el: 'board' },
         { id: 'b-f', el: 'fields', fields: 'all', except: ['Board.shapes', 'Board.anchors'] },
       ],
@@ -1524,7 +1662,7 @@ export const interfaces: Record<string, InterfaceDef> = {
     icon: 'swords',
     area: 'play',
     label: 'Encounter',
-    extends: ['Identity', 'Prose', 'Status', 'Description', 'Visibility', 'Tags', 'Todos', 'Tactics', 'ReadAloud', 'Notes', 'Secrets', 'Difficulty', 'Played'],
+    extends: ['Identity', 'Prose', 'Status', 'Description', 'Visibility', 'Tags', 'Todos', 'Tactics', 'ReadAloud', 'Notes', 'Secrets', 'Difficulty', 'Played', 'Source'],
     schema: merge(g.EncounterInfo),
     /* Wie diese Art gezeichnet wird. **Die Anordnung wohnt am Typ**;
        Untertypen erben sie, bis einer etwas Eigenes sagt. */

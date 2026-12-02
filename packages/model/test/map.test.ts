@@ -31,6 +31,7 @@ import {
   parseScale,
   partyPosition,
   redactMap,
+  tokenShownRegardless,
   mapRulesOf,
   revealFor,
   zoomStep,
@@ -210,6 +211,19 @@ describe('redactMap', () => {
     expect(r.relations!.some((x) => x.type === 'insideMap')).toBe(false);
     expect(mapSheets(r).map((s) => s.id)).toEqual(['__base', 'p']);
     expect(r.components['Image']).toBeUndefined();
+  });
+  it('keeps a token whose target the viewer cannot see when `token` says so — hidden still hides (SV-1 b)', () => {
+    const r = redactMap(e, { gm: false, sees: (id) => id === 'npc-1', token: (id) => id === 'npc-2' });
+    expect(markersOf(r).map((m) => m.rel.id)).toEqual(['offen', 'geheim']);
+    /* `hidden` am Marker schlägt die Ausnahme: die Leitung verbirgt ein Token weiter selbst. */
+    const nurToken = redactMap(e, { gm: false, sees: () => false, token: () => true });
+    expect(markersOf(nurToken).map((m) => m.rel.id)).toEqual(['offen', 'geheim']);
+  });
+  it('tokenShownRegardless: a statblock (also an instance), nothing else', () => {
+    const sb: Entity = { id: 'sb', interfaces: ['Statblock'], name: 'sb', components: {}, relations: [{ id: 'i', type: 'instanceOf', to: 'v', props: {} }] };
+    expect(tokenShownRegardless(sb)).toBe(true);
+    expect(tokenShownRegardless({ ...sb, interfaces: ['Creature'] })).toBe(false);
+    expect(tokenShownRegardless(undefined)).toBe(false);
   });
   it('moves a marker without touching its other props', () => {
     const m = moveMarker(e, 'offen', { x: 0.123456, y: 2 });

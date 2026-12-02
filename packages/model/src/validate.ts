@@ -111,7 +111,7 @@ const LayoutWhenSchema = z.object({
 const LayoutElementSchema: z.ZodType<LayoutElement> = z.lazy(() =>
   z.object({
     id: z.string(),
-    el: z.enum(['heading', 'text', 'fields', 'prose', 'description', 'composed', 'usedBy', 'relations', 'image', 'linked', 'knowledge', 'map', 'sheet', 'turn', 'spells', 'campaign', 'inventory', 'crafting', 'wares', 'knowledgeContents', 'board', 'initiative', 'quests', 'timeline', 'live', 'table', 'prep', 'crawl', 'travel', 'stack', 'members', 'standing', 'statblock', 'spell', 'item', 'shape', 'stats', 'token', 'parts', 'rules', 'reader', 'contents', 'classOverview', 'originOverview', 'tabs', 'section', 'columns', 'tileGroup', 'carousel', 'collapsible', 'quote', 'badges', 'edgeTable', 'structure', 'collection', 'steps', 'builder']),
+    el: z.enum(['heading', 'text', 'fields', 'prose', 'description', 'composed', 'usedBy', 'relations', 'image', 'linked', 'knowledge', 'map', 'sheet', 'turn', 'spells', 'campaign', 'inventory', 'crafting', 'wares', 'knowledgeContents', 'board', 'notes', 'initiative', 'quests', 'timeline', 'live', 'table', 'prep', 'crawl', 'travel', 'stack', 'members', 'standing', 'statblock', 'spell', 'item', 'shape', 'stats', 'token', 'parts', 'rules', 'reader', 'contents', 'classOverview', 'originOverview', 'tabs', 'section', 'columns', 'tileGroup', 'carousel', 'collapsible', 'quote', 'badges', 'edgeTable', 'structure', 'collection', 'steps', 'builder', 'development', 'buildings', 'tavern']),
     text: z.string().optional(),
     fields: z.union([z.literal('all'), z.array(z.string())]).optional(),
     except: z.array(z.string()).optional(),
@@ -140,7 +140,7 @@ const LayoutElementSchema: z.ZodType<LayoutElement> = z.lazy(() =>
     layout: z.enum(['tree', 'net']).optional(),
     /* Eine Sammlung (T-425): Arten, Darstellung, Ansicht je Treffer, Ordnung. */
     types: z.array(z.string()).optional(),
-    show: z.enum(['tiles', 'list', 'table']).optional(),
+    show: z.enum(['tiles', 'list', 'table', 'expand', 'board', 'flow']).optional(),
     source: z.enum(['linked', 'filter', 'members']).optional(),
     filter: z
       .object({ tags: z.array(z.string()).optional(), fields: z.array(z.string()).optional(), q: z.string().optional() })
@@ -151,7 +151,9 @@ const LayoutElementSchema: z.ZodType<LayoutElement> = z.lazy(() =>
     view: z.string().optional(),
     viewByType: z.record(z.string(), z.string()).optional(),
     sort: z.object({ by: z.string(), desc: z.boolean().optional() }).optional(),
-    groupBy: z.literal('type').optional(),
+    groupBy: z.enum(['type', 'group']).optional(),
+    /* Einklappbar auf der Seite (REQ-402). */
+    fold: z.boolean().optional(),
     /* Die Position in einer zusammengesetzten Ansicht (T-425, E-168). */
     pos: z.number().optional(),
     style: z.object({ head: z.string().optional(), surface: z.string().optional(), frame: z.string().optional(), text: z.string().optional() }).strict().optional(),
@@ -195,6 +197,9 @@ export const InterfaceDefSchema = z.object({
   markerView: z.enum(['symbol', 'name', 'image', 'card']).optional(),
   /* Das Icon der Art (T-461): ein Name aus dem Katalog, geerbt. */
   icon: z.string().optional(),
+  /* Vorgabe der Sichtbarkeit je Art (REQ-405, Migration 179). */
+  defaultAudience: z.enum(['public', 'campaign', 'players', 'gm']).optional(),
+  defaultAudienceExcept: z.object({ relation: z.string(), types: z.array(z.string()), through: z.string().optional() }).optional(),
 });
 
 export const EnumDefSchema = z.object({
@@ -669,11 +674,13 @@ export function validateEntity(
     }
     if (relation.type === 'overrides' && options.knownTypes) {
       const ziel = options.knownTypes.get(relation.to);
-      if (ziel && ziel !== name) {
+      /* D105: dieselbe Art oder ein Untertyp — die Taverne der Kampagne darf
+         den Ort aus dem Buch ersetzen, denn sie ist einer; umgekehrt nicht. */
+      if (ziel && ziel !== name && !typeChain(registry, name).includes(ziel)) {
         issues.push({
           code: 'overrides_other_type',
           relation: relation.type,
-          message: `${name} replaces a ${ziel}; an override stays within one type`,
+          message: `${name} replaces a ${ziel}; an override stays within one type or a subtype of it`,
         });
       }
     }

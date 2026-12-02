@@ -15,7 +15,7 @@ Epic: [[EP-04 Spielererlebnis]]
 ## Stories
 
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
-24 Stories · 62 Punkte · 7 steht · 8 teils · 9 offen
+25 Stories · 65 Punkte · 8 steht · 8 teils · 9 offen
 
 | Story | Rolle | Prio | Stand |
 |---|---|---|---|
@@ -43,6 +43,7 @@ Epic: [[EP-04 Spielererlebnis]]
 | [[REQ-355]] Tragraster, Zonen und Behälter einstellen | Spielleitung | 2 | steht |
 | [[REQ-356]] Tragblatt aus Bausteinen mit Zonen und Bedingungen | Spielleitung | 2 | steht |
 | [[REQ-391]] Tragestufen mit Folgen | Spieler | 3 | offen |
+| [[REQ-408]] Unverstautes wandert ins Gruppeninventar statt zu Boden, einstellbar an der Raster-Ebene | Spielleitung | 1 | steht |
 <!-- stories:ende -->
 
 ## Ausrüsten in die Hände (T-244, Demo-Etappe)
@@ -110,6 +111,41 @@ in seinem Bereich.
 Offen: Gurt und Rücken als besondere Plätze (T-367), Kleidung einzeln
 mit neuem AC-System (T-388); Ziehzeit in „Your turn“ (Combat) noch nicht;
 Behälter in Behältern als eigener Bereich oben.
+
+## Näher am Design (30.11.2026)
+
+Auftrag der Leitung: die Ansicht dem Inventory-Design annähern. Jedes
+Stück steht im Raster als **eine Kachel mit Namen** (maskiert auf seine
+Form, längs bei einem Spalt breiten Stück), die Zonen sind blasser, der
+Kopf jedes Bereichs zählt die Stücke, die Liste darunter liest sich als
+Block. Ein leerer Bereich sagt, was zu tun ist, ein ladender zeigt einen
+Umriss. **Verschieben** zur Gruppe, zu Mitgliedern und in Behälter geht
+mit Knöpfen unter „Move to“, und das Stück liegt gleich am ersten freien
+Platz im Raster des Ziels (`moveHeld` mit `spot`, nur wo die Form am Ziel
+selbst steht — Truhe der Gruppe, Behälter). Abgleich und Bilder:
+[docs/vorschlaege/Inventar-Design-Abgleich.md](../../docs/vorschlaege/Inventar-Design-Abgleich.md).
+
+```mermaid
+flowchart LR
+  A[Stück in der Liste wählen] --> B[Move to: Party · Mitglied · Into …]
+  B --> C{Form am Ziel?}
+  C -- Truhe der Gruppe / Behälter --> D[firstFreeSpot → gx, gy, rot]
+  C -- Inventar einer Figur --> E[ohne Platz: not in the grid]
+  D --> F[moveHeld schreibt beide Inventare]
+  E --> F
+```
+
+### Vorsehen statt einräumen (01.12.2026)
+
+Seit #487 legte „Party: …“ ein Stück sofort in die Truhe; vorher landete
+es ohne Platz in der Liste der Gruppe, und die Gruppe entschied, wohin.
+Basil wollte beides. Neben „Party: …“ steht jetzt **„Set aside“**: es
+gibt das Stück der Gruppe ohne Platz (`moveHeld` ohne `spot`), es steht
+dort unter „not in the grid“ und wird mit „Into the grid“ oder durch
+Ziehen eingeräumt. Angeboten nur, wo die Kampagne mit Raster spielt
+(`Campaign.inventory: grid`) — sonst gibt es keinen Unterschied. Ein
+Stück, das unverstaut war (`unstowed`, T-140), bleibt es auch hier.
+Geprüft in `apps/web/e2e/inventar-design.spec.ts` (Spielerin und Leitung).
 
 ## Wegwerfen und Verkaufen am Stück (T-407, REQ-404)
 
@@ -220,3 +256,45 @@ dass genau diese Zelle dort liegt (`grabAnchor`, `placeByAnchor`). Aus
 ## Ziehstufe und Kosten der Hände in der Seite (T-350)
 
 Stand 29.10.2026. Jedes Stück nennt seine Ziehstufe die Kette hinauf (`drawStage`); ein eingebettetes Inventar bekommt die Stufe seines Behälters mit. Die Hände nennen die Kosten aus `handActions`.
+
+## Stapel, Körperzeile, Bilder aus dem Inventar-Layer (01.12.2026)
+
+Basils Wünsche nach dem Design-Durchgang:
+
+- **Stapel teilen und zusammenführen.** „Split off“ mit Anzahl nimmt Stück
+  auf eine neue Kante ohne Platz (`splitHeld`); „Merge with …“ oder ein
+  Stapel, auf einen gleichen gezogen, führt zusammen (`mergeHeld`). Gleich
+  heisst derselbe Gegenstand oder Stücke derselben Vorlage ohne Eigenes
+  (`sameKindHeld`, wie `receivePiece` stapelt). Reserviertes und
+  Getragenes bleiben, wie sie sind.
+- **Körper.** Schultern, Rüstung und Beine teilen sich eine Zeile
+  (`BodyGroup.row`), die Halskette ist eine — `slotLimits: neck:1`, an
+  der Kampagne unter Rules & options änderbar (Migration 180).
+- **Raster am Telefon.** Eine Zelle darf bis 2.9rem wachsen, soweit der
+  Kasten reicht (vorher höchstens 2.1rem, rund 34 px; jetzt rund 45 px
+  bei 390 px Breite).
+- **Bilder aus dem Inventar-Layer.** Das Inventar ist ein eigener Layer
+  als Ruleset und bringt die Bilder mit, weil sie der Form entsprechen
+  müssen. Ein Wert je Gegenstand in `ShapeDefaults` nennt das Bild
+  (`image`); es gilt wie `Item.inventoryImage`, solange der Gegenstand
+  keines nennt, und der Gegenstand im fremden Buch bleibt unberührt.
+
+```mermaid
+flowchart LR
+  U[Bilder hochladen<br/>Into layer: Inventar] --> V[Assign to items…]
+  V --> M[match-images:<br/>Name/Alias ohne Base]
+  M --> W[Leitung wählt, wo mehrdeutig]
+  W --> P[PUT /api/inventory/shapes<br/>shapeItems: id, image]
+  P --> L[(Inventar-Layer<br/>ShapeDefaults)]
+  L --> R[withDefaultShape beim Lesen<br/>→ Item.inventoryImage]
+  R --> G[Bild im Raster]
+```
+
+
+## Stand: Unverstautes in die Gruppe (REQ-408, D115)
+
+Seit 2.12.2026: was nach `Campaign.stowing` noch unverstaut ist, wandert
+ins Gruppeninventar, weiter nicht verstaut; die Raster-Mechanik kann mit
+`leftOver: floor` das Liegenlassen an der Sitzung zurückholen. Geld kommt
+als `Inventory.unstowedCopper` an (Tavernenbilanz), „Stow“ legt es in den
+Beutel. Migration 186.

@@ -22,6 +22,7 @@ import { Bestand } from '../kern/bestand';
 import { BegriffLink, Glossar } from '../kern/glossar';
 import { KurzLink } from '../kern/kurzansicht';
 import { Session } from '../kern/session';
+import { Spielschirm } from '../kern/spielschirm';
 import { FigurDaten, fehlerText } from './daten';
 
 /** Unter dieser Breite startet der Kopf eingeklappt (T-247, Telefon). */
@@ -193,18 +194,35 @@ interface Chip {
                   <small class="rasttext" role="status">{{ t }}</small>
                 }
               }
-              <div class="res">
-                <span class="lbl">Inspiration</span>
-                <button
-                  type="button"
-                  class="pip"
-                  [class.weg]="!k.inspiration"
-                  [disabled]="!darf()"
-                  [attr.aria-pressed]="k.inspiration"
-                  aria-label="Inspiration"
-                  (click)="inspiration(!k.inspiration)"
-                ></button>
-              </div>
+              @if (arcadia()) {
+                <!-- Inspiration nach Arcadia (REQ-407): Punkte und Potenz statt des Häkchens; eingesetzt und gegeben wird in Play. -->
+                <div class="res arcadia">
+                  <span class="lbl">Inspiration</span>
+                  <!-- Nur die gehaltenen Punkte: die Grenze sagt die Kampagne (REQ-410), und die steht in Play. -->
+                  <a class="insplink" routerLink="/play/inspiration" [attr.aria-label]="k.arcadia.points + ' inspiration, ' + k.arcadia.potency + ' potency — open Play › Inspiration'" title="Inspiration points and potency — spend or give them in Play › Inspiration">
+                    @for (p of inspPunkte(k.arcadia.points); track $index) {
+                      <span class="pip"></span>
+                    }
+                    @if (!k.arcadia.points) {
+                      <span class="pip weg"></span>
+                    }
+                    <span class="dim">✦ {{ k.arcadia.potency }}</span>
+                  </a>
+                </div>
+              } @else {
+                <div class="res">
+                  <span class="lbl">Inspiration</span>
+                  <button
+                    type="button"
+                    class="pip"
+                    [class.weg]="!k.inspiration"
+                    [disabled]="!darf()"
+                    [attr.aria-pressed]="k.inspiration"
+                    aria-label="Inspiration"
+                    (click)="inspiration(!k.inspiration)"
+                  ></button>
+                </div>
+              }
               <div class="res">
                 <span class="lbl gold">Gold</span>
                 <a class="goldwert" [routerLink]="[]" [queryParams]="{ tab: 'gear' }" queryParamsHandling="merge" title="On you · the party's — open Gear">
@@ -422,7 +440,15 @@ export class Bogen {
     return out;
   });
 
+  /** Gilt Inspiration nach Arcadia? Das Regelsystem bringt sein Dashboard nach Play (REQ-407) — einmal je Kampagne geholt (P2). */
+  private readonly schirm = inject(Spielschirm);
+  protected readonly arcadia = computed(() => (this.schirm.da()?.dashboards ?? []).some((d) => d.key === 'inspiration'));
+  protected inspPunkte(cap: number): number[] {
+    return Array.from({ length: Math.max(0, Math.min(10, cap)) }, (_, i) => i);
+  }
+
   constructor() {
+    this.schirm.brauche();
     /* Die Namen der Zustände und des Zaubers holt, wer sie zeigt. */
     effect(() => {
       const v = this.vitals();

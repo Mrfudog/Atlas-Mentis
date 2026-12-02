@@ -13,16 +13,41 @@
  * Betrachter sieht —, und `db` gegen `app` zeigt, ob es die Datenbank war.
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
+import type { StackView } from '@nw/model';
 import type { Repository } from './repo.js';
 
 type Zeiten = Map<string, { ms: number; n: number }>;
 
-/** Je Anfrage: die Zeiten und, was `mitAnfrageSpeicher` sich gemerkt hat. */
-const speicher = new AsyncLocalStorage<{ zeiten: Zeiten; merk: Map<PropertyKey, Promise<unknown>> }>();
+/** Kampagne und Sicht des fragenden Kontos (T-496), wie `alsKonto` sie gerechnet hat. */
+export interface AnfrageKonto {
+  campaign: string | null;
+  stackView: StackView | null;
+}
+
+/** Je Anfrage: die Zeiten, was `mitAnfrageSpeicher` sich gemerkt hat, und das fragende Konto. */
+const speicher = new AsyncLocalStorage<{ zeiten: Zeiten; merk: Map<PropertyKey, Promise<unknown>>; konto?: AnfrageKonto }>();
 
 /** Eine Anfrage in ihrem eigenen Speicher laufen lassen (aus dem `onRequest`-Haken, mit `done`). */
 export function mitZeiten(weiter: () => void): void {
   speicher.run({ zeiten: new Map(), merk: new Map() }, weiter);
+}
+
+/**
+ * **Die Kampagne der Anfrage** (T-496, REQ-395): einmal gesetzt, wenn
+ * feststeht, wer fragt (`werIst`), und von jeder Stelle gelesen, die die
+ * laufende Kampagne braucht, ohne das Konto in der Hand zu haben
+ * (`kontoKampagne`). Ausserhalb einer Anfrage — Live-Kanal, Start — steht
+ * nichts da: dort wird das Konto ausdrücklich mitgegeben, denn der
+ * Live-Kanal läuft im Speicher der Anfrage, die *geschrieben* hat.
+ */
+export function setzeAnfrageKonto(k: AnfrageKonto | null): void {
+  const s = speicher.getStore();
+  if (!s) return;
+  if (k) s.konto = k;
+  else delete s.konto;
+}
+export function anfrageKonto(): AnfrageKonto | undefined {
+  return speicher.getStore()?.konto;
 }
 
 function buche(name: string, ms: number): void {
@@ -81,6 +106,44 @@ export function mitZeitmessung(repo: Repository): Repository {
       return f;
     },
   });
+}
+
+/**
+ * **Je Anfrage einmal rechnen** (T-398, P2): was nur vom Betrachter und
+ * vom Stand abhängt, nicht vom einzelnen Artikel — die Zielebenen einer
+ * Fassung, die Arcs zum Holen —, rechnet der Sammelabruf eines Boards
+ * sonst für jede Karte neu. Gemerkt im selben Speicher wie das Register,
+ * also leert ein Schreiben auch dies. Ausserhalb einer Anfrage rechnet es
+ * jedes Mal.
+ */
+export function jeAnfrage<T>(schluessel: string, fn: () => Promise<T>): Promise<T> {
+  const merk = speicher.getStore()?.merk;
+  if (!merk) return fn();
+  const k = `je:${schluessel}`;
+  const da = merk.get(k);
+  if (da) return da as Promise<T>;
+  const r = fn();
+  merk.set(k, r);
+  r.catch(() => merk.get(k) === r && merk.delete(k));
+  return r;
+}
+
+/**
+ * Etwas, das nur vom Register abhängt, je Anfrage einmal rechnen (T-398,
+ * P2) — den Stempel, den jeder Index und jedes Auge als Schlüssel nimmt.
+ * Gemerkt neben dem Register im Speicher der Anfrage, also leert ein
+ * Schreiben auch dies; über Anfragen hinweg wird nichts gemerkt, denn ein
+ * Register im Speicher könnte an Ort und Stelle geändert werden.
+ */
+const STEMPEL = Symbol('registerStempel');
+export function jeRegister(registry: object, fn: () => string): string {
+  const merk = speicher.getStore()?.merk;
+  if (!merk) return fn();
+  const da = merk.get(STEMPEL) as unknown as { registry: object; stempel: string } | undefined;
+  if (da && da.registry === registry) return da.stempel;
+  const stempel = fn();
+  merk.set(STEMPEL, { registry, stempel } as unknown as Promise<unknown>);
+  return stempel;
 }
 
 /** Was je Anfrage gemerkt wird: lesend, ohne Argumente, und von vielen Stellen gefragt. */

@@ -21,6 +21,9 @@ import {
   itemShape,
   loadStage,
   moveHeld,
+  mergeHeld,
+  sameKindHeld,
+  splitHeld,
   parseContainerTemplate,
   pieceInShape,
   pieceZone,
@@ -105,6 +108,12 @@ const VERSTAUEN: Record<NonNullable<InventarLage['stowing']>, string> = {
   bySessionEnd: 'Stow it before the session ends, or it is left behind.',
   immediately: 'Stow it now — when the table moves on, it is left behind.',
 };
+/** Dasselbe, wenn Unverstautes in die Gruppe wandert statt zu Boden (REQ-408, Vorgabe). */
+const VERSTAUEN_GRUPPE: Record<NonNullable<InventarLage['stowing']>, string> = {
+  anytime: 'Lying in front of them — stow it whenever you like.',
+  bySessionEnd: 'Stow it before the session ends, or it goes into the party inventory, still not stowed.',
+  immediately: 'Stow it now — when the table moves on, it goes into the party inventory, still not stowed.',
+};
 
 /**
  * **Regelset und Gruppen der laufenden Kampagne** (T-127), einmal geholt
@@ -187,7 +196,7 @@ interface Ziel {
   template: `
     <div class="inv" [class.tief]="tiefe() > (imGear() ? 1 : 0)">
       <div class="leiste">
-        <span class="regel" title="Set on the campaign">{{ regelLabel() }}</span>
+        @if (tiefe() === 0) { <span class="regel" title="Set on the campaign">{{ regelLabel() }}</span> }
         @if (regel() === 'weight') {
           <span class="mass" [class.warn]="last()?.stage === 'heavy' || last()?.stage === 'over'">
             {{ gewicht() }} lb
@@ -321,15 +330,25 @@ interface Ziel {
         </div>
       }
 
-      @if (unverstaut().length) {
+      @if (unverstaut().length || loseMuenzen()) {
         <section class="vor" aria-label="Not stowed">
           <h4>Not stowed <small>{{ verstauText() }}</small></h4>
           <ul>
+            <!-- Geld, das angekommen ist, aber noch nicht im Beutel (REQ-408) — etwa die Bilanz der Taverne. -->
+            @if (loseMuenzen(); as lm) {
+              <li class="muenzen-vor" data-muenzen-vor>
+                <span class="stueck"><span class="punkt"></span>Coins: {{ lm }}</span>
+                @if (darf()) {
+                  <button type="button" class="klein" (click)="muenzenVerstauen()" title="Put the coins into the purse">Stow</button>
+                }
+              </li>
+            }
             @for (p of unverstaut(); track p.key) {
               <li [class.gewaehlt]="p.key === wahl()">
                 <button type="button" class="stueck" [class.zieht]="zug()?.key === p.key"
                         [attr.aria-pressed]="p.key === wahl()"
                         [title]="darf() && regel() === 'grid' ? 'Drag it into the grid, or pick it and tap a cell' : p.name"
+                        [attr.data-stueck]="p.key"
                         (pointerdown)="ziehAn($event, p)" (click)="klickVor(p)">
                   <span class="punkt" [style.background]="p.farbe"></span>{{ p.name }}
                   @if (p.qty !== 1) { <span class="qty">×{{ p.qty }}</span> }
@@ -337,14 +356,8 @@ interface Ziel {
                 <a class="auf" [routerLink]="['/artikel', p.item]" [nwQuick]="p.item" aria-label="Open article">↗</a>
                 @if (darf()) {
                   <button type="button" class="klein" (click)="verstauen(p)">Stow</button>
-                  @if (ziele(p).length && !p.reserviert) {
-                    <label>Move to
-                      <select (change)="verschieben(p, $any($event.target).value); $any($event.target).value = ''">
-                        <option value=""></option>
-                        @for (z of ziele(p); track z.id) { <option [value]="z.id">{{ z.label }}</option> }
-                      </select>
-                    </label>
-                  }
+                  <ng-container *ngTemplateOutlet="stapel; context: { $implicit: p }" />
+                  <ng-container *ngTemplateOutlet="wohin; context: { $implicit: p }" />
                   <button type="button" class="klein" (click)="wegAuf(p, 'discard')">Discard</button>
                   <button type="button" class="klein" (click)="wegAuf(p, 'sell')">Sell</button>
                 }
@@ -371,6 +384,7 @@ interface Ziel {
           <button type="button" class="zuklapp" [attr.aria-expanded]="!zu().has(inventar().id)" (click)="zuklappen(inventar().id)">
             {{ zu().has(inventar().id) ? '▸' : '▾' }} {{ bereichTitel() }}
           </button>
+          <small class="zahl">{{ zahlText() }}</small>
         </h4>
       }
       @if (!gearOben() || !zu().has(inventar().id)) {
@@ -380,19 +394,24 @@ interface Ziel {
         }
         <div class="raster" role="grid" [attr.aria-label]="'Grid of ' + name()" [attr.data-inv]="inventar().id"
              [style.grid-template-columns]="'repeat(' + kiste().w + ', var(--zelle))'"
-             [style.--zelle]="'min(2.1rem, calc((100vw - ' + (5 + tiefe() * 2) + 'rem) / ' + kiste().w + '))'">
+             [style.--zelle]="'min(var(--zellmax, 2.1rem), calc((100cqw - ' + (kiste().w * 2 + 2) + 'px) / ' + kiste().w + '))'">
           @for (z of zellen(); track z.key) {
             <button type="button" class="zelle" [attr.data-x]="z.x" [attr.data-y]="z.y"
                     [class.zu]="!z.offen && !formModus() && !blattRaster()" [class.gesperrt]="!z.offen && !formModus() && blattRaster()"
                     [class.naht]="naehte().has(z.x)" [class.aus]="!z.offen && formModus()"
                     [class.belegt]="!!z.stueck" [class.gewaehlt]="!!z.stueck && z.stueck.key === wahl()" [class.halt]="z.halt" [attr.data-halt]="z.halt ? '' : null"
-                    [style.background]="z.stueck ? z.stueck.farbe : z.zone ? zonenFarbe(z.zone) : null"
+                    [style.background]="z.stueck ? null : z.zone ? zonenTon(z.zone) : null"
                     [attr.aria-label]="zellLabel(z)" [title]="zellLabel(z)"
                     [disabled]="!darf() && !z.stueck"
                     (pointerdown)="z.stueck && ziehAn($event, z.stueck)"
                     (click)="zelle(z.x, z.y)">
-              @if (z.anker && z.stueck && !z.stueck.bild) { <span class="kurz">{{ z.stueck.name.slice(0, 3) }}</span> }
             </button>
+          }
+          <!-- Jedes liegende Stück als eine Kachel mit Namen (Inventory-Design), maskiert auf seine Felder. -->
+          @for (k of kacheln(); track k.key) {
+            <div class="kachel" aria-hidden="true" [class.gewaehlt]="k.key === wahl()" [class.mitbild]="k.bild" [class.laengs]="k.laengs" [style]="k.lage">
+              <span class="kname">{{ k.name }}@if (k.qty !== 1) { <small> ×{{ k.qty }}</small> }</span>
+            </div>
           }
           <!-- Das Bild jedes liegenden Stücks (T-142), nur in seinen Feldern, gedreht und gespiegelt wie das Stück. -->
           @for (b of bilder(); track b.key) {
@@ -435,7 +454,7 @@ interface Ziel {
         }
         @if (leiter().length && (zonenDa() || blattRaster())) {
           <p class="zonen" aria-label="Zones">
-            @for (s of zonenDa() ? leiter() : []; track s) { <span><i [style.background]="zonenFarbe(s)"></i>{{ s }}</span> }
+            @for (s of zonenDa() ? leiter() : []; track s) { <span><i [style.background]="zonenTon(s)"></i>{{ s }}</span> }
             @if (blattRaster()) { <span><i class="schraffur"></i>blocked</span> }
             <small>A piece costs the slowest zone it covers; a container adds one step.</small>
           </p>
@@ -447,8 +466,12 @@ interface Ziel {
           @for (p of verstaut(); track p.key) {
             <li [class.gewaehlt]="p.key === wahl()">
               <span class="punkt" [style.background]="p.farbe"></span>
-              <button type="button" class="nennen" (click)="waehle(p.key)" [attr.aria-pressed]="p.key === wahl()">{{ p.name }}</button>
+              <span class="kopf">
+              <span class="titel">
+              <button type="button" class="nennen" [attr.data-stueck]="p.key" (click)="waehle(p.key)" [attr.aria-pressed]="p.key === wahl()">{{ p.name }}</button>
               @if (p.qty !== 1) { <span class="qty">×{{ p.qty }}</span> }
+              </span>
+              <span class="angaben">
               <span class="tier">{{ p.slot || p.tier }}</span>
               @if (ziehText(p); as zt) { <span class="tier zieh" [attr.title]="'Drawing it costs: ' + zt">· {{ zt }}</span> }
               @else if (regel() === 'grid' && !liegtIm(p) && !p.slot) { <span class="tier">· not in the grid</span> }
@@ -457,6 +480,8 @@ interface Ziel {
                 <span class="res">reserved for
                   <a [routerLink]="['/artikel', p.reserviert]" [nwQuick]="p.reserviert">{{ bestand.name()(p.reserviert) ?? 'an article' }}</a></span>
               }
+              </span>
+              </span>
               <a class="auf" [routerLink]="['/artikel', p.item]" [nwQuick]="p.item" aria-label="Open article">↗</a>
               @if (p.behaelter) {
                 @if (gearOben()) {
@@ -469,6 +494,7 @@ interface Ziel {
             @if (p.key === wahl() && darf()) {
               <li class="aktionen">
                 <label>Qty <input type="number" min="1" [value]="p.qty" (change)="menge(p, $any($event.target).value)" [disabled]="!!p.reserviert" /></label>
+                <ng-container *ngTemplateOutlet="stapel; context: { $implicit: p }" />
                 <label>Reach
                   <select (change)="setze(p, { tier: $any($event.target).value })">
                     @for (t of tiers; track t) { <option [value]="t" [selected]="t === p.tier">{{ t }}</option> }
@@ -485,14 +511,7 @@ interface Ziel {
                     <button type="button" class="klein" (click)="hinlegen(p)">Into the grid</button>
                   }
                 }
-                @if (ziele(p).length && !p.reserviert) {
-                  <label>Move to
-                    <select (change)="verschieben(p, $any($event.target).value); $any($event.target).value = ''">
-                      <option value=""></option>
-                      @for (z of ziele(p); track z.id) { <option [value]="z.id">{{ z.label }}</option> }
-                    </select>
-                  </label>
-                }
+                <ng-container *ngTemplateOutlet="wohin; context: { $implicit: p }" />
                 <button type="button" class="klein" (click)="wegAuf(p, 'discard')">Discard</button>
                 <button type="button" class="klein" (click)="wegAuf(p, 'sell')">Sell</button>
                 @if (p.reserviert && session.leitung()) {
@@ -508,14 +527,17 @@ interface Ziel {
                 @if (bestand.voll().get(p.behaelter); as inner) {
                   <nw-inventar [inventar]="inner" [oben]="inventar()" [tiefe]="tiefe() + 1" [imGear]="imGear()" [kette]="ketteFuer(p)" [via]="p.name" />
                 } @else {
-                  <p class="leer">Loading…</p>
+                  <div class="laedt" role="status" aria-busy="true"><span class="schimmer"></span>Loading {{ p.name }}…</div>
                 }
               </li>
             }
           }
         </ul>
       } @else if (!unverstaut().length) {
-        <p class="leer">Nothing in it yet.</p>
+        <div class="leerzustand" role="note" aria-label="Empty">
+          <b>Nothing in it yet</b>
+          <span>{{ leerText() }}</span>
+        </div>
       }
 
       @if (darf()) {
@@ -538,7 +560,7 @@ interface Ziel {
               @if (bestand.voll().get(b.id); as inner) {
                 <nw-inventar [inventar]="inner" [oben]="inventar()" [tiefe]="1" [imGear]="gear()" [kette]="b.kette" [via]="b.name" />
               } @else {
-                <p class="leer">Loading…</p>
+                <div class="laedt" role="status" aria-busy="true"><span class="schimmer"></span>Loading {{ b.name }}…</div>
               }
             }
           </section>
@@ -552,6 +574,58 @@ interface Ziel {
       }
       @if (hinweis(); as h) { <p class="fehler" role="alert">{{ h }}</p> }
     </div>
+
+    <!-- Stapel teilen und zusammenführen (Basil, 01.12.2026): teilen mit Anzahl, zusammen mit
+         jedem Stapel gleicher Art in diesem Inventar — auch durch Ziehen auf den anderen Stapel. -->
+    <ng-template #stapel let-p>
+      @if (!p.reserviert && !p.slot) {
+        <span class="stapel" role="group" [attr.aria-label]="'Stack of ' + p.name">
+          @if (p.qty > 1) {
+            <label>Split off <input type="number" min="1" [max]="p.qty - 1" [value]="teilMenge(p)"
+                                    (change)="teilen.set({ key: p.key, n: +$any($event.target).value })" [attr.aria-label]="'How many of ' + p.name + ' to split off'" /></label>
+            <button type="button" class="klein" (click)="teilenAus(p)">Split</button>
+          }
+          @for (g of gleiche(p); track g.key) {
+            <button type="button" class="klein" (click)="zusammen(p, g)" [title]="'Adds ' + p.qty + ' to that stack; it keeps its place'">Merge with {{ g.name }} ×{{ g.qty }}{{ g.wo }}</button>
+          }
+        </span>
+      }
+    </ng-template>
+
+    <!-- Wohin ein Stück wandern kann (REQ-183): die Gruppe immer als Knopf, die übrigen Ziele
+         (Mitglieder, Behälter) als Knöpfe, solange es wenige sind, sonst als Auswahl. -->
+    <ng-template #wohin let-p>
+      @if (ziele(p).length && !p.reserviert) {
+        @let alle = ziele(p);
+        @let gruppen = gruppenZiele(alle);
+        @let rest = uebrigeZiele(alle);
+        <span class="wohin" role="group" [attr.aria-label]="'Move ' + p.name + ' to'">
+          <span class="wlbl">Move to</span>
+          @for (z of gruppen; track z.id) {
+            <button type="button" class="klein gruppe" (click)="verschieben(p, z.id)"
+                    [attr.title]="regel() === 'grid' ? 'Into the party’s grid, at the first free place' : null">{{ z.label }}</button>
+            <!-- Vorsehen statt einräumen (Basil, 01.12.): das Stück geht in die Liste der Gruppe,
+                 nicht ins Raster — wer es einräumt, entscheidet die Gruppe. So war „Move to" vor #487. -->
+            @if (regel() === 'grid') {
+              <button type="button" class="klein vorsehen" (click)="verschieben(p, z.id, 'vorsehen')"
+                      [attr.aria-label]="'Set aside for ' + z.label.replace('Party: ', '')"
+                      title="Into the party’s list, not its grid — someone places it later">Set aside</button>
+            }
+          }
+          @if (alle.length <= 4) {
+            @for (z of rest; track z.id) {
+              <button type="button" class="klein" (click)="verschieben(p, z.id)">{{ z.label }}</button>
+            }
+          } @else if (rest.length) {
+            <select [attr.aria-label]="'Move ' + p.name + ' to another place'"
+                    (change)="verschieben(p, $any($event.target).value); $any($event.target).value = ''">
+              <option value="">{{ gruppen.length ? 'or …' : '' }}</option>
+              @for (z of rest; track z.id) { <option [value]="z.id">{{ z.label }}</option> }
+            </select>
+          }
+        </span>
+      }
+    </ng-template>
 
     <!-- Wegwerfen und Verkaufen am Stück (T-407, REQ-404): Rückfrage, Anzahl, beim Verkauf der Laden. -->
     <ng-template #wegbox>
@@ -600,14 +674,16 @@ interface Ziel {
       }
     </ng-template>
   `,
-  styles: `
+  styles: [`
     .inv { display: flex; flex-direction: column; gap: 0.5rem; }
     .inv.tief { padding-left: 0.6rem; border-left: 2px solid var(--line2); }
     .leiste { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; }
     .regel { font-family: var(--caps); color: var(--accent); }
     .mass.warn { color: var(--warn); }
     .beutel { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; margin-left: auto; }
-    .beutel input { width: 3.6rem; min-height: 32px; margin-right: 0.15rem; }
+    .beutel label { display: inline-flex; align-items: center; gap: 0.15rem; }
+    .beutel input { width: 3.6rem; min-height: 32px; }
+
     .raster { position: relative; display: grid; gap: 2px; width: max-content; max-width: 100%; }
     .stueckbild { position: absolute; overflow: hidden; pointer-events: none; }
     .stueckbild .dreher { position: absolute; left: 50%; top: 50%; }
@@ -634,8 +710,9 @@ interface Ziel {
       border: 1px solid var(--line); border-radius: 8px; padding: 0.5rem 0.6rem; background: var(--paper, var(--surface)); }
     .bereiche:not(.an) > .bereich { display: contents; }
     .bkopf { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; font-family: var(--caps); font-weight: normal; }
-    .bkopf small { font-family: inherit; color: var(--dim); font-size: 0.85rem; }
-    .zuklapp { min-height: 40px; border: 0; background: none; padding: 0; font: inherit; font-size: 1.05rem; color: var(--accent); cursor: pointer; text-align: left; }
+    .bkopf small { font-family: var(--sans, inherit); color: var(--dim); font-size: 0.85rem; }
+    .bkopf .zahl { margin-left: auto; }
+    .zuklapp { min-height: 40px; border: 0; background: none; padding: 0; font: inherit; font-size: 1.25rem; color: var(--accent); cursor: pointer; text-align: left; }
     .tragen { display: flex; flex-wrap: wrap; gap: 0.3rem; }
     .tragen button { min-height: 36px; }
     .tragen button.warn { border-color: var(--warn); }
@@ -643,14 +720,15 @@ interface Ziel {
     .zelle.gewaehlt { outline: 2px solid var(--accent); outline-offset: -2px; }
     /* Die Ankerzelle (REQ-402): hier angefasst, landet sie auf dem Zielfeld. */
     .zelle.halt { box-shadow: inset 0 0 0 3px var(--heading); }
-    .kurz { pointer-events: none; }
     .werkzeug { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: center; }
     .werkzeug .an { background: var(--accent); color: var(--accent-ink); }
     .zonen { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; margin: 0; color: var(--dim); font-size: 0.85rem; }
     .zonen i { display: inline-block; width: 0.8rem; height: 0.8rem; margin-right: 0.25rem; border-radius: 2px; vertical-align: -0.1rem; }
     .posten { list-style: none; margin: 0; padding: 0; }
-    .posten > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.4rem; padding: 0.2rem 0; }
+    .posten > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.4rem; padding: 0.3rem 0.2rem; border-bottom: 1px solid var(--line2, var(--line)); }
+    .posten > li:last-child { border-bottom: 0; }
     .posten > li.gewaehlt { background: var(--surface); }
+
     .punkt { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; border: 1px solid var(--line); }
     .nennen { border: none; background: none; padding: 0; min-height: 0; font: inherit; color: var(--heading); cursor: pointer; text-align: left; }
     .qty, .tier, .leer { color: var(--dim); }
@@ -729,6 +807,63 @@ interface Ziel {
       box-shadow: 0 2px 8px rgb(0 0 0 / 0.25); white-space: nowrap;
     }
   `,
+  /* Die Inventaransicht nach dem Design (docs/design/Inventory.dc.html): Kacheln mit Namen,
+     Liste als Block, leere und Ladezustände, Verschieben als Knöpfe — ein eigener Stil, damit
+     keiner der beiden über das Budget je Komponentenstil wächst. */
+  `
+    /* Die Kachel eines Stücks (Inventory-Design): Pergament mit Rand, links der Farbstreifen der Liste. */
+    .kachel {
+      position: absolute; box-sizing: border-box; pointer-events: none; overflow: hidden;
+      padding: 2px 4px 2px 7px; border: 2px solid var(--dim); border-radius: 3px;
+      background: linear-gradient(90deg, var(--stueck) 0 4px, color-mix(in srgb, var(--gold) 45%, var(--paper)) 4px);
+      color: var(--ink); font-size: 0.7rem; font-weight: 700; line-height: 1.1;
+    }
+    .kachel.mitbild { background: none; display: flex; align-items: flex-end; z-index: 1; }
+    .kachel.mitbild .kname { background: color-mix(in srgb, var(--paper) 85%, transparent); padding: 0 2px; border-radius: 2px; }
+    .kachel.gewaehlt { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+    .kname { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: normal; word-break: normal; }
+    /* Ein Stück, eine Spalte breit und länger als hoch: der Name läuft längs wie das Seil. */
+    .kachel.laengs { padding: 7px 2px 4px; background: linear-gradient(180deg, var(--stueck) 0 4px, color-mix(in srgb, var(--gold) 45%, var(--paper)) 4px); }
+    .kachel.laengs .kname { writing-mode: vertical-rl; display: block; max-height: 100%; white-space: nowrap; text-overflow: ellipsis; }
+    .kname small { font-weight: 400; }
+    /* Die Ankerzelle bleibt über der Kachel sichtbar. */
+    .zelle.halt { position: relative; z-index: 2; background: transparent !important; }
+
+    /* Name oben, Platz und Ziehzeit klein darunter — umbricht als Block, nicht Wort für Wort. */
+    .posten .kopf { flex: 1 1 12rem; min-width: 0; display: flex; flex-direction: column; }
+    .posten .titel { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem; overflow-wrap: anywhere; }
+    .posten .angaben { display: flex; flex-wrap: wrap; gap: 0 0.35rem; font-size: 0.85rem; }
+    .posten > li > .punkt { align-self: center; flex: none; }
+    .leerzustand { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.6rem 0.7rem; border: 1px dashed var(--line); border-radius: 6px; color: var(--dim); }
+    .leerzustand b { font-family: var(--caps); font-weight: normal; color: var(--heading); }
+    .laedt { display: flex; flex-direction: column; gap: 0.4rem; color: var(--dim); font-size: 0.9rem; }
+    .schimmer { display: block; height: 5rem; max-width: 18rem; border-radius: 6px;
+      background: linear-gradient(90deg, var(--surface) 0%, var(--line2, var(--line)) 50%, var(--surface) 100%); background-size: 200% 100%;
+      animation: schimmer 1.4s ease-in-out infinite; }
+    @keyframes schimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+    @media (prefers-reduced-motion: reduce) { .schimmer { animation: none; } }
+    .wohin { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+    .wohin .wlbl { color: var(--dim); font-size: 0.85rem; }
+    .wohin button.gruppe { border-color: var(--accent); }
+    .wohin button.vorsehen { border-style: dashed; }
+    .stapel { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+    .stapel input { width: 3.6rem; min-height: 32px; }
+    .wohin select { min-height: 32px; min-width: 0; max-width: 11rem; }
+    /* Am Telefon der Beutel in einer Zeile: vier gleiche Felder statt Umbruch nach dem dritten. */
+    @media (max-width: 30rem) {
+      /* Am Telefon darf eine Zelle grösser werden, so weit der Kasten reicht (Basil, 01.12.2026):
+         zum Tippen sind 2.1rem zu klein, und Platz ist meist da. */
+      .raster { --zellmax: 2.9rem; }
+      .bereiche.an > .bereich { padding: 0.45rem 0.35rem; }
+      .leiste .beutel { margin-left: 0; width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .leiste .beutel input { width: 100%; min-width: 0; }
+    }
+
+    /* Das Raster misst sich an seinem Kasten, nicht am Fenster: in Karte, Bereich
+       und Artikel steckt mehr Rand, als eine Rechnung über 100vw weiss. */
+    :host { display: block; }
+    .inv, .bereiche.an > .bereich { container-type: inline-size; }
+  `],
 })
 export class Inventar {
   /** Das Inventar selbst (ein Artikel der Art `Inventory`). */
@@ -894,7 +1029,10 @@ export class Inventar {
   protected readonly verstaut = computed(() => this.stuecke().filter((p) => !p.offen));
   /** Was noch vor der Figur liegt (T-140) — der Bereich über dem Raster. */
   protected readonly unverstaut = computed(() => this.stuecke().filter((p) => p.offen));
-  protected readonly verstauText = computed(() => VERSTAUEN[this.lageDienst.lage()?.stowing ?? 'anytime']);
+  protected readonly verstauText = computed(() => {
+    const l = this.lageDienst.lage();
+    return (l?.leftOver === 'floor' ? VERSTAUEN : VERSTAUEN_GRUPPE)[l?.stowing ?? 'anytime'];
+  });
 
   /** Ein Stück, das gerade mit Maus oder Finger gezogen wird. */
   protected readonly zug = signal<{ key: string; name: string; x: number; y: number; x0: number; y0: number; zieht: boolean } | null>(null);
@@ -961,6 +1099,34 @@ export class Inventar {
   });
 
   /**
+   * **Die Kacheln der liegenden Stücke** (Inventory-Design): je Stück ein
+   * Kasten über seinen Feldern samt Fugen, maskiert auf die belegten, mit
+   * dem Namen darin — ein Stück liest sich als ein Ding, nicht als drei
+   * bunte Felder mit einem Kürzel. Liegt ein Bild darauf, bleibt nur der
+   * Rahmen und der Name rückt nach unten.
+   */
+  protected readonly kacheln = computed(() => {
+    const box = this.kiste();
+    const px = (n: number, luecken: number) => `calc(${n} * var(--zelle) + ${Math.max(0, luecken) * 2}px)`;
+    return this.stuecke()
+      .filter((p) => pieceInShape(box, p))
+      .map((p) => {
+        const lage = itemShape(p.rows, p.rot ?? 0, !!p.flip);
+        return {
+          key: p.key,
+          name: p.name,
+          qty: p.qty,
+          bild: !!p.bild,
+          laengs: lage.w === 1 && lage.h > 1,
+          lage: {
+            left: px(p.gx!, p.gx!), top: px(p.gy!, p.gy!), width: px(lage.w, lage.w - 1), height: px(lage.h, lage.h - 1),
+            '--stueck': p.farbe, ...maskenStil(lage),
+          } as Record<string, string>,
+        };
+      });
+  });
+
+  /**
    * **Was in Behältern liegt, wiegt mit** — der Rucksack trägt sich nicht
    * selbst. Rekursiv über die Inventare der Behälter, soweit geladen; was
    * fehlt, holt der Effekt unten nach (`fehlendeLast`).
@@ -1023,6 +1189,11 @@ export class Inventar {
     return loadStage(this.gewicht(), typeof str === 'number' ? str : null, sizeFactor(String(size ?? '')));
   });
   protected readonly muenzen = computed(() => coins(this.karte()['copper']));
+  /** Geld, das unverstaut daliegt (`Inventory.unstowedCopper`, REQ-408), als Text — leer, wenn keins. */
+  protected readonly loseMuenzen = computed(() => {
+    const c = coins(this.karte()['unstowedCopper']);
+    return this.muenzarten.filter((m) => c[m]).map((m) => `${c[m]} ${m}`).join(' ');
+  });
 
   // ------------------------------------------------------------ Hände (T-244)
 
@@ -1111,6 +1282,24 @@ export class Inventar {
    */
   protected readonly gearOben = computed(() => this.tiefe() === 0 && !this.imGear());
   /** Die Überschrift des obersten Bereichs: „Carried" an Figur und Gruppe, sonst der Name des Inventars. */
+  /** Was im Kopf des Bereichs rechts steht: wie viele Stücke, nach Gewicht auch die Last. */
+  protected readonly zahlText = computed(() => {
+    const n = this.stuecke().reduce((sum, p) => sum + p.qty, 0);
+    if (!n) return 'empty';
+    const teile = [n === 1 ? '1 item' : `${n} items`];
+    if (this.regel() === 'weight') teile.push(`${this.gewicht()} lb`);
+    return teile.join(' · ');
+  });
+  /** Der leere Zustand sagt, was zu tun ist (Grundanforderung 4) — an der Gruppe, wie Beute hineinkommt. */
+  protected readonly leerText = computed(() => {
+    if (!this.darf()) return 'Whoever carries it has not put anything in.';
+    const t = this.traeger();
+    const r = this.bestand.registry();
+    const gruppe = !!t && !!r && typeChain(r, primaryInterface(t)).includes('Party');
+    return gruppe
+      ? 'Add an item below, or pick one in a character’s inventory and use “Move to” with the party.'
+      : 'Add an item below, or pick one elsewhere and use “Move to”.';
+  });
   protected readonly bereichTitel = computed(() => {
     const t = this.traeger();
     const r = this.bestand.registry();
@@ -1218,17 +1407,19 @@ export class Inventar {
     if (!this.lage()) return [];
     const wahl = this.wahlStueck();
     const sd = this.slotDraw();
-    const gruppen = bodyPlaces(sd);
+    /* `slotLimits` (Basil, 01.12.2026): eine Halskette, wenn die Kampagne es sagt. */
+    const gruppen = bodyPlaces(sd, parsePairs(this.settings()['slotLimits']));
     const amPlatz = new Map(this.stuecke().filter((s) => s.slot && !s.offen).map((s) => [s.slot, s] as const));
     const bekannt = new Set(gruppen.flatMap((g) => g.places.map((x) => x.slot)));
     const raus = gruppen.map((g) => ({
       key: g.key,
       label: g.label,
+      row: g.row,
       places: g.places.map((x) => this.platzSicht(x.slot, x.draw, amPlatz.get(x.slot) ?? null, wahl)),
     }));
     const andere = [...amPlatz.values()].filter((s) => !bekannt.has(s.slot) && !HAND_SLOTS.includes(s.slot) && !BELT_SLOTS.includes(s.slot));
     if (andere.length) {
-      raus.push({ key: 'other', label: 'Other places', places: andere.map((s) => this.platzSicht(s.slot, sd[s.slot] ?? null, s, wahl)) });
+      raus.push({ key: 'other', label: 'Other places', row: 'other', places: andere.map((s) => this.platzSicht(s.slot, sd[s.slot] ?? null, s, wahl)) });
     }
     return raus;
   });
@@ -1423,6 +1614,15 @@ export class Inventar {
   protected zonenFarbe(zone: string): string {
     return farbeDerZone(zone, this.leiter()) ?? 'transparent';
   }
+  /**
+   * **Die Zone als blasser Grund** (Inventory-Design): derselbe Farbton wie
+   * am Tragblatt, aber mit dem Papier gemischt — die Stücke darauf sollen
+   * auffallen, nicht die Zonen.
+   */
+  protected zonenTon(zone: string): string {
+    const f = farbeDerZone(zone, this.leiter());
+    return f ? `color-mix(in srgb, ${f} 55%, var(--surface))` : 'transparent';
+  }
 
   protected zellLabel(z: { x: number; y: number; zone: string; stueck: Stueck | null; offen: boolean }): string {
     const teile = [`${z.x + 1},${z.y + 1}`];
@@ -1472,6 +1672,16 @@ export class Inventar {
   }
 
   /** Wohin dieser Stapel wandern kann: Gruppe, ihre Figuren, Behälter hier, eine Stufe hinauf. */
+  /** Die Truhen der Gruppen unter den Zielen — sie stehen immer als Knopf da. */
+  protected gruppenZiele(alle: Ziel[]): Ziel[] {
+    const truhen = new Set((this.lageDienst.lage()?.parties ?? []).map((g) => g.inventory));
+    return alle.filter((z) => truhen.has(z.id));
+  }
+  protected uebrigeZiele(alle: Ziel[]): Ziel[] {
+    const truhen = new Set((this.lageDienst.lage()?.parties ?? []).map((g) => g.inventory));
+    return alle.filter((z) => !truhen.has(z.id));
+  }
+
   protected ziele(p: Stueck): Ziel[] {
     const hier = this.inventar().id;
     const raus: Ziel[] = [];
@@ -1597,6 +1807,16 @@ export class Inventar {
     el.addEventListener('pointercancel', ende);
   }
 
+  /** Das Stück unter dem Finger: ein Eintrag der Listen oder eine belegte Zelle dieses Rasters. */
+  private stueckUnter(unter: HTMLElement | null): Stueck | null {
+    if (!unter || !this.host.nativeElement.contains(unter)) return null;
+    const eintrag = unter.closest<HTMLElement>('[data-stueck]');
+    if (eintrag) return this.stuecke().find((s) => s.key === eintrag.dataset['stueck']) ?? null;
+    const zelle = unter.closest<HTMLElement>('[data-x]');
+    if (zelle?.closest<HTMLElement>('.raster')?.dataset['inv'] !== this.inventar().id) return null;
+    return this.zellen().find((c) => c.x === Number(zelle.dataset['x']) && c.y === Number(zelle.dataset['y']))?.stueck ?? null;
+  }
+
   /** Wo das gezogene Stück losgelassen wurde: eine Hand (T-244), eine Zelle dieses Rasters, sonst nichts. */
   private fallen(p: Stueck, x: number, y: number): void {
     const unter = document.elementFromPoint(x, y) as HTMLElement | null;
@@ -1605,6 +1825,9 @@ export class Inventar {
       if (heldPlaceOf(p.kante.props) !== hand.dataset['hand']) this.ausruesten(p, hand.dataset['hand'] as HandPlace);
       return;
     }
+    /* Auf einen Stapel gleicher Art gezogen: zusammenführen (Basil, 01.12.2026) — in der Liste oder im Raster. */
+    const anderer = this.stueckUnter(unter);
+    if (anderer && anderer.key !== p.key && sameKindHeld(p.kante, anderer.kante, this.bestand.voll())) return void this.zusammen(p, anderer);
     const zelle = unter?.closest<HTMLElement>('[data-x]');
     const raster = zelle?.closest<HTMLElement>('.raster');
     if (!zelle || !raster || raster.dataset['inv'] !== this.inventar().id || !this.host.nativeElement.contains(raster)) return;
@@ -1612,6 +1835,49 @@ export class Inventar {
     const { gx, gy } = placeByAnchor(Number(zelle.dataset['x']), Number(zelle.dataset['y']), defaultAnchor(p.rows, p.rot ?? 0, !!p.flip));
     if (!fitsAt(this.kiste(), this.stuecke(), p, gx, gy)) return void this.hinweis.set(`${p.name} doesn’t fit there.`);
     void this.setze(p, { gx, gy, rot: p.rot ?? 0, slot: undefined, grip: undefined, tier: 'pack', unstowed: undefined });
+  }
+
+  /** Wie viel „Split off" vorschlägt: die gewählte Zahl, sonst die Hälfte. */
+  protected readonly teilen = signal<{ key: string; n: number } | null>(null);
+  protected teilMenge(p: Stueck): number {
+    const t = this.teilen();
+    return t?.key === p.key ? t.n : Math.max(1, Math.floor(p.qty / 2));
+  }
+
+  /** **Teilen** (Basil, 01.12.2026): `n` Stück gehen als eigener Stapel in die Liste, der Rest bleibt liegen. */
+  protected async teilenAus(p: Stueck): Promise<void> {
+    const inv = this.inventar();
+    const r = splitHeld(inv.relations ?? [], p.key, this.teilMenge(p), `${inv.id}~holds-${Date.now().toString(36)}`);
+    if ('refused' in r) {
+      const warum = {
+        qty: `Split off between 1 and ${p.qty - 1} of ${p.name}.`,
+        reserved: `${p.name} is reserved for a crafting order — release it first.`,
+        worn: `Take ${p.name} off first, then split it.`,
+        missing: 'It is gone — reload.',
+      };
+      return void this.hinweis.set(warum[r.refused]);
+    }
+    this.teilen.set(null);
+    await this.schreiben([{ ...inv, relations: r }]);
+  }
+
+  /** Die anderen Stapel gleicher Art in diesem Inventar (`sameKindHeld`) — dorthin lässt sich zusammenführen. */
+  protected gleiche(p: Stueck): { key: string; name: string; qty: number; wo: string; s: Stueck }[] {
+    const voll = this.bestand.voll();
+    return this.stuecke()
+      .filter((s) => s.key !== p.key && sameKindHeld(p.kante, s.kante, voll))
+      .map((s) => ({ key: s.key, name: s.name, qty: s.qty, wo: this.liegtIm(s) ? ' (in the grid)' : s.offen ? ' (not stowed)' : '', s }));
+  }
+
+  /** **Zusammenführen**: `p` geht in den anderen Stapel auf, der seinen Platz behält. */
+  protected async zusammen(p: Stueck, ziel: { key: string; name: string }): Promise<void> {
+    const inv = this.inventar();
+    const r = mergeHeld(inv.relations ?? [], p.key, ziel.key, this.bestand.voll());
+    if ('refused' in r) {
+      return void this.hinweis.set(r.refused === 'different' ? `${p.name} and ${ziel.name} are not the same kind — only equal stacks merge.` : 'It is gone — reload.');
+    }
+    this.wahl.set(null);
+    await this.schreiben([{ ...inv, relations: r.relations }]);
   }
 
   protected herausnehmen(p: Stueck): void {
@@ -1755,7 +2021,40 @@ export class Inventar {
   }
 
   /** Zur Gruppe, zu einer Figur, in einen Behälter: erst das Ziel schreiben, dann die Quelle. */
-  protected async verschieben(p: Stueck, ziel: string): Promise<void> {
+  /**
+   * **Ein freier Platz im Ziel** (Inventory-Design): in die Truhe der Gruppe
+   * oder einen Behälter gelegt, liegt ein Stück gleich im Raster statt
+   * „not in the grid". Nur wo die Form am Ziel selbst steht (eigene Form
+   * oder Rechteck der Einstellungen) — das Tragraster einer anderen Figur
+   * hängt an deren Statblock, und eine geratene Form wäre falsch.
+   */
+  private platzIn(nach: Entity, p: Stueck, behaelter: boolean): { gx: number; gy: number; rot: number } | null {
+    if (this.regel() !== 'grid') return null;
+    const gruppe = (this.lageDienst.lage()?.parties ?? []).some((g) => g.inventory === nach.id);
+    if (!gruppe && !behaelter) return null;
+    const karte = (nach.components?.['Inventory'] ?? {}) as Record<string, unknown>;
+    const form = containerShape(karte['grid'], null, Number(this.settings()['inventoryCols']) || 10, Number(this.settings()['inventoryRows']) || 6);
+    const voll = this.bestand.voll();
+    const liegen: GridPiece[] = (nach.relations ?? [])
+      .filter((k) => k.type === 'holds' && typeof k.props?.['gx'] === 'number' && typeof k.props?.['gy'] === 'number')
+      .map((k) => ({
+        key: k.id,
+        rows: (voll.get(k.to)?.components?.['Item'] as Record<string, unknown> | undefined)?.['rows'],
+        gx: k.props!['gx'] as number,
+        gy: k.props!['gy'] as number,
+        rot: Number(k.props?.['rot']) || 0,
+        flip: k.props?.['flip'] === true,
+      }));
+    return firstFreeSpot(form, liegen, { key: p.key, rows: p.rows, rot: 0, flip: p.flip });
+  }
+
+  /**
+   * `modus`: `'platz'` legt in die Truhe der Gruppe oder einen Behälter
+   * gleich an den ersten freien Platz (Inventory-Design); `'vorsehen'`
+   * gibt es der Gruppe ohne Platz — es steht in ihrer Liste unter „not in
+   * the grid", bis jemand es einräumt (Basil, 01.12.: beides anbieten).
+   */
+  protected async verschieben(p: Stueck, ziel: string, modus: 'platz' | 'vorsehen' = 'platz'): Promise<void> {
     if (!ziel) return;
     this.hinweis.set(null);
     await this.bestand.oeffnen(ziel, true, false);
@@ -1768,6 +2067,7 @@ export class Inventar {
       newId: `${nach.id}~holds-${Date.now().toString(36)}`,
       inside: insideOf(p.item, this.bestand.voll()),
       stow: behaelter,
+      spot: modus === 'vorsehen' ? null : this.platzIn(nach, p, behaelter),
     });
     if ('refused' in r) {
       const warum = { reserved: 'It is reserved.', cycle: 'A container can’t go into itself.', same: 'It is already there.', missing: 'It is gone — reload.' };
@@ -1775,6 +2075,13 @@ export class Inventar {
     }
     this.wahl.set(null);
     await this.schreiben([r.to, r.from]);
+  }
+
+  /** Die unverstauten Münzen in den Beutel (REQ-408). */
+  protected async muenzenVerstauen(): Promise<void> {
+    const lose = Math.max(0, Math.trunc(Number(this.karte()['unstowedCopper']) || 0));
+    const beutel = Math.max(0, Math.trunc(Number(this.karte()['copper']) || 0));
+    await this.karteSetzen({ copper: beutel + lose, unstowedCopper: undefined });
   }
 
   protected async muenze(art: 'pp' | 'gp' | 'sp' | 'cp', roh: string): Promise<void> {

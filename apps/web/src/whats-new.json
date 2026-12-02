@@ -1,6 +1,302 @@
 {
   "entries": [
     {
+      "id": "2026-12-02-campaign-state",
+      "date": "2026-12-02",
+      "title": "Set the current session and Prep or Play from Play",
+      "text": "GMs set the campaign’s current session and its mode in Play. Play then opens that session on every screen; in Prep your stage starts on the campaign board and players see that the session has not started yet. Boards in Play adds more boards you can switch to on your stage — players’ Play stays as it is.",
+      "area": "Play",
+      "link": "/play"
+    },
+    {
+      "id": "2026-12-02-admin-page",
+      "date": "2026-12-02",
+      "title": "Admin page: make admins, disable accounts",
+      "text": "Admins of the installation now have their own page: make another account admin or take it away, disable and enable accounts, see when each was last seen, the running campaign, the database migration state and who owns which layer — no server command line needed.",
+      "area": "Admin",
+      "link": "/admin"
+    },
+    {
+      "id": "2026-12-02-crafting-book",
+      "date": "2026-12-02",
+      "title": "Crafting: a short introduction and the rulebook to read",
+      "text": "The Crafting page now opens with a short introduction and Open the book, which leads to the crafting rules in the reader with their chapters. A trade’s page starts with a short description; its full chapter is one click away under How it works.",
+      "area": "Rules",
+      "link": "/crafting"
+    },
+    {
+      "id": "2026-12-02-alley-gm-edits",
+      "date": "2026-12-02",
+      "title": "Change the tavern and its staff right in Play › Alley",
+      "text": "GMs set the tavern’s values in Play › Alley — cook, drinks, reputation, evenings, wage … — and the evening and the week are worked out again at once. Staff: + Add staff finds an existing NPC or creates a new one with role and level; change a level or remove someone in the list.",
+      "area": "Play",
+      "link": "/play/alley"
+    },
+    {
+      "id": "2026-12-02-inspiration-settings-widget",
+      "date": "2026-12-02",
+      "title": "Inspiration: start by itself, a maximum of your choice, and a card for boards",
+      "text": "Under Rules & options the GM lets the session start of inspiration happen by itself when a session runs, and sets the maximum points (empty: proficiency bonus, 0: none). The new Inspiration card hands out points and potency from the campaign or session board and stands under the map in Play.",
+      "area": "Play",
+      "link": "/play/inspiration"
+    },
+    {
+      "id": "2026-12-02-session-recording",
+      "date": "2026-12-02",
+      "title": "Record the session in Play",
+      "text": "GMs can record the session right in Play: choose the microphone, start, pause and stop, with running time and level. Audio is saved every 10 seconds, survives a lost connection or a reloaded tab, and only the GM can download it; players see that the session is being recorded.",
+      "area": "Play",
+      "link": "/play"
+    },
+    {
+      "id": "2026-12-02-unstowed-to-party",
+      "date": "2026-12-02",
+      "title": "Nothing drops to the floor: unstowed items and the tavern’s balance go to the party inventory",
+      "text": "What is not stowed when the session ends or the table moves on now goes into the party inventory, still not stowed — the Grid rule layer can set it back to the floor. The tavern’s weekly balance lands there too, as coins not stowed; Stow puts them into the purse.",
+      "area": "Inventory",
+      "link": "/handbook"
+    },
+    {
+      "id": "2026-12-02-statblocks-gm-tokens-stay",
+      "date": "2026-12-02",
+      "title": "Statblocks stay with the GM, their tokens stay on the map",
+      "text": "Statblocks are now for the GM by default — except a player character’s and its followers’. On a released map every token still shows for the players, with its position, size and name, while the statblock, its numbers and the rolls on it stay hidden. Share a layer’s statblocks with All under Campaign › Visibility.",
+      "area": "Play",
+      "link": "/campaign?tab=visibility"
+    },
+    {
+      "id": "2026-12-02-inspiration-arcadia",
+      "date": "2026-12-02",
+      "title": "Inspiration after Arcadia: points, potency and Start session",
+      "text": "Turn on the rule system Inspiration for a campaign and Play gets an Inspiration tab: every character’s inspiration points and potency for the whole party, Use inspiration with its options, Give potency for the GM to confirm, a suggested point on a natural 1, and Start session for the GM. The character sheet shows the points instead of the yes/no inspiration.",
+      "area": "Play",
+      "link": "/play/inspiration"
+    },
+    {
+      "id": "2026-12-02-alley-conditions-downtime",
+      "date": "2026-12-02",
+      "title": "Alley: events become this week’s conditions, downtime for every character",
+      "text": "The GM rolls the tavern week: the d20 event’s linked conditions now hold for the tavern this week and change the numbers — drinks, contentment, income. Musicians and storytellers raise the entertainment. Under Downtime this week each player picks an activity; cooking, serving or entertaining works in the tavern.",
+      "area": "Play",
+      "link": "/play/alley"
+    },
+    {
+      "id": "2026-12-01-crafting-concept-trades",
+      "date": "2026-12-01",
+      "title": "Crafting starts with how it works; trades explain themselves",
+      "text": "The Crafting page now opens with the introduction of the crafting rules, then the trades. A trade’s page says how it works — check, DC, time and a link to its rules — and lists building stages of the street as recipes, with their gold and materials. Materials with the same name appear once.",
+      "area": "Rules",
+      "link": "/crafting"
+    },
+    {
+      "id": "2026-12-01-play-alley",
+      "date": "2026-12-01",
+      "title": "Play › Alley: run the tavern and develop the street",
+      "text": "Holdings in Play is now Alley. On top the tavern: its values as tiles, its staff with role and level, the week’s balance after supplies, wages and licences, and Roll the week for the event — written to a week log. Below, every building as a card with stars, owner and the next stage.",
+      "area": "Play",
+      "link": "/play/alley"
+    },
+    {
+      "id": "2026-12-01-crafting-materials-trades",
+      "date": "2026-12-01",
+      "title": "Crafting: only real materials, recipes sorted and grouped on a trade",
+      "text": "The tab Materials and a trade’s material list now show only materials — reagents, ink, hides, building materials — not the weapons or tools a recipe uses as components. On a trade, sort the recipes by DC, duration or ingredients and group them by effect, ingredient, DC or duration; a recipe’s name no longer appears twice.",
+      "area": "Rules",
+      "link": "/crafting?tab=materials"
+    },
+    {
+      "id": "2026-12-01-play-table",
+      "date": "2026-12-01",
+      "title": "Play is a game board: the board in the middle, everything you need below",
+      "text": "Play now puts the session's board (or the campaign board) on a big stage, the map one click away. Below: your character with sheet and quick rolls, the party with folding members, party inventory, holdings, initiative and the dashboards of your layers. GMs also get scene and session. Crafting in Play loads again.",
+      "area": "Play",
+      "link": "/play"
+    },
+    {
+      "id": "2026-12-01-inventory-stacks-body-images",
+      "date": "2026-12-01",
+      "title": "Inventory: split and merge stacks, one row for the body, images from the inventory layer",
+      "text": "Split a stack by a number or merge equal stacks — with a button or by dragging one onto the other. Shoulders, armor and legs share a row, a campaign sets how many necklaces (one by default), and the grid is larger on a phone. GMs assign uploaded images to items by name; the image comes from the inventory layer and the item stays unchanged.",
+      "area": "Inventory",
+      "link": "/handbook"
+    },
+    {
+      "id": "2026-12-01-filter-bar-everywhere",
+      "date": "2026-12-01",
+      "title": "Crafting, Maps and the campaign's article list: filters as chips, in the link",
+      "text": "Recipes, materials, maps and “Articles and their layers” now show their filters as chips with the number of matches and a Reset, and keep them in the address — a copied link opens the same list. “N recipes without a trade” opens them filtered.",
+      "area": "Rules",
+      "link": "/crafting"
+    },
+    {
+      "id": "2026-12-01-filter-places-groups",
+      "date": "2026-12-01",
+      "title": "Jump from layer groups and places into the list; Reset goes back to the default",
+      "text": "Counts of a layer group or a relation under Campaign › Visibility now open the filtered Compendium too, and ↗ beside a location or region under Maps lists the maps there. Reset now also returns to the page's default filter group.",
+      "area": "Compendium",
+      "link": "/maps"
+    },
+    {
+      "id": "2026-12-01-visibility-defaults-release",
+      "date": "2026-12-01",
+      "title": "Load or release a layer like a module; share a group through a tag or collection",
+      "text": "Under Campaign › Visibility each layer is Loaded, Released or All. Hazards are for the GM by default, and a new article follows its group instead of being public by itself. Share a group with players through a rule on a tag or a collection, such as a druid’s wild shapes.",
+      "area": "Rules",
+      "link": "/campaign?tab=visibility"
+    },
+    {
+      "id": "2026-12-01-campaign-tab-as-character",
+      "date": "2026-12-01",
+      "title": "A character’s Campaign tab shows what the character knows, also for the GM",
+      "text": "As GM, a character’s Campaign tab now shows exactly what its player would see — people marked GM no longer turn up under People you met. Under Members, adding an existing account suggests names as you type.",
+      "area": "Play",
+      "link": "/campaign?tab=members"
+    },
+    {
+      "id": "2026-12-01-upload-layer-progress",
+      "date": "2026-12-01",
+      "title": "Images: many at once with progress, a layer to upload into, filter by date and uploader",
+      "text": "Uploading several images shows each file as it goes; one that fails no longer stops the rest, and Retry failed sends just those again. Choose the layer for new images under Into layer. Under When & who, filter the images by upload date and by who uploaded them.",
+      "area": "Images",
+      "link": "/images"
+    },
+    {
+      "id": "2026-12-01-inventory-set-aside",
+      "date": "2026-12-01",
+      "title": "Inventory: set a piece aside for the party",
+      "text": "Next to “Party: …” under Move to, Set aside hands a piece to the party without putting it into the chest’s grid — it waits in the party’s list until someone stows it. “Party: …” still places it at the first free spot.",
+      "area": "Inventory",
+      "link": "/handbook"
+    },
+    {
+      "id": "2026-12-01-filter-bar",
+      "date": "2026-12-01",
+      "title": "Lists: one filter bar, filters in the link, counts that jump to the list",
+      "text": "The Compendium and Images show every filter as a chip with the number of matches and a Reset. Search, sort and filters now stay in the address, so a copied link opens the same list. Under Campaign › Visibility and Layers, a count is a link into the Compendium with that layer and type already set.",
+      "area": "Compendium",
+      "link": "/compendium"
+    },
+    {
+      "id": "2026-11-30-crafting-learning-materials",
+      "date": "2026-11-30",
+      "title": "Crafting: every trade of a recipe, recipe learning, all materials, links to help sections",
+      "text": "A recipe now counts for every trade that works with its tool. Turn on the rule system Crafting and characters know the common recipes of their tools; the GM teaches the rest from the recipe list. The new tab Materials lists every material with the recipes that use it, and each handbook heading has a link of its own to copy.",
+      "area": "Rules",
+      "link": "/crafting?tab=materials"
+    },
+    {
+      "id": "2026-11-30-session-running-order",
+      "date": "2026-11-30",
+      "title": "Sessions: the board itself, notes, and a running order of scenes",
+      "text": "A session shows its board as a real board: read it with the hand, press Edit for every tool in place — also on the board's own page. Write first thoughts under Notes, drag the scenes into their running order, group them (e.g. optional faction scenes) and read each scene's notes. Every section folds for you. Quick views now cover the page behind them.",
+      "area": "Story",
+      "link": "/handbook"
+    },
+    {
+      "id": "2026-11-30-play-dashboards",
+      "date": "2026-11-30",
+      "title": "Play collects the dashboards your layers bring",
+      "text": "Play now has a bar with the table and every dashboard a layer of your campaign brings — Story, Maps, Boards, Crafting, Holdings. A layer says on its page under In Play what it brings. Every campaign also has a Structure and a Boards layer: new sessions and boards land there by themselves.",
+      "area": "Play",
+      "link": "/play"
+    },
+    {
+      "id": "2026-11-30-campaign-tab-shared",
+      "date": "2026-11-30",
+      "title": "A character’s Campaign tab shows what came to the table",
+      "text": "People you met now lists the people a played session names or the GM showed to the character or party, instead of every visible creature. Places, maps, images and encounters there come from the campaign’s own layer, a session or a release — an open adventure book no longer fills the tab. Articles tagged dev-only, or in a layer tagged so, never go from dev to prod.",
+      "area": "Play",
+      "link": "/handbook"
+    },
+    {
+      "id": "2026-11-30-inventory-design",
+      "date": "2026-11-30",
+      "title": "The inventory looks like the design",
+      "text": "Each piece in the grid is now one tile with its name, on paler zones; every box counts its items, says what to do when it is empty and shows an outline while it loads. Hand a piece to the party with one button under Move to — it lands in the first free spot of the chest.",
+      "area": "Play",
+      "link": "/play"
+    },
+    {
+      "id": "2026-11-30-crafting-dashboard",
+      "date": "2026-11-30",
+      "title": "Crafting: trades, recipe search, orders and materials on one page",
+      "text": "Crafting in the header shows the trades as tiles, the running crafting orders with their progress, a recipe search by trade, material, result, rarity and source, and creates a new recipe from an item or another recipe. GMs also see the materials the party carries against what the recipes need, with what is missing.",
+      "area": "Rules",
+      "link": "/crafting"
+    },
+    {
+      "id": "2026-11-30-holdings-of-a-street",
+      "date": "2026-11-30",
+      "title": "Holdings: a street with its map, buildings, owners and the tavern’s evening",
+      "text": "On a street with a map choose Holdings under View: the map in the middle, below it every building with its stage, bonus, owner and next stage — gold, materials with how much the party inventory holds, and requirements. Building stages are articles, owners an “owned by” edge, and a tavern works out its evening from its fields.",
+      "area": "World",
+      "link": "/handbook"
+    },
+    {
+      "id": "2026-11-30-session-board-chapters",
+      "date": "2026-11-30",
+      "title": "A session shows its board and its chapter; boards load faster",
+      "text": "A session now shows its board as a card at the top and the chapter it belongs to as a row you open to read the chapter right there. On a board, a card whose article is still loading shows its title and a spinner instead of “Not here”, and a board full of cards loads many times faster. In the designer, a Collection can show its articles as Expand rows.",
+      "area": "Story",
+      "link": "/story"
+    },
+    {
+      "id": "2026-11-30-group-pool",
+      "date": "2026-11-30",
+      "title": "A group pool for ability scores in any campaign",
+      "text": "Under Rules & options › Ability score methods, GMs can now tick Group pool: every character of the party assigns the same six scores — rolled once, or the ones your table rolled together. A method can carry adjustments per character, such as +1 for the best rolls; the player picks it in the character assistant and the sheet adds it.",
+      "area": "Campaign",
+      "link": "/handbook"
+    },
+    {
+      "id": "2026-11-30-session-at-a-glance",
+      "date": "2026-11-30",
+      "title": "A session shows its people, places and maps at a glance",
+      "text": "Under what is running, a session now lists its scenes and encounters and, through them, the people in the scenes, who fights in the encounters, the places and the maps — each opens with a click. Nothing to set up: link scenes and encounters to the session with part of, and people, places and maps with features, happens at and fought on.",
+      "area": "Story",
+      "link": "/handbook"
+    },
+    {
+      "id": "2026-11-30-board-hand",
+      "date": "2026-11-30",
+      "title": "Look around a board or map with the hand",
+      "text": "Boards and maps have a Hand tool (✋, or H): drag to pan, also with one finger on a phone, and zoom with the wheel or two fingers — nothing is selected, moved or saved. Hold Space to borrow the hand from any tool.",
+      "area": "Boards",
+      "link": "/boards"
+    },
+    {
+      "id": "2026-11-30-street-map-buildings",
+      "date": "2026-11-30",
+      "title": "Buildings on a street map: stages, lots and upgrades",
+      "text": "A place can now have a stage and stages with bonus, cost and yield; its marker on a map shows the stage as a badge, and tapping it shows the next upgrade. On an empty lot players propose what it becomes and the GM confirms — then it runs at stage 1, and the GM develops it from there.",
+      "area": "Play",
+      "link": "/play"
+    },
+    {
+      "id": "2026-11-29-campaign-two-devices",
+      "date": "2026-11-29",
+      "title": "Two devices on one campaign keep both changes",
+      "text": "When you change the campaign on a laptop and a phone at the same time — a layer, a rule, a release, a priority or a visibility rule — both changes now stay. If you send a whole order that someone changed in the meantime, the Layers tab says so and shows the latest state instead of overwriting it.",
+      "area": "Campaign",
+      "link": "/campaign?tab=layers"
+    },
+    {
+      "id": "2026-11-27-campaign-per-account",
+      "date": "2026-11-27",
+      "title": "Your own campaign and your own view",
+      "text": "Choose your running campaign in the popup under the mark — it changes for you only, and the others at the table stay in theirs. Campaign view hides layers for you without changing the campaign (Reset brings them back); My view shows any layers you can read, with saved selections.",
+      "area": "Campaign",
+      "link": "/compendium"
+    },
+    {
+      "id": "2026-11-27-followers-villains-minions",
+      "date": "2026-11-27",
+      "title": "Retainers, companions, villain actions and minions",
+      "text": "A creature can follow a character with a level: its statblock then uses the leader’s or its own proficiency bonus, adds it where the book says “+ PB”, gains hit points per level and unlocks actions by level. Villain actions list in their round, minions roll one initiative and drop at any damage, with Overkill as a rule option. Arcs, scenes and encounters now carry a source.",
+      "area": "Articles",
+      "link": "/compendium?type=Statblock"
+    },
+    {
       "id": "2026-11-05-creature-forms",
       "date": "2026-11-05",
       "title": "Roleplay and Fight forms for creatures",
@@ -25,8 +321,8 @@
       "link": "/handbook"
     },
     {
-      "id": "2026-11-05-collection-two-edges",
-      "date": "2026-11-05",
+      "id": "2026-11-04-collection-two-edges",
+      "date": "2026-11-04",
       "title": "A collection can follow two edges in one step",
       "text": "In the view designer, “Also via” lets the last step of a collection follow a second edge kind — people from the scenes and from the fights in one list, and whoever is in both stands once.",
       "area": "Views",

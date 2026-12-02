@@ -68,12 +68,15 @@ von Hand ändern.
 | [Beziehungen.md](Beziehungen.md) | Beziehungen als Kanten mit Marken | gilt | Hand |
 | [Verweisfelder.md](Verweisfelder.md) | Welche Felder Verweise wurden (T-078, T-099) | Protokoll | Hand |
 | [Karten.md](Karten.md) | Zeichenebenen, Sperren, Unterkarten; die Karte in der Seite; der Zugplan (T-198) | gilt | Hand |
+| [vorschlaege/Inventar-Design-Abgleich.md](vorschlaege/Inventar-Design-Abgleich.md) | Inventaransicht gegen das Design: Unterschiede, was angeglichen ist, Bilder vorher/nachher, offene Vorschläge (REQ-064, 065, 183) | Bericht, Vorschlag | Hand, Bilder aus `inventar-design.spec.ts` |
 | [vorschlaege/Laden-Analyse.md](vorschlaege/Laden-Analyse.md) | Was eine Seite lädt, auf dev gemessen: Ladepfade, die fünf grössten Hebel, Zielwerte (T-398, REQ-397) | Bericht, Vorschlag | Hand, Messung mit `scripts/laden-messen.mjs` |
 | [vorschlaege/Ansichten-Bedarf.md](vorschlaege/Ansichten-Bedarf.md) | Ansichten: Bestand je Art und Ort, Bedarf je Stufe, was T-234 anlegte und was offen ist (E-124) | Vorschlag, Bestand | Hand, Tabelle aus `scripts/ansichten.mjs` |
+| [vorschlaege/Leiste-und-Tasten.md](vorschlaege/Leiste-und-Tasten.md) | Eine Leiste für alle Orte (Kontext, eigene, von der Leitung) im Karussell, und drei Wörter für die Umschalttasten: Shift in Stufen, Alt frei, Ctrl weiter | Vorschlag | Hand |
 | [vorschlaege/Karten-VTT-Vergleich.md](vorschlaege/Karten-VTT-Vergleich.md) | Was andere VTTs an der Karte können und was wir übernehmen (T-203) | Vorschlag | Hand |
 | [vorschlaege/Regel-Builder.md](vorschlaege/Regel-Builder.md) | Versuch: Regeln als Knoten (Auslöser → Bedingung → Folge), hinter einem Schalter (T-270, E-102) | Versuch, Bericht | Hand |
 | [vorschlaege/Verknuepfte-Ansichten.md](vorschlaege/Verknuepfte-Ansichten.md) | Verknüpfte Artikel in Ansichten (Collection), Schichten, Werkzeugleiste als Muster, Design-Tokens, Erfassungsmasken: Bestand, Entscheide E-168–E-172, was sich am Bestand ändert, Schnitte (T-425) | Vorschlag, Bestand | Hand |
 | [vorschlaege/Regeln-Uebersicht.md](vorschlaege/Regeln-Uebersicht.md) | Alle Regeln in Gruppen: was Einstellung oder Rechenwerk bleibt, was Graph wird, welche Bausteine fehlen (T-270, E-102) | Vorschlag | Hand |
+| [vorschlaege/Filter-Baukasten.md](vorschlaege/Filter-Baukasten.md) | Filter in allen Listen: Bestandsaufnahme (welche Liste wie filtert), ein Baukasten (Facetten in `f=`, Definitionen, Leiste, Adresse) und Absprung aus jeder Zählung; Teile und offene Fragen (REQ-404, D109) | Vorschlag, Bestand | Hand |
 | [vorschlaege/Abgleich-2026-10-28.md](vorschlaege/Abgleich-2026-10-28.md) | Abgleich vom 28./29.10.: altes Brett ins neue nachgezogen, jede offene Aufgabe, jeder offene Entscheid und jeder Chat eingeordnet (erledigt, überholt, zusammenlegen, bleibt), mit Belegen und dem Stand der Umsetzung (T-434) | Vorschlag, Bestand | Hand, Tabellen aus dem Brett |
 | [Regelsysteme.md](Regelsysteme.md) | Regelsysteme als Behälter (T-132) | Entscheidungsvorlage, E-044 | Hand |
 | [Regelwirkung.md](Regelwirkung.md) | Wirken die Regeln am Tisch? Grundlinie für die Prüfung nach jedem Release (T-322, T-275) | gilt | Hand |

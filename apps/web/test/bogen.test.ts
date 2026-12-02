@@ -21,7 +21,9 @@ import { Werkzeugleiste } from '../src/app/muster/werkzeugleiste';
 import { Api } from '../src/app/kern/api';
 import { Bestand } from '../src/app/kern/bestand';
 import { Session } from '../src/app/kern/session';
+import { Stapel } from '../src/app/kern/stapel';
 import { Glossar } from '../src/app/kern/glossar';
+import { Spielschirm } from '../src/app/kern/spielschirm';
 
 @Directive({ selector: '[nwQuick]' })
 class QuickAttrappe {
@@ -68,11 +70,12 @@ const kopf = (mehr: Partial<SheetHeader> = {}): SheetHeader => ({
   hitDice: { die: 'd8', max: 3, left: 2 },
   slots: [{ level: 1, max: 2, used: 1 }],
   inspiration: false,
+  arcadia: { points: 1, potency: 1, cap: 3, offerTo: null },
   abilities: ['str', 'dex', 'con', 'int', 'wis', 'cha'].map((key) => ({ key, label: key.toUpperCase(), score: 10, mod: 0, save: key === 'con' ? 1 : 0, saveProficient: false })),
   ...mehr,
 });
 
-function aufbauen(vitals: Record<string, unknown> = {}, opt: { darf?: boolean; k?: SheetHeader } = {}) {
+function aufbauen(vitals: Record<string, unknown> = {}, opt: { darf?: boolean; k?: SheetHeader; arcadia?: boolean } = {}) {
   const figur: Entity = { id: 'pc', interfaces: ['PlayerCharacter'], name: 'Pc', components: { Vitals: { hp: 18, hpTemp: 3, ...vitals } }, relations: [] };
   const daten = {
     fuer: () => ({
@@ -97,6 +100,7 @@ function aufbauen(vitals: Record<string, unknown> = {}, opt: { darf?: boolean; k
       { provide: Bestand, useValue: { registry: signal(null), name: signal((id: string) => ({ 'sp-1': 'Silent Image', 'cond-p': 'Poisoned' })[id]), holen: vi.fn() } },
       { provide: Session, useValue: { darfSchreiben: signal(() => opt.darf ?? true) } },
       { provide: Glossar, useValue: { begriffZu: () => null, feld: () => null } },
+      { provide: Spielschirm, useValue: { da: signal({ dashboards: opt.arcadia ? [{ key: 'inspiration', layers: [] }] : [] }), brauche: vi.fn() } },
     ],
   });
   /* JIT lädt keine Stildatei und kennt `input()` nicht (text.test.ts). */
@@ -119,6 +123,20 @@ describe('nw-bogen (T-247)', () => {
     expect(el.querySelector('.goldwert')?.textContent).toContain('37 gp 12 cp');
     expect(el.querySelector('.goldwert')?.textContent).toContain('party 150 gp');
     expect(el.querySelectorAll('.attr').length).toBe(6);
+  });
+
+  it('shows the yes/no inspiration without the rule system, points and potency with it (REQ-407)', () => {
+    const ohne = aufbauen();
+    expect(ohne.el.querySelector('button.pip[aria-label="Inspiration"]')).not.toBeNull();
+    expect(ohne.el.querySelector('.res.arcadia')).toBeNull();
+    const mit = aufbauen({}, { arcadia: true, k: kopf({ arcadia: { points: 2, potency: 0, cap: 3, offerTo: null } }) });
+    const res = mit.el.querySelector('.res.arcadia')!;
+    expect(res).not.toBeNull();
+    expect(res.querySelectorAll('.pip').length).toBe(2);
+    expect(res.querySelectorAll('.pip.weg').length).toBe(0);
+    expect(res.textContent).toContain('✦ 0');
+    expect(res.querySelector('a')?.getAttribute('href')).toBe('/play/inspiration');
+    expect(mit.el.querySelector('button.pip[aria-label="Inspiration"]')).toBeNull();
   });
 
   it('turns the carousel to spellcasting', () => {
@@ -365,7 +383,12 @@ describe('nw-figur-kampagne (T-247)', () => {
     }));
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: Api, useValue: { list } }, { provide: Session, useValue: { leitung: signal(false) } }],
+      providers: [
+        provideRouter([]),
+        { provide: Api, useValue: { list } },
+        { provide: Session, useValue: { leitung: signal(false) } },
+        { provide: Stapel, useValue: { laufend: signal({ id: 'camp', campaignLayer: { id: 'ly_camp', name: 'Camp' } }) } },
+      ],
     });
     TestBed.overrideComponent(FigurKampagne, { set: { styles: [], imports: [RouterLink, QuickAttrappe] } });
     const fixture = TestBed.createComponent(FigurKampagne);
@@ -380,6 +403,14 @@ describe('nw-figur-kampagne (T-247)', () => {
     ([...el.querySelectorAll('.abschnitte button')].find((b) => b.textContent?.includes('Quests')) as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(el.querySelector('.zeilen')?.textContent).toContain('q1');
+    /* REQ-346: jede Frage nennt Figur, Gruppe und Kampagnenebene — „People you met" ohne die Ebene. */
+    const fragen = list.mock.calls.map((c) => c[0] as { type: string; shared?: string[]; f?: string[] });
+    /* D106: dazu die Teilebenen der Kampagne — Sitzungen liegen im Aufbau. */
+    expect(fragen.find((f) => f.type === 'Quest')?.shared).toEqual(['pc', 'band', 'ly_camp', 'ly_camp_structure', 'ly_camp_boards']);
+    expect(fragen.find((f) => f.type === 'Session')?.shared).toContain('ly_camp_structure');
+    const leute = fragen.find((f) => f.type === 'Creature')!;
+    expect(leute.shared).toEqual(['pc', 'band']);
+    expect(leute.f).toBeUndefined();
   });
 });
 

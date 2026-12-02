@@ -1,5 +1,4 @@
-import { Component, computed, effect, forwardRef, inject, input, signal, untracked, viewChild } from '@angular/core';
-import type { ElementRef } from '@angular/core';
+import { Component, computed, effect, ElementRef, forwardRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   anchorAreaOf,
@@ -32,6 +31,7 @@ import {
   placementOf,
   placementsOf,
   isQueryPlacement,
+  isWidgetPlacement,
   isStructurePlacement,
   placementView,
   primaryInterface,
@@ -43,14 +43,18 @@ import {
   withAnchors,
 } from '@nw/model';
 import type { BackgroundFit, BoardAnchor, BoardBackground, BoardPlacement, BoardShape, BoardShapeKind, Entity, IncomingEdge, Relation, VarScopes } from '@nw/model';
-import { iconOf } from '@nw/model';
+import { handKey, iconOf, pinchZoom, scrollAfterZoom, wheelZoom } from '@nw/model';
+import { tipptGerade } from '../kern/suche';
 import { Bestand } from '../kern/bestand';
 import { Session } from '../kern/session';
 import { Brett, chainAbove, isBoard, storyOf, type Mangel } from './brett';
 import { Kachel } from './kachel';
 import { Icon } from '../muster/icon';
+import { Ladeanzeige } from '../kern/ladeanzeige';
 import { Abfrage } from './abfrage';
 import { StrukturKachel } from './struktur-kachel';
+import { InspirationKachel } from '../karten/inspiration';
+import { Spielschirm } from '../kern/spielschirm';
 import { BoardSuche } from './suche';
 import { SCHNELL_KONTEXT, type SchnellKontext } from '../artikel/schnell';
 import { BildWahl, bildAdresse } from '../artikel/bild';
@@ -65,14 +69,20 @@ import { Karte as KartenAnsicht } from '../karten/karte';
  * Optionen in der Zeile über der Leinwand. Was ein Werkzeug anlegt, ist
  * eine Form am Board (`Board.shapes`) oder eine Kante (`placed`).
  */
-type Werkzeug = 'auswahl' | 'artikel' | 'abfrage' | 'struktur' | 'text' | 'bild' | 'zeichnen' | 'karte' | 'hintergrund' | 'bereich';
+type Werkzeug = 'auswahl' | 'hand' | 'artikel' | 'abfrage' | 'struktur' | 'inspiration' | 'text' | 'bild' | 'zeichnen' | 'karte' | 'hintergrund' | 'bereich';
 const WERKZEUGE: { key: Werkzeug; sym: string; label: string; title: string; schreibt: boolean }[] = [
   { key: 'auswahl', sym: '↖', label: 'Select', title: 'Select, move and resize; drag the empty canvas to pan', schreibt: false },
+  /* **Die Hand** (REQ-398, die Leitung 30.11.2026): nur ansehen — Ziehen
+     schiebt die Ansicht, Rad und zwei Finger zoomen, nichts wird gewählt
+     oder geschrieben. Auch für Spielende. */
+  { key: 'hand', sym: '✋', label: 'Hand', title: 'Look around without changing anything: drag to pan, wheel or two fingers to zoom (H, or hold Space)', schreibt: false },
   { key: 'artikel', sym: '▤', label: 'Article', title: 'Place an article as a card', schreibt: true },
   /* Die Abfrage-Kachel (T-340): eine Auswahl statt eines Artikels. */
   { key: 'abfrage', sym: '⚄', label: 'Query', title: 'A card that lists, draws or shows articles from types, tags, layers or a filter', schreibt: true },
   /* Die Struktur-Kachel (T-341): Organigramm oder Beziehungsnetz vom Startartikel. */
   { key: 'struktur', sym: '⌥', label: 'Structure', title: 'A card that draws a faction, place or family as an organisation chart or relationship web', schreibt: true },
+  /* Das Inspiration-Widget (REQ-410): die Inspiration der Gruppe zum Verteilen — nur, wenn die Kampagne das Regelsystem aufschaltet. */
+  { key: 'inspiration', sym: '✦', label: 'Inspiration', title: 'A card with the party’s inspiration points and potency: hand them out, start the session', schreibt: true },
   { key: 'text', sym: 'T', label: 'Text', title: 'Click the canvas to place a heading, paragraph, list or quote', schreibt: true },
   { key: 'bild', sym: '▧', label: 'Image', title: 'Upload an image or choose one from the assets', schreibt: true },
   { key: 'zeichnen', sym: '✎', label: 'Draw', title: 'Freehand, line, arrow, rectangle, ellipse', schreibt: true },
@@ -125,6 +135,15 @@ interface Karte {
   ziel: Entity | undefined;
   /** Die Zeile aus der Liste — Name und Art stehen, bevor der ganze Artikel da ist. */
   kurz: Entity | undefined;
+  /**
+   * **Lädt noch** (REQ-399): weder ganz da noch vom Server als fehlend
+   * gemeldet. Dann steht der Titel aus den Namen des Boards mit einer
+   * Ladeanzeige — „Not here" nur, wenn der Server sagt, dass es ihn für
+   * diesen Betrachter nicht gibt.
+   */
+  laedt: boolean;
+  /** Der Name aus den Bezügen des Boards (`refs.names`), solange die Zeile fehlt. */
+  titel: string | undefined;
   ansicht: string;
   bereich: string;
   /** Der Bereich des Boards, in dem die Karte liegt (T-073) — aus der Lage. */
@@ -133,6 +152,8 @@ interface Karte {
   abfrage?: boolean;
   /** Eine Struktur-Kachel (T-341): Organigramm oder Netz, kein Artikel. */
   struktur?: boolean;
+  /** Ein Widget (REQ-410): ein Werkzeug statt eines Artikels, heute die Inspiration. */
+  widget?: boolean;
 }
 
 /** Ein Rechteck, das gerade auf der Leinwand gezogen wird (T-073). */
@@ -197,31 +218,48 @@ interface Bzug {
  */
 @Component({
   selector: 'nw-board',
-  imports: [RouterLink, Kachel, Abfrage, StrukturKachel, BoardSuche, BildWahl, Text, Blatt, KartenAnsicht, Icon],
+  imports: [RouterLink, Kachel, Abfrage, StrukturKachel, InspirationKachel, BoardSuche, BildWahl, Text, Blatt, KartenAnsicht, Icon, Ladeanzeige],
   templateUrl: './board.html',
   styleUrls: ['./board.scss', './werkzeuge.scss'],
   /* Was aus der Suche neu angelegt wird, folgt der Ebene des Boards (T-131). */
   providers: [{ provide: SCHNELL_KONTEXT, useExisting: forwardRef(() => Board) }],
   host: {
+    '[class.eingebettet]': 'eingebettet()',
+    '[class.bearbeitet]': 'bearbeiten()',
     '(window:pointermove)': 'bewegen($event)',
-    '(window:pointerup)': 'loslassen()',
-    '(window:pointercancel)': 'abbrechen()',
+    '(window:pointerup)': 'loslassen($event)',
+    '(window:pointercancel)': 'abbrechen($event)',
     '(window:keydown.escape)': 'zeichnenAbbrechen()',
     '(window:keydown)': 'taste($event)',
+    '(window:keyup)': 'tasteLos($event)',
+    '(window:blur)': 'handHalten.set(false)',
   },
 })
 export class Board implements SchnellKontext {
   readonly id = input.required<string>();
+  /**
+   * **Eingebettet** (REQ-401): das Board auf einer anderen Seite — in der
+   * Sitzung, auf seiner Artikelseite. Es fängt mit der Hand an (lesen,
+   * REQ-398); „Edit" schaltet an Ort und Stelle alle Werkzeuge frei, „Done"
+   * zurück. Pfad, Seitenspalte und Knopf „Article" fallen weg: die Seite
+   * drumherum sagt, wo man ist.
+   */
+  readonly eingebettet = input(false);
+  /** Eingebettet: steht die Werkzeugleiste offen? Nur, wer das Board schreibt. */
+  protected readonly bearbeiten = signal(false);
 
   herkunft(): Entity | null {
     return this.board() ?? null;
   }
 
   protected readonly bestand = inject(Bestand);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly session = inject(Session);
   private readonly brett = inject(Brett);
 
   constructor() {
+    /* Welche Dashboards die Kampagne bringt — für das Inspiration-Widget, einmal je Kampagne (P2). */
+    this.schirm.brauche();
     void this.bestand.load();
     effect(() => {
       void this.bestand.oeffnen(this.id(), false, false);
@@ -248,7 +286,8 @@ export class Board implements SchnellKontext {
     });
     effect(() => {
       const b = this.board();
-      if (!b || !storyOf(b) || this.geschichteGeholt) return;
+      /* Eingebettet (REQ-401) steht kein Pfad über dem Board — die zwei Listenfragen dafür wären umsonst (P2). */
+      if (!b || !storyOf(b) || this.geschichteGeholt || this.eingebettet()) return;
       this.geschichteGeholt = true;
       untracked(() => {
         void Promise.all([
@@ -260,6 +299,18 @@ export class Board implements SchnellKontext {
     /* Am Telefon passt eine Leinwand von 2400 px nicht; sie fängt
        verkleinert an, statt dass man zuerst sucht, wo etwas liegt. */
     if (typeof window !== 'undefined' && window.innerWidth < 700) this.zoom.set(0.5);
+    /* Eingebettet (REQ-401): lesen mit der Hand, und alles im Blick, sobald die Karten liegen. */
+    effect(() => {
+      if (!this.eingebettet()) return;
+      untracked(() => {
+        if (!this.bearbeiten()) this.werkzeug.set('hand');
+      });
+    });
+    effect(() => {
+      if (!this.eingebettet() || this.eingepasst || !this.karte() || !this.karten().length) return;
+      this.eingepasst = true;
+      untracked(() => requestAnimationFrame(() => this.allesZeigen()));
+    });
     /* Die Karte im Hintergrund kommt wie jeder Artikel — gesiebt (T-339). */
     effect(() => {
       const id = this.hintergrund().map;
@@ -289,6 +340,7 @@ export class Board implements SchnellKontext {
   }
 
   private zuletztGefragt = '';
+  private eingepasst = false;
   private geschichteGeholt = false;
 
   /** Was die Seite kennt: ganze Artikel, sonst die schmalen aus der Liste. */
@@ -304,6 +356,10 @@ export class Board implements SchnellKontext {
     const kurz = this.bestand.kurz();
     const raus = new Set<string>();
     for (const k of this.kanten()) {
+      /* **Die Kurzfassung zuerst** (REQ-399): Name, Art und Symbol der
+         Kachel aus der Liste (~0,3 s auf dev), während der ganze Artikel
+         noch im Sammelabruf steckt. */
+      if (!voll.has(k.to) && !kurz.has(k.to)) raus.add(k.to);
       for (const rel of voll.get(k.to)?.relations ?? []) {
         if (!voll.has(rel.to) && !kurz.has(rel.to)) raus.add(rel.to);
       }
@@ -320,7 +376,22 @@ export class Board implements SchnellKontext {
     return this.bestand.fehlt().has(this.id()) || (!!e && !isBoard(e));
   });
 
-  protected readonly darfSchreiben = computed(() => this.session.darfSchreiben()(this.id()));
+  /** Darf dieses Konto das Board schreiben? (`mayWrite` am Server, hier für die Knöpfe) */
+  protected readonly schreibRecht = computed(() => this.session.darfSchreiben()(this.id()));
+  /** Wird gerade geschrieben? Eingebettet erst nach „Edit" (REQ-401) — gelesen wird mit der Hand. */
+  protected readonly darfSchreiben = computed(() => this.schreibRecht() && (!this.eingebettet() || this.bearbeiten()));
+
+  /** „Edit" / „Done" am eingebetteten Board (REQ-401). */
+  protected bearbeitenUmschalten(): void {
+    const an = !this.bearbeiten();
+    this.bearbeiten.set(an);
+    this.werkzeug.set(an ? 'auswahl' : 'hand');
+    if (!an) {
+      this.gewaehlt.set(null);
+      this.formGewaehlt.set(null);
+      this.rahmen.set(null);
+    }
+  }
   protected readonly karte = computed(() => {
     const b = this.board();
     return b ? boardCard(b) : null;
@@ -343,7 +414,7 @@ export class Board implements SchnellKontext {
   });
   /** Die Kacheln mit einem Artikel — eine Abfrage-Kachel zeigt auf das Board selbst. */
   protected readonly kanten = computed<Relation[]>(() =>
-    this.platzierungen().filter((r) => !isQueryPlacement(r) && !isStructurePlacement(r)),
+    this.platzierungen().filter((r) => !isQueryPlacement(r) && !isStructurePlacement(r) && !isWidgetPlacement(r)),
   );
   /** Welche Abfrage-Kachel ihre Einstellungen zeigt (⚙). */
   protected readonly abfrageOffen = signal<string | null>(null);
@@ -359,10 +430,12 @@ export class Board implements SchnellKontext {
     if (!b || !r) return [];
     const voll = this.bestand.voll();
     const byId = this.kennt();
+    const fehlt = this.bestand.fehlt();
+    const namen = this.bestand.namen();
     const z = this.zug();
     const anker = this.anker();
     return this.platzierungen().map((rel) => {
-      if (isQueryPlacement(rel) || isStructurePlacement(rel)) {
+      if (isQueryPlacement(rel) || isStructurePlacement(rel) || isWidgetPlacement(rel)) {
         const liegt = placementOf(rel);
         const platz = z && z.id === rel.id ? z.jetzt : this.mitBereich(liegt, anchorAreaOf(anker, liegt));
         return {
@@ -370,14 +443,17 @@ export class Board implements SchnellKontext {
           platz,
           ziel: undefined,
           kurz: undefined,
+          laedt: false,
+          titel: undefined,
           ansicht: '',
           bereich: 'abfrage',
           liegtIn: anchorAreaOf(anker, z && z.id === rel.id ? z.von : liegt),
-          ...(isStructurePlacement(rel) ? { struktur: true } : { abfrage: true }),
+          ...(isWidgetPlacement(rel) ? { widget: true } : isStructurePlacement(rel) ? { struktur: true } : { abfrage: true }),
         };
       }
       const ziel = voll.get(rel.to);
       const kurz = ziel ?? byId.get(rel.to);
+      const laedt = !ziel && !fehlt.has(rel.to);
       const liegt = placementOf(rel);
       const platz = z && z.id === rel.id ? z.jetzt : this.mitBereich(liegt, anchorAreaOf(anker, liegt));
       const typ = kurz ? primaryInterface(kurz) : '';
@@ -386,6 +462,8 @@ export class Board implements SchnellKontext {
         platz,
         ziel,
         kurz,
+        laedt,
+        titel: namen.get(rel.to),
         /* Während des Ziehens zählt schon die neue Höhe: wer die Kachel
            grösser zieht, sieht die Karte kommen. */
         /* Wer das Board nicht schreibt, bekommt ohne Wahl den Handzettel (T-339, E-123 a). */
@@ -453,7 +531,7 @@ export class Board implements SchnellKontext {
   protected bereichGreifen(ev: PointerEvent, a: BoardAnchor, art: Bzug['art']): void {
     /* Mit „Add area" in der Hand zeichnet man auch über einem Bereich —
        ein kleinerer darin ist erlaubt. */
-    if (this.zeichnet() || !this.darfSchreiben() || ev.button !== 0 || !isArea(a)) return;
+    if (this.hand() || this.zeichnet() || !this.darfSchreiben() || ev.button !== 0 || !isArea(a)) return;
     const t = ev.target as HTMLElement | null;
     if (art === 'schieben' && t?.closest('a, button, input, select')) return;
     ev.preventDefault();
@@ -535,6 +613,8 @@ export class Board implements SchnellKontext {
   protected readonly benennt = signal<string | null>(null);
 
   protected leinwandGreifen(ev: PointerEvent): void {
+    /* Mit der Hand gehört die Geste der Bühne (`buehneGreifen`) — nichts wird abgewählt. */
+    if (this.hand()) return;
     this.gewaehlt.set(null);
     this.formGewaehlt.set(null);
     const w = this.werkzeug();
@@ -607,7 +687,7 @@ export class Board implements SchnellKontext {
   }
 
   protected zeichnenAbbrechen(): void {
-    if (this.werkzeug() === 'bereich' || this.strich()) this.werkzeug.set('auswahl');
+    if (this.werkzeug() === 'bereich' || this.werkzeug() === 'hand' || this.strich()) this.werkzeug.set('auswahl');
     this.rahmen.set(null);
     this.strich.set(null);
   }
@@ -820,6 +900,24 @@ export class Board implements SchnellKontext {
     this.kantenSchreiben([...this.alleKanten(), neu]);
   }
 
+  /** Ein Widget (REQ-410): eine Kante des Boards auf sich selbst mit `widget`, gleich fertig — es braucht keine Einstellung. */
+  protected widgetHinlegen(widget: 'inspiration'): void {
+    const b = this.board();
+    if (!b) return;
+    const buehne = this.buehne()?.nativeElement;
+    const sichtbar = buehne ? buehne.clientWidth / this.zoom() : undefined;
+    const platz = nextPlacement({ ...b, relations: this.platzierungen() }, 460, 420, sichtbar);
+    const neu: Relation = {
+      id: `r-${crypto.randomUUID()}`,
+      type: PLACED_RELATION,
+      to: b.id,
+      props: { x: platz.x, y: platz.y, w: platz.w, h: platz.h, z: Math.max(platz.z, this.obenauf() + 1), title: 'Inspiration', widget },
+    };
+    this.gewaehlt.set(neu.id);
+    this.werkzeug.set('auswahl');
+    this.kantenSchreiben([...this.alleKanten(), neu]);
+  }
+
   protected wegnehmen(rel: Relation): void {
     this.kantenSchreiben(this.alleKanten().filter((r) => r.id !== rel.id));
   }
@@ -831,7 +929,7 @@ export class Board implements SchnellKontext {
   // ----------------------------------------------------------------- Ziehen
 
   protected greifen(ev: PointerEvent, k: Karte, art: Zug['art'], amNamen = false): void {
-    if (!this.darfSchreiben() || k.platz.locked || ev.button !== 0) return;
+    if (this.hand() || !this.darfSchreiben() || k.platz.locked || ev.button !== 0) return;
     /* Am Namen zieht nur der Finger (T-146): verkleinert ist die Kopfzeile
        am Telefon kaum 14 px hoch, und der Browser lenkt einen Tipp dorthin
        auf den nächsten Verweis. Antippen öffnet weiter den Artikel; mit der
@@ -847,6 +945,10 @@ export class Board implements SchnellKontext {
   }
 
   protected bewegen(ev: PointerEvent): void {
+    if (this.handZeiger.has(ev.pointerId)) {
+      this.handZeiger.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (this.kneifen && this.handZeiger.size >= 2) return this.kneifenZiehen();
+    }
     const sw = this.schwenk();
     if (sw) {
       const buehne = this.buehne()?.nativeElement;
@@ -883,7 +985,16 @@ export class Board implements SchnellKontext {
     this.zug.set({ ...z, jetzt });
   }
 
-  protected loslassen(): void {
+  protected loslassen(ev?: PointerEvent): void {
+    if (ev && this.handZeiger.delete(ev.pointerId)) {
+      if (this.kneifen) {
+        /* Die Geste endet mit dem ersten Finger, der geht — der zweite schwenkt nicht weiter. */
+        this.kneifen = null;
+        this.handZeiger.clear();
+      }
+      this.schwenk.set(null);
+      return;
+    }
     if (this.schwenk()) return this.schwenk.set(null);
     const st = this.strich();
     if (st) return this.strichFertig(st);
@@ -903,7 +1014,10 @@ export class Board implements SchnellKontext {
     this.aendern(z.id, { x: jetzt.x, y: jetzt.y, w: jetzt.w, h: jetzt.h, z: zNeu });
   }
 
-  protected abbrechen(): void {
+  protected abbrechen(ev?: PointerEvent): void {
+    if (ev) this.handZeiger.delete(ev.pointerId);
+    else this.handZeiger.clear();
+    if (this.handZeiger.size < 2) this.kneifen = null;
     this.zug.set(null);
     this.bzug.set(null);
     this.rahmen.set(null);
@@ -924,7 +1038,11 @@ export class Board implements SchnellKontext {
   protected readonly werkzeug = signal<Werkzeug>('auswahl');
   /** Die Leiste nur mit Zeichen (wie auf der Karte). */
   protected readonly leisteZu = signal(false);
-  protected readonly werkzeuge = computed(() => WERKZEUGE.filter((w) => !w.schreibt || this.darfSchreiben()));
+  /** Gilt Inspiration nach Arcadia? Das Regelsystem bringt sein Dashboard (REQ-410) — sonst gibt es das Widget nicht. */
+  private readonly schirm = inject(Spielschirm);
+  protected readonly werkzeuge = computed(() =>
+    WERKZEUGE.filter((w) => (!w.schreibt || this.darfSchreiben()) && (w.key !== 'inspiration' || (this.schirm.da()?.dashboards ?? []).some((d) => d.key === 'inspiration'))),
+  )
 
   protected werkzeugWaehlen(w: Werkzeug): void {
     /* Die Abfrage-Kachel liegt gleich da, mit offenen Einstellungen — eine
@@ -938,9 +1056,13 @@ export class Board implements SchnellKontext {
       this.strukturHinlegen();
       return;
     }
+    if (w === 'inspiration') {
+      this.widgetHinlegen('inspiration');
+      return;
+    }
     this.werkzeug.set(this.werkzeug() === w ? 'auswahl' : w);
     /* Wer zu zeichnen anfängt, ist mit der gewählten Form fertig — ihr Blatt läge sonst über der Leinwand. */
-    if (this.werkzeug() !== 'auswahl' && this.werkzeug() !== 'bild') this.formGewaehlt.set(null);
+    if (this.werkzeug() !== 'auswahl' && this.werkzeug() !== 'bild' && this.werkzeug() !== 'hand') this.formGewaehlt.set(null);
     this.rahmen.set(null);
     this.strich.set(null);
   }
@@ -1012,7 +1134,7 @@ export class Board implements SchnellKontext {
 
   protected formGreifen(ev: PointerEvent, f: BoardShape, art: Fzug['art']): void {
     /* Mit einem anlegenden Werkzeug in der Hand zeichnet man über der Form weiter. */
-    if (this.werkzeug() !== 'auswahl') return;
+    if (this.werkzeug() !== 'auswahl' || this.hand()) return;
     ev.stopPropagation();
     this.gewaehlt.set(null);
     this.formGewaehlt.set(f.id);
@@ -1127,6 +1249,9 @@ export class Board implements SchnellKontext {
 
   /** Entf löscht die gewählte Form — nicht, solange man in einem Feld tippt. */
   protected taste(ev: KeyboardEvent): void {
+    /* Eingebettet hört das Board nur, wenn der Fokus darin steht — sonst nähme es der Seite die Leertaste. */
+    if (this.eingebettet() && !this.host.nativeElement.contains(ev.target as Node | null)) return;
+    if (this.handTaste(ev)) return;
     if (ev.key !== 'Delete' && ev.key !== 'Backspace') return;
     const t = ev.target as HTMLElement | null;
     if (t?.closest('input, textarea, select, [contenteditable]')) return;
@@ -1282,25 +1407,103 @@ export class Board implements SchnellKontext {
     });
   }
 
-  /** Strg/⌘ + Rad zoomt um den Zeiger; ohne scrollt die Leinwand wie jede Fläche. */
+  /**
+   * Strg/⌘ + Rad zoomt um den Zeiger; ohne scrollt die Leinwand wie jede
+   * Fläche. Mit der Hand zoomt das Rad auch ohne Strg — sie schiebt ja schon.
+   */
   protected rad(ev: WheelEvent): void {
-    if (!ev.ctrlKey && !ev.metaKey) return;
+    if (!ev.ctrlKey && !ev.metaKey && !this.hand()) return;
     const buehne = this.buehne()?.nativeElement;
     if (!buehne) return;
     ev.preventDefault();
-    const alt = this.zoom();
-    const neu = Math.round(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, alt * (ev.deltaY < 0 ? 1.1 : 1 / 1.1))) * 100) / 100;
-    if (neu === alt) return;
     const kasten = buehne.getBoundingClientRect();
-    const ox = ev.clientX - kasten.left;
-    const oy = ev.clientY - kasten.top;
-    const lx = (buehne.scrollLeft + ox) / alt;
-    const ly = (buehne.scrollTop + oy) / alt;
+    this.zoomUm(wheelZoom(this.zoom(), ev.deltaY, ZOOM_MIN, ZOOM_MAX), ev.clientX - kasten.left, ev.clientY - kasten.top);
+  }
+
+  /** Auf `neu` zoomen, sodass der Punkt `ox`/`oy` im sichtbaren Kasten stehen bleibt. */
+  private zoomUm(neu: number, ox: number, oy: number): void {
+    const buehne = this.buehne()?.nativeElement;
+    const alt = this.zoom();
+    if (!buehne || neu === alt) return;
+    const ziel = scrollAfterZoom({ zoom: alt, next: neu, scrollLeft: buehne.scrollLeft, scrollTop: buehne.scrollTop, ox, oy });
     this.zoom.set(neu);
+    /* Erst wenn die Fläche ihre neue Grösse hat, lässt sie sich dorthin scrollen. */
     requestAnimationFrame(() => {
-      buehne.scrollLeft = lx * neu - ox;
-      buehne.scrollTop = ly * neu - oy;
+      buehne.scrollLeft = ziel.left;
+      buehne.scrollTop = ziel.top;
     });
+  }
+
+  // ------------------------------------------------------------ Die Hand
+
+  /** Die Leertaste hält die Hand vorübergehend (REQ-398). */
+  protected readonly handHalten = signal(false);
+  /** Ansehen ohne Wirkung: gewählt oder mit der Leertaste gehalten. */
+  protected readonly hand = computed(() => this.werkzeug() === 'hand' || this.handHalten());
+  /** Die Finger und die Maus, die gerade mit der Hand auf der Bühne liegen. */
+  private readonly handZeiger = new Map<number, { x: number; y: number }>();
+  private kneifen: { d0: number; z0: number } | null = null;
+
+  /**
+   * **Mit der Hand greifen**: jeder Zeiger, auch der Finger, schiebt die
+   * Ansicht; zwei Finger zoomen. Kein Schreiben, keine Auswahl — die
+   * Elemente darunter bekommen das Ereignis gar nicht (`.hand` in board.scss).
+   */
+  protected buehneGreifen(ev: PointerEvent): void {
+    if (!this.hand()) return;
+    if (ev.pointerType === 'mouse' && ev.button !== 0 && ev.button !== 1) return;
+    const buehne = this.buehne()?.nativeElement;
+    if (!buehne) return;
+    ev.preventDefault();
+    this.handZeiger.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (this.handZeiger.size >= 2) {
+      const [a, b] = [...this.handZeiger.values()];
+      this.kneifen = { d0: Math.hypot(a!.x - b!.x, a!.y - b!.y), z0: this.zoom() };
+      this.schwenk.set(null);
+      return;
+    }
+    this.schwenk.set({ sx: ev.clientX, sy: ev.clientY, l: buehne.scrollLeft, t: buehne.scrollTop });
+  }
+
+  private kneifenZiehen(): void {
+    const k = this.kneifen;
+    const buehne = this.buehne()?.nativeElement;
+    if (!k || !buehne) return;
+    const [a, b] = [...this.handZeiger.values()];
+    const kasten = buehne.getBoundingClientRect();
+    const neu = Math.round(pinchZoom(k.z0, k.d0, Math.hypot(a!.x - b!.x, a!.y - b!.y), ZOOM_MIN, ZOOM_MAX) * 100) / 100;
+    this.zoomUm(neu, (a!.x + b!.x) / 2 - kasten.left, (a!.y + b!.y) / 2 - kasten.top);
+  }
+
+  /** H wählt die Hand, die Leertaste hält sie — nie beim Tippen oder auf einem Knopf. */
+  private handTaste(ev: KeyboardEvent): boolean {
+    const t = ev.target as HTMLElement | null;
+    const typing = tipptGerade(ev.target) || !!t?.closest?.('button, a, select, summary, [role="button"]');
+    const was = handKey({ type: ev.type === 'keyup' ? 'keyup' : 'keydown', key: ev.key, repeat: ev.repeat, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey, altKey: ev.altKey, shiftKey: ev.shiftKey, typing });
+    if (was === 'select') {
+      this.werkzeugWaehlen('hand');
+      ev.preventDefault();
+      return true;
+    }
+    if (was === 'holdStart') {
+      this.handHalten.set(true);
+      ev.preventDefault();
+      return true;
+    }
+    if (ev.key === ' ' && ev.repeat && this.handHalten()) {
+      /* Die Wiederholung scrollte sonst die Seite. */
+      ev.preventDefault();
+      return true;
+    }
+    return false;
+  }
+
+  protected tasteLos(ev: KeyboardEvent): void {
+    if (handKey({ type: 'keyup', key: ev.key }) === 'holdEnd' && this.handHalten()) {
+      this.handHalten.set(false);
+      this.schwenk.set(null);
+      ev.preventDefault();
+    }
   }
 
   // -------------------------------------------------------------- Schreiben

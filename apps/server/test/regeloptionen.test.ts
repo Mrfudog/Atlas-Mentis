@@ -116,10 +116,12 @@ describe('GET /api/rule-articles (T-270)', () => {
   it('nennt je Mehrfachwahl, was zur Wahl steht — gewählt oder nicht, nur Sichtbares (Leitung 19.10.)', async () => {
     const { get } = await aufbau();
     const gwen = (await get('Gwen', '/api/campaigns/camp_a/rules')).json();
-    expect(gwen.choices.allowsMethod.map((m: { id: string }) => m.id).sort()).toEqual(['am_buy', 'am_geheim', 'am_offen']);
+    /* Dazu die Vorgaben (T-491), die eine Instanz anlegen. */
+    const artikel = (l: { id: string; generic?: string }[]) => l.filter((m) => !m.generic).map((m) => m.id).sort();
+    expect(artikel(gwen.choices.allowsMethod)).toEqual(['am_buy', 'am_geheim', 'am_offen']);
     expect(gwen.choices.allowsMethod.find((m: { id: string }) => m.id === 'am_buy').does).toContain('30');
     /* Spielende sehen das unfertige Verfahren nicht, auch nicht zur Wahl. */
     const sela = (await get('Sela', '/api/campaigns/camp_a/rules')).json();
-    expect(sela.choices.allowsMethod.map((m: { id: string }) => m.id).sort()).toEqual(['am_buy', 'am_offen']);
+    expect(artikel(sela.choices.allowsMethod)).toEqual(['am_buy', 'am_offen']);
   });
 });

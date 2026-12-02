@@ -121,6 +121,13 @@ export interface BodyGroup {
   key: string;
   label: string;
   places: BodyPlace[];
+  /**
+   * Die Zeile, in der die Gruppe steht (Basil, 01.12.2026): aufeinander
+   * folgende Gruppen mit genau einem Platz — Schultern, Rüstung, Beine —
+   * teilen sich eine Zeile; sie heisst nach der ersten. Gruppen mit
+   * mehreren Plätzen stehen allein.
+   */
+  row: string;
 }
 
 /** Die Wörter der Plätze nach Basils Blatt; ein unbekannter Platz heisst wie sein Name. */
@@ -148,16 +155,42 @@ export function bodySlotLabel(slot: string): string {
  * (`ringR1` … `ringR4`, `neck1` …) werden eine Gruppe. Die Hände stehen
  * darüber (T-244), der Gurt kommt mit T-367.
  */
-export function bodyPlaces(slotDraw: Readonly<Record<string, string>>): BodyGroup[] {
+export function bodyPlaces(
+  slotDraw: Readonly<Record<string, string>>,
+  limits: Readonly<Record<string, string | number>> = {},
+): BodyGroup[] {
   const gruppen: BodyGroup[] = [];
   for (const [slot, draw] of Object.entries(slotDraw)) {
     if (HAND_SLOTS.includes(slot) || BELT_SLOTS.includes(slot)) continue;
     const key = /^(.*?)\d+$/.exec(slot)?.[1] || slot;
     let g = gruppen.find((x) => x.key === key);
-    if (!g) gruppen.push((g = { key, label: platzName(key), places: [] }));
+    if (!g) gruppen.push((g = { key, label: platzName(key), places: [], row: key }));
+    if (g.places.length >= slotLimit(limits, key)) continue;
     g.places.push({ slot, draw: draw && draw !== '-' ? draw : null });
   }
-  return gruppen;
+  /* Einzelne Plätze hintereinander teilen sich eine Zeile. */
+  let zeile: string | null = null;
+  for (const g of gruppen) {
+    if (g.places.length !== 1) {
+      zeile = null;
+      continue;
+    }
+    zeile ??= g.key;
+    g.row = zeile;
+  }
+  return gruppen.filter((g) => g.places.length);
+}
+
+/**
+ * **Wie viele Plätze eine Gruppe hat** (Einstellung `slotLimits`, Basil
+ * 01.12.2026): `neck:1` — eine Halskette, auch wenn `slotDraw` vier
+ * Plätze nennt. Ohne Angabe oder mit Unsinn gilt, was `slotDraw` nennt.
+ * Was an einem Platz über der Grenze liegt, verliert nichts: es steht
+ * unter „Other places", bis jemand es umhängt.
+ */
+export function slotLimit(limits: Readonly<Record<string, string | number>>, key: string): number {
+  const n = Math.trunc(Number(limits[key]));
+  return Number.isFinite(n) && n >= 0 && String(limits[key] ?? '').trim() !== '' ? n : Number.POSITIVE_INFINITY;
 }
 
 /**

@@ -20,10 +20,10 @@
 
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { entityName } from '@nw/model';
-import type { Entity, Registry } from '@nw/model';
+import type { Entity, FollowerContext, Registry, TavernAccount } from '@nw/model';
 import { Live, type ArtikelEreignis } from './live';
 import { BildStand } from '../artikel/bild';
-import { Api, ApiError, type Begegnungsbezug, type Bezuege, type Fertigungswerte, type Ladenwaren, type LeseZiel, type ListenFrage, type Liste, type ListenZeile, type RegisterTeil, type Rueckbezug } from './api';
+import { Api, ApiError, type Ausbau, type Begegnungsbezug, type Bezuege, type Fertigungswerte, type Ladenwaren, type LeseZiel, type ListenFrage, type Liste, type ListenZeile, type RegisterTeil, type Rueckbezug } from './api';
 
 @Injectable({ providedIn: 'root' })
 export class Bestand {
@@ -61,9 +61,21 @@ export class Bestand {
   /** Was ein Laden führt, und zu welchem Preis (`refs.shop`, T-129). */
   private readonly _laden = signal<ReadonlyMap<string, Ladenwaren>>(new Map());
   readonly laden = this._laden.asReadonly();
+  /** Der Abend je geöffneter Taverne (`refs.tavern`, REQ-400). */
+  private readonly _taverne = signal<ReadonlyMap<string, TavernAccount>>(new Map());
+  readonly taverne = this._taverne.asReadonly();
+  /** Ausbau je geöffnetem Gebäude (`refs.development`, T-479). */
+  private readonly _ausbau = signal<ReadonlyMap<string, Ausbau>>(new Map());
+  readonly ausbau = this._ausbau.asReadonly();
+  /** Abzeichen der Marker je geöffneter Karte (`refs.stages`, T-479). */
+  private readonly _kartenstufen = signal<ReadonlyMap<string, Readonly<Record<string, string>>>>(new Map());
+  readonly kartenstufen = this._kartenstufen.asReadonly();
   /** Was eine Begegnung über ihre Beteiligten weiss (`refs.encounter`, T-215). */
   private readonly _begegnung = signal<ReadonlyMap<string, Begegnungsbezug>>(new Map());
   readonly begegnung = this._begegnung.asReadonly();
+  /** Wem ein Gefolgsmann folgt, je Kreatur und Statblock (`refs.follower`, T-497). */
+  private readonly _gefolge = signal<ReadonlyMap<string, FollowerContext>>(new Map());
+  readonly gefolge = this._gefolge.asReadonly();
   /** Die geltende Sichtbarkeitsstufe je geöffnetem Artikel (`refs.audience`, T-277). */
   private readonly _stufe = signal<ReadonlyMap<string, NonNullable<Bezuege['audience']>>>(new Map());
   readonly stufe = this._stufe.asReadonly();
@@ -412,6 +424,34 @@ export class Bestand {
     this._laden.update((m) => {
       const n = new Map(m);
       if (refs?.shop) n.set(id, refs.shop);
+      else n.delete(id);
+      return n;
+    });
+    this._ausbau.update((m) => {
+      if (!refs?.development && !m.has(id)) return m;
+      const n = new Map(m);
+      if (refs?.development) n.set(id, refs.development);
+      else n.delete(id);
+      return n;
+    });
+    this._taverne.update((m) => {
+      if (!refs?.tavern && !m.has(id)) return m;
+      const n = new Map(m);
+      if (refs?.tavern) n.set(id, refs.tavern);
+      else n.delete(id);
+      return n;
+    });
+    this._kartenstufen.update((m) => {
+      if (!refs?.stages && !m.has(id)) return m;
+      const n = new Map(m);
+      if (refs?.stages) n.set(id, refs.stages);
+      else n.delete(id);
+      return n;
+    });
+    this._gefolge.update((m) => {
+      if (!refs?.follower && !m.has(id)) return m;
+      const n = new Map(m);
+      if (refs?.follower) n.set(id, refs.follower);
       else n.delete(id);
       return n;
     });

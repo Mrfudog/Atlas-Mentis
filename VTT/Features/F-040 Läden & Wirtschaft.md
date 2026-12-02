@@ -15,13 +15,18 @@ Epic: [[EP-06 Welt & Lore]]
 ## Stories
 
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
-3 Stories · 7 Punkte · 1 steht · 1 teils · 1 offen
+8 Stories · 28 Punkte · 2 steht · 4 teils · 2 offen
 
 | Story | Rolle | Prio | Stand |
 |---|---|---|---|
 | [[REQ-185]] Andere Währungen und Tausch | Spielleitung | 5 | offen |
 | [[REQ-284]] Läden mit Waren und Preisen | Spielleitung | 2 | steht |
 | [[REQ-285]] Fraktionspreise | Spielleitung | 3 | teils |
+| [[REQ-397]] Strassenkarte: Gebäude mit Stufe wählen und ausbauen | Spieler | 1 | teils |
+| [[REQ-400]] Besitzübersicht: Strasse mit Karte, Gebäuden, Ausbaustufen und Besitzern | Spieler | 1 | teils |
+| [[REQ-406]] Play › Alley: Taverne mit Werten, Angestellten und Wochenwurf, darunter der Ausbau | Spieler | 1 | teils |
+| [[REQ-410]] Play › Alley: Werte der Taverne und Personal direkt im Spiel ändern | Spielleitung | 1 | steht |
+| [[REQ-416]] Assets für Plätze und weitere Erweiterungen der Allee | Spielleitung | 2 | offen |
 <!-- stories:ende -->
 
 ## Stand: Laden nach Kategorien (T-425, REQ-439, E-175)
@@ -62,4 +67,28 @@ flowchart LR
   W[Währung] --> S["Sorten<br/>cp 1 · sp 10 · gp 100"] --> Z[Betrag in kleinster Sorte]
   Z --> A["Anzeige: 2 gp 5 sp"]
   Z -- Kurs --> X[andere Währung]
+```
+
+## Stand: Play › Alley (REQ-406, D111)
+
+Seit 1.12.2026: der Reiter „Alley“ in Play (`/play/alley`) zeigt die
+Taverne der Strasse mit Werten als Kacheln, Angestellten (`worksAt`,
+Rolle und Stufe an der Kante) und der Bilanz der Woche; „Roll the week“
+würfelt das Ereignis auf der Tabelle der Taverne und schreibt ins
+Würfellog. Darunter der Ausbau als Karten. Migration 181.
+
+Seit 2.12.2026 (D112, Migration 182): Ereignisse der Woche sind Zustände
+der Taverne (`Tavern.conditions`, Wirkungen auf `tavern.*`), die Woche
+würfelt nur die Leitung, Musikanten heben die Unterhaltung, und jede Figur
+wählt ihre Downtime — kochen, bedienen, unterhalten arbeiten in der
+Taverne mit.
+
+```mermaid
+flowchart LR
+  L[Leitung: Roll the week] --> W[W20 auf der Ereignistabelle]
+  W -- "[[Zustand]] in der Zeile" --> C[Tavern.conditions]
+  D[PlayerCharacter.downtime] --> R[Rechnung der Woche]
+  S[worksAt: Koch, Musikant] --> R
+  C --> R
+  R --> B[Bilanz + Würfellog]
 ```

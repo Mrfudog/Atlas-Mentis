@@ -231,6 +231,7 @@ export function registerVorgabeformen(app: FastifyInstance, deps: VorgabeformenD
     if (text(b['ref']) !== undefined) patch.ref = text(b['ref']);
     if (b['rows'] !== undefined) patch.rows = Array.isArray(b['rows']) && b['rows'].length === 0 ? [] : zeilen(b['rows']);
     if (zahl(b['stackSize']) !== undefined) patch.stackSize = zahl(b['stackSize']);
+    if (text(b['image']) !== undefined) patch.image = text(b['image']);
     if (patch.ref === request.params.id) return reply.code(400).send({ error: 'An item cannot be its own reference item. Choose another item or clear the reference.' });
     const r = await aendern(request, typeof b['layer'] === 'string' ? b['layer'] : undefined, (k) => withShapeItem(k, request.params.id, patch as never));
     return reply.code(r.code).send(r.body);
@@ -258,5 +259,68 @@ export function registerVorgabeformen(app: FastifyInstance, deps: VorgabeformenD
     }, b.dryRun === true);
     return reply.code(r.code).send(r.code === 200 ? { ...(r.body as object), ...zaehlung, dryRun: b.dryRun === true } : r.body);
   });
+
+  /**
+   * **Bilder per Name zuweisen — der Vorschlag** (Basil, 01.12.2026):
+   * `POST /api/inventory/shapes/match-images {assets}` sucht je Bild den
+   * Gegenstand gleichen Namens (Name oder Alias, ohne „Base"/„Basis" am
+   * Ende, Gross/klein, Binde- und Unterstriche gleich), unter den
+   * Gegenständen, die der Betrachter sieht. Geschrieben wird hier nichts:
+   * die Leitung bestätigt, dann geht die Wahl über `PUT
+   * /api/inventory/shapes` als `shapeItems: [{id, image}]` in die Ebene.
+   */
+  app.post<{ Body: { assets?: unknown } | null }>('/api/inventory/shapes/match-images', async (request, reply) => {
+    if (!(await angemeldet(request))) return reply.code(401).send({ error: 'Not signed in.' });
+    const ids = Array.isArray(request.body?.assets) ? request.body.assets.filter((x): x is string => typeof x === 'string').slice(0, 500) : [];
+    if (!ids.length) return reply.code(400).send({ error: 'Name the images to match: assets is a list of image ids.' });
+    const stand = await roh();
+    const reg = await registry();
+    const art = (e: Entity, t: string) => typeChain(reg, primaryInterface(e)).includes(t);
+    const bilder = await sieve(request, ids.map((id) => stand.map.get(id)).filter((e): e is Entity => !!e && art(e, 'Asset')), stand.map);
+    const gegenstaende = await sieve(request, [...stand.map.values()].filter((e) => art(e, 'Item') && !(e.relations ?? []).some((r) => r.type === 'instanceOf')), stand.map);
+    const index = new Map<string, Map<string, Entity>>();
+    for (const g of gegenstaende) {
+      const aliase = (g.components?.['Identity'] as { aliases?: unknown } | undefined)?.aliases;
+      for (const n of [entityName(g), ...(Array.isArray(aliase) ? aliase.filter((a): a is string => typeof a === 'string') : [])]) {
+        const k = bildSchluessel(n);
+        if (!k) continue;
+        if (!index.has(k)) index.set(k, new Map());
+        index.get(k)!.set(g.id, g);
+      }
+    }
+    const matches = bilder.map((b) => {
+      const treffer = [...(index.get(bildSchluessel(entityName(b))) ?? new Map<string, Entity>()).values()];
+      return {
+        asset: b.id,
+        name: entityName(b),
+        key: bildSchluessel(entityName(b)),
+        candidates: treffer.map((t) => ({ id: t.id, name: entityName(t), layers: (t.relations ?? []).filter((r) => r.type === 'inLayer').map((r) => entityName(stand.map.get(r.to)) || r.to) })),
+      };
+    });
+    return {
+      matches,
+      unique: matches.filter((m) => m.candidates.length === 1).length,
+      ambiguous: matches.filter((m) => m.candidates.length > 1).length,
+      unmatched: matches.filter((m) => !m.candidates.length).length,
+      missing: ids.length - bilder.length,
+    };
+  });
+}
+
+/**
+ * Der Vergleichsschlüssel eines Namens: klein, `ß` als `ss`, Binde- und
+ * Unterstriche als Leerzeichen, ohne „Base"/„Basis" und eine Dateiendung
+ * am Ende — „Gegerbtes-Leder-Basis.png" und „Gegerbtes Leder" sind gleich.
+ */
+export function bildSchluessel(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/ß/g, 'ss')
+    .replace(/\.(png|jpe?g|webp|gif|avif)$/i, '')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\s+(base|basis)$/, '')
+    .trim();
 }
 

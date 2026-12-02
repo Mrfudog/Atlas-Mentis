@@ -29,6 +29,7 @@
  */
 
 import { abilityMod, derivedValue, proficiencyBonus } from './calc.js';
+import { abilityAdjustmentOf } from './abilities.js';
 import { characterLevel, choicesAtCharacter, choiceSources } from './choices.js';
 import { spellcastingOf } from './spellcasting.js';
 import { effectsAt, effectTotals, itemsAt, type ActiveEffect, type EffectTotals } from './effects.js';
@@ -177,6 +178,11 @@ export function characterStats(
       const n = at.choice.bonus?.[i] ?? at.choice.bonus?.[0] ?? 1;
       if (istAttribut(a)) teile[a].push({ kind: 'bonus', value: n, source: at.source.entity.id, via: 'choice', note: at.source.grant ? `${at.choice.id}, level ${at.source.grant.level}` : at.choice.id });
     });
+  }
+  /* Der Zuschlag aus dem Gruppenpool (T-491): „+1 Best rolls" vom Verfahren, auf das die Figur zeigt. */
+  const zuschlag = abilityAdjustmentOf(character, byId);
+  if (zuschlag && istAttribut(zuschlag.ability)) {
+    teile[zuschlag.ability].push({ kind: 'bonus', value: zuschlag.value, source: zuschlag.method, via: 'scoredWith', note: zuschlag.name });
   }
   const abilities = {} as Record<StatAbility, StatValue>;
   for (const a of STAT_ABILITIES) {

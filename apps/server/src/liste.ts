@@ -23,6 +23,7 @@
  */
 
 import {
+  VISIBILITY_COMPONENT,
   articleImage,
   assetMeta,
   assetVersion,
@@ -50,7 +51,17 @@ import {
   layoutFor,
   listColumns,
   inTimeWindow,
+  GROUP_RELATION,
   HAS_REF,
+  IN_REF,
+  LAYER_REF,
+  LOCATION_RELATIONS,
+  PLACE_PARENT_RELATIONS,
+  PLACE_TYPE,
+  STATUS_REF,
+  TAG_REF,
+  parseFacetTerms,
+  splitScopeFacets,
   hasEdgeChoices,
   hasFieldAllowed,
   hasFieldChoices,
@@ -138,6 +149,11 @@ export interface ListProvenance {
   creators?: ReadonlyMap<string, string>;
   /** Konto-Id → Name. */
   users?: ReadonlyMap<string, string>;
+  /** **Die Statblöcke einer Kreatur, ungesiebt** (REQ-405): nur für ihr
+   *  Bild. Ein Statblock ist für Spielende oft verborgen (Vorgabe der Art),
+   *  das Porträt der Kreatur gehört aber zu ihr — ob das Bild selbst
+   *  sichtbar ist, prüft `bildVon` weiter über das Gesiebte. */
+  statblocks?: (creatureId: string) => Entity[];
 }
 
 export interface ListIndex {
@@ -233,8 +249,9 @@ export function buildListIndex(
      Version zu nennen, und die Statblöcke einer Kreatur — beides aus dem
      Gesiebten, also nichts, was der Betrachter nicht sähe. */
   const byId = new Map(visible.map((e) => [e.id, e]));
-  const statblocks = (id: string) =>
-    (ein.get(id) ?? []).filter((k) => k.type === 'belongsTo').map((k) => byId.get(k.from)).filter((x): x is Entity => !!x);
+  const statblocks =
+    herkunft.statblocks ??
+    ((id: string) => (ein.get(id) ?? []).filter((k) => k.type === 'belongsTo').map((k) => byId.get(k.from)).filter((x): x is Entity => !!x));
 
   const rows: IndexZeile[] = [];
   for (const e of visible) {
@@ -445,8 +462,11 @@ export interface ListQuery {
    *  zählt ein Artikel als `ready` (D72). */
   status?: string[] | undefined;
   q?: string | undefined;
-  /** Nur diese Ebenen (`NO_LAYER` für „keine"); leer heisst alle. */
+  /** Nur diese Ebenen (`NO_LAYER` für „keine"); leer heisst alle. Eine
+   *  Ebenengruppe steht für ihre Mitglieder (REQ-404, E-022 b). */
   layer?: string[] | undefined;
+  /** Nur, was an diesen Orten oder an einem Ort darin steht (`@in`, REQ-404). */
+  in?: string[] | undefined;
   /** Ohne diese Ebenen: ein Artikel fällt weg, wenn **alle** seine Ebenen
    *  abgewählt sind — so arbeitet die Seitenleiste (ein Häkchen weg nimmt
    *  eine Ebene heraus). */
@@ -479,6 +499,13 @@ export interface ListQuery {
   by?: string[] | undefined;
   /** **Nach Beziehungen** (T-389): Bedingungen aus `f=@has:…`, alle zusammen (`parseHasTerm`). */
   has?: HasTerm[] | undefined;
+  /** **Mit diesen Trägern geteilt** (REQ-346, `shared=`): Träger (Figur,
+   *  Gruppe) und Ebenen. Eine Zeile zählt, wenn ihr `revealedTo` einen
+   *  davon nennt, sie über `knownBy` an einem hängt, in einer der Ebenen
+   *  liegt oder eine Sitzung, die der Betrachter sieht, auf sie zeigt
+   *  (`features`, `happensAt` …) — „an den Tisch gebracht", nicht nur
+   *  sichtbar. Der Reiter Campaign einer Figur fragt so. */
+  shared?: string[] | undefined;
   /** **Nach Nähe ordnen** (T-138): mit `q` zuerst der genaue Name, dann
    *  der Anfang, ein Wortanfang, ein Alias oder Deckname, zuletzt „enthält".
    *  Innerhalb einer Stufe nach Namen. Gilt nur ohne `sort`. */
@@ -580,6 +607,8 @@ export interface ListResult {
     /** Mit `usable` (T-180): für wen, wie viele die Figur nicht erfüllt
      *  und wie viele unbekannt in der Liste bleiben. */
     usable?: { id: string; name: string; hidden: number; unknown: number };
+    /** Die Namen der gewählten Orte und Ebenen(gruppen) (REQ-404), für die Chips — nur Sichtbares. */
+    named?: Record<string, string>;
   };
 }
 
@@ -589,6 +618,29 @@ export const asNumber = facetNumber;
 function werteVon(v: unknown): string[] {
   if (v === undefined || v === null || v === '') return [];
   return Array.isArray(v) ? v.map(String) : [String(v)];
+}
+
+/**
+ * **An den Tisch gebracht** (REQ-346, `shared=`): was einer Figur oder ihrer
+ * Gruppe gezeigt wurde, statt was sie nur sehen *dürfte*. Gelesen wird
+ * über den gesiebten Index — eine Sitzung zählt nur, wenn der Betrachter
+ * sie sieht, und `revealedTo` steht in den Karten der Zeile, wie er es
+ * sieht. Ein Grundregelwerk ist sichtbar, aber niemandem begegnet; darum
+ * stand im Reiter Campaign jede Person aus Dragon Heist unter „People you
+ * met".
+ */
+function geteiltMit(idx: ListIndex, mit: ReadonlySet<string>): (z: IndexZeile) => boolean {
+  const istSitzung = (id: string): boolean => {
+    const typ = idx.typeOf.get(id);
+    return !!typ && (idx.types.get(typ)?.chain ?? typeChain(idx.registry, typ)).includes('Session');
+  };
+  return (z) => {
+    if (z.layers.some((l) => mit.has(l))) return true;
+    const gezeigt = (z.karten[VISIBILITY_COMPONENT] as { revealedTo?: unknown } | undefined)?.revealedTo;
+    if (Array.isArray(gezeigt) && gezeigt.some((t) => mit.has(String(t)))) return true;
+    if (z.relations.some((r) => r.type === 'knownBy' && mit.has(r.to))) return true;
+    return (idx.ein.get(z.id) ?? []).some((k) => k.type !== 'partOf' && istSitzung(k.from));
+  };
 }
 
 /** UND zwischen Facetten, ODER innerhalb: ein Wert genügt (T-174). */
@@ -654,13 +706,15 @@ export function queryList(idx: ListIndex, q: ListQuery): ListResult {
   const ohneTypen = q.notype?.length ? new Set(q.notype) : null;
   const staende = q.status?.length ? new Set(q.status) : null;
   const typSet = q.type?.length ? new Set(q.type) : null;
-  const ebenen = q.layer?.length ? new Set(q.layer) : null;
+  const ebenen = q.layer?.length ? mitGruppenmitgliedern(idx, q.layer) : null;
+  const orte = q.in?.length ? orteDarin(idx, q.in) : null;
   const ohneEbenen = q.nolayer?.length ? new Set(q.nolayer) : null;
   const nurIds = q.ids?.length ? new Set(q.ids) : null;
   const nurNamen = q.name?.length ? new Set(q.name) : null;
   const marken = q.tag?.length ? q.tag : null;
   const autoren = q.by?.length ? new Set(q.by) : null;
   const autorVon = (z: IndexZeile) => z.addedBy ?? UNKNOWN_CREATOR;
+  const geteilt = q.shared?.length ? geteiltMit(idx, new Set(q.shared)) : null;
   const autorOk = (z: IndexZeile) => !autoren || autoren.has(autorVon(z));
   const einTyp = q.type?.length === 1 ? q.type[0]! : undefined;
   const spalten = einTyp ? (idx.types.get(einTyp)?.columns ?? listColumns(idx.registry, einTyp)) : [];
@@ -721,10 +775,12 @@ export function queryList(idx: ListIndex, q: ListQuery): ListResult {
     if (such && !z.such.includes(such)) continue;
     if (nurNamen && !z.such.split('\n').some((t) => nurNamen.has(t))) continue;
     if (marken && !marken.every((t) => z.tags.includes(t))) continue;
+    if (orte && !z.relations.some((r) => ORTSKANTEN.has(r.type) && orte.has(r.to) && r.to !== z.id)) continue;
     if (hatGrund.length && !hatGrund.every((t) => matchesHas(t, faktenVon(z)))) continue;
     if (q.added && !inTimeWindow(z.createdAt, q.added)) continue;
     if (q.changed && !inTimeWindow(z.updatedAt, q.changed)) continue;
     if (q.exclude?.has(z.id)) continue;
+    if (geteilt && !geteilt(z)) continue;
     if (q.usable && z.req) {
       const v = meetsRequirement(z.req, q.usable);
       if (v === 'no') {
@@ -926,6 +982,9 @@ export function queryList(idx: ListIndex, q: ListQuery): ListResult {
         : {}),
     })),
     facets: {
+      ...(q.in?.length || q.layer?.length
+        ? { named: Object.fromEntries([...(q.in ?? []), ...(q.layer ?? [])].filter((id) => idx.names.has(id)).map((id) => [id, idx.names.get(id)!])) }
+        : {}),
       types: typen,
       layers: [...ebenenZahl.entries()]
         .map(([id, count]) => ({ id, count, name: id === NO_LAYER ? 'No layer' : (idx.names.get(id) ?? id) }))
@@ -1174,26 +1233,16 @@ export function parseListQuery(raw: Record<string, unknown>): ListQuery {
   /* Die gewählten Spalten (T-343): `cols=Spell.level,@source`. Leer
      gesagt (`cols=`) heisst: nur der Name. */
   const cols = raw['cols'] === undefined ? null : cleanColumns(Array.isArray(raw['cols']) ? raw['cols'].flatMap((x) => String(x).split(',')) : String(raw['cols']));
-  const fields: Record<string, FieldFilter> = {};
-  for (const f of Array.isArray(raw['f']) ? raw['f'] : raw['f'] ? [raw['f']] : []) {
-    const s = String(f);
-    const punkt = s.indexOf(':');
-    if (punkt <= 0) continue;
-    const ref = s.slice(0, punkt);
-    const rest = s.slice(punkt + 1);
-    const spanne = /^(-?[\d.]*)\.\.(-?[\d.]*)$/.exec(rest);
-    if (spanne) {
-      const min = spanne[1] ? Number(spanne[1]) : undefined;
-      const max = spanne[2] ? Number(spanne[2]) : undefined;
-      fields[ref] = {
-        ...(min !== undefined && Number.isFinite(min) ? { min } : {}),
-        ...(max !== undefined && Number.isFinite(max) ? { max } : {}),
-      };
-    } else {
-      const values = rest.split('|').filter(Boolean);
-      if (values.length) fields[ref] = { values };
-    }
-  }
+  /* Eine Form für `f=` in Server und Oberfläche (REQ-404, `parseFacetTerms`). */
+  const fields: Record<string, FieldFilter> = parseFacetTerms(raw['f']);
+  /* **Ebene, Marke und Stand als Facetten** (REQ-404): `f=@layer:<id>`
+     grenzt ein wie `layer=` — beides zusammen ist die Schnittmenge, eine
+     Facette hebt keine Grenze auf. So trägt ein Deeplink aus einer
+     Übersicht seine Ebene in derselben Form wie jede andere Wahl. */
+  const umfang = splitScopeFacets(fields);
+  for (const k of [LAYER_REF, TAG_REF, STATUS_REF, IN_REF]) delete fields[k];
+  const schnitt = (a: string[] | undefined, b: string[] | undefined): string[] | undefined =>
+    a && b ? (a.filter((x) => b.includes(x)).length ? a.filter((x) => b.includes(x)) : ['∅∅']) : (a ?? b);
   /* **Zeit und Autor als Facetten** (T-382): `f=@added:7d`, `f=@by:<id>|<id>`
      — so tragen Adresse und Filtergruppen sie wie jede andere Wahl. */
   const meta: Record<string, string[] | undefined> = {};
@@ -1206,21 +1255,24 @@ export function parseListQuery(raw: Record<string, unknown>): ListQuery {
     type: liste(raw['type']),
     of: liste(raw['of']),
     notype: liste(raw['notype']),
-    status: liste(raw['status']),
+    status: schnitt(liste(raw['status']), umfang.status),
     q: typeof raw['q'] === 'string' ? raw['q'] : undefined,
-    layer: liste(raw['layer']),
+    layer: schnitt(liste(raw['layer']), umfang.layer),
+    ...(umfang.in ? { in: umfang.in } : {}),
     nolayer: liste(raw['nolayer']),
     ids: liste(raw['ids']),
     /* Ein Name darf ein Komma tragen: je Name ein `name=`, nicht getrennt. */
     name: namen(raw['name']),
     rel: liste(raw['rel']),
-    tag: liste(raw['tag']),
+    /* Marken gelten zusammen (jede muss stehen), also vereinigt. */
+    tag: umfang.tag ? [...new Set([...(liste(raw['tag']) ?? []), ...umfang.tag])] : liste(raw['tag']),
     parts: raw['parts'] === '1' || raw['parts'] === 'true',
     versions: raw['versions'] === '1' || raw['versions'] === 'true',
     rank: raw['rank'] === '1' || raw['rank'] === 'true',
     sort: typeof raw['sort'] === 'string' && raw['sort'] ? raw['sort'] : undefined,
     ...zeitfilter({ ...raw, added: raw['added'] ?? meta['@added']?.[0], changed: raw['changed'] ?? meta['@changed']?.[0] }),
     by: liste(raw['by']) ?? meta['@by'],
+    shared: liste(raw['shared']),
     has: hasBedingungen(meta[HAS_REF]),
     offset: Math.max(0, zahl(raw['offset'], 0)),
     /* Höchstens 200 je Blatt: wer mehr will, blättert. */
@@ -1228,6 +1280,48 @@ export function parseListQuery(raw: Record<string, unknown>): ListQuery {
     fields,
     ...(cols ? { columns: cols } : {}),
   };
+}
+
+/** Über welche Kanten ein Artikel an einem Ort steht oder ein Ort in einem grösseren liegt (`locationPath`). */
+const ORTSKANTEN = new Set([...LOCATION_RELATIONS, ...PLACE_PARENT_RELATIONS]);
+
+/**
+ * **Eine Ebenengruppe steht für ihre Mitglieder** (REQ-404, E-022 b):
+ * `@layer:<gruppe>` aus der Zählung „Layer group“ nimmt jede Ebene, die
+ * über `partOf` in ihr liegt, auch eine Gruppe in der Gruppe. Ein Durchlauf
+ * je Abfrage und nur mit Ebenenfilter (P3).
+ */
+function mitGruppenmitgliedern(idx: ListIndex, layers: readonly string[]): Set<string> {
+  const raus = new Set(layers);
+  const ebenenZeilen = idx.rows.filter((z) => idx.types.get(z.type)?.chain.includes('Layer'));
+  for (let neu = true; neu; ) {
+    neu = false;
+    for (const z of ebenenZeilen) {
+      if (raus.has(z.id)) continue;
+      if (z.relations.some((r) => r.type === GROUP_RELATION && raus.has(r.to))) {
+        raus.add(z.id);
+        neu = true;
+      }
+    }
+  }
+  return raus;
+}
+
+/** Die Orte und jeder Ort darin (`partOf`, transitiv), für `@in` (REQ-404). */
+function orteDarin(idx: ListIndex, orte: readonly string[]): Set<string> {
+  const raus = new Set(orte);
+  const ortZeilen = idx.rows.filter((z) => idx.types.get(z.type)?.chain.includes(PLACE_TYPE));
+  for (let neu = true; neu; ) {
+    neu = false;
+    for (const z of ortZeilen) {
+      if (raus.has(z.id)) continue;
+      if (z.relations.some((r) => PLACE_PARENT_RELATIONS.includes(r.type) && raus.has(r.to))) {
+        raus.add(z.id);
+        neu = true;
+      }
+    }
+  }
+  return raus;
 }
 
 /** Die Bedingungen von `f=@has:…` (T-389); Unsinn fällt weg. */

@@ -333,19 +333,30 @@ function zauber(wb: Werkbank, sb: Entity, e: Knoten, selbst: Selbst): void {
 
 /** Die Abschnitte eines Statblocks über `composedOf`, in der Reihenfolge des Buchs. */
 function abschnitte(wb: Werkbank, sb: Entity, e: Knoten, selbst: Selbst, geteilt: Map<string, Entity>): void {
+  /* Was vor einem Abschnitt steht („The dragon can take 3 legendary
+     actions …"), gehört zum Abschnitt und nicht zu einer Aktion. Die Zahl
+     ist ein Feld; der Satz bleibt am Statblock. */
+  const kopf: string[] = [];
   for (const [feld, wort] of ABSCHNITTE) {
     /* Das Zauberwirken steht bei 5e.tools zwischen den Merkmalen und den
        Aktionen, und dort steht es auch hier. */
     if (feld === 'action') zauber(wb, sb, e, selbst);
     for (const roh of liste(e[feld])) {
       if (!roh || typeof roh !== 'object') continue;
+      /* Ein Eintrag mit leerem Namen ist der Kopf des Abschnitts in der
+         Liste selbst („If Aku'mai's Tearing the Void has activated …",
+         WoW, 5etools-src v2.41): kein Artikel ohne Namen, sondern Satz am
+         Statblock wie `mythicHeader`. Ein Eintrag ganz ohne `name` bleibt
+         „Action"/„Trait". */
+      const name = (roh as Knoten)['name'];
+      if (typeof name === 'string' && !name.trim()) {
+        const satz = (roh as Knoten)['entries'] ?? (roh as Knoten)['entry'];
+        if (satz) kopf.push(wb.text(satz, 5));
+        continue;
+      }
       teil(wb, sb, e, roh as Knoten, wort, selbst, geteilt);
     }
   }
-  /* Was vor einem Abschnitt steht („The dragon can take 3 legendary
-     actions …"), gehört zum Abschnitt und nicht zu einer Aktion. Die Zahl
-     ist ein Feld; der Satz bleibt am Statblock. */
-  const kopf: string[] = [];
   for (const k of ['actionHeader', 'bonusHeader', 'reactionHeader', 'legendaryHeader', 'mythicHeader']) {
     if (e[k]) kopf.push(wb.text(e[k], 5));
   }

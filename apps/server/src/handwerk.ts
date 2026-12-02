@@ -42,7 +42,6 @@ import {
   substitutionText,
   craftRulesOf,
   CRAFTING_RELATION,
-  currentCampaign,
   entityName,
   insideOf,
   knows,
@@ -88,10 +87,29 @@ import {
   type RollPayload,
   type RollResult,
   type validateEntity,
+  developmentOf,
+  bundleIndex,
+  craftRulesFor,
+  recipeInformations,
+  recipeLearningApplies,
+  tradesOfRecipe,
+  infoApplies,
+  INFO_COMPONENT,
+  KNOWN_BY_RELATION,
+  LAYER_RELATION,
+  materialBalance,
+  isRawMaterial,
+  recipeHours,
+  resolvedStack,
+  introExcerpt,
+  partiesOf as gruppenDerKampagne,
+  workshopTrades,
+  type BoardHolding,
 } from '@nw/model';
 import type { User } from './auth.js';
 import type { Repository } from './repo.js';
 import { stueckWerkstatt } from './stueck.js';
+import { kontoKampagne } from './kampagne.js';
 
 const ORDER_TYPE = 'CraftingOrder';
 const PARTY_RELATION = 'memberOfParty';
@@ -232,8 +250,8 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
   }
 
   /** Die Kampagne, an der die Regeln stehen — für den Link „Campaign rules". */
-  function regelSicht(kampagne: Entity | null) {
-    const rules = craftRulesOf(kampagne);
+  function regelSicht(kampagne: Entity | null, map: Map<string, Entity>) {
+    const rules = craftRulesFor(map, kampagne);
     return { ...rules, sentences: craftRuleSentences(rules), campaign: kampagne ? { id: kampagne.id, name: entityName(kampagne) } : null };
   }
 
@@ -336,8 +354,8 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
     const roh1 = stand.map.get(request.params.id);
     const [e] = roh1 ? await sieve(request, [roh1], stand.map) : [];
     if (!e || !roh1) return reply.code(404).send({ error: 'Nicht gefunden' });
-    const kampagne = currentCampaign(stand.map, registry.settings ?? null);
-    const rules = regelSicht(kampagne);
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
+    const rules = regelSicht(kampagne, stand.map);
     const leitung = leitet(user, kampagne);
     if (await istAuftrag(roh1)) {
       return { kind: 'order', rules, leitet: leitung, order: auftragsSicht(roh1, stand, user, kampagne) };
@@ -463,6 +481,8 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
           name: entityName(r),
           trade: recipeTrade(r),
           ...(beruf ? { tradeId: beruf.id } : {}),
+          /* Alle Berufe des Rezepts (Handwerk 2): der genannte und die mit seinem Werkzeug. */
+          tradeIds: tradesOfRecipe(berufe, r).map((t) => t.id),
           tools: recipeTools(r, berufe),
           ability: typeof karte['ability'] === 'string' ? karte['ability'] : '',
           dc: zahlOder(karte['dc']),
@@ -470,7 +490,13 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
           days: zahlOder(karte['days']),
           checks: zahlOder(karte['checks']),
           yields: ertrag
-            ? { id: ertrag.to, name: name(ertrag.to) || ertrag.to, rarity: String(sichtbar.get(ertrag.to)?.components?.['Item']?.['rarity'] ?? '') }
+            ? {
+                id: ertrag.to,
+                name: name(ertrag.to) || ertrag.to,
+                rarity: String(sichtbar.get(ertrag.to)?.components?.['Item']?.['rarity'] ?? ''),
+                /* Was das Ergebnis ist (Handwerk 3, Gruppe „Effect"): Gegenstandstyp, sonst die Art. */
+                kind: ergebnisArt(sichtbar.get(ertrag.to)),
+              }
             : null,
           needs: (r.relations ?? [])
             .filter((k) => k.type === 'needs' && sichtbar.has(k.to))
@@ -479,6 +505,30 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /** Was ein Ergebnis ist: `Item.itemType` (Trank, Werkzeug …), sonst die Art, wenn sie mehr sagt als „Item". */
+  function ergebnisArt(e: Entity | undefined): string {
+    if (!e) return '';
+    const t = e.components?.['Item']?.['itemType'];
+    if (typeof t === 'string' && t.trim()) return t.trim();
+    const art = primaryInterface(e);
+    return art === 'Item' ? '' : art;
+  }
+
+  /**
+   * **Ein eigentliches Material** (Handwerk 3): die Art `Material` ohne den
+   * Typ `component` — Reagenzien, Tinte, Baumaterial, Häute; dazu eine
+   * Materialgruppe (T-197), die für jedes passende Stück steht. Waffen,
+   * Seile und Flaschen, die ein Rezept als Bestandteil verlangt, nicht.
+   */
+  function echtesMaterial(registry: Registry, e: Entity | undefined): boolean {
+    if (!e) return false;
+    const kette = typeChain(registry, primaryInterface(e));
+    if (kette.includes(MATERIAL_GROUP)) return true;
+    if (!kette.includes('Material')) return false;
+    const typ = e.components?.['Material']?.['materialType'];
+    return isRawMaterial(typeof typ === 'string' ? typ : '');
   }
 
   /** Werkzeuge beim Namen, mit Id, wo dieser Betrachter einen Artikel dazu sieht. */
@@ -495,19 +545,101 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
   }
 
   /** **Ein Beruf:** seine Werkzeuge, seine Rezepte und was sie an Material brauchen. */
+  /**
+   * **Ausbaustufen als Rezepte eines Berufs** (Handwerk 3b, Leitung 1.12.):
+   * eine Stufe (`BuildingStage`, REQ-400), die mit `partOf` an einem Beruf
+   * hängt, steht in seiner Rezeptliste — mit ihrem Material (`needs`) und
+   * ihrem Gold, ohne Probe und Ergebnis. Die Stufe bleibt die eine Stelle
+   * für Kosten und Voraussetzungen; ein Rezept daneben wäre die zweite.
+   */
+  async function stufenZeilen(request: FastifyRequest, berufe: Entity[], stand: Stand, registry: Registry) {
+    const ids = new Set(berufe.map((b) => b.id));
+    const roh_ = stand.alle.filter(
+      (e) => typeChain(registry, primaryInterface(e)).includes('BuildingStage') && (e.relations ?? []).some((r) => r.type === 'partOf' && ids.has(r.to)),
+    );
+    const stufen = await sieve(request, roh_, stand.map);
+    const ziele = new Set<string>();
+    for (const st of stufen) for (const k of st.relations ?? []) if (k.type === 'needs') ziele.add(k.to);
+    const sichtbar = new Map(
+      (await sieve(request, [...ziele].map((i) => stand.map.get(i)).filter((x): x is Entity => !!x), stand.map)).map((e) => [e.id, e]),
+    );
+    return stufen.map((st) => {
+      const tradeIds = (st.relations ?? []).filter((r) => r.type === 'partOf' && ids.has(r.to)).map((r) => r.to);
+      const beruf = berufe.find((b) => b.id === tradeIds[0]);
+      const karte = (st.components?.['BuildingStage'] ?? {}) as Record<string, unknown>;
+      const gold = typeof karte['gold'] === 'number' ? karte['gold'] : null;
+      return {
+        id: st.id,
+        name: entityName(st),
+        trade: beruf ? entityName(beruf) : '',
+        ...(beruf ? { tradeId: beruf.id } : {}),
+        tradeIds,
+        tools: beruf ? tradeTools(beruf) : [],
+        ability: '',
+        dc: null as number | null,
+        time: '',
+        days: null as number | null,
+        checks: null as number | null,
+        yields: null,
+        needs: (st.relations ?? [])
+          .filter((k) => k.type === 'needs' && sichtbar.has(k.to))
+          .map((k) => ({ item: k.to, name: entityName(sichtbar.get(k.to)) || k.to, qty: Math.max(1, Number(k.props?.['qty']) || 1) })),
+        /** Eine Ausbaustufe, kein Rezept: ohne Probe, mit Gold. */
+        stage: true as const,
+        ...(gold !== null ? { gold } : {}),
+      };
+    });
+  }
+
+  /**
+   * **Wie der Beruf funktioniert** (Handwerk 3b, nach dem Aufbau des KCC):
+   * die Regel, aus der er stammt (`variantOf` auf einen Regelartikel, etwa
+   * das Kapitel des Buchs), und was seine Rezepte verlangen — Attribute,
+   * Spanne des DC, Spanne der Dauer. Gerechnet aus den gezeigten Zeilen.
+   */
+  async function berufAnleitung(request: FastifyRequest, beruf: Entity, zeilen: { ability: string; dc: number | null; time: string; days: number | null }[], stand: Stand) {
+    const quelleId = (beruf.relations ?? []).find((r) => r.type === 'variantOf')?.to;
+    const [quelle] = quelleId && stand.map.get(quelleId) ? await sieve(request, [stand.map.get(quelleId)!], stand.map) : [];
+    const dcs = zeilen.map((z) => z.dc).filter((x): x is number => x !== null);
+    const stunden = zeilen.map((z) => recipeHours(z)).filter((x): x is number => x !== null);
+    return {
+      ...(quelle ? { rule: { id: quelle.id, name: entityName(quelle) } } : {}),
+      abilities: [...new Set(zeilen.map((z) => z.ability).filter(Boolean))].sort(),
+      dc: dcs.length ? { min: Math.min(...dcs), max: Math.max(...dcs) } : null,
+      hours: stunden.length ? { min: Math.min(...stunden), max: Math.max(...stunden) } : null,
+    };
+  }
+
   async function berufSicht(request: FastifyRequest, beruf: Entity, stand: Stand, registry: Registry) {
     const { rezepte, berufe } = handwerksArtikel(stand, registry);
     const gesiebt = await sieve(request, recipesOfTrade(rezepte, beruf), stand.map);
-    const zeilen = await rezeptZeilen(request, recipesOfTrade(gesiebt, beruf), berufe, stand);
+    const zeilen = [
+      ...(await rezeptZeilen(request, recipesOfTrade(gesiebt, beruf), berufe, stand)),
+      ...(await stufenZeilen(request, [beruf], stand, registry)),
+    ];
     /* Das Material aus dem, was die Zeilen zeigen — nicht aus dem Rohbestand. */
     const namen = new Map(zeilen.flatMap((z) => z.needs.map((n) => [n.item, n.name] as const)));
+    /* Nur eigentliche Materialien (Handwerk 3); ein Schwert als Bestandteil steht in der Zutatenliste des Rezepts. */
     const materials = materialsOf(gesiebt)
-      .filter((m) => namen.has(m.item))
+      .filter((m) => namen.has(m.item) && echtesMaterial(registry, stand.map.get(m.item)))
       .map((m) => ({ ...m, name: namen.get(m.item) ?? m.item }));
+    /* Das Material der Ausbaustufen zählt mit (Handwerk 3b). */
+    const stufenStoffe = new Map<string, { item: string; name: string; recipes: number; qty: number }>();
+    for (const z of zeilen) {
+      if (!('stage' in z)) continue;
+      for (const n of z.needs) {
+        if (!echtesMaterial(registry, stand.map.get(n.item))) continue;
+        const m = materials.find((x) => x.item === n.item) ?? stufenStoffe.get(n.item) ?? { item: n.item, name: n.name, recipes: 0, qty: 0 };
+        m.recipes += 1;
+        m.qty += n.qty;
+        if (!materials.includes(m as (typeof materials)[number])) stufenStoffe.set(n.item, m);
+      }
+    }
     return {
       trade: { id: beruf.id, name: entityName(beruf), tools: await werkzeugVerweise(request, tradeTools(beruf), stand, registry) },
+      guide: await berufAnleitung(request, beruf, zeilen, stand),
       recipes: zeilen,
-      materials,
+      materials: [...materials, ...stufenStoffe.values()].sort((a, b) => b.recipes - a.recipes || a.name.localeCompare(b.name)),
     };
   }
 
@@ -540,13 +672,19 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
    * Übungen werden einmal je Figur gerechnet, nicht je Rezept.
    */
   function kenntnis(figur: Entity, stand: Stand, registry: Registry, kampagne: Entity | null, berufe: Entity[]): (rezept: Entity) => boolean {
-    const rules = craftRulesOf(kampagne);
+    /* Die Ebene „Recipe learning" (Handwerk 2) lernt nach Seltenheit, sonst die Kampagnenregel. */
+    const rules = craftRulesFor(stand.map, kampagne);
     const reihe = registry.interfaces['Item']?.schema?.properties?.['rarity']?.enum;
     const order = Array.isArray(reihe) ? reihe.map(String) : undefined;
     const block = stand.alle.find((e) => (e.relations ?? []).some((r) => r.type === 'belongsTo' && r.to === figur.id));
     let uebungen: ReturnType<typeof proficienciesOf> | null = null;
+    /* Die Bündel einmal je Figur, nicht je Rezept (P4): ohne Index suchte
+       `knows` für jedes der 698 Rezepte den ganzen Bestand ab (133 s für
+       die Leitung auf dev). Lazy: ohne Information kein Durchlauf. */
+    let buendel: Map<string, Entity[]> | undefined;
+    const imBuendel = () => (buendel ??= bundleIndex(stand.alle));
     return (rezept) => {
-      const taught = recipeLearned(stand.map, rezept, (info) => knows(stand.map, info, figur.id));
+      const taught = recipeLearned(stand.map, rezept, (info) => knows(stand.map, info, figur.id, imBuendel()));
       if (rules.learning !== 'rarity') return blueprintKnown(rules, { taught, toolOk: false, rarity: '' }, order);
       uebungen ??= proficienciesOf(figur, block ? resolveInstance(stand.map, block) : undefined, stand.map);
       const tools = recipeTools(rezept, berufe);
@@ -571,7 +709,7 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
     const sichtbareBerufe = await sieve(request, berufe, stand.map);
     const gesiebt = await sieve(request, rezepte, stand.map);
     const darf = leitung || (user.actorIds ?? []).includes(figur.id);
-    const gelernt = darf ? kenntnis(figur, stand, registry, currentCampaign(stand.map, registry.settings ?? null), berufe) : undefined;
+    const gelernt = darf ? kenntnis(figur, stand, registry, kontoKampagne(stand.map, registry.settings ?? null), berufe) : undefined;
     const tools = [];
     for (const w of geuebt) {
       const liste = recipesOfTool(gesiebt, sichtbareBerufe, w);
@@ -607,7 +745,7 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
           if (wer && !x.where.includes(wer)) x.where.push(wer);
         }
       }
-      const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+      const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
       const rules = craftRulesOf(kampagne);
       const eigene = stand.alle.filter((o) => primaryInterface(o) === ORDER_TYPE && (figur.relations ?? []).some((r) => r.type === CRAFTING_RELATION && r.to === o.id));
       for (const o of await sieve(request, eigene, stand.map)) {
@@ -625,6 +763,341 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
     }
     return { actor: { id: figur.id, name: entityName(figur) }, statblock: !!gesiebterBlock, tools, recipes: alle, stock, orders };
   }
+
+  /**
+   * **Das Handwerks-Dashboard** (REQ-401, vorgeschlagen; F-047):
+   * `GET /api/crafting/overview` — ein Abruf für die ganze Seite „Crafting"
+   * (P1). Berufe als Kacheln, die Rezepte zur Suche, die laufenden
+   * Aufträge, die Werkstätten der Allee mit Bonus (REQ-400) und — nur für
+   * die Leitung — Material: Bestand von Gruppe und Figuren gegen den Bedarf
+   * der Rezepte (`materialBalance`).
+   *
+   * **Gesiebt wie jede Route:** Berufe, Rezepte, Material, Aufträge und
+   * Gebäude gehen durch `sieve`. Spielende sehen dazu nur Rezepte, die
+   * eine ihrer Figuren kennt (`kenntnis`, nach der Regel der Kampagne),
+   * und nur Aufträge ihrer Figuren; fremdes Material zählt niemand für sie
+   * (wie der Reiter Crafting, T-247). Gerechnet beim Lesen (D8).
+   */
+  app.get('/api/crafting/overview', async (request, reply) => {
+    const user = await viewerOf(request);
+    if (!user) return reply.code(401).send({ error: 'Nicht angemeldet' });
+    const stand = await roh();
+    const registry = await repo.getRegistry();
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
+    const leitung = leitet(user, kampagne);
+    const rules = craftRulesFor(stand.map, kampagne);
+    const { rezepte, berufe } = handwerksArtikel(stand, registry);
+    const sichtbareBerufe = await sieve(request, berufe, stand.map);
+    const gesiebt = await sieve(request, rezepte, stand.map);
+
+    /* Die Figuren am Tisch: die eigenen; die Leitung dazu jede in einer Gruppe der Kampagne. */
+    const gruppen = kampagne ? gruppenDerKampagne(stand.map, kampagne.id) : [];
+    const gruppenIds = new Set(gruppen.map((g) => g.id));
+    const eigene = new Set((user.actorIds ?? []).filter((id) => stand.map.has(id)));
+    const figuren = new Set(eigene);
+    if (leitung) for (const f of stand.alle) if (partiesOf(f).some((p) => gruppenIds.has(p))) figuren.add(f.id);
+
+    /* Spielende: nur, was eine eigene Figur kennt (REQ-218, T-280). */
+    const kenner = leitung
+      ? null
+      : [...eigene].map((id) => kenntnis(stand.map.get(id)!, stand, registry, kampagne, berufe));
+    const bekannt = kenner ? gesiebt.filter((r) => kenner.some((k) => k(stand.map.get(r.id) ?? r))) : gesiebt;
+
+    /* Die Quelle eines Rezepts: die Veröffentlichung, sonst der Name seiner (sichtbaren) Ebene. */
+    const ebenenIds = new Set<string>();
+    for (const r of bekannt) for (const k of r.relations ?? []) if (k.type === LAYER_RELATION) ebenenIds.add(k.to);
+    const ebenen = new Map(
+      (await sieve(request, [...ebenenIds].map((i) => stand.map.get(i)).filter((x): x is Entity => !!x), stand.map)).map((e) => [e.id, e]),
+    );
+    const quelle = (r: Entity): string => {
+      const pub = r.components?.['Source']?.['publication'];
+      if (typeof pub === 'string' && pub.trim()) return pub.trim();
+      const l = (r.relations ?? []).find((k) => k.type === LAYER_RELATION && ebenen.has(k.to));
+      return l ? entityName(ebenen.get(l.to)) : '';
+    };
+    const nachId = new Map(bekannt.map((r) => [r.id, r]));
+    /* Wer welches Rezept kennt (Handwerk 2) — nur für die Leitung, je Figur am Tisch einmal gerechnet. */
+    const kennerDerLeitung = leitung && rules.learning !== 'all'
+      ? [...figuren].map((id) => ({ id, k: kenntnis(stand.map.get(id)!, stand, registry, kampagne, berufe) }))
+      : [];
+    const recipes = [
+      ...(await rezeptZeilen(request, bekannt, sichtbareBerufe, stand)).map((z) => {
+        const roh_ = stand.map.get(z.id) ?? nachId.get(z.id)!;
+        return {
+          ...z,
+          source: quelle(nachId.get(z.id)!),
+          ...(leitung && rules.learning !== 'all' ? { knownBy: kennerDerLeitung.filter((x) => x.k(roh_)).map((x) => x.id) } : {}),
+        };
+      }),
+      /* Ausbaustufen eines Berufs (Handwerk 3b): man lernt sie nicht, man baut sie. */
+      ...(await stufenZeilen(request, sichtbareBerufe, stand, registry)).map((z) => ({ ...z, source: '' })),
+    ];
+
+    const beschreibung = (e: Entity): string => {
+      const d = e.components?.['Description']?.['description'];
+      const t = typeof d === 'string' ? d.replace(/\s+/g, ' ').trim() : '';
+      return t.length > 160 ? `${t.slice(0, 157)}…` : t;
+    };
+    const trades = sichtbareBerufe
+      .map((b) => ({
+        id: b.id,
+        name: entityName(b),
+        tools: tradeTools(b),
+        description: beschreibung(b),
+        recipes: recipes.filter((r) => r.tradeIds.includes(b.id)).length,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    /* Die Aufträge: der Leitung die der Figuren am Tisch, Spielenden die ihrer Figuren. */
+    const fertigt = new Map<string, Entity>();
+    for (const f of figuren) {
+      const fig = stand.map.get(f);
+      for (const r of fig?.relations ?? []) if (r.type === CRAFTING_RELATION) fertigt.set(r.to, fig!);
+    }
+    const auftraege = stand.alle.filter((o) => primaryInterface(o) === ORDER_TYPE && fertigt.has(o.id));
+    const orders = (await sieve(request, auftraege, stand.map))
+      .map((o) => {
+        const a = auftrag(stand.map.get(o.id) ?? o, stand.map);
+        const { need, tally } = zaehlen(a, rules);
+        return {
+          id: o.id,
+          name: entityName(o),
+          actor: a.actor ? { id: a.actor.id, name: entityName(a.actor) } : null,
+          recipe: a.rezept ? { id: a.rezept.id, name: entityName(a.rezept) } : null,
+          progress: tally.progress,
+          needed: need.needed,
+          unit: need.unit,
+          outcome: a.outcome,
+          waiting: tally.waiting,
+          started: a.started,
+        };
+      })
+      .sort((x, y) => Number(x.outcome !== 'open') - Number(y.outcome !== 'open') || y.started.localeCompare(x.started) || x.name.localeCompare(y.name));
+
+    /* Werkstätten der Allee (REQ-400): Gebäude mit Stufe und Bonus, die der Gruppe oder einer Figur am Tisch gehören. */
+    const traeger = new Set<string>([...figuren, ...gruppenIds]);
+    for (const f of eigene) for (const p of partiesOf(stand.map.get(f)!)) traeger.add(p);
+    const gebaeude = stand.alle.filter((e) => (e.relations ?? []).some((r) => r.type === 'ownedBy' && traeger.has(r.to)));
+    const ziele = new Set<string>();
+    for (const g of gebaeude) for (const r of g.relations ?? []) ziele.add(r.to);
+    for (const z of [...ziele]) for (const r of stand.map.get(z)?.relations ?? []) ziele.add(r.to);
+    const sichtbar = new Map(
+      (await sieve(request, [...gebaeude, ...[...ziele].map((i) => stand.map.get(i)).filter((x): x is Entity => !!x)], stand.map)).map((e) => [e.id, e]),
+    );
+    const berufWoerter = trades.map((t) => ({ id: t.id, name: t.name, tools: t.tools }));
+    const workshops = gebaeude
+      .filter((g) => sichtbar.has(g.id))
+      .flatMap((g) => {
+        const info = developmentOf(sichtbar.get(g.id)!, (id) => sichtbar.get(id), entityName);
+        const bonus = info?.current?.bonus;
+        if (!info || !bonus) return [];
+        const w = { id: g.id, name: entityName(g), stage: info.stage, bonus, ...(info.business?.name ? { business: info.business.name } : {}) };
+        return [{ ...w, trades: workshopTrades(w, berufWoerter) }];
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    /* Material — nur die Leitung (Auftrag der Leitung, 30.11.2026). */
+    let materials: ReturnType<typeof materialBalance> & { groups: string[] } | undefined;
+    if (leitung) {
+      const inventare = new Set<string>();
+      for (const f of figuren) for (const i of inventareVon(stand.map.get(f)!, stand.map)) inventare.add(i);
+      for (const g of gruppen) {
+        const inv = carriesOf(g);
+        if (!inv) continue;
+        inventare.add(inv);
+        for (const h of stand.map.get(inv)?.relations ?? []) if (h.type === 'holds') for (const i of insideOf(h.to, stand.map)) inventare.add(i);
+      }
+      const bedarfe = gesiebt.map((r) => ({ id: r.id, name: entityName(r), needs: bedarf(stand.map.get(r.id) ?? r, stand.map) }));
+      /* Nur eigentliche Materialien (Handwerk 3): ein Schwert als Bestandteil zählt hier nicht. */
+      const gebraucht = new Set(bedarfe.flatMap((b) => b.needs.map((n) => n.item)).filter((i) => echtesMaterial(registry, stand.map.get(i))));
+      const sichtbareStoffe = new Set(
+        (await sieve(request, [...gebraucht].map((i) => stand.map.get(i)).filter((x): x is Entity => !!x), stand.map)).map((e) => e.id),
+      );
+      const namen = besitzer(stand.map);
+      const holdings: BoardHolding[] = [];
+      for (const inv of inventare) {
+        const wer = namen.get(inv);
+        if (!wer) continue;
+        for (const r of stand.map.get(inv)?.relations ?? []) {
+          if (r.type !== 'holds' || r.props?.['reservedFor']) continue;
+          const item = baseArticle(stand.map, r.to);
+          if (!sichtbareStoffe.has(item)) continue;
+          holdings.push({ item, owner: wer, qty: Math.max(1, Number(r.props?.['qty']) || 1), inventory: inv });
+        }
+      }
+      const rec = bedarfe.map((b) => ({ ...b, needs: b.needs.filter((n) => sichtbareStoffe.has(n.item)) }));
+      const bilanz = materialBalance(rec, holdings);
+      /* Eine Materialgruppe (T-197) erfüllt jedes passende Stück — ob es reicht, sagt erst die Wahl beim Start. */
+      const groups = [...new Set(rec.flatMap((b) => b.needs.filter((n) => n.group).map((n) => n.item)))];
+      for (const z of bilanz.rows) if (groups.includes(z.item)) z.short = false;
+      const missing = bilanz.missing
+        .map((m) => ({ ...m, lacks: m.lacks.filter((l) => !groups.includes(l.item)) }))
+        .filter((m) => m.lacks.length);
+      materials = { rows: bilanz.rows, missing, groups };
+    }
+
+    /* **Die Materialien** (Handwerk 2, 3): jedes eigentliche Material im
+       Stapel — Reagenzien, Tinte, Baumaterial, Häute; keine Waffe, die ein
+       Rezept als Bestandteil nennt (`echtesMaterial`) — mit Seltenheit,
+       Materialart, den Rezepten, die es brauchen, und deren Berufen. Für
+       jeden, gesiebt; wie viel davon da ist, sieht nur die Leitung (oben). */
+    const stoffIds = new Set<string>();
+    for (const e of stand.alle) {
+      if ((e.relations ?? []).some((k) => k.type === 'instanceOf')) continue;
+      if (typeChain(registry, primaryInterface(e)).includes('Material') && echtesMaterial(registry, e)) stoffIds.add(e.id);
+    }
+    const stoffe = await sieve(request, [...stoffIds].map((i) => stand.map.get(i)).filter((x): x is Entity => !!x), stand.map);
+    const brauchen = new Map<string, { recipes: string[]; trades: Set<string> }>();
+    for (const r of recipes) {
+      for (const n of r.needs) {
+        const x = brauchen.get(n.item) ?? { recipes: [], trades: new Set<string>() };
+        if (!x.recipes.includes(r.id)) x.recipes.push(r.id);
+        for (const t of r.tradeIds) x.trades.add(t);
+        brauchen.set(n.item, x);
+      }
+    }
+    const berufNachName = new Map(trades.map((t) => [t.name.toLowerCase(), t.id]));
+    const catalog = stoffe
+      .map((e) => {
+        const item = (e.components?.['Item'] ?? {}) as Record<string, unknown>;
+        const mat = (e.components?.['Material'] ?? {}) as Record<string, unknown>;
+        const x = brauchen.get(e.id);
+        const genannt = Array.isArray(mat['trades']) ? mat['trades'].map((t) => berufNachName.get(String(t).toLowerCase())).filter((t): t is string => !!t) : [];
+        return {
+          item: e.id,
+          name: entityName(e),
+          ...(typeof item['rarity'] === 'string' && item['rarity'] ? { rarity: item['rarity'] } : {}),
+          ...(typeof mat['materialType'] === 'string' && mat['materialType'] ? { kind: mat['materialType'] } : {}),
+          recipes: x?.recipes ?? [],
+          trades: [...new Set([...(x?.trades ?? []), ...genannt])],
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name))
+      /* Gleicher Name, gleiche Art: ein Eintrag (Handwerk 3b) — ein Regelwerk bringt „Parts" zweimal. */
+      .reduce<{ item: string; name: string; rarity?: string; kind?: string; recipes: string[]; trades: string[]; also?: string[] }[]>((raus, m) => {
+        const da = raus.find((x) => x.name.toLowerCase() === m.name.toLowerCase() && (x.kind ?? '') === (m.kind ?? '') && (x.rarity ?? '') === (m.rarity ?? ''));
+        if (!da) return [...raus, m];
+        da.recipes = [...new Set([...da.recipes, ...m.recipes])];
+        da.trades = [...new Set([...da.trades, ...m.trades])];
+        da.also = [...(da.also ?? []), m.item];
+        return raus;
+      }, []);
+
+    /* **Das Konzept zuerst** (Handwerk 3b, Aufbau wie das KCC): je Ebene im
+       Stapel, die Crafting nach Play bringt, ihre Einleitung — die Regel,
+       deren Name „Introduction" oder „Overview" sagt — und ihre übrigen
+       Regeln als Verweise. Der Text kommt aus der Ebene (auf dev das
+       Regelwerk), nie aus dem Repository. */
+    const konzept = [];
+    for (const ebene of kampagne ? resolvedStack(stand.map, kampagne) : []) {
+      const play = ebene.components?.['Layer']?.['play'];
+      if (!Array.isArray(play) || !play.includes('crafting')) continue;
+      const regelnRoh = stand.alle.filter(
+        (e) => primaryInterface(e) === 'Rule' && (e.relations ?? []).some((r) => r.type === LAYER_RELATION && r.to === ebene.id),
+      );
+      const regeln = (await sieve(request, regelnRoh, stand.map)).sort((a, b) => entityName(a).localeCompare(entityName(b)));
+      const intro = regeln.find((r) => /introduction|overview/i.test(entityName(r)));
+      const text = (e: Entity | undefined) => {
+        const d = e?.components?.['Description']?.['description'];
+        return typeof d === 'string' ? d.trim() : '';
+      };
+      if (!intro && !text(ebene) && !regeln.length) continue;
+      konzept.push({
+        layer: { id: ebene.id, name: entityName(ebene) },
+        /* Eine kurze Einführung (Handwerk 4); das Ganze liest man im Buch (`/read/:layer`). */
+        text: introExcerpt(text(intro) || text(ebene), intro ? entityName(intro).replace(/^.*:\s*/, '') : ''),
+        ...(intro ? { intro: { id: intro.id, name: entityName(intro) } } : {}),
+        rules: regeln.filter((r) => r !== intro).map((r) => ({ id: r.id, name: entityName(r) })),
+      });
+    }
+
+    return {
+      campaign: kampagne ? { id: kampagne.id, name: entityName(kampagne) } : null,
+      concept: konzept,
+      leitet: leitung,
+      learning: rules.learning,
+      /** Gilt die Ebene „Recipe learning"? (Handwerk 2) */
+      learningLayer: recipeLearningApplies(stand.map, kampagne),
+      catalog,
+      actors: [...eigene].map((id) => ({ id, name: entityName(stand.map.get(id)) })),
+      /** Die Figuren am Tisch — wem die Leitung ein Rezept beibringen kann. */
+      ...(leitung ? { table: [...figuren].map((id) => ({ id, name: entityName(stand.map.get(id)) })).sort((a, b) => a.name.localeCompare(b.name)) } : {}),
+      trades,
+      recipes,
+      orders,
+      workshops,
+      ...(materials ? { materials } : {}),
+    };
+  });
+
+  /**
+   * **Ein Rezept beibringen oder wieder nehmen** (Handwerk 2):
+   * `POST /api/crafting/:id/teach` mit `{ actor, learned }`. Die Leitung
+   * teilt der Figur eine Information zu, die das ganze Rezept meint
+   * (`fields: ['Recipe']`, `applies.article`) — liegt sie schon da, nur
+   * die Zuteilung `knownBy`; `learned: false` nimmt die Zuteilung weg. Die
+   * Information liegt in der Ebene der Kampagne; das Rezept, oft in einem
+   * fremden Regelwerk, bleibt unverändert. Wer es dann kennt, rechnet
+   * `kenntnis` wie immer — beigebracht schlägt jede Lernregel.
+   */
+  app.post<{ Params: { id: string }; Body: { actor?: unknown; learned?: unknown } | null }>('/api/crafting/:id/teach', async (request, reply) => {
+    const user = await viewerOf(request);
+    if (!user) return reply.code(401).send({ error: 'Nicht angemeldet' });
+    const stand = await roh();
+    const registry = await repo.getRegistry();
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
+    if (!leitet(user, kampagne)) return reply.code(403).send({ error: 'Recipes are taught by the GM. Ask your GM to teach this recipe to your character.' });
+    const rezept = stand.map.get(request.params.id);
+    const [sichtbar] = rezept ? await sieve(request, [rezept], stand.map) : [];
+    if (!rezept || !sichtbar || !typeChain(registry, primaryInterface(rezept)).includes(RECIPE_COMPONENT) || (await istAuftrag(rezept))) {
+      return reply.code(404).send({ error: 'No such recipe — reload the page.' });
+    }
+    const actor = stand.map.get(String(request.body?.actor ?? ''));
+    if (!actor || !typeChain(registry, primaryInterface(actor)).includes('Creature')) {
+      return reply.code(400).send({ error: 'Choose a character to teach the recipe to.' });
+    }
+    const lernen = request.body?.learned !== false;
+    const ganz = (i: Entity) => {
+      const f = i.components?.[INFO_COMPONENT]?.['fields'];
+      return !Array.isArray(f) || f.length === 0 || f.includes(RECIPE_COMPONENT);
+    };
+    const vorhanden = recipeInformations(stand.map, rezept).filter((i) => ganz(i) && infoApplies(i)?.article === rezept.id);
+    if (!lernen) {
+      for (const i of vorhanden) {
+        const ohne = (i.relations ?? []).filter((r) => !(r.type === KNOWN_BY_RELATION && r.to === actor.id));
+        if (ohne.length === (i.relations ?? []).length) continue;
+        const f = await schreib({ ...i, relations: ohne });
+        if (f) return reply.code(422).send({ error: f });
+      }
+      return { recipe: rezept.id, actor: actor.id, learned: false };
+    }
+    if (vorhanden.some((i) => (i.relations ?? []).some((r) => r.type === KNOWN_BY_RELATION && r.to === actor.id))) {
+      return { recipe: rezept.id, actor: actor.id, learned: true };
+    }
+    let info = vorhanden[0];
+    if (!info) {
+      const ebene = await kampagnenEbene(stand.map, kampagne);
+      const id = `e_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
+      const name = `${entityName(rezept)}: recipe`;
+      info = {
+        id,
+        interfaces: [INFO_COMPONENT],
+        name,
+        components: {
+          Identity: { name, id: nextId(stand.alle, INFO_COMPONENT) },
+          [INFO_COMPONENT]: { fields: [RECIPE_COMPONENT], tier: 'secret', applies: { article: rezept.id } },
+          Status: { status: 'ready' },
+        },
+        relations: ebene ? [{ id: `${id}~inLayer`, type: 'inLayer', to: ebene.id, props: {} }] : [],
+      };
+    }
+    const f = await schreib({
+      ...info,
+      relations: [...(info.relations ?? []), { id: `${info.id}~knownBy-${randomUUID().slice(0, 8)}`, type: KNOWN_BY_RELATION, to: actor.id, props: {} }],
+    });
+    if (f) return reply.code(422).send({ error: f });
+    return { recipe: rezept.id, actor: actor.id, learned: true };
+  });
 
   /** Schreiben, oder mit den Gründen abweisen. */
   async function schreib(e: Entity): Promise<string | null> {
@@ -710,7 +1183,7 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
     if (!rezept || !sichtbar || !typeChain(registry, primaryInterface(rezept)).includes(RECIPE_COMPONENT) || (await istAuftrag(rezept))) {
       return reply.code(404).send({ error: 'Kein Rezept.' });
     }
-    const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
     const actor = stand.map.get(String(request.query.actor ?? ''));
     if (!actor) return reply.code(404).send({ error: 'Diese Figur gibt es nicht.' });
     if (!fuerFigur(user, actor, leitet(user, kampagne))) return reply.code(403).send({ error: 'Nur für die eigene Figur.' });
@@ -731,7 +1204,7 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
     if (!user) return reply.code(401).send({ error: 'Nicht angemeldet' });
     const stand = await roh();
     const registry = await repo.getRegistry();
-    const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
     const leitung = leitet(user, kampagne);
     const rezept = stand.map.get(String(request.body?.recipe ?? ''));
     const [sichtbar] = rezept ? await sieve(request, [rezept], stand.map) : [];
@@ -895,7 +1368,7 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
     const order = stand.map.get(request.params.id);
     const [sichtbar] = order ? await sieve(request, [order], stand.map) : [];
     if (!order || !sichtbar || !(await istAuftrag(order))) return { ok: false, code: 404, error: 'Kein Auftrag.' } as const;
-    const kampagne = currentCampaign(stand.map, registry.settings ?? null);
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
     const a = auftrag(order, stand.map);
     const leitung = leitet(user, kampagne);
     const eigen = !!a.actor && (user.actorIds ?? []).includes(a.actor.id);

@@ -331,6 +331,27 @@ export interface InterfaceDef {
    */
   area?: 'world' | 'story' | 'rules' | 'play';
   /**
+   * **Die Vorgabe der Sichtbarkeit dieser Art** (REQ-405): was ein Artikel
+   * dieser Art sieht, wenn weder er selbst, noch eine Regel der Kampagne,
+   * noch seine Ebene etwas sagt. Ein Statblock ist Werkzeug der Leitung,
+   * eine Szene ihre Vorbereitung — darum `gm`, und eine Ebene mit der
+   * Stufe „Released" lässt genau diese weg. Geerbt die `extends`-Kette
+   * hoch wie `area`; ohne Angabe `public`.
+   */
+  defaultAudience?: 'public' | 'campaign' | 'players' | 'gm';
+  /**
+   * **Wann die Vorgabe nicht gilt** (REQ-405): hängt der Artikel über
+   * diese Kante an einem Artikel dieser Arten, folgt er dessen Vorgabe —
+   * der Statblock einer Spielerfigur ist so offen wie die Figur, mit
+   * `through: 'follows'` auch der ihres Gefolges.
+   */
+  defaultAudienceExcept?: {
+    relation: string;
+    types: string[];
+    /** Auch, wenn das Ziel über diese Kante einer solchen Art folgt — der Statblock eines Gefolgsmanns (`follows`). */
+    through?: string;
+  };
+  /**
    * **Die Anordnung wohnt am Typ**, nicht an der Ansicht: eine Kreatur
    * ordnet ihre `full` anders als ein Rezept, und das steht bei der
    * Kreatur. Untertypen erben sie, bis einer etwas Eigenes sagt; sagt
@@ -537,9 +558,18 @@ export type LayoutElementKind =
   | 'crafting'
   /** Die Waren eines Ladens mit ihren Preisen und deren Herkunft (T-129). */
   | 'wares'
+  /** Stufe, Bonus, nächster Ausbau und Optionen eines Gebäudes (T-479). */
+  | 'development'
+  /** Die Gebäudezeilen einer Strasse (REQ-400): Stufe, Bonus, Besitzer, nächster Ausbau — vom Server gerechnet. */
+  | 'buildings'
+  /** Der Abend einer Taverne (REQ-400): Ansehen, Verpflegung, Unterhaltung, Erfolg — vom Server gerechnet. */
+  | 'tavern'
   /** Was ein Wissen vereint, ausgeschrieben und gesiebt (T-287). */
   | 'knowledgeContents'
+  /** Das Board selbst (REQ-401): am Board die Leinwand zum Lesen, mit „Edit" alle Werkzeuge an Ort und Stelle. */
   | 'board'
+  /** Die Notizen eines Artikels (`Notes.note`, REQ-402) zum Schreiben an Ort und Stelle — „erste Gedanken" zu einer Sitzung. */
+  | 'notes'
   | 'initiative'
   | 'quests'
   | 'timeline'
@@ -757,7 +787,7 @@ export interface LayoutElement {
   path?: ViewPathStep[];
   /** `edgeTable`: die Eigenschaften der letzten Kante, die als Spalten stehen. */
   props?: string[];
-  /** `collapsible`: offen beim Öffnen der Seite. */
+  /** `collapsible` und `collection` mit `show: 'expand'`: offen beim Öffnen der Seite. */
   open?: boolean;
   /** `reader`: wo die Werte stehen — am Rand rechts, unten oder gar nicht. */
   side?: 'right' | 'bottom' | 'none';
@@ -771,8 +801,21 @@ export interface LayoutElement {
   layout?: 'tree' | 'net';
   /** `collection`: nur Artikel dieser Arten (die `extends`-Kette hoch); leer heisst jede. */
   types?: string[];
-  /** `collection`: Kacheln (Vorgabe), Liste oder Tabelle (Spalten aus `fields` und `props`). */
-  show?: 'tiles' | 'list' | 'table';
+  /**
+   * `collection`: Kacheln (Vorgabe), Liste, Tabelle (Spalten aus `fields`
+   * und `props`) oder **aufklappbar** (`expand`, REQ-399): je Treffer eine
+   * Zeile mit Namen, die aufgeklappt den Artikel selbst zeigt — in der
+   * Vorgabe `full`, wie ein Kapitel im Buch. Geladen wird erst beim
+   * Aufklappen; `open` klappt alle beim Öffnen der Seite auf.
+   *
+   * **`board`** (REQ-401): ein Board als Board, nicht als Bild — dieselbe
+   * Leinwand wie unter `/boards/:id`, zum Lesen mit der Hand, auf Wunsch
+   * mit allen Werkzeugen. **`flow`** (REQ-402): ein Ablauf — die Treffer
+   * in der Reihenfolge an der Kante (`sort: { by: 'rank' }`), in Gruppen
+   * (`groupBy: 'group'`), jeder mit seinen Notizen; wer Sitzung und Szene
+   * schreibt, zieht sie in eine andere Reihenfolge.
+   */
+  show?: 'tiles' | 'list' | 'table' | 'expand' | 'board' | 'flow';
   /**
    * `collection`: woher die Treffer kommen — über den Pfad (Vorgabe), ein
    * Filter über alles Sichtbare, oder `members`: die Mitglieder des
@@ -793,10 +836,23 @@ export interface LayoutElement {
   view?: string;
   /** `collection`: dieselbe Wahl je Zielart, gelesen die `extends`-Kette hoch. */
   viewByType?: Record<string, string>;
-  /** `collection`: `Time.sort` (Vorgabe, dann Nummer), `name`, `id` oder ein Feld `Typ.feld`. */
+  /**
+   * `collection`: `Time.sort` (Vorgabe, dann Nummer), `name`, `id`, ein Feld
+   * `Typ.feld` oder `rank` — die Reihenfolge an der letzten Kante
+   * (`partOf.props.rank`, REQ-402).
+   */
   sort?: { by: string; desc?: boolean };
-  /** `collection`: nach Art gruppiert, je Art eine Überschrift. */
-  groupBy?: 'type';
+  /**
+   * `collection`: nach Art gruppiert, je Art eine Überschrift — oder nach
+   * der Gruppe an der letzten Kante (`group`, REQ-402: „Faction scenes").
+   */
+  groupBy?: 'type' | 'group';
+  /**
+   * **Einklappbar auf der Seite** (REQ-402): das Element steht auf der
+   * Artikelseite in einem Bereich mit Titel (`text`), den man zuklappt;
+   * der Stand gilt je Konto (`/api/me/prefs`, `fold`).
+   */
+  fold?: boolean;
   /**
    * **Die Position als Zahl** (T-425, E-168): wohin ein Element in der
    * zusammengesetzten Ansicht kommt. Ohne Angabe zählt die Reihenfolge

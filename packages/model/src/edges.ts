@@ -112,6 +112,25 @@ export const EDGE_READERS: readonly EdgeReader[] = [
     },
   },
   {
+    key: 'sessionFlow',
+    label: 'Order of a session',
+    area: 'display',
+    does: 'orders the scenes and encounters of a session by the rank on their “part of” edge, groups them (e.g. optional faction scenes) and writes a new order after dragging (REQ-402)',
+    uses: {
+      [M + 'collection.ts']: ['partOf'],
+      [S + 'szenenfolge.ts']: ['partOf'],
+    },
+  },
+  {
+    key: 'sessionRecording',
+    label: 'Recording of a session',
+    area: 'display',
+    does: 'files a recording under the campaign the session is part of, so only that campaign’s GM can control and download it and only its table sees that it runs (REQ-196)',
+    uses: {
+      [S + 'aufnahme.ts']: ['partOf'],
+    },
+  },
+  {
     key: 'ruleMechanics',
     label: 'Rule mechanics',
     area: 'stack',
@@ -135,7 +154,7 @@ export const EDGE_READERS: readonly EdgeReader[] = [
     area: 'stack',
     does: 'lists an item’s properties beside its shape in Item shapes, so the GM recognises which group it belongs to (T-394)',
     uses: {
-      [S + 'vorgabeformen.ts']: ['hasProperty'],
+      [S + 'vorgabeformen.ts']: ['hasProperty', 'inLayer', 'instanceOf'],
     },
   },
   {
@@ -256,6 +275,29 @@ export const EDGE_READERS: readonly EdgeReader[] = [
     },
   },
   {
+    key: 'playDashboards',
+    label: 'Play dashboards',
+    area: 'stack',
+    does: 'collects the dashboards Play shows from what each layer in play brings (D106): a part layer belongs to one campaign — its structure or its boards —, its GM and co-GMs write in it, new sessions and boards land there; for holdings, the streets, districts and settlements whose buildings have a stage or an owner; and the table under the map: the party with every member and its inventory, what the party or a member owns, and the boards of the running session',
+    uses: {
+      [M + 'playdeck.ts']: ['layerOf'],
+      [M + 'stack.ts']: ['layerOf'],
+      [S + 'verwaltung.ts']: ['layerOf'],
+      /* Der Spieltisch (01.12.2026): Gruppe, Mitglieder, Inventar, Besitz, Boards der Sitzung. */
+      [S + 'spielschirm.ts']: ['carries', 'hasStage', 'memberOfParty', 'ownedBy', 'partOf'],
+    },
+  },
+  {
+    key: 'craftingDashboard',
+    label: 'Crafting dashboard',
+    area: 'character',
+    does: 'gathers the crafting of the running campaign on one page (REQ-401): trades with their recipes, the recipes a player’s character knows, the running orders, the party’s workshops with a bonus that names a trade (buildings it owns), and for the GM the free materials of the party and its characters against what the recipes need; a new recipe copies the needs and yields of a template or yields the chosen item; the GM teaches a recipe by giving a character (knownBy) an information about the whole recipe, kept in the campaign layer; a building stage that is part of a trade is one of its recipes (gold and materials, no check), and a trade that is a variant of a rule names it under How it works (Handwerk 3b)',
+    uses: {
+      [S + 'handwerk.ts']: ['knownBy', 'ownedBy', 'partOf', 'variantOf'],
+      [W + 'handwerk/handwerk.ts']: ['needs', 'yields'],
+    },
+  },
+  {
     key: 'craftMaterials',
     label: 'Crafting materials',
     area: 'character',
@@ -319,6 +361,23 @@ export const EDGE_READERS: readonly EdgeReader[] = [
     },
   },
   {
+    key: 'buildingDevelopment',
+    label: 'Developing buildings',
+    area: 'play',
+    does: 'shows a building’s stage, what it brings and yields, the next stage with its cost, and on an empty lot its build options; the group proposes an option, the GM confirms it (stage 1) and develops the building stage by stage; a map shows each building’s stage as a badge on its marker (T-479); the holdings of a street list its buildings with stage, bonus, owners and the next stage’s gold, materials and requirements, and a tavern’s evening is worked out from its fields and the alley (REQ-400); Play › Alley lists a tavern’s staff with role and level, its weekly balance after wages, supplies and licences, and rolls the week’s event on its table into the rolls log (REQ-406)',
+    uses: {
+      [M + 'development.ts']: ['buildOption', 'hasStage', 'needs', 'requires'],
+      /* Die Besitzübersicht (REQ-400): Besitzer, wer den Laden führt, wer ihn hält, die Strasse. */
+      [M + 'holdings.ts']: ['carries', 'controls', 'holds', 'ownedBy', 'partOf', 'shopkeeper', 'worksAt'],
+      /* Abzeichen je Marker der Karte, Vorschlag, Bestätigung und Ausbau. */
+      [S + 'ausbau.ts']: ['buildOption', 'hasStage', 'marker'],
+      /* Play › Alley (REQ-406): wer arbeitet (`worksAt`), worauf die Woche würfelt (`tableFor`); D112: wer in der Gruppe Downtime hat (`memberOfParty`). */
+      /* REQ-410: ein neuer NSC kommt mit seiner Kante `worksAt` zur Taverne. */
+      [W + 'karten/taverne-leitung.ts']: ['worksAt'],
+      [S + 'besitz.ts']: ['buildOption', 'carries', 'controls', 'hasStage', 'holds', 'instanceOf', 'mapOf', 'memberOfParty', 'needs', 'ownedBy', 'partOf', 'requires', 'shopkeeper', 'tableFor', 'worksAt'],
+    },
+  },
+  {
     key: 'discardAndSellHere',
     label: 'Discard and sell from the inventory',
     area: 'character',
@@ -341,7 +400,9 @@ export const EDGE_READERS: readonly EdgeReader[] = [
       [M + 'choices.ts']: ['chose', 'grants', 'hasAncestry', 'hasBackground', 'hasClass', 'subraceOf'],
       /* Was die Figur schon hat, wählt sie nicht noch einmal (T-299). */
       [M + 'duplicates.ts']: ['chose', 'grants', 'hasAncestry', 'hasBackground', 'hasClass', 'holds'],
-      [M + 'abilities.ts']: ['abilityPool', 'allowsMethod'],
+      [M + 'abilities.ts']: ['abilityPool', 'allowsMethod', 'scoredWith'],
+      /* Der Zuschlag aus dem Gruppenpool wirkt am Bogen (T-491). */
+      [M + 'stats.ts']: ['scoredWith'],
       [M + 'equipment.ts']: ['allowsEquipment', 'hasBackground', 'hasClass'],
       [S + 'app.ts']: ['abilityPool', 'allowsEquipment', 'allowsMethod', 'carries', 'chose', 'holds'],
       [W + 'figur/assistent.ts']: ['belongsTo', 'chose', 'grants', 'hasAncestry', 'hasBackground', 'hasClass', 'subraceOf'],
@@ -474,12 +535,22 @@ export const EDGE_READERS: readonly EdgeReader[] = [
     },
   },
   {
+    key: 'followers',
+    label: 'Followers',
+    area: 'play',
+    does: 'reads whom a retainer, companion or mount follows and at which level, so its statblock unlocks actions by level and adds its leader’s proficiency bonus where the book says “+ PB” (T-497)',
+    uses: {
+      [M + 'follower.ts']: ['follows'],
+    },
+  },
+  {
     key: 'initiative',
     label: 'Initiative',
     area: 'play',
     does: 'orders the combatants of an encounter, with the party’s members and each creature’s statblock; the tracker moves turns, counts effects down, takes damage with its type after resistances and mirrors a player character’s hit points to the character, and lists the statblock’s actions and spells (T-022, T-334, T-355)',
     uses: {
-      [M + 'initiative.ts']: ['belongsTo', 'memberOfParty', 'participates'],
+      /* Minions derselben Vorlage würfeln gemeinsam (T-497). */
+      [M + 'initiative.ts']: ['belongsTo', 'instanceOf', 'memberOfParty', 'participates'],
       /* Der Tracker (T-022): Züge und Effekte an den Teilnehmern, die Aktionen vom Statblock, aufgeklappt auch die Zauber (T-334); für die Leitung die Karte, auf der vorplatziert wird (T-333). */
       [M + 'tracker.ts']: ['casts', 'composedOf', 'onMap', 'participates'],
       /* Die Route siebt die Zauber eines Teilnehmers für Spielende (T-334) und spiegelt den Stand einer Spielerfigur (T-355). */
@@ -688,7 +759,7 @@ export const EDGE_READERS: readonly EdgeReader[] = [
     key: 'sheet',
     label: 'Player sheet',
     area: 'play',
-    does: 'draws the header of a character — hit dice from its classes, gold from its inventory and its party’s, spellcasting from its classes and every source that casts (T-309), handouts it knows — and blocks what its hands do not allow: spells without a free hand, an untrained shield, an off-hand attack without a light weapon',
+    does: 'draws the header of a character — hit dice from its classes, gold from its inventory and its party’s, spellcasting from its classes and every source that casts (T-309), handouts it knows, and in its Campaign tab only what came to the table — and blocks what its hands do not allow: spells without a free hand, an untrained shield, an off-hand attack without a light weapon',
     uses: {
       /* T-247: die Trefferwürfel je Klassenstufe. */
       [M + 'sheet.ts']: ['hasClass'],
@@ -699,6 +770,8 @@ export const EDGE_READERS: readonly EdgeReader[] = [
       [W + 'bogen/zauberliste.ts']: ['hasClass'],
       /* Handouts: Wissen, das an der Figur oder ihrer Gruppe hängt (T-247). */
       [W + 'bogen/kampagne.ts']: ['knownBy', 'memberOfParty'],
+      /* REQ-346: „an den Tisch gebracht" (`shared=`) — gewusst über `knownBy`; was eine Sitzung nur als Teil führt (`partOf`), zählt nicht. */
+      [S + 'liste.ts']: ['knownBy', 'partOf'],
     },
   },
 ];
@@ -723,7 +796,11 @@ export const NOT_EDGE_WORDS: Readonly<Record<string, readonly string[]>> = {
   /* Die Sorte „crafting" der Regeloptionen (T-190), wie das Modul in T-132 heissen wird. */
   [M + 'ruleOptions.ts']: ['crafting'],
   /* Die Herkunft eines Preisschritts heisst wie die Kante, aus der er kommt (T-129). */
-  [W + 'kern/api.ts']: ['discount'],
+  /* Das Dashboard „crafting" (D106) ist ein Wort in Play, keine Kante. */
+  [W + 'kern/api.ts']: ['crafting', 'discount'],
+  [M + 'playdeck.ts']: ['crafting'],
+  /* Die Route `/crafting` (REQ-401) heisst wie die Kante `crafting`. */
+  [W + 'app.routes.ts']: ['crafting'],
 };
 
 /** Die Auswerter, die diese Kantenart lesen. */

@@ -189,6 +189,45 @@ describe('uploading an image creates an Asset article and a file', () => {
   });
 });
 
+describe('the layer for new images (Basil, 01.12.)', () => {
+  const ebeneVon = (e: Entity) => (e.relations ?? []).filter((r) => r.type === 'inLayer').map((r) => r.to);
+
+  it('puts the image into a layer the uploader writes', async () => {
+    const { hoch } = await aufbau();
+    const res = await hoch('Mira', { layer: 'ly_nebel' }, { name: 'Bastardschwert-Base.png', type: 'image/png', data: await png(40, 40) });
+    expect(res.statusCode).toBe(201);
+    expect(ebeneVon(res.json() as Entity)).toEqual(['ly_nebel']);
+  });
+
+  it('refuses a layer the uploader does not write, and leaves no file behind', async () => {
+    const { hoch, store } = await aufbau();
+    /* Die Ebene der Kampagne schreibt die Leitung, nicht die Spielerin. */
+    const sela = await hoch('Sela', { layer: 'ly_nebel' }, { name: 'a.png', type: 'image/png', data: await png(20, 20) });
+    expect(sela.statusCode).toBe(403);
+    expect((sela.json() as { code: string }).code).toBe('layer_not_writable');
+    expect((sela.json() as { error: string }).error).toMatch(/Pick one of your write layers/);
+    const fremd = await hoch('Mira', { layer: 'ly_gibtsnicht' }, { name: 'a.png', type: 'image/png', data: await png(20, 20) });
+    expect(fremd.statusCode).toBe(403);
+    expect(await store.keys()).toEqual([]);
+  });
+
+  it('takes many files one after another, each its own asset with its own number', async () => {
+    const { hoch } = await aufbau();
+    const namen = ['Bastardschwert-Base.png', 'Beschlagsset-Base.png', 'Bodkinpfeil-Basis.jpg'];
+    const ids: string[] = [];
+    const nummern: string[] = [];
+    for (const [i, n] of namen.entries()) {
+      const res = await hoch('Mira', { layer: 'ly_nebel' }, { name: n, type: 'image/png', data: await png(30 + i, 30) });
+      expect(res.statusCode).toBe(201);
+      const a = res.json() as Entity;
+      ids.push(a.id);
+      nummern.push(String((a.components['Identity'] as { id: string }).id));
+    }
+    expect(new Set(ids).size).toBe(3);
+    expect(new Set(nummern).size).toBe(3);
+  });
+});
+
 describe('an image is only served to whom its article is visible', () => {
   it('takes over the visibility of the article it was uploaded from', async () => {
     const { hoch, hole } = await aufbau();
@@ -353,8 +392,10 @@ describe('a creature without an image shows the image of its statblock (T-211)',
     expect(artikel.refs.image).toEqual({ id: a.id, version: v, from: 'sb_volo' });
     const liste = (await hole('Sela', '/api/list?type=Creature')).json() as { rows: { id: string; image?: string; imageVersion?: string }[] };
     expect(liste.rows.find((z) => z.id === 'c_offen')).toMatchObject({ image: a.id, imageVersion: v });
-    /* Am Statblock selbst nennt `assets` die Version des Feldes. */
-    const sb = (await hole('Sela', '/api/entities/sb_volo')).json() as { refs: { assets?: Record<string, string> } };
+    /* Am Statblock selbst nennt `assets` die Version des Feldes — gelesen
+       von der Leitung: Spielenden ist er verborgen (REQ-405, SV-1 b). */
+    expect((await hole('Sela', '/api/entities/sb_volo')).statusCode).toBe(404);
+    const sb = (await hole('Mira', '/api/entities/sb_volo')).json() as { refs: { assets?: Record<string, string> } };
     expect(sb.refs.assets).toEqual({ [a.id]: v });
   });
 

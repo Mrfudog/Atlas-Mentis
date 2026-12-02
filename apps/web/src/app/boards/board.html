@@ -1,5 +1,26 @@
 @if (board(); as b) {
   <div class="seite">
+    @if (eingebettet()) {
+      <!-- Eingebettet (REQ-401): lesen mit der Hand; „Edit" schaltet die Werkzeuge an Ort und Stelle frei. -->
+      <header class="kopf eingebettet-kopf">
+        <span class="modus" role="status">{{ bearbeiten() ? 'Editing' : 'Reading — drag to look around' }}</span>
+        <div class="werkzeuge">
+          <span class="zoom" role="group" aria-label="Zoom">
+            <button type="button" (click)="zoomen(-0.1)" aria-label="Zoom out">−</button>
+            <span>{{ (zoom() * 100).toFixed(0) }}%</span>
+            <button type="button" (click)="zoomen(0.1)" aria-label="Zoom in">+</button>
+            <button type="button" (click)="allesZeigen()" title="Fit everything on the board into view">Fit all</button>
+          </span>
+          @if (schreibRecht()) {
+            <button type="button" class="knopf bearbeiten-knopf" [class.an]="bearbeiten()" [attr.aria-pressed]="bearbeiten()" (click)="bearbeitenUmschalten()"
+                    [title]="bearbeiten() ? 'Back to reading' : 'Edit the board here, with every tool'">
+              {{ bearbeiten() ? 'Done' : 'Edit' }}
+            </button>
+          }
+          <a class="knopf" [routerLink]="['/boards', b.id]" title="Open the board on its own page">Open board</a>
+        </div>
+      </header>
+    } @else {
     <header class="kopf">
       <div class="titel">
         <nav aria-label="Breadcrumb" class="brot">
@@ -21,6 +42,8 @@
         <a class="knopf" [routerLink]="['/artikel', b.id]">Article</a>
       </div>
     </header>
+
+    }
 
     <p class="stand" role="status">
       @if (speichert()) {
@@ -72,6 +95,7 @@
       }
       <div class="arbeit" [class.zu]="leisteZu()">
       <!-- **Die Werkzeugleiste** (T-339, Muster der Karte T-325): links am Desktop, unten fest am Telefon. -->
+      @if (!eingebettet() || bearbeiten()) {
       <div class="werkzeugleiste" role="toolbar" aria-label="Board tools" aria-orientation="vertical">
         @for (w of werkzeuge(); track w.key) {
           <button type="button" [class.an]="werkzeug() === w.key" [attr.aria-pressed]="werkzeug() === w.key" [attr.aria-label]="w.label" [title]="w.title" (click)="werkzeugWaehlen(w.key)">
@@ -88,6 +112,8 @@
           <span aria-hidden="true">{{ leisteZu() ? '»' : '«' }}</span>
         </button>
       </div>
+
+      }
 
       <div class="spalte">
       @if (darfSchreiben()) {
@@ -180,7 +206,16 @@
           <button type="button" class="weg-knopf" (click)="formLoeschen(f.id)">Delete</button>
         </div>
       }
-      <div #buehne class="buehne" tabindex="0" aria-label="Board canvas" (wheel)="rad($event)">
+      <div
+        #buehne
+        class="buehne"
+        tabindex="0"
+        [attr.aria-label]="hand() ? 'Board canvas — hand: drag to look around, wheel or two fingers to zoom' : 'Board canvas'"
+        [class.hand]="hand()"
+        [class.greift]="hand() && !!schwenk()"
+        (wheel)="rad($event)"
+        (pointerdown)="buehneGreifen($event)"
+      >
         @if (karte(); as c) {
           @let gross = ausdehnung();
           <div class="flaeche" [style.width.px]="gross.width * zoom()" [style.height.px]="gross.height * zoom()">
@@ -382,7 +417,15 @@
                     [class.ziehbar]="darfSchreiben() && !k.platz.locked"
                     (pointerdown)="greifen($event, k, 'schieben')"
                   >
-                    @if (k.abfrage || k.struktur) {
+                    @if (k.widget) {
+                      <!-- Ein Widget (REQ-410): Titel, GM und × — es hat keine Einstellungen. -->
+                      <span class="kart">Widget</span>
+                      <span class="kname abfrage-titel">{{ k.rel.props?.['title'] || 'Inspiration' }}</span>
+                      @if (darfSchreiben()) {
+                        <button type="button" class="weg gm" [class.an]="!!k.platz.hidden" (click)="verbergen(k.rel)" [attr.aria-pressed]="!!k.platz.hidden" aria-label="GM only: inspiration card" title="GM only — not sent to players">GM</button>
+                        <button type="button" class="weg" (click)="wegnehmen(k.rel)" aria-label="Take the inspiration card off the board" title="Take off the board">×</button>
+                      }
+                    } @else if (k.abfrage || k.struktur) {
                       <!-- Abfrage- und Struktur-Kachel (T-340, T-341): Titel und Einstellungen statt Art und Ansicht. -->
                       <span class="kart">{{ k.struktur ? 'Structure' : 'Query' }}</span>
                       <span class="kname abfrage-titel">{{ k.rel.props?.['title'] || (k.struktur ? 'Structure' : 'Query') }}</span>
@@ -447,7 +490,16 @@
                     }
                     }
                   </header>
-                  @if (k.abfrage) {
+                  @if (k.widget) {
+                    <div class="kinhalt widget">
+                      <!-- Erst laden, wenn es zu sehen ist (T-348: Startpaket). -->
+                      @defer (on viewport) {
+                        <nw-inspiration [kompakt]="true" />
+                      } @placeholder {
+                        <p class="laedt">Inspiration…</p>
+                      }
+                    </div>
+                  } @else if (k.abfrage) {
                     <div class="kinhalt">
                       <nw-abfrage
                         [board]="b.id"
@@ -479,6 +531,9 @@
                       (pointerdown)="greifen($event, k, 'schieben', true)"
                       ><nw-icon [name]="iconVon(k.ziel ?? k.kurz)" /> {{ name(k.kurz) }}</a
                     >
+                  } @else if (k.laedt) {
+                    <!-- Lädt noch (REQ-399): der Name aus dem Board, nicht „Not here". -->
+                    <p class="kname kommt" [attr.data-laedt]="k.rel.to">{{ k.titel ?? 'Loading…' }}</p>
                   } @else {
                     <p class="kname weg-da">Not here — gone, or not yours to see.</p>
                   }
@@ -487,7 +542,7 @@
                   }
                   <!-- Das Fach des Artikels nur an einer Artikelkachel (T-368): an Abfrage und
                        Struktur stand es leer daneben und nahm ihnen die halbe Höhe. -->
-                  @if (!k.abfrage && !k.struktur) {
+                  @if (!k.abfrage && !k.struktur && !k.widget) {
                     <div class="kinhalt" [class.mit-karte]="istKarte(k)">
                       @if (k.ziel && istKarte(k)) {
                         <!-- Die Karte selbst (T-339): dieselbe Komponente wie auf der Artikelseite, gesiebt am Server. -->
@@ -500,8 +555,10 @@
                         } @else {
                           <nw-kachel [artikel]="k.ziel" [ansicht]="k.ansicht" [rueck]="rueckVon(k.ziel)" />
                         }
-                      } @else if (k.kurz) {
-                        <p class="laedt">Loading…</p>
+                      } @else if (k.laedt) {
+                        <div class="laedt kachel-laedt">
+                          <nw-ladeanzeige [label]="'Loading ' + (k.titel ?? k.kurz?.name ?? 'card') + ' …'" />
+                        </div>
                       }
                     </div>
                   }
@@ -532,6 +589,7 @@
       </div>
       </div>
 
+      @if (!eingebettet()) {
       <aside class="rand" aria-label="Around the board">
         <section class="kasten">
           <h2>Linked, not on the board</h2>
@@ -562,6 +620,7 @@
           </section>
         }
       </aside>
+      }
     </div>
   </div>
 } @else if (keinBoard()) {

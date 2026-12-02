@@ -3,7 +3,8 @@
  * (der Drache aus dem Demo-Video), steht auf der Karte nach seiner Grösse —
  * Huge 3 × 3, nicht ein Feld; ein Zustand mit Wirkung `size +1` (Enlarge)
  * macht eine mittelgrosse Figur Large. Leitung und Spielerin sehen dieselbe
- * Grösse; woher sie kommt, sagt der Tooltip. Erfundene Artikel.
+ * Grösse; woher sie kommt, sagt der Tooltip. Die Statblocks selbst bleiben
+ * bei der Leitung, ihre Tokens stehen trotzdem (SV-1 b). Erfundene Artikel.
  */
 import { test, expect } from './hilfen';
 
@@ -59,4 +60,11 @@ test('a dragon statblock covers 3 × 3 squares, Enlarge makes a medium creature 
   await expect.poll(async () => (await ihreBreite(drache.name)) / (await ihreBreite(oger.name))).toBeCloseTo(1.5, 1);
   /* Die Quelle der Wirkung nennt der Server nur der Leitung. */
   await expect(ihre(zwergin.name)).toHaveAttribute('title', /Large 2 × 2 · an effect/);
+
+  /* **Das Token steht, der Statblock nicht** (SV-1 b, REQ-405): die Werte
+     des Drachen bleiben bei der Leitung — weder Artikel noch Liste. */
+  const sie = await api.als('spielerin');
+  expect((await sie.get(`/api/entities/${drache.id}`)).status()).toBe(404);
+  expect((await sie.get(`/api/entities/${oger.id}`)).status()).toBe(404);
+  expect((await (await api.als('leitung')).get(`/api/entities/${drache.id}`)).status()).toBe(200);
 });

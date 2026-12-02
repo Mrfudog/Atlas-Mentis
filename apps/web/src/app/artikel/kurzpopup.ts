@@ -79,6 +79,14 @@ const SCHMAL = '(max-width: 640px)';
       display: flex;
       flex-direction: column;
       overflow-y: auto;
+      /* **Der Grund deckt alles** (REQ-403): die Karte darin gibt in der
+         Spalte nach, ihr Text läuft aber über ihren eigenen Grund hinaus,
+         sobald er länger ist — dann schien die Seite dahinter durch. Der
+         Kasten selbst trägt das Papier, also ist jede Stelle bedeckt, die
+         man sieht, auch beim Scrollen und am Telefon. */
+      background: var(--paper);
+      color: var(--ink);
+      overscroll-behavior: contain;
       border-radius: 8px;
       box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
       outline: none;

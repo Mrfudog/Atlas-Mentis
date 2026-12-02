@@ -827,7 +827,7 @@ export class Ansichtsdesigner {
     return [...new Set<string>([...GRUPPEN, ...eigene])];
   });
   /** Die Ordnungen, die man wählt; ein Feld `Typ.feld` tippt man. */
-  protected readonly SORTIERUNGEN = ['Time.sort', 'name', 'id'] as const;
+  protected readonly SORTIERUNGEN = ['Time.sort', 'name', 'id', 'rank'] as const;
   protected sammlungArten(el: LayoutElement): string {
     return (el.types ?? []).join(', ');
   }

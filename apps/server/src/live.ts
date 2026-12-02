@@ -44,6 +44,9 @@ export type LiveEintrag =
   /** Ein Zugplan auf der Karte `id` (T-198): nur die Marke, den Plan holt
    *  das Gerät über `GET /api/maps/:id/turn-plan`, gesiebt wie immer. */
   | { seq: number; kind: 'plan'; id: string }
+  /** Eine Aufnahme der Sitzung (REQ-196): `id` die Kampagne. Jede Rolle an
+   *  diesem Tisch erfährt, dass aufgenommen wird — sonst niemand. */
+  | { seq: number; kind: 'recording'; id: string; state: string; recording: string }
   /** Zu viel auf einmal (eine Einfuhr, eine Massenänderung): alles neu. */
   | { seq: number; kind: 'reset'; id: '' };
 
@@ -240,6 +243,8 @@ export interface LiveDeps {
   viewerOf: (request: FastifyRequest) => Promise<User | null>;
   sieveFuer: (user: User | null, entities: Entity[], bestand: Map<string, Entity>) => Promise<Entity[]>;
   roh: () => Promise<{ map: Map<string, Entity> }>;
+  /** Das Konto, wie es in seiner Kampagne fragt (T-496): Kampagne, Sicht, Figuren dort. */
+  alsKonto?: (user: User) => Promise<User>;
   /** Wie oft ein Lebenszeichen geht (ms). */
   heartbeatMs?: number;
   /** Wie lange eine Verbindung höchstens offen bleibt (ms). */
@@ -289,12 +294,13 @@ export function registerLive(
   const stroeme = new Set<Strom>();
 
   /** Das Konto frisch gelesen: Rollen, Figuren und Sperre gelten ab jetzt,
-   *  nicht ab dem Verbinden. */
+   *  nicht ab dem Verbinden — und seine Kampagne und Sicht (T-496): wer
+   *  im Popup wechselt, bekommt ab dem nächsten Ereignis die neue. */
   async function frisch(userId: string): Promise<User | null> {
     const u = await repo.getUser(userId);
     if (!u || u.disabledAt) return null;
     const { passwordHash: _hash, ...rest } = u;
-    return rest;
+    return deps.alsKonto ? deps.alsKonto(rest) : rest;
   }
 
   app.get('/api/live', async (request, reply) => {
@@ -363,6 +369,8 @@ export function registerLive(
           if (rollVisible(e.entry, user, s && map.has(s) ? wurfSicht.has(s) : null)) schreib(sseNachricht('roll', e.entry, id));
         } else if (e.kind === 'plan') {
           if (planSicht.has(e.id)) schreib(sseNachricht('plan', { id: e.id }, id));
+        } else if (e.kind === 'recording') {
+          if (user?.isAdmin || (e.id && user?.roles?.[e.id])) schreib(sseNachricht('recording', { id: e.id, state: e.state, recording: e.recording }, id));
         } else if (e.kind === 'reset') schreib(sseNachricht('reset', {}, id));
         else if (e.kind === 'registry') schreib(sseNachricht('registry', { part: e.id }, id));
         else if (sichtbar.has(e.id)) {

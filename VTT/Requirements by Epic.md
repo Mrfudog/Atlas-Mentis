@@ -1,7 +1,7 @@
 ---
 tags: [vtt, requirements, view]
 status: derived
-updated: 2026-11-04
+updated: 2026-12-02
 ---
 
 # Requirements by Epic
@@ -14,7 +14,7 @@ Sprung: [[#EP-01 Inhaltsgerüst]] · [[#EP-02 Zugang & Betrieb]] · [[#EP-03 Kre
 
 ## EP-01 Inhaltsgerüst
 
-56 Stories · 190 Punkte · 33 steht · 10 teils · 7 offen · 4 ersetzt · 2 verworfen — [[EP-01 Inhaltsgerüst]]
+57 Stories · 195 Punkte · 33 steht · 10 teils · 8 offen · 4 ersetzt · 2 verworfen — [[EP-01 Inhaltsgerüst]]
 
 ### F-001 Artikelmodell
 
@@ -102,6 +102,7 @@ Overview, Quick, Full, Print, Search und eigene Ansichten; Anordnung am Typ, ohn
 | [[REQ-164]] | Darstellungsstufen als eigenes System | – | 2 | 3 | ersetzt |
 | [[REQ-376]] | Sammlungsansichten neben Artikelansichten | Spielleitung | 2 | 5 | offen |
 | [[REQ-383]] | Ansicht je Artikeltyp teilen, mit Vorschau als Spieler | Spielleitung | 2 | 5 | offen |
+| [[REQ-413]] | Play als Ansicht: Werkzeuge je Play und Edit, Karte direkt in Play öffnen | Spielleitung | 2 | 5 | offen |
 
 ### F-007 Verweise & Platzhalter
 
@@ -137,7 +138,7 @@ Was eine Kante bedeutet und bewirkt; Typdiagramm und Graph. — [[F-008 Kanten v
 
 ## EP-02 Zugang & Betrieb
 
-51 Stories · 165 Punkte · 28 steht · 8 teils · 12 offen · 1 ersetzt · 2 verworfen — [[EP-02 Zugang & Betrieb]]
+52 Stories · 170 Punkte · 29 steht · 9 teils · 11 offen · 1 ersetzt · 2 verworfen — [[EP-02 Zugang & Betrieb]]
 
 ### F-010 Anmeldung & Konten
 
@@ -148,7 +149,7 @@ Passwort je Konto, Einladungen, Kontoverwaltung in der Seite, Demo. — [[F-010 
 | [[REQ-031]] | Anmelden mit Passwort | Spieler | 1 | 2 | steht |
 | [[REQ-033]] | Konten | Verwaltung | 1 | 2 | steht |
 | [[REQ-034]] | Einladen per Link | Spielleitung | 2 | 2 | steht |
-| [[REQ-229]] | Konten in der Seite verwalten | Verwaltung | 3 | 2 | offen |
+| [[REQ-229]] | Konten in der Seite verwalten | Verwaltung | 3 | 2 | steht |
 | [[REQ-032]] | Anmeldung über Nextcloud/OIDC | – | 4 | 5 | verworfen |
 | [[REQ-228]] | Verlorene Einladung neu ausgeben | Spielleitung | 4 | 1 | offen |
 | [[REQ-266]] | Demo-Zugang | Verwaltung | 5 | 3 | offen |
@@ -174,6 +175,7 @@ Wer einen Artikel sieht (audience, revealedTo, hiddenFrom) und welche Felder dar
 | [[REQ-351]] | Wissen über Herkunft, Hintergrund, Klasse und Talent | Spielleitung | 1 | 3 | steht |
 | [[REQ-352]] | Reiter Knowledge am Artikel | Spielleitung | 1 | 3 | steht |
 | [[REQ-353]] | Die Seite eines Wissens zeigt alles, was es vereint | Spieler | 1 | 3 | steht |
+| [[REQ-405]] | Sichtbarkeit je Art, Freigabe je Ebene und über Collections | Spielleitung | 1 | 5 | teils |
 | [[REQ-040]] | Wissen zuteilen | Spielleitung | 2 | 3 | steht |
 | [[REQ-156]] | Sichtbarkeit vererben | – | 2 | 2 | verworfen |
 | [[REQ-177]] | Einzelne Felder freigeben | Spielleitung | 2 | 3 | steht |
@@ -345,7 +347,7 @@ Figur geführt erstellen und steigern: Klasse, Herkunft, Hintergrund, Wahlen, At
 
 ## EP-04 Spielererlebnis
 
-44 Stories · 120 Punkte · 7 steht · 14 teils · 23 offen — [[EP-04 Spielererlebnis]]
+45 Stories · 123 Punkte · 8 steht · 14 teils · 23 offen — [[EP-04 Spielererlebnis]]
 
 ### F-025 Spieleransicht & Telefon
 
@@ -365,6 +367,7 @@ Liste und Raster, Behälter und Zonen, Ausrüstungsfigur, Ziehen und Verstauen, 
 
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
+| [[REQ-408]] | Unverstautes wandert ins Gruppeninventar statt zu Boden, einstellbar an der Raster-Ebene | Spielleitung | 1 | 3 | steht |
 | [[REQ-064]] | Inventar als Liste | Spieler | 2 | 3 | steht |
 | [[REQ-275]] | Erhaltene Gegenstände als Instanz | Spieler | 2 | 3 | teils |
 | [[REQ-320]] | Formen frei malen, auch nicht rechteckig | Spielleitung | 2 | 2 | offen |
@@ -435,7 +438,7 @@ Körperplan des Inventarmoduls, tragende Ausrüstung als Behälter mit eigenem k
 
 ## EP-05 Kampagne & Sitzungen
 
-33 Stories · 119 Punkte · 17 steht · 4 teils · 12 offen — [[EP-05 Kampagne & Sitzungen]]
+36 Stories · 130 Punkte · 20 steht · 6 teils · 10 offen — [[EP-05 Kampagne & Sitzungen]]
 
 ### F-029 Kampagne
 
@@ -445,6 +448,7 @@ Die Kampagne als Wurzel: Einstellungen, Kampagnenwerte, Anlegen mit Dialog, Bere
 |---|---|---|---|---|---|
 | [[REQ-075]] | Die Kampagne als Wurzel | Spielleitung | 1 | 3 | steht |
 | [[REQ-278]] | Bereiche als eigene Seiten | Spielleitung | 1 | 2 | steht |
+| [[REQ-395]] | Kampagne je Konto wählen | Spieler | 1 | 3 | steht |
 | [[REQ-043]] | Einstellungen der Kampagne | Spielleitung | 2 | 2 | steht |
 | [[REQ-236]] | Kampagne mit Dialog anlegen | Spielleitung | 2 | 3 | offen |
 | [[REQ-279]] | Kampagnenwerte pflegen und in Texten nutzen | Spielleitung | 2 | 2 | teils |
@@ -469,7 +473,9 @@ Sitzungen, Vorbereitungsseite, Unfertiges und Todos, Schnellerfassung, Sitzungsa
 | [[REQ-077]] | Sitzungen mit Geplantem und Geschehenem | Spielleitung | 2 | 3 | steht |
 | [[REQ-078]] | Vorbereitungsseite | Spielleitung | 2 | 5 | steht |
 | [[REQ-079]] | Schnelle Aktionen in der Sitzung | Spielleitung | 2 | 3 | teils |
-| [[REQ-282]] | Sitzungsansicht für das Spiel | Spielleitung | 2 | 3 | offen |
+| [[REQ-282]] | Sitzungsansicht für das Spiel | Spielleitung | 2 | 3 | teils |
+| [[REQ-399]] | Sitzung zeigt Board und Kapitel, Board lädt sichtbar und schnell | Spielleitung | 2 | 3 | steht |
+| [[REQ-402]] | Ablauf einer Sitzung: Szenen ordnen und gruppieren, Notizen, einklappbare Bereiche | Spielleitung | 2 | 5 | steht |
 | [[REQ-084]] | Ideen und Unfertiges | Spielleitung | 3 | 3 | steht |
 | [[REQ-188]] | Übersicht über alles Unfertige | Spielleitung | 3 | 2 | steht |
 | [[REQ-189]] | Gesammelte Todos | Spielleitung | 3 | 2 | steht |
@@ -520,7 +526,7 @@ Audio aufnehmen, transkribieren, Recap-Entwurf. — [[F-036 Sitzungsmitschnitt]]
 
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
-| [[REQ-196]] | Sitzung aufnehmen | Spielleitung | 4 | 5 | offen |
+| [[REQ-196]] | Sitzung aufnehmen | Spielleitung | 4 | 5 | teils |
 | [[REQ-197]] | Transkript und Recap-Entwurf | Spielleitung | 4 | 8 | offen |
 | [[REQ-389]] | Aufnahme wird Chat-Text | Spielleitung | 4 | 8 | offen |
 | [[REQ-198]] | Sprecher im Transkript | Spielleitung | 5 | 5 | offen |
@@ -535,7 +541,7 @@ Ein Modul, das aus einem Wurf auf eine Quest- oder Encounter-Tabelle Quest, Ques
 
 ## EP-06 Welt & Lore
 
-17 Stories · 63 Punkte · 8 steht · 1 teils · 6 offen · 2 ersetzt — [[EP-06 Welt & Lore]]
+22 Stories · 84 Punkte · 9 steht · 4 teils · 7 offen · 2 ersetzt — [[EP-06 Welt & Lore]]
 
 ### F-037 Bereich World
 
@@ -577,7 +583,12 @@ Läden mit Waren und Preisen, Fraktionspreise, andere Währungen. — [[F-040 L�
 
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
+| [[REQ-397]] | Strassenkarte: Gebäude mit Stufe wählen und ausbauen | Spieler | 1 | 5 | teils |
+| [[REQ-400]] | Besitzübersicht: Strasse mit Karte, Gebäuden, Ausbaustufen und Besitzern | Spieler | 1 | 5 | teils |
+| [[REQ-406]] | Play › Alley: Taverne mit Werten, Angestellten und Wochenwurf, darunter der Ausbau | Spieler | 1 | 5 | teils |
+| [[REQ-410]] | Play › Alley: Werte der Taverne und Personal direkt im Spiel ändern | Spielleitung | 1 | 3 | steht |
 | [[REQ-284]] | Läden mit Waren und Preisen | Spielleitung | 2 | 3 | steht |
+| [[REQ-416]] | Assets für Plätze und weitere Erweiterungen der Allee | Spielleitung | 2 | 3 | offen |
 | [[REQ-285]] | Fraktionspreise | Spielleitung | 3 | 2 | teils |
 | [[REQ-185]] | Andere Währungen und Tausch | Spielleitung | 5 | 2 | offen |
 
@@ -591,7 +602,7 @@ Namen für Figuren und Orte erzeugen. — [[F-041 Namensgenerator]]
 
 ## EP-07 Regeln & Nachschlagen
 
-29 Stories · 144 Punkte · 13 steht · 3 teils · 13 offen — [[EP-07 Regeln & Nachschlagen]]
+30 Stories · 149 Punkte · 13 steht · 4 teils · 13 offen — [[EP-07 Regeln & Nachschlagen]]
 
 ### F-042 Bereich Rules & Kompendium
 
@@ -663,6 +674,7 @@ Regelsysteme und Module als Ebenen, je Sorte ein Modul, gewählt an der Kampagne
 
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
+| [[REQ-407]] | Inspiration nach Arcadia: Punkte und Potenz je Figur, Einsatz, Weitergabe und Sitzungsbeginn | Spielleitung | 1 | 5 | teils |
 | [[REQ-287]] | Regelsysteme und Module als Ebenen | Spielleitung | 2 | 8 | teils |
 | [[REQ-319]] | Inventarregeln als wählbares Modul | Spielleitung | 2 | 5 | offen |
 | [[REQ-369]] | Module als Baum mit selbst gesetzten Transformationen | Spielleitung | 2 | 5 | offen |
@@ -680,7 +692,7 @@ Masse beim Lesen umrechnen, auch im Fliesstext. — [[F-049 Masse & Einheiten]]
 
 ## EP-08 Live-Spiel
 
-33 Stories · 119 Punkte · 14 steht · 6 teils · 12 offen · 1 ersetzt — [[EP-08 Live-Spiel]]
+36 Stories · 132 Punkte · 17 steht · 6 teils · 12 offen · 1 ersetzt — [[EP-08 Live-Spiel]]
 
 ### F-050 Spielleiter-Schirm
 
@@ -688,6 +700,9 @@ Bereich Play: der Schirm mit seinen Boards über mehrere Fenster, Tischanzeige. 
 
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
+| [[REQ-409]] | Play als Spieltisch und Sammlung der Dashboards, die die Ebenen bringen | Spielleitung | 1 | 8 | steht |
+| [[REQ-411]] | Stand der Kampagne in Play setzen: aktuelle Sitzung, Vorbereitung oder Spiel | Spielleitung | 1 | 3 | steht |
+| [[REQ-412]] | Leitungsansicht von Play: Kampagnenboard und weitere Boards umschaltbar | Spielleitung | 1 | 2 | steht |
 | [[REQ-187]] | Tischanzeige | Spielleitung | 3 | 2 | offen |
 | [[REQ-204]] | Spielleiter-Schirm | Spielleitung | 3 | 5 | offen |
 | [[REQ-205]] | Ein Board je Geschichtsartikel | Spielleitung | 3 | 3 | teils |
@@ -752,7 +767,7 @@ Widgets: Notizen, Schnellanlage, Begegnung, Timer, Tabellen, Musik, Fragen. — 
 
 ## EP-09 Karten
 
-29 Stories · 132 Punkte · 20 steht · 6 teils · 3 offen — [[EP-09 Karten]]
+31 Stories · 140 Punkte · 20 steht · 6 teils · 5 offen — [[EP-09 Karten]]
 
 ### F-055 Karte & Kartenebenen
 
@@ -761,6 +776,8 @@ Karte mit Bild, Gitter, Massstab; Unterkarten zum Hineinzoomen. — [[F-055 Kart
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
 | [[REQ-385]] | Karten-Widget mit Werkzeugen, Ebenen und Grössen | Spielleitung | 2 | 8 | offen |
+| [[REQ-414]] | Gitter je Stockwerk: Ursprung, Farbe, Ausrichtung gegenüber dem Grundstock | Spielleitung | 2 | 5 | offen |
+| [[REQ-415]] | Zwei Bilder für denselben Stock: Varianten wie sauber und verwahrlost | Spielleitung | 2 | 3 | offen |
 | [[REQ-130]] | Karte mit Gitter und Massstab | Spielleitung | 3 | 2 | steht |
 | [[REQ-131]] | Unterkarten zum Hineinzoomen | Spielleitung | 3 | 8 | steht |
 | [[REQ-132]] | Kartenebene festhalten | Spielleitung | 3 | 1 | steht |
@@ -896,7 +913,7 @@ PDF anzeigen, Seiten anspringen, Texte erkennen. — [[F-066 PDF & OCR]]
 
 ## EP-11 Oberfläche & Navigation
 
-38 Stories · 157 Punkte · 21 steht · 6 teils · 10 offen · 1 ersetzt — [[EP-11 Oberfläche & Navigation]]
+43 Stories · 176 Punkte · 25 steht · 7 teils · 10 offen · 1 ersetzt — [[EP-11 Oberfläche & Navigation]]
 
 ### F-067 Boards
 
@@ -912,6 +929,8 @@ Leinwände mit Platzierungen, Ankern und Bereichen; Anlegen auf dem Board. — [
 | [[REQ-166]] | Auf dem Board anlegen | Spielleitung | 2 | 2 | teils |
 | [[REQ-358]] | Kampagnenboard als Startpunkt für Spielende | Spieler | 2 | 8 | steht |
 | [[REQ-360]] | Struktur einer Fraktion als Organigramm oder Netz | Spielleitung | 2 | 8 | steht |
+| [[REQ-398]] | Hand: Board und Karte ansehen, ohne etwas zu ändern | Spieler | 2 | 2 | steht |
+| [[REQ-401]] | Das Board selbst in Sitzung und Artikelseite, lesen und bearbeiten an Ort und Stelle | Spielleitung | 2 | 3 | steht |
 | [[REQ-119]] | Boards der Spielenden | Spieler | 3 | 3 | offen |
 | [[REQ-159]] | Anker und Bereiche auf dem Board | Spielleitung | 3 | 3 | steht |
 | [[REQ-160]] | Zwischen Ankern springen | Spielleitung | 3 | 2 | teils |
@@ -933,9 +952,11 @@ Filter einer Seite, gespeicherte Filtergruppen. — [[F-069 Filter & Filtergrupp
 
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
+| [[REQ-396]] | Globalfilter mit Campaign view und My view | Spieler | 1 | 5 | steht |
 | [[REQ-303]] | Filtergruppen je Seite | Spielleitung | 2 | 3 | steht |
 | [[REQ-318]] | Ein Ebenenfilter, global und speicherbar | Spielleitung | 2 | 3 | steht |
 | [[REQ-386]] | Suche und Filter in den Modulen | Spielleitung | 2 | 3 | offen |
+| [[REQ-404]] | Ein Filter-Baukasten für alle Listen, mit Absprung aus jeder Zählung | Spielleitung | 2 | 8 | teils |
 | [[REQ-302]] | Der Filter gehört der Seite | Spielleitung | 3 | 1 | steht |
 
 ### F-070 Navigation & Kurzansicht
@@ -951,6 +972,7 @@ Kopfleiste, Brotkrumen, Kurzansicht als Popup, Kampagne und Ebene sichtbar. — 
 | [[REQ-248]] | Kurzansicht überall | Spieler | 2 | 5 | steht |
 | [[REQ-305]] | Kampagne und Ebene immer sichtbar | Spielleitung | 2 | 2 | steht |
 | [[REQ-345]] | Schwebende Werkzeugleiste für eine Auswahl | Spieler | 2 | 3 | teils |
+| [[REQ-403]] | Kurzansicht deckt den Inhalt dahinter ganz | Spielleitung | 2 | 1 | steht |
 
 ### F-071 Bearbeiten in der Ansicht
 
