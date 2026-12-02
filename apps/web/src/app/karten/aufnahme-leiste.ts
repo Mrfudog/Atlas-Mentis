@@ -228,6 +228,11 @@ import { Aufnahme } from '../kern/aufnahme';
       border-radius: 3px;
       overflow: hidden;
     }
+    @media (max-width: 700px) {
+      .pegel {
+        width: 2.5rem;
+      }
+    }
     .pegel span {
       display: block;
       height: 100%;
