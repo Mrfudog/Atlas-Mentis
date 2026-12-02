@@ -111,6 +111,7 @@ export * from './relationfilter.js';
 export * from './layermove.js';
 export * from './kopie.js';
 export * from './icons.js';
+export * from './economy.js';
 export * from './development.js';
 export * from './holdings.js';
 export * from './playdeck.js';

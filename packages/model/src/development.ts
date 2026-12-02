@@ -16,6 +16,7 @@
  */
 
 import type { Entity } from './types.js';
+import { hasStageBase, stageBaseOf, type StageBase, type StageEconomy } from './economy.js';
 
 export const PLACE_CARD = 'Place';
 export const STAGE_RELATION = 'hasStage';
@@ -40,8 +41,12 @@ export interface BuildingStage {
   cost?: string;
   /** Was das Gebäude auf dieser Stufe einbringt (das Gasthaus), als Text. */
   yield?: string;
-  /** Der Goldpreis der Stufe (`BuildingStage.gold`, REQ-400). */
+  /** Der Grundpreis der Stufe (`BuildingStage.gold`, REQ-400) — am Bezugsniveau (REQ-413). */
   gold?: number;
+  /** Die Grundwerte der Stufe: Preis, Bau, Siedlungswerte (REQ-413). */
+  base?: StageBase;
+  /** Was daraus mit dem Geldniveau der Kampagne wird — gesetzt von `buildingRows`, nie gespeichert. */
+  economy?: StageEconomy;
   /** Was vorher gelten muss, als Satz (`BuildingStage.requirements`). */
   requirements?: string;
   /** Die Materialien (`needs` an der Stufe, Menge an der Kante). */
@@ -171,6 +176,7 @@ function stagesAt(e: Entity | undefined, get: (id: string) => Entity | undefined
     if (!ziel) continue;
     const p = (r.props ?? {}) as { cost?: unknown; yield?: unknown };
     const karte = (ziel.components?.[BUILDING_STAGE_CARD] ?? {}) as { bonus?: unknown; gold?: unknown; requirements?: unknown };
+    const base = stageBaseOf(karte);
     /* Der Bonus: das Feld der Ausbaustufe, sonst ihr Text (T-479). */
     const bonus = textOf(karte.bonus) ?? descriptionOf(ziel);
     const cost = textOf(p.cost);
@@ -185,6 +191,7 @@ function stagesAt(e: Entity | undefined, get: (id: string) => Entity | undefined
       ...(cost ? { cost } : {}),
       ...(ertrag ? { yield: ertrag } : {}),
       ...(gold !== undefined ? { gold } : {}),
+      ...(hasStageBase(base) ? { base } : {}),
       ...(requirements ? { requirements } : {}),
       resources: resourcesOf(ziel, get, name),
       requires: requiresOf(ziel, get, name),
