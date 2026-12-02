@@ -3,7 +3,7 @@ import { Api, type PlayDashboards } from './api';
 import { Stapel } from './stapel';
 
 /**
- * **Was Play zeigt** (D106, REQ-409 vorgeschlagen): die Dashboards, die
+ * **Was Play zeigt** (D106, REQ-409): die Dashboards, die
  * die aufgeschalteten Ebenen der laufenden Kampagne bringen. Einmal je
  * Kampagne und Stapelstand geholt (P2) — die Leiste steht auf mehreren
  * Seiten (Play, Crafting, Boards, Maps, Holdings), und ein Wechsel

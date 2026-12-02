@@ -15,7 +15,7 @@ Epic: [[EP-04 Spielererlebnis]]
 ## Stories
 
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
-24 Stories · 62 Punkte · 7 steht · 8 teils · 9 offen
+25 Stories · 65 Punkte · 8 steht · 8 teils · 9 offen
 
 | Story | Rolle | Prio | Stand |
 |---|---|---|---|
@@ -43,6 +43,7 @@ Epic: [[EP-04 Spielererlebnis]]
 | [[REQ-355]] Tragraster, Zonen und Behälter einstellen | Spielleitung | 2 | steht |
 | [[REQ-356]] Tragblatt aus Bausteinen mit Zonen und Bedingungen | Spielleitung | 2 | steht |
 | [[REQ-391]] Tragestufen mit Folgen | Spieler | 3 | offen |
+| [[REQ-408]] Unverstautes wandert ins Gruppeninventar statt zu Boden, einstellbar an der Raster-Ebene | Spielleitung | 1 | steht |
 <!-- stories:ende -->
 
 ## Ausrüsten in die Hände (T-244, Demo-Etappe)
@@ -289,3 +290,11 @@ flowchart LR
   R --> G[Bild im Raster]
 ```
 
+
+## Stand: Unverstautes in die Gruppe (REQ-408, D115)
+
+Seit 2.12.2026: was nach `Campaign.stowing` noch unverstaut ist, wandert
+ins Gruppeninventar, weiter nicht verstaut; die Raster-Mechanik kann mit
+`leftOver: floor` das Liegenlassen an der Sitzung zurückholen. Geld kommt
+als `Inventory.unstowedCopper` an (Tavernenbilanz), „Stow“ legt es in den
+Beutel. Migration 186.

@@ -15,6 +15,8 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
   leaveBehind,
+  leftOverOf,
+  moveUnstowedToParty,
   partiesOf,
   pickUp,
   primaryInterface,
@@ -78,6 +80,9 @@ export async function liegenlassen(
   const stand = await roh();
   const sitzung = await repo.getEntity(sitzungId);
   if (!sitzung) return [];
+  /* REQ-408, D115: ohne „floor" an der Raster-Mechanik wandert Unverstautes
+     ins Inventar der Gruppe, weiter unverstaut — nichts fällt zu Boden. */
+  if (leftOverOf(stand.map, kampagne) === 'party') return inDieGruppe(deps, stand, kampagne, grund);
   const inventare = (await Promise.all(inventareDerKampagne(stand.map, kampagne.id).map((id) => repo.getEntity(id)))).filter(
     (e): e is Entity => !!e,
   );
@@ -115,6 +120,60 @@ export async function liegenlassen(
   return left;
 }
 
+/**
+ * **In die Gruppe** (REQ-408): je Gruppe der Kampagne mit Inventar wandert,
+ * was ihre Mitglieder unverstaut haben, in ihr erstes Inventar. Erst die
+ * Gruppe, dann die Figuren — scheitert danach eine, liegt ihr Stapel kurz
+ * doppelt da und wird an der Gruppe wieder abgezogen; andersherum wäre er
+ * verloren. Eine Figur ohne Gruppe mit Inventar behält, was sie hat.
+ */
+async function inDieGruppe(
+  deps: Pick<LiegenDeps, 'repo' | 'roh' | 'schreibeGeprueft'>,
+  stand: Stand,
+  kampagne: Entity,
+  grund: 'end' | 'movedOn',
+): Promise<LeftPiece[]> {
+  const { repo, schreibeGeprueft } = deps;
+  const alle: LeftPiece[] = [];
+  for (const gruppe of partiesOf(stand.map, kampagne.id)) {
+    const truheId = inventareDerFigur(gruppe, stand.map)[0];
+    const truhe = truheId ? await repo.getEntity(truheId) : null;
+    if (!truhe) continue;
+    const mitglieder = [...stand.map.values()].filter((e) => (e.relations ?? []).some((r) => r.type === 'memberOfParty' && r.to === gruppe.id));
+    const ids = [...new Set(mitglieder.flatMap((m) => inventareDerFigur(m, stand.map)))].filter((i) => i !== truhe.id);
+    const inventare = (await Promise.all(ids.map((id) => repo.getEntity(id)))).filter((e): e is Entity => !!e);
+    const r = moveUnstowedToParty(inventare, truhe, () => neueKante(truhe.id, 'holds'));
+    if (!r.moved.length) continue;
+    const g = await schreibeGeprueft(r.party, truhe.revision ?? null);
+    if ('issues' in g) continue;
+    const blieb = new Set<string>();
+    for (const inv of r.inventories) {
+      try {
+        const w = await schreibeGeprueft(inv, inv.revision ?? null);
+        if ('issues' in w) blieb.add(inv.id);
+      } catch (fehler) {
+        if (!(fehler instanceof RevisionConflict)) throw fehler;
+        blieb.add(inv.id);
+      }
+    }
+    if (blieb.size) {
+      /* Was in der Figur blieb, an der Gruppe wieder abziehen. */
+      const zurueck = r.moved.filter((l) => blieb.has(l.inventory));
+      const jetzt = (await repo.getEntity(truhe.id)) ?? g.stored;
+      const relations = (jetzt.relations ?? []).map((k) => {
+        const minus = zurueck.filter((l) => k.type === 'holds' && k.to === l.item && k.props?.['unstowed'] === true).reduce((a, l) => a + l.qty, 0);
+        if (!minus) return k;
+        const qty = Math.max(0, (Number(k.props?.['qty']) || 1) - minus);
+        return { ...k, props: { ...(k.props ?? {}), qty } };
+      }).filter((k) => !(k.type === 'holds' && k.props?.['unstowed'] === true && Number(k.props?.['qty']) === 0));
+      await schreibeGeprueft({ ...jetzt, relations }, jetzt.revision ?? null);
+    }
+    alle.push(...r.moved.filter((l) => !blieb.has(l.inventory)));
+  }
+  if (alle.length) await repo.appendEvent('inventory.toParty', kampagne.id, { reason: grund, pieces: alle });
+  return alle;
+}
+
 export function registerLiegen(app: FastifyInstance, deps: LiegenDeps): void {
   const { repo, viewerOf, roh, sieve, schreibeGeprueft, darfSchreiben } = deps;
 
@@ -150,7 +209,8 @@ export function registerLiegen(app: FastifyInstance, deps: LiegenDeps): void {
     if (!v.kampagne || rule === 'anytime') return { rule, left: [] };
     try {
       const left = await liegenlassen({ repo, roh, schreibeGeprueft }, v.sitzung.id, v.kampagne, 'end');
-      return { rule, left };
+      /* REQ-408: wohin es ging — ins Gruppeninventar oder zu Boden. */
+      return { rule, leftOver: leftOverOf((await roh()).map, v.kampagne), left };
     } catch (fehler) {
       if (fehler instanceof RevisionConflict) return reply.code(409).send({ error: 'Inzwischen hat sich etwas geändert — noch einmal versuchen.' });
       throw fehler;

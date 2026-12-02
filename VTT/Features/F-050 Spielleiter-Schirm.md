@@ -15,11 +15,12 @@ Epic: [[EP-08 Live-Spiel]]
 ## Stories
 
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
-3 Stories · 10 Punkte · 1 teils · 2 offen
+4 Stories · 18 Punkte · 1 steht · 1 teils · 2 offen
 
 | Story | Rolle | Prio | Stand |
 |---|---|---|---|
 | [[REQ-187]] Tischanzeige | Spielleitung | 3 | offen |
 | [[REQ-204]] Spielleiter-Schirm | Spielleitung | 3 | offen |
 | [[REQ-205]] Ein Board je Geschichtsartikel | Spielleitung | 3 | teils |
+| [[REQ-409]] Play als Spieltisch und Sammlung der Dashboards, die die Ebenen bringen | Spielleitung | 1 | steht |
 <!-- stories:ende -->

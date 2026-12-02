@@ -346,7 +346,7 @@ Figur geführt erstellen und steigern: Klasse, Herkunft, Hintergrund, Wahlen, At
 
 ## EP-04 Spielererlebnis
 
-44 Stories · 120 Punkte · 7 steht · 14 teils · 23 offen — [[EP-04 Spielererlebnis]]
+45 Stories · 123 Punkte · 8 steht · 14 teils · 23 offen — [[EP-04 Spielererlebnis]]
 
 ### F-025 Spieleransicht & Telefon
 
@@ -366,6 +366,7 @@ Liste und Raster, Behälter und Zonen, Ausrüstungsfigur, Ziehen und Verstauen, 
 
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
+| [[REQ-408]] | Unverstautes wandert ins Gruppeninventar statt zu Boden, einstellbar an der Raster-Ebene | Spielleitung | 1 | 3 | steht |
 | [[REQ-064]] | Inventar als Liste | Spieler | 2 | 3 | steht |
 | [[REQ-275]] | Erhaltene Gegenstände als Instanz | Spieler | 2 | 3 | teils |
 | [[REQ-320]] | Formen frei malen, auch nicht rechteckig | Spielleitung | 2 | 2 | offen |
@@ -688,7 +689,7 @@ Masse beim Lesen umrechnen, auch im Fliesstext. — [[F-049 Masse & Einheiten]]
 
 ## EP-08 Live-Spiel
 
-33 Stories · 119 Punkte · 14 steht · 6 teils · 12 offen · 1 ersetzt — [[EP-08 Live-Spiel]]
+34 Stories · 127 Punkte · 15 steht · 6 teils · 12 offen · 1 ersetzt — [[EP-08 Live-Spiel]]
 
 ### F-050 Spielleiter-Schirm
 
@@ -696,6 +697,7 @@ Bereich Play: der Schirm mit seinen Boards über mehrere Fenster, Tischanzeige. 
 
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
+| [[REQ-409]] | Play als Spieltisch und Sammlung der Dashboards, die die Ebenen bringen | Spielleitung | 1 | 8 | steht |
 | [[REQ-187]] | Tischanzeige | Spielleitung | 3 | 2 | offen |
 | [[REQ-204]] | Spielleiter-Schirm | Spielleitung | 3 | 5 | offen |
 | [[REQ-205]] | Ein Board je Geschichtsartikel | Spielleitung | 3 | 3 | teils |

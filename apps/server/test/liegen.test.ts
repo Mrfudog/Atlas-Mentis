@@ -15,11 +15,16 @@ const PASSWORT = 'nebel-wacht-am-tor';
 const ident = (name: string, id: string) => ({ Identity: { name, id, aliases: [] }, Status: { status: 'ready' } });
 const im = (id: string) => ({ id: `${id}_in`, type: 'inLayer', to: 'ly_a', props: {} });
 
-function bestand(stowing: string): Entity[] {
+function bestand(stowing: string, leftOver: 'floor' | 'party' | null = null): Entity[] {
+  /* REQ-408: ohne Raster-Ebene, die `floor` sagt, wandert Unverstautes in die Gruppe. */
+  const raster: Entity[] = leftOver
+    ? [{ id: 'ly_grid', name: 'Grid', interfaces: ['RuleMechanic'], components: { ...ident('Grid', 'layer-0002'), Layer: { kind: 'pack', order: 5 }, RuleMechanic: { method: 'grid', leftOver } }, relations: [] }]
+    : [];
   return [
+    ...raster,
     { id: 'ly_a', name: 'ly_a', interfaces: ['Layer'], components: { ...ident('Ebene A', 'layer-0001'), Layer: { kind: 'campaign', order: 50 } }, relations: [] },
     { id: 'camp_a', name: 'Runde A', interfaces: ['Campaign'], components: { ...ident('Runde A', 'campaign-0001'), Campaign: { stowing } },
-      relations: [{ id: 'camp_a_ac', type: 'activates', to: 'ly_a', props: {} }] },
+      relations: [{ id: 'camp_a_ac', type: 'activates', to: 'ly_a', props: {} }, ...(leftOver ? [{ id: 'camp_a_grid', type: 'activates', to: 'ly_grid', props: {} }] : [])] },
     { id: 'pt_a', name: 'Party', interfaces: ['Party'], components: ident('Party', 'party-0001'),
       relations: [{ id: 'pt_a_of', type: 'partyOf', to: 'camp_a', props: {} }, im('pt_a'), { id: 'pt_a_inv', type: 'carries', to: 'inv_pt', props: {} }] },
     { id: 'pc_rook', name: 'Rook', interfaces: ['PlayerCharacter'], components: { ...ident('Rook', 'playercharacter-0001'), PlayerCharacter: { level: 1 } },
@@ -43,9 +48,9 @@ function bestand(stowing: string): Entity[] {
   ];
 }
 
-async function aufbau(stowing = 'bySessionEnd') {
+async function aufbau(stowing = 'bySessionEnd', leftOver: 'floor' | 'party' | null = 'floor') {
   const registry = { ...seedRegistry, settings: { ...(seedRegistry.settings ?? {}), campaign: 'camp_a' } };
-  const repo = new InMemoryRepository(registry, bestand(stowing));
+  const repo = new InMemoryRepository(registry, bestand(stowing, leftOver));
   const app = buildApp({ repo });
   const konto = async (name: string, roles: Record<string, 'gm' | 'player' | 'spectator'>, actorIds: string[] = []) =>
     repo.putUser({ id: randomUUID(), name, passwordHash: await hashPassword(PASSWORT), isAdmin: false, actorIds, roles });
@@ -75,7 +80,7 @@ describe('Sitzungsende (T-140)', () => {
     expect((await post('Sela', '/api/sessions/se_1/end')).statusCode).toBe(403);
     const r = await post('Gwen', '/api/sessions/se_1/end');
     expect(r.statusCode).toBe(200);
-    expect(r.json().rule).toBe('bySessionEnd');
+    expect(r.json()).toMatchObject({ rule: 'bySessionEnd', leftOver: 'floor' });
     expect(r.json().left.map((l: { item: string; qty: number }) => [l.item, l.qty]).sort()).toEqual([['it_fackel', 1], ['it_seil', 2]]);
     expect(await holds('inv_pt')).toEqual([]);
     expect(await holds('inv_sack')).toEqual([]);
@@ -126,5 +131,30 @@ describe('Beute und Geschenke kommen unverstaut an (T-140, Schnittstelle zu T-15
     const h = await holds('inv_rook');
     expect(h.find((x) => x.id === 'inv_rook_f')?.props?.['qty']).toBe(3);
     expect(h.filter((x) => x.props?.['unstowed'] === true).map((x) => x.props?.['qty'])).toEqual([2]);
+  });
+});
+
+describe('In die Gruppe statt zu Boden (REQ-408, D115)', () => {
+  it('ohne Raster-Einstellung: was die Figuren unverstaut haben, liegt danach unverstaut im Gruppeninventar — nichts an der Sitzung', async () => {
+    const { post, holds, liegt } = await aufbau('bySessionEnd', null);
+    const r = await post('Gwen', '/api/sessions/se_1/end');
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ rule: 'bySessionEnd', leftOver: 'party' });
+    expect(r.json().left.map((l: { item: string; qty: number; inventory: string }) => [l.item, l.qty, l.inventory])).toEqual([['it_fackel', 1, 'inv_sack']]);
+    expect(await liegt()).toEqual([]);
+    expect(await holds('inv_sack')).toEqual([]);
+    /* Das Seil der Gruppe bleibt, wo es ist; die Fackel kommt unverstaut dazu. */
+    const pt = await holds('inv_pt');
+    expect(pt.map((h) => [h.to, h.props?.['qty'], h.props?.['unstowed']])).toEqual([['it_seil', 2, true], ['it_fackel', 1, true]]);
+    /* Verstautes der Figur bleibt. */
+    expect((await holds('inv_rook')).map((h) => h.id)).toEqual(['inv_rook_s', 'inv_rook_f']);
+  });
+
+  it('dasselbe mit „party" ausdrücklich an der Raster-Ebene, auch beim Weiterziehen (immediately)', async () => {
+    const { repo, put, holds, liegt } = await aufbau('immediately', 'party');
+    const s = (await repo.getEntity('se_1'))!;
+    expect((await put('Gwen', { ...s, components: { ...s.components, Session: { activeScene: 'sc_2' } } })).statusCode).toBe(200);
+    expect(await liegt()).toEqual([]);
+    expect((await holds('inv_pt')).map((h) => h.to)).toEqual(['it_seil', 'it_fackel']);
   });
 });

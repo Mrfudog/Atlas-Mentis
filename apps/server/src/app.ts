@@ -69,6 +69,7 @@ import {
   partiesOf,
   inventoryRulesOf,
   stowingRuleOf,
+  leftOverOf,
   ENCHANTED_RELATION,
   enhancementRefusal,
   enhancementsByOf,
@@ -3379,6 +3380,8 @@ export function buildApp({
       rules: inventoryRulesOf(kampagne),
       /* Wie lange Unverstautes liegen darf (T-140). */
       stowing: stowingRuleOf(kampagne),
+      /* Wohin es dann geht (REQ-408): ins Gruppeninventar oder zu Boden. */
+      leftOver: leftOverOf(stand.map, kampagne),
       parties: gruppen.map((p) => ({
         id: p.id,
         name: entityName(p),

@@ -2125,6 +2125,14 @@ export const fieldGroups = {
       properties: {
         capacity: { type: 'number', title: 'Slots' },
         copper: { type: 'number', title: 'Purse in copper' },
+        /* **Geld, das noch nicht im Beutel ist** (REQ-408): die Bilanz der
+           Taverne und anderes, das ankommt, liegt erst unverstaut da, wie
+           ein Gegenstand (`holds.props.unstowed`). „Stow" legt es in den
+           Beutel. */
+        unstowedCopper: {
+          type: 'number', min: 0, title: 'Coins not stowed (copper)',
+          description: 'Money that has arrived but is not in the purse yet — a tavern’s weekly balance, for one. Stow moves it into the purse.',
+        },
       },
     },
   },
@@ -3827,6 +3835,14 @@ export const fieldGroups = {
           enum: ['weight', 'slots', 'grid', 'shapes', 'crafting', 'recipeLearning', 'inspiration'],
           description: 'What the app runs for this mechanic: weight, slots, the grid, default shapes for items, crafting with recipes, learning recipes (common ones known from the start, others taught), or inspiration after Arcadia (points and potency).',
         },
+        /* **Was liegen bleibt** (REQ-408, D115): eine Einstellung der
+           Raster-Mechanik. Ohne Angabe `party`. */
+        leftOver: {
+          type: 'string',
+          title: 'Left lying',
+          enum: ['party', 'floor'],
+          description: 'Grid: what happens to items not stowed when the session ends or the table moves on (the campaign’s stowing rule). party — they go into the party inventory, still not stowed; floor — they are left behind where the session is. Empty: party.',
+        },
       },
     },
   },
@@ -3915,7 +3931,7 @@ export const fieldGroups = {
         levels: { type: 'string', title: 'Levels' },
         storyline: { type: 'string', title: 'Storyline', suggest: true },
         groupBy: { type: 'string', title: 'Groups by', enum: ['category', 'publisher'] },
-        /* **Was die Ebene in Play bringt** (D106, REQ-409 vorgeschlagen):
+        /* **Was die Ebene in Play bringt** (D106, REQ-409):
            ihr Manifest für den Spielschirm. Play zeigt die Dashboards der
            Ebenen, die die laufende Kampagne aufschaltet — das Handwerk aus
            einem Handwerksbuch, die Besitzübersicht aus einem Regelwerk für

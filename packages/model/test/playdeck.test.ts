@@ -12,7 +12,7 @@ import {
   type Entity,
 } from '../src/index.js';
 
-/* D106 (REQ-409 vorgeschlagen): Play als Sammlung der Dashboards, die die
+/* D106 (REQ-409): Play als Sammlung der Dashboards, die die
    aufgeschalteten Ebenen bringen; Aufbau und Boards als Teilebenen. */
 
 const ebene = (id: string, layer: Record<string, unknown> = {}, relations: Entity['relations'] = [], name = id): Entity => ({

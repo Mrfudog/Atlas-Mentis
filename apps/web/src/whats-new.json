@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-02-unstowed-to-party",
+      "date": "2026-12-02",
+      "title": "Nothing drops to the floor: unstowed items and the tavern’s balance go to the party inventory",
+      "text": "What is not stowed when the session ends or the table moves on now goes into the party inventory, still not stowed — the Grid rule layer can set it back to the floor. The tavern’s weekly balance lands there too, as coins not stowed; Stow puts them into the purse.",
+      "area": "Inventory",
+      "link": "/handbook"
+    },
+    {
       "id": "2026-12-02-statblocks-gm-tokens-stay",
       "date": "2026-12-02",
       "title": "Statblocks stay with the GM, their tokens stay on the map",

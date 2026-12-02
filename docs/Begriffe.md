@@ -3686,6 +3686,22 @@ wurde, und ein eigener Wochenstand wäre eine zweite Wahrheit. Gebucht
 wird nichts: ob die Bilanz in die Kasse geht und wer eine Stufe steigt,
 entscheidet die Leitung.
 
+### Nichts fällt zu Boden: Unverstautes wandert in die Gruppe (D115)
+
+Liegenlassen (T-140) hiess: was nach der Regel der Kampagne noch
+unverstaut ist, liegt an der Sitzung und muss dort wieder aufgehoben
+werden. Am Tisch verlor man damit Dinge, die niemand verlieren wollte —
+die Gruppe hätte sie eingesammelt. Die Vorgabe ist darum jetzt **die
+Gruppe**: es liegt danach unverstaut in ihrem Inventar. Wer das alte
+Liegenlassen will, sagt es an der **Raster-Mechanik** (`leftOver:
+floor`), denn ob und wo etwas liegt, ist eine Frage des Inventarmodells
+und keine der Kampagne.
+
+**Geld kommt wie ein Gegenstand an:** nicht gleich im Beutel, sondern
+daneben (`unstowedCopper`) — so sieht man, was die Woche eingebracht hat,
+bevor es verschwindet. Eine eigene Kasse an der Taverne wäre eine zweite
+Stelle für das Geld der Gruppe.
+
 ### Ein Ereignis der Woche ist ein Zustand der Taverne (D112)
 
 Die Ereignistabelle der Taverne sagt in Worten, was eine Woche bringt:
