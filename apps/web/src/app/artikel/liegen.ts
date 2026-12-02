@@ -7,6 +7,13 @@ import { KurzLink } from '../kern/kurzansicht';
 import { Session } from '../kern/session';
 import { InventarLageDienst } from './inventar';
 
+/** Wenn Unverstautes in die Gruppe wandert (REQ-408, Vorgabe). */
+const REGEL_GRUPPE: Record<string, string> = {
+  anytime: 'This campaign lets unstowed items lie as long as they like.',
+  bySessionEnd: 'Ending the session moves whatever is not stowed into the party inventory, still not stowed.',
+  immediately: 'Whatever is not stowed goes into the party inventory when the scene, fight or map changes — and when the session ends.',
+};
+
 const REGEL: Record<string, string> = {
   anytime: 'This campaign lets unstowed items lie as long as they like.',
   bySessionEnd: 'Ending the session leaves behind whatever is not stowed.',
@@ -106,7 +113,10 @@ export class Liegengelassen {
     return raus;
   });
 
-  protected readonly regelText = computed(() => REGEL[this.lageDienst.lage()?.stowing ?? 'anytime'] ?? '');
+  protected readonly regelText = computed(() => {
+    const l = this.lageDienst.lage();
+    return (l?.leftOver === 'floor' ? REGEL : REGEL_GRUPPE)[l?.stowing ?? 'anytime'] ?? '';
+  });
 
   constructor() {
     void this.lageDienst.laden();
@@ -118,11 +128,14 @@ export class Liegengelassen {
   }
 
   protected async beenden(): Promise<void> {
-    if (!confirm('End the session? By this campaign’s rule, whatever is not stowed is left behind here.')) return;
+    const zuBoden = this.lageDienst.lage()?.leftOver === 'floor';
+    if (!confirm(zuBoden ? 'End the session? By this campaign’s rule, whatever is not stowed is left behind here.' : 'End the session? By this campaign’s rule, whatever is not stowed goes into the party inventory, still not stowed.')) return;
     await this.handeln(async () => {
       const r = await this.api.endSession(this.sitzung().id);
       const n = r.left.reduce((a, l) => a + l.qty, 0);
-      return r.rule === 'anytime' ? 'Session ended — this campaign leaves nothing behind.' : n ? `Session ended — ${n} left behind.` : 'Session ended — everything was stowed.';
+      if (r.rule === 'anytime') return 'Session ended — this campaign leaves nothing behind.';
+      if (!n) return 'Session ended — everything was stowed.';
+      return r.leftOver === 'floor' ? `Session ended — ${n} left behind.` : `Session ended — ${n} moved into the party inventory, not stowed.`;
     });
   }
 

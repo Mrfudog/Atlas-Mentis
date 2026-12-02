@@ -104,3 +104,41 @@ test('Alley: the tavern with values, staff and the week, rolled into the week lo
   await expect(downtime.locator(`[data-id="${lauf.figur.id}"]`)).toContainText('cook · level 3');
   await expect(spielerin.getByRole('region', { name: 'Development' }).locator(`[data-id="${schmiede.id}"]`)).toBeVisible();
 });
+
+/**
+ * **Die Bilanz fällt ins Gruppeninventar** (REQ-408, D115): der Wochenwurf
+ * der Leitung legt die Bilanz als Münzen nicht verstaut in die Truhe der
+ * Gruppe, der die Taverne gehört; dort steht sie unter „Not stowed", und
+ * „Stow" legt sie in den Beutel. Eine eigene Gruppe, damit parallele Läufe
+ * nicht dieselbe Truhe zählen.
+ */
+test('Alley: the GM’s roll puts the balance into the party chest, not stowed; Stow moves it into the purse', async ({ leitung, api, eindeutig }) => {
+  const fertig = { 'Status.status': 'ready' };
+  const truhe = await api.anlegen('leitung', 'Inventory', eindeutig('Till chest'), { fields: fertig });
+  const gruppe = await api.anlegen('leitung', 'Party', eindeutig('Till band'), { fields: fertig, relations: [{ type: 'carries', to: truhe.id, props: {} }] });
+  const strasse = await api.anlegen('leitung', 'Place', eindeutig('Till Row'), { fields: fertig });
+  await api.anlegen('leitung', 'Tavern', eindeutig('The Till'), {
+    fields: { ...fertig, 'Tavern.drinks': 1, 'Tavern.reputation': 10, 'Tavern.cook': 1 },
+    relations: [
+      { type: 'partOf', to: strasse.id, props: { rank: 1 } },
+      { type: 'ownedBy', to: gruppe.id, props: {} },
+    ],
+  });
+
+  await leitung.goto(`/play/alley?place=${strasse.id}`);
+  const woche = leitung.getByRole('region', { name: 'The week' });
+  await woche.getByRole('button', { name: /Roll the week/ }).click();
+  const ergebnis = woche.getByRole('status', { name: 'This week' });
+  await expect(ergebnis).toContainText('Put into');
+  await expect(ergebnis).toContainText(truhe.name);
+
+  /* Gasse 0 → Ansehen 1; Verpflegung 1 × 1 + 1 = 2; Abend 2 gp; Woche 14 − 2.8 − 1 = 10.2 gp. */
+  await leitung.goto(`/artikel/${truhe.id}`);
+  const vor = leitung.getByRole('region', { name: 'Not stowed' }).first();
+  /* 1020 Kupfer, wie der Beutel sie zeigt: 1 pp 2 sp. */
+  await expect(vor).toContainText('Coins: 1 pp 2 sp');
+  await vor.locator('[data-muenzen-vor]').getByRole('button', { name: 'Stow' }).click();
+  await expect(leitung.locator('[data-muenzen-vor]')).toHaveCount(0);
+  await expect(leitung.getByRole('spinbutton', { name: 'pp' }).first()).toHaveValue('1');
+  await expect(leitung.getByRole('spinbutton', { name: 'sp' }).first()).toHaveValue('2');
+});

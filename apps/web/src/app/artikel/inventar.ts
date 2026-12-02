@@ -108,6 +108,12 @@ const VERSTAUEN: Record<NonNullable<InventarLage['stowing']>, string> = {
   bySessionEnd: 'Stow it before the session ends, or it is left behind.',
   immediately: 'Stow it now — when the table moves on, it is left behind.',
 };
+/** Dasselbe, wenn Unverstautes in die Gruppe wandert statt zu Boden (REQ-408, Vorgabe). */
+const VERSTAUEN_GRUPPE: Record<NonNullable<InventarLage['stowing']>, string> = {
+  anytime: 'Lying in front of them — stow it whenever you like.',
+  bySessionEnd: 'Stow it before the session ends, or it goes into the party inventory, still not stowed.',
+  immediately: 'Stow it now — when the table moves on, it goes into the party inventory, still not stowed.',
+};
 
 /**
  * **Regelset und Gruppen der laufenden Kampagne** (T-127), einmal geholt
@@ -324,10 +330,19 @@ interface Ziel {
         </div>
       }
 
-      @if (unverstaut().length) {
+      @if (unverstaut().length || loseMuenzen()) {
         <section class="vor" aria-label="Not stowed">
           <h4>Not stowed <small>{{ verstauText() }}</small></h4>
           <ul>
+            <!-- Geld, das angekommen ist, aber noch nicht im Beutel (REQ-408) — etwa die Bilanz der Taverne. -->
+            @if (loseMuenzen(); as lm) {
+              <li class="muenzen-vor" data-muenzen-vor>
+                <span class="stueck"><span class="punkt"></span>Coins: {{ lm }}</span>
+                @if (darf()) {
+                  <button type="button" class="klein" (click)="muenzenVerstauen()" title="Put the coins into the purse">Stow</button>
+                }
+              </li>
+            }
             @for (p of unverstaut(); track p.key) {
               <li [class.gewaehlt]="p.key === wahl()">
                 <button type="button" class="stueck" [class.zieht]="zug()?.key === p.key"
@@ -1014,7 +1029,10 @@ export class Inventar {
   protected readonly verstaut = computed(() => this.stuecke().filter((p) => !p.offen));
   /** Was noch vor der Figur liegt (T-140) — der Bereich über dem Raster. */
   protected readonly unverstaut = computed(() => this.stuecke().filter((p) => p.offen));
-  protected readonly verstauText = computed(() => VERSTAUEN[this.lageDienst.lage()?.stowing ?? 'anytime']);
+  protected readonly verstauText = computed(() => {
+    const l = this.lageDienst.lage();
+    return (l?.leftOver === 'floor' ? VERSTAUEN : VERSTAUEN_GRUPPE)[l?.stowing ?? 'anytime'];
+  });
 
   /** Ein Stück, das gerade mit Maus oder Finger gezogen wird. */
   protected readonly zug = signal<{ key: string; name: string; x: number; y: number; x0: number; y0: number; zieht: boolean } | null>(null);
@@ -1171,6 +1189,11 @@ export class Inventar {
     return loadStage(this.gewicht(), typeof str === 'number' ? str : null, sizeFactor(String(size ?? '')));
   });
   protected readonly muenzen = computed(() => coins(this.karte()['copper']));
+  /** Geld, das unverstaut daliegt (`Inventory.unstowedCopper`, REQ-408), als Text — leer, wenn keins. */
+  protected readonly loseMuenzen = computed(() => {
+    const c = coins(this.karte()['unstowedCopper']);
+    return this.muenzarten.filter((m) => c[m]).map((m) => `${c[m]} ${m}`).join(' ');
+  });
 
   // ------------------------------------------------------------ Hände (T-244)
 
@@ -2052,6 +2075,13 @@ export class Inventar {
     }
     this.wahl.set(null);
     await this.schreiben([r.to, r.from]);
+  }
+
+  /** Die unverstauten Münzen in den Beutel (REQ-408). */
+  protected async muenzenVerstauen(): Promise<void> {
+    const lose = Math.max(0, Math.trunc(Number(this.karte()['unstowedCopper']) || 0));
+    const beutel = Math.max(0, Math.trunc(Number(this.karte()['copper']) || 0));
+    await this.karteSetzen({ copper: beutel + lose, unstowedCopper: undefined });
   }
 
   protected async muenze(art: 'pp' | 'gp' | 'sp' | 'cp', roh: string): Promise<void> {
