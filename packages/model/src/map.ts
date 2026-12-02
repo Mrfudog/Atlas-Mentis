@@ -16,7 +16,7 @@
 import type { Pt } from './sight.js';
 import type { Entity, EntityId, Registry, Relation, UnitDef } from './types.js';
 import { unitByCode } from './units.js';
-import { typeChain } from './entity.js';
+import { primaryInterface, typeChain } from './entity.js';
 import { initiativeOrder, PARTICIPATES, type ParticipantProps } from './initiative.js';
 import { floorView, hasFloors, mapFloors, redactFloors, withFloorView } from './floors.js';
 import { hasSightWalls, mapWalls, redactWalls, sightPolygon, wallKind, type MapWall, type WallKind } from './walls.js';
@@ -1704,6 +1704,26 @@ export interface RedactMapOptions {
   own?: (id: EntityId) => boolean;
   /** Eine Zone, die Spielende nicht bekommen (T-219, `zoneHidden`): die Regel steht an der Zonenart, die die Karte nicht kennt. */
   hideZone?: (r: Relation) => boolean;
+  /**
+   * **Das Token steht, auch wenn der Artikel nicht dasteht** (SV-1 b,
+   * REQ-405): ein Statblock ist Spielenden in der Regel verborgen, sein
+   * Token auf einer freigegebenen Karte aber nicht — Lage, Grösse und
+   * Name nach Kartenregel, die Werte bleiben beim Statblock. Ja heisst:
+   * dieses Ziel behält seinen Marker, auch wenn `sees` nein sagt.
+   * `hidden`, Nebel und Dunkel gelten weiter.
+   */
+  token?: (id: EntityId) => boolean;
+}
+
+/**
+ * **Welches Ziel sein Token unabhängig vom Artikel zeigt** (SV-1 b,
+ * REQ-405): ein Statblock, auch eine Instanz. Seine Vorgabe ist `gm`, und
+ * ohne diese Ausnahme verschwände jedes Monster von der Karte, sobald die
+ * Vorgabe gilt. Eine Kreatur, ein Ort, ein Gegenstand sagen weiter selbst,
+ * ob ihr Token dasteht: wer sie verbirgt, meint es.
+ */
+export function tokenShownRegardless(target: Entity | undefined): boolean {
+  return !!target && primaryInterface(target) === 'Statblock';
 }
 
 export function redactMap(map: Entity, opts: RedactMapOptions): Entity {
@@ -1721,7 +1741,7 @@ function redactFloorView(map: Entity, opts: RedactMapOptions): Entity {
   const relations = (map.relations ?? []).filter((r) => {
     if (r.type === MARKER_RELATION) {
       const m = markerOf(r);
-      if (m.hidden || !opts.sees(r.to)) return false;
+      if (m.hidden || !(opts.sees(r.to) || opts.token?.(r.to))) return false;
       if (!nebel || m.kind === 'party' || opts.keep?.(r.to)) return true;
       return isRevealed(map, m);
     }
