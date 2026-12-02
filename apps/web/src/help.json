@@ -26,6 +26,14 @@
           ]
         },
         {
+          "heading": "Recording the session",
+          "text": [
+            "As GM, press ● Record session in the Play bar, choose the session and the microphone (the conference speakerphone — Find microphones shows the names), then ● Start recording. The bar shows REC with the running time and the input level; Pause, Resume and Stop sit beside it.",
+            "Audio goes to the server every 10 seconds and is kept in the browser until the server has it. If the network drops, the chunks wait and go out by themselves; if the tab crashes, open Play again and recording continues in a new part. Keep the tab in front and the device plugged in: the screen stays on while recording where the browser allows it.",
+            "Everyone at the table sees “This session is being recorded” in Play. Only the GM can list, download (one WebM file per part) and delete recordings, under Recordings in the same bar."
+          ]
+        },
+        {
           "heading": "Which map you see",
           "text": [
             "Play shows the map the session has as “Map on the table”. Switch the session at the top; “All maps” opens any other map without changing what the table sees.",

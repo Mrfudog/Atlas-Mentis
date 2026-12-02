@@ -304,6 +304,19 @@ Für die Kopie nach aussen eignet sich eine Hetzner Storage Box
 Sie nimmt `backups/bilder/` mit; **ohne `--delete`**, sonst ginge ein Bild,
 das am Tisch gelöscht wurde, auch draussen.
 
+### Aufnahmen der Sitzungen
+
+Aufnahmen (REQ-196) liegen im selben Volume wie die Bilder, unter
+`daten/bilder/recordings/` (im Container `/data/assets/recordings`,
+`RECORDING_DIR` setzt einen anderen Ort): je Aufnahme ein Ordner
+`rec_<uuid>/` mit `manifest.json` (Sitzung, Kampagne, Abschnitte) und je
+Abschnitt `seg-<n>.webm` (Opus, 64 kbit/s — vier Stunden ≈ 115 MB). Der
+Server nimmt keine neue an, wenn weniger als 400 MB frei sind.
+
+`bilder-sichern.sh` nimmt sie mit nach `backups/bilder/recordings/`. Wer
+eine Aufnahme nach der Auswertung löscht, löscht sie dort von Hand mit —
+sie ist Ton vom Tisch und gehört nicht länger aufbewahrt als nötig.
+
 ### Bilder
 
 Hochgeladene Bilder (T-114) liegen als Dateien im Volume

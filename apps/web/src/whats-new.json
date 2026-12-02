@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-02-session-recording",
+      "date": "2026-12-02",
+      "title": "Record the session in Play",
+      "text": "GMs can record the session right in Play: choose the microphone, start, pause and stop, with running time and level. Audio is saved every 10 seconds, survives a lost connection or a reloaded tab, and only the GM can download it; players see that the session is being recorded.",
+      "area": "Play",
+      "link": "/play"
+    },
+    {
       "id": "2026-12-02-unstowed-to-party",
       "date": "2026-12-02",
       "title": "Nothing drops to the floor: unstowed items and the tavern’s balance go to the party inventory",

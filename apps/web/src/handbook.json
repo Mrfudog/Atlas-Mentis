@@ -199,6 +199,17 @@
           ]
         },
         {
+          "heading": "Recording a session",
+          "text": [
+            "1. Before the session: plug in the conference microphone, open Play on the laptop that stays at the table, and plug the laptop into power.",
+            "2. Press ● Record session, choose the session and, under Microphone, the conference microphone (press Find microphones once if the names are missing; allow the microphone when the browser asks).",
+            "3. Press ● Start recording. Check that the level moves when someone speaks. Ask everyone to say their name and character once at the start — it helps telling the voices apart later.",
+            "4. During breaks press Pause, then Resume. You can switch to other pages; recording goes on. A number “chunk(s) waiting to upload” means the network is slow — the audio is kept, do not close the tab.",
+            "5. If the browser or laptop crashes: reopen Atlas, go to Play. Recording continues by itself in a new part, or press ● Continue recording.",
+            "6. At the end press Stop and wait for “Recording ended and saved”. Recordings lists the parts to download; delete the recording once it is evaluated."
+          ]
+        },
+        {
           "heading": "Bringing a dashboard to Play",
           "text": [
             "1. Open the layer that should bring it — a crafting book, the rules for your street or settlement, or the campaign’s own Structure or Boards layer — and press Edit.",

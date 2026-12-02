@@ -31,9 +31,9 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | 1 | 66 | 226 | 46 steht · 15 teils · 1 offen · 2 ersetzt · 2 verworfen |
 | 2 | 147 | 537 | 75 steht · 28 teils · 36 offen · 5 ersetzt · 3 verworfen |
 | 3 | 128 | 394 | 62 steht · 27 teils · 38 offen · 1 ersetzt |
-| 4 | 49 | 225 | 13 steht · 2 teils · 31 offen · 2 ersetzt · 1 verworfen |
+| 4 | 49 | 225 | 13 steht · 3 teils · 30 offen · 2 ersetzt · 1 verworfen |
 | 5 | 19 | 154 | 2 steht · 17 offen |
-| **Zusammen** | **409** | **1536** | 198 steht · 72 teils · 123 offen · 10 ersetzt · 6 verworfen |
+| **Zusammen** | **409** | **1536** | 198 steht · 73 teils · 122 offen · 10 ersetzt · 6 verworfen |
 
 ## Register
 
@@ -234,7 +234,7 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | [[REQ-193]] | Gebiete auf der Karte | Spielleitung | [[F-059 Gebiete & Overlays\|Gebiete & Overlays]] | 4 | 3 | done | steht |
 | [[REQ-194]] | Untere Leiste am Telefon wählen | Spieler | [[F-025 Spieleransicht & Telefon\|Spieleransicht & Telefon]] | 4 | 1 | idea | offen |
 | [[REQ-195]] | Statblock nach Obsidian ausführen | Spielleitung | [[F-065 Druck & Ausfuhr\|Druck & Ausfuhr]] | 4 | 2 | idea | offen |
-| [[REQ-196]] | Sitzung aufnehmen | Spielleitung | [[F-036 Sitzungsmitschnitt\|Sitzungsmitschnitt]] | 4 | 5 | idea | offen |
+| [[REQ-196]] | Sitzung aufnehmen | Spielleitung | [[F-036 Sitzungsmitschnitt\|Sitzungsmitschnitt]] | 4 | 5 | in progress | teils |
 | [[REQ-197]] | Transkript und Recap-Entwurf | Spielleitung | [[F-036 Sitzungsmitschnitt\|Sitzungsmitschnitt]] | 4 | 8 | idea | offen |
 | [[REQ-198]] | Sprecher im Transkript | Spielleitung | [[F-036 Sitzungsmitschnitt\|Sitzungsmitschnitt]] | 5 | 5 | idea | offen |
 | [[REQ-199]] | Produktionsdaten nach dev spiegeln | Verwaltung | [[F-017 Ausrollen & Sicherung\|Ausrollen & Sicherung]] | 3 | 3 | done | steht |

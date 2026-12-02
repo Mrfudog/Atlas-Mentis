@@ -437,7 +437,7 @@ Körperplan des Inventarmoduls, tragende Ausrüstung als Behälter mit eigenem k
 
 ## EP-05 Kampagne & Sitzungen
 
-36 Stories · 130 Punkte · 20 steht · 5 teils · 11 offen — [[EP-05 Kampagne & Sitzungen]]
+36 Stories · 130 Punkte · 20 steht · 6 teils · 10 offen — [[EP-05 Kampagne & Sitzungen]]
 
 ### F-029 Kampagne
 
@@ -525,7 +525,7 @@ Audio aufnehmen, transkribieren, Recap-Entwurf. — [[F-036 Sitzungsmitschnitt]]
 
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
-| [[REQ-196]] | Sitzung aufnehmen | Spielleitung | 4 | 5 | offen |
+| [[REQ-196]] | Sitzung aufnehmen | Spielleitung | 4 | 5 | teils |
 | [[REQ-197]] | Transkript und Recap-Entwurf | Spielleitung | 4 | 8 | offen |
 | [[REQ-389]] | Aufnahme wird Chat-Text | Spielleitung | 4 | 8 | offen |
 | [[REQ-198]] | Sprecher im Transkript | Spielleitung | 5 | 5 | offen |
