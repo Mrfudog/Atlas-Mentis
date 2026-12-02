@@ -12,7 +12,7 @@ Erzeugt von `packages/registry/scripts/anforderungen.mjs`; der Stand ist ein Urt
 | **ersetzt** | anders gelöst als gefordert, mit Absicht — die Anmerkung sagt wie |
 | **verworfen** | entschieden gegen die Anforderung |
 
-Zusammen: 196 steht · 71 teils · 123 offen · 10 ersetzt · 6 verworfen — 406 Stories in 84 Features und 12 Epics.
+Zusammen: 196 steht · 72 teils · 123 offen · 10 ersetzt · 6 verworfen — 407 Stories in 84 Features und 12 Epics.
 
 | Epic | Stories | Stand |
 |---|---|---|
@@ -22,7 +22,7 @@ Zusammen: 196 steht · 71 teils · 123 offen · 10 ersetzt · 6 verworfen — 40
 | [EP-04 Spielererlebnis](#ep-04-spielererlebnis) | 44 | 7 steht · 14 teils · 23 offen |
 | [EP-05 Kampagne & Sitzungen](#ep-05-kampagne--sitzungen) | 36 | 20 steht · 5 teils · 11 offen |
 | [EP-06 Welt & Lore](#ep-06-welt--lore) | 20 | 8 steht · 4 teils · 6 offen · 2 ersetzt |
-| [EP-07 Regeln & Nachschlagen](#ep-07-regeln--nachschlagen) | 29 | 13 steht · 3 teils · 13 offen |
+| [EP-07 Regeln & Nachschlagen](#ep-07-regeln--nachschlagen) | 30 | 13 steht · 4 teils · 13 offen |
 | [EP-08 Live-Spiel](#ep-08-live-spiel) | 33 | 14 steht · 6 teils · 12 offen · 1 ersetzt |
 | [EP-09 Karten](#ep-09-karten) | 29 | 20 steht · 6 teils · 3 offen |
 | [EP-10 Medien & Assets](#ep-10-medien--assets) | 23 | 4 steht · 3 teils · 16 offen |
@@ -203,7 +203,7 @@ Konten, Rollen je Kampagne, Sichtbarkeit und Wissen, Schreibrechte, API-Tokens, 
 | REQ-368 | Artikel mit ihrer Ebene in Layers und Visibility der Kampagne, einzeln und mehrfach entscheiden | 2 | **teils** | T-387: Liste mit Ebene, Filter, Sortierung, Sichtbarkeit je Artikel und für eine Auswahl stehen; Ebene wechseln aus der Liste wartet auf E-161, Vorrang je Artikel auf E-111, Artikel in fremden Ebenen auf E-162 |
 | REQ-371 | Informationen selbst definieren: benannte Auswahl aus Feldern, Textteilen und Beziehungen | 2 | **offen** |  |
 | REQ-372 | Regeln lernen, wenn sie vorkommen | 3 | **offen** |  |
-| REQ-405 | Sichtbarkeit je Art, Freigabe je Ebene und über Collections | 1 | **teils** | Vorgabe je Art (`InterfaceDef.defaultAudience`, Gefahr `gm`, Szenen über die Regel `type:Scene` der Kampagne; am Statblock die Ausnahme Spielerfigur und Gefolge bereit, die Vorgabe `gm` selbst wartet auf die Leitung: ein verborgener Statblock verbirgt sein Token), Freigabe je Ebene (`release`: loaded, released, all) an der Kampagne, Merkmal `collection:<id>` in den Regeln; Migration 179. Offen: Vorgabe je Art im Register bearbeiten (heute nur über Migration und Seed), Absprung aus Visibility kommt mit REQ-404. |
+| REQ-405 | Sichtbarkeit je Art, Freigabe je Ebene und über Collections | 1 | **teils** | Vorgabe je Art (`InterfaceDef.defaultAudience`, Gefahr `gm`, Szenen über die Regel `type:Scene` der Kampagne; Statblock `gm` ausser Spielerfigur und Gefolge, sein Token steht auf freigegebenen Karten trotzdem — SV-1 b, 2.12.2026, Migration 184), Freigabe je Ebene (`release`: loaded, released, all) an der Kampagne, Merkmal `collection:<id>` in den Regeln; Migration 179. Offen: Vorgabe je Art im Register bearbeiten (heute nur über Migration und Seed), Absprung aus Visibility kommt mit REQ-404. |
 
 ### F-013 Schreibrechte & Freigabe
 
@@ -605,7 +605,7 @@ Bereich Rules und Kompendium, Bücher und Leseansicht, Klassen, Zauber, Zuständ
 
 **Erklärt in:** [Regelsysteme.md](../docs/Regelsysteme.md), [Datenmodell.md](../docs/Datenmodell.md)
 
-**Offen mit Prio 1–3:** REQ-018 Wirkungen von Regeln beschreiben (offen) · REQ-092 Zauber als Artikel (offen) · REQ-227 Masse im Fliesstext umrechnen (offen) · REQ-287 Regelsysteme und Module als Ebenen (teils) · REQ-289 Homebrew-Regeln erfassen (offen) · REQ-313 Zustände als Artikel (teils) · REQ-319 Inventarregeln als wählbares Modul (offen) · REQ-357 Regelgraphen wirken am Tisch (teils) · REQ-369 Module als Baum mit selbst gesetzten Transformationen (offen) · REQ-375 Register als Module (offen)
+**Offen mit Prio 1–3:** REQ-018 Wirkungen von Regeln beschreiben (offen) · REQ-092 Zauber als Artikel (offen) · REQ-227 Masse im Fliesstext umrechnen (offen) · REQ-287 Regelsysteme und Module als Ebenen (teils) · REQ-289 Homebrew-Regeln erfassen (offen) · REQ-313 Zustände als Artikel (teils) · REQ-319 Inventarregeln als wählbares Modul (offen) · REQ-357 Regelgraphen wirken am Tisch (teils) · REQ-369 Module als Baum mit selbst gesetzten Transformationen (offen) · REQ-375 Register als Module (offen) · REQ-407 Inspiration nach Arcadia: Punkte und Potenz je Figur, Einsatz, Weitergabe und Sitzungsbeginn (teils)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 
@@ -671,6 +671,7 @@ Bereich Rules und Kompendium, Bücher und Leseansicht, Klassen, Zauber, Zuständ
 | REQ-319 | Inventarregeln als wählbares Modul | 2 | **offen** |  |
 | REQ-369 | Module als Baum mit selbst gesetzten Transformationen | 2 | **offen** |  |
 | REQ-375 | Register als Module | 2 | **offen** |  |
+| REQ-407 | Inspiration nach Arcadia: Punkte und Potenz je Figur, Einsatz, Weitergabe und Sitzungsbeginn | 1 | **teils** | Regelsystem „Inspiration“ mit Mechanik „Inspiration (Arcadia)“ (`ly_rs_inspiration`, `ly_rm_inspiration`, Methode `inspiration`), Felder `Vitals.inspirationPoints`/`inspirationPotency`/`potencyOffer`/`legendaryActionUsed`, `Campaign.inspirationStart`/`inspirationLegendary`; Logik `packages/model/src/inspiration.ts`, Routen `apps/server/src/inspiration.ts` mit Protokoll (`event_log` `inspiration`), Play › Inspiration (`/play/inspiration`, Kachel `nw-inspiration`) und Punkte am Bogen; Migration 183. Offen: Kachel auf dem Spieltisch (paralleler Lauf Game-Dashboard), Legendäre Aktion automatisch nach der langen Rast zurück, Sitzungsbeginn an einer Sitzung statt per Knopf. |
 
 ### F-049 Masse & Einheiten
 
@@ -1062,8 +1063,9 @@ Offene und teilweise Stories mit Priorität 1 bis 3, nach Priorität:
 - **REQ-361** (1, teils, Oberfläche & Navigation) — Lange Seiten: Bereiche klappen und springen — *Klappleiste `nw-klappleiste` auf Kampagnenseite (Layers, auch im Ebenen-Popup) und in der Leseansicht (T-220); seit T-359 auch Filter in Kompendium/Bereichen, Artikelseite (Admin/Log gemerkt), Register-Typseite und Assistent; offen: Klappstand von Facetten und Registergruppen am Konto*
 - **REQ-397** (1, teils, Welt & Lore) — Strassenkarte: Gebäude mit Stufe wählen und ausbauen — *T-479 (Nacht 29./30.11.): `Place.stage`, `Place.business`, Kanten `hasStage` (Stufe, Kosten, Ertrag) und `buildOption`; Element `development` in Kurzansicht und Seite; Abzeichen je Marker (`refs.stages`); Vorschlag der Gruppe als Ereignis, Bestätigung und Ausbau durch die Leitung (`apps/server/src/ausbau.ts`). Offen: Rabatt und Handwerksbonus aus der Stufe als Wirkung (T-470), Truppen (REQ-469 im Vault mindlab).*
 - **REQ-400** (1, teils, Welt & Lore) — Besitzübersicht: Strasse mit Karte, Gebäuden, Ausbaustufen und Besitzern — *Ansicht `holdings` (Karte über `mapOf`, Element `buildings`), `GET /api/places/:id/holdings`, Art `BuildingStage` (Bonus, Gold, Voraussetzungen; `needs`, `requires`), Kante `ownedBy`, Art `Tavern` mit `refs.tavern` (Erfolg je Abend, Gasse aus der Strasse), Migration 175. Offen: Abbuchen von Gold und Material beim Ausbau, Ruf je Laden als Wirkung (Rabatt, Werkstatt), Truppen (REQ-469 im Vault mindlab), Plätze als Grenze der Gäste.*
-- **REQ-405** (1, teils, Zugang & Betrieb) — Sichtbarkeit je Art, Freigabe je Ebene und über Collections — *Vorgabe je Art (`InterfaceDef.defaultAudience`, Gefahr `gm`, Szenen über die Regel `type:Scene` der Kampagne; am Statblock die Ausnahme Spielerfigur und Gefolge bereit, die Vorgabe `gm` selbst wartet auf die Leitung: ein verborgener Statblock verbirgt sein Token), Freigabe je Ebene (`release`: loaded, released, all) an der Kampagne, Merkmal `collection:<id>` in den Regeln; Migration 179. Offen: Vorgabe je Art im Register bearbeiten (heute nur über Migration und Seed), Absprung aus Visibility kommt mit REQ-404.*
+- **REQ-405** (1, teils, Zugang & Betrieb) — Sichtbarkeit je Art, Freigabe je Ebene und über Collections — *Vorgabe je Art (`InterfaceDef.defaultAudience`, Gefahr `gm`, Szenen über die Regel `type:Scene` der Kampagne; Statblock `gm` ausser Spielerfigur und Gefolge, sein Token steht auf freigegebenen Karten trotzdem — SV-1 b, 2.12.2026, Migration 184), Freigabe je Ebene (`release`: loaded, released, all) an der Kampagne, Merkmal `collection:<id>` in den Regeln; Migration 179. Offen: Vorgabe je Art im Register bearbeiten (heute nur über Migration und Seed), Absprung aus Visibility kommt mit REQ-404.*
 - **REQ-406** (1, teils, Welt & Lore) — Play › Alley: Taverne mit Werten, Angestellten und Wochenwurf, darunter der Ausbau — *Seite `/play/alley` (alte Adresse `/play/holdings` leitet weiter), Reiter „Alley“ in der Leiste von Play; Kante `worksAt` (Rolle, Stufe), Felder `Tavern.evenings`/`supplies`/`wage`/`license`, Wochenbilanz (`tavernWithStaff`, `tavernWeek`), `POST /api/taverns/:id/week` würfelt das Ereignis auf der Tabelle der Taverne (`tableFor`) und schreibt ins Würfellog; Migration 181, D111. Nachtrag 2.12. (D112, Migration 182): Ereignisse als Zustände der Taverne (`Tavern.conditions`, Wirkungen auf `tavern.*`), Wochenwurf nur Leitung, Musikanten → Unterhaltung, Downtime je Figur (`PlayerCharacter.downtime`, `PUT /api/characters/:id/downtime`). Offen: Bilanz in die Kasse buchen und Angestellte nach der Woche heben (R2).*
+- **REQ-407** (1, teils, Regeln & Nachschlagen) — Inspiration nach Arcadia: Punkte und Potenz je Figur, Einsatz, Weitergabe und Sitzungsbeginn — *Regelsystem „Inspiration“ mit Mechanik „Inspiration (Arcadia)“ (`ly_rs_inspiration`, `ly_rm_inspiration`, Methode `inspiration`), Felder `Vitals.inspirationPoints`/`inspirationPotency`/`potencyOffer`/`legendaryActionUsed`, `Campaign.inspirationStart`/`inspirationLegendary`; Logik `packages/model/src/inspiration.ts`, Routen `apps/server/src/inspiration.ts` mit Protokoll (`event_log` `inspiration`), Play › Inspiration (`/play/inspiration`, Kachel `nw-inspiration`) und Punkte am Bogen; Migration 183. Offen: Kachel auf dem Spieltisch (paralleler Lauf Game-Dashboard), Legendäre Aktion automatisch nach der langen Rast zurück, Sitzungsbeginn an einer Sitzung statt per Knopf.*
 - **REQ-041** (2, teils, Zugang & Betrieb) — Wer was schreiben darf — *Verwaltung oder eigene Figur (+ carries/holds/crafting); die Leitung fehlt in `mayWrite`*
 - **REQ-072** (2, offen, Spielererlebnis) — Eigene Notizen — *`Notes` an Artikeln; kein eigener Notizartikel je Spieler*
 - **REQ-079** (2, teils, Kampagne & Sitzungen) — Schnelle Aktionen in der Sitzung — *Wissen zuteilen im Seitenpanel; kein Ein-Tipp-Knopf in der Sitzung*

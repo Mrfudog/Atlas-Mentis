@@ -16,8 +16,12 @@ test('a follower’s statblock shows level actions, and a villain its villain ac
   const runde = (n: number, name: string) =>
     api.anlegen('leitung', 'Action', eindeutig(name), { fields: { ...fertig, 'Action.actionType': art.id, 'Action.round': n } });
   const [v3, v1, v2] = [await runde(3, 'Finale'), await runde(1, 'Opening'), await runde(2, 'Turn')];
+  /* Statblocks sind Spielenden verborgen (REQ-405, SV-1 b) — ausser dem
+     der eigenen Figur und ihres Gefolges. Diese beiden gibt die Leitung
+     ausdrücklich frei, damit die Spielerin am Telefon denselben Bogen sieht. */
+  const frei = { 'Visibility.audience': 'public' };
   const schurke = await api.anlegen('leitung', 'Statblock', eindeutig('Villain stats'), {
-    fields: { ...fertig, 'Statblock.prof': 3 },
+    fields: { ...fertig, ...frei, 'Statblock.prof': 3 },
     relations: [v3, v1, v2].map((v) => ({ type: 'composedOf', to: v.id })),
   });
 
@@ -29,7 +33,7 @@ test('a follower’s statblock shows level actions, and a villain its villain ac
   const ruf = await api.anlegen('leitung', 'Action', eindeutig('Rally'), { fields: { ...fertig, 'Action.actionType': aktion.id, 'Action.saveDc': 10, 'Action.saveAbility': 'wis' } });
   const sturm = await api.anlegen('leitung', 'Action', eindeutig('Storm'), { fields: { ...fertig, 'Action.actionType': aktion.id } });
   const bogen = await api.anlegen('leitung', 'Statblock', eindeutig('Squire stats'), {
-    fields: { ...fertig, 'Statblock.ac': 13, 'Statblock.hp': 0, 'Statblock.hpPerLevel': 6, 'Statblock.pbFrom': 'level', 'Statblock.addPb': ['dc'] },
+    fields: { ...fertig, ...frei, 'Statblock.ac': 13, 'Statblock.hp': 0, 'Statblock.hpPerLevel': 6, 'Statblock.pbFrom': 'level', 'Statblock.addPb': ['dc'] },
     relations: [
       { type: 'belongsTo', to: knappe.id },
       { type: 'composedOf', to: ruf.id, props: { level: 3 } },

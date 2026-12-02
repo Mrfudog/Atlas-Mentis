@@ -7,6 +7,7 @@
  *   node scripts/uebernahme-ebenen.mjs --run                # übernimmt, Ebene für Ebene
  *   node scripts/uebernahme-ebenen.mjs --layers e5_book_wdh,e5_book_phb [--run]
  *   node scripts/uebernahme-ebenen.mjs --out bericht.json   # Zählung als Datei
+ *   node scripts/uebernahme-ebenen.mjs --konflikte dev [--run]  # E-219 a: Konflikte nehmen dev
  *
  * Gesprochen wird nur mit **dev** (`ATLAS_URL`, Vorgabe
  * https://dev.ttrpg.fuchsbau.io). dev fragt prod selbst, über die
@@ -28,6 +29,12 @@
  *     übernommen. Dann entscheidet die Leitung in der Werkbank, Artikel
  *     für Artikel. Mit `--run` wird also nur angelegt, was es auf prod noch
  *     nicht gibt, und was gleich steht, bleibt, wie es ist.
+ *  4. **`--konflikte dev`** (E-219 a, 2.12.2026): für Artikel, die ganz in
+ *     5e.tools-Ebenen liegen, nimmt jeder Konflikt den Stand von dev;
+ *     Felder, die nur prod hat oder nur prod geändert hat, bleiben
+ *     (`scripts/uebernahme-wahl.mjs`). Was überschrieben wird, steht als
+ *     `overwritten` im Bericht; die alten Fassungen sichert prod vor dem
+ *     Schreiben. Ein Konflikt ausserhalb von 5e.tools hält die Ebene an.
  *
  * Nicht dabei: Kampagnenebenen, Spielerebenen, Konten, Rollen (REQ-199).
  * Die Vorgabeliste unten enthält nur Ebenen aus 5e.tools.
@@ -38,6 +45,7 @@
 /* global AbortSignal */
 import { writeFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
+import { wahl } from './uebernahme-wahl.mjs';
 
 /* Wie scripts/atlas.mjs: hinter einem Proxy braucht Nodes fetch NODE_USE_ENV_PROXY. */
 if ((process.env.HTTPS_PROXY || process.env.https_proxy) && !process.env.NODE_USE_ENV_PROXY) {
@@ -56,6 +64,11 @@ const option = (n) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 const RUN = args.includes('--run');
+const KONFLIKTE = option('--konflikte') ?? null;
+if (KONFLIKTE !== null && KONFLIKTE !== 'dev') {
+  console.error('--konflikte kennt nur „dev“ (E-219 a).');
+  process.exit(1);
+}
 
 /** T-477: Dragon Heist und die 2014er Quellen, die auf dev liegen. */
 const VORGABE = [
@@ -91,7 +104,12 @@ function stirb(text) {
   process.exit(1);
 }
 
-const VERLUST = new Set(['changed', 'conflict', 'target-ahead']);
+/** Namen der 5e.tools-Ebenen: nur dort gilt `--konflikte dev` (E-219 a). */
+const E5_NAMEN = new Set();
+const erlaubt = (i) => ((i.layers ?? []).length > 0
+  ? i.layers.every((n) => E5_NAMEN.has(n))
+  /* Ebenen, Gruppen und Herausgeber selbst liegen in keiner Ebene. */
+  : String(i.id).startsWith('e5_'));
 
 /** Vorschau und, mit --run und leerer Verlustliste, der Lauf. */
 async function uebernimm(name, auftrag) {
@@ -103,19 +121,19 @@ async function uebernimm(name, auftrag) {
     const z = (nachArt[i.type] ??= { new: 0, changed: 0, unchanged: 0, conflict: 0, 'target-ahead': 0 });
     z[i.status] = (z[i.status] ?? 0) + 1;
   }
-  const verlust = items.filter((i) => VERLUST.has(i.status)).map((i) => ({ id: i.id, number: i.number, name: i.name, type: i.type, status: i.status, fields: (i.fields ?? []).map((f) => f.key ?? f.field ?? '?') }));
-  const neu = items.filter((i) => i.status === 'new');
-  const ergebnis = { name, counts: v.json.counts, byType: nachArt, loss: verlust, written: 0 };
+  const w = wahl(items, { konflikte: KONFLIKTE, erlaubt });
+  const ergebnis = { name, counts: v.json.counts, byType: nachArt, loss: w.verlust, overwritten: w.ueberschrieben, written: 0 };
   if (!RUN) return ergebnis;
-  if (verlust.length) return { ...ergebnis, skipped: 'Verlustliste nicht leer — in der Werkbank entscheiden' };
-  if (!neu.length) return ergebnis;
+  if (w.verlust.length) return { ...ergebnis, skipped: 'Verlustliste nicht leer — in der Werkbank entscheiden' };
+  if (!w.apply.length) return ergebnis;
   const lauf = await api('/api/transfer/run', {
     ...auftrag,
-    apply: neu.map((i) => i.id),
-    expect: Object.fromEntries(neu.map((i) => [i.id, [i.sourceKey, i.targetKey]])),
+    apply: w.apply,
+    ...(Object.keys(w.choices).length ? { choices: w.choices } : {}),
+    expect: w.expect,
   });
   if (lauf.status !== 200) return { ...ergebnis, error: `Lauf ${lauf.status}: ${lauf.json?.error ?? '?'}` };
-  return { ...ergebnis, written: neu.length, run: lauf.json?.id ?? lauf.json?.run ?? null };
+  return { ...ergebnis, written: w.apply.length, run: lauf.json?.id ?? lauf.json?.run ?? null };
 }
 
 const stand = await api('/api/transfer');
@@ -132,7 +150,16 @@ for (const id of EBENEN) {
     geruest.delete(id);
     continue;
   }
+  if (id.startsWith('e5_')) E5_NAMEN.add(e.json.name);
   for (const r of e.json.relations ?? []) if (r.type === 'partOf') geruest.add(r.to);
+}
+if (KONFLIKTE === 'dev') {
+  /* Abhängigkeiten liegen auch in 5e.tools-Ebenen ausserhalb der Liste. */
+  const k = await api('/api/campaigns');
+  const c = k.json?.current?.id;
+  const l = c ? await api(`/api/campaigns/${encodeURIComponent(c)}/layers`) : null;
+  for (const x of l?.json?.layers ?? []) if (String(x.id).startsWith('e5_')) E5_NAMEN.add(x.name);
+  console.log(`--konflikte dev: gilt in ${E5_NAMEN.size} 5e.tools-Ebenen\n`);
 }
 const ergebnisse = [await uebernimm('Gerüst (Ebenen, Gruppen, Herausgeber)', { direction: 'push', select: { ids: [...geruest] } })];
 
@@ -148,6 +175,7 @@ for (const r of ergebnisse) {
   }
   const c = r.counts ?? {};
   console.log(`${r.skipped ? '!' : '✓'} ${r.name}: neu ${c.new} · geändert ${c.changed} · unverändert ${c.unchanged} · Konflikt ${c.conflict} · nur prod ${c.targetAhead}${RUN ? ` · geschrieben ${r.written}` : ''}${r.skipped ? ` — ${r.skipped}` : ''}`);
+  if (r.overwritten?.length) console.log(`    E-219 a: ${r.overwritten.length} Artikel nehmen in Konfliktfeldern dev`);
   for (const l of r.loss.slice(0, 10)) console.log(`    Verlust? ${l.status} ${l.number || l.id} ${l.name} (${l.type}) ${l.fields.join(', ')}`);
   if (r.loss.length > 10) console.log(`    … und ${r.loss.length - 10} weitere`);
 }

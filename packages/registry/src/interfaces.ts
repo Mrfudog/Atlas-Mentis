@@ -786,10 +786,11 @@ export const interfaces: Record<string, InterfaceDef> = {
   Statblock: {
     name: 'Statblock',
     icon: 'heart',
-    /* REQ-405: die Ausnahme steht bereit — der Statblock einer Spielerfigur
-       und ihres Gefolges folgt ihr. Die Vorgabe `gm` selbst entscheidet die
-       Leitung: ein verborgener Statblock verbirgt auch sein Token auf der
-       Karte, Kampfkarten zeigten den Spielenden dann keine Monster mehr. */
+    /* REQ-405, SV-1 b (2.12.2026): die Zahlen bleiben bei der Leitung —
+       ausser am Statblock einer Spielerfigur und ihres Gefolges, der ihr
+       folgt. Das Token auf einer freigegebenen Karte steht trotzdem
+       (`tokenShownRegardless`): Lage, Grösse und Name, keine Werte. */
+    defaultAudience: 'gm',
     defaultAudienceExcept: { relation: 'belongsTo', types: ['PlayerCharacter'], through: 'follows' },
     area: 'rules',
     label: 'Statblock',

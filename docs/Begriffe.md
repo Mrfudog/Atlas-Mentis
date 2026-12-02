@@ -1323,13 +1323,16 @@ den niemand eingestuft hat, ist offen — wer etwas verbergen will, sagt es,
 und nicht umgekehrt. Andersherum wäre die halbe Kampagne unsichtbar, und
 niemand wüsste, warum.
 
-**Ausser die Art sagt es** (REQ-405). Eine Falle — und wo die Verwaltung
-es einschaltet, ein Statblock — ist Werkzeug der Leitung; sie einzeln zu verbergen
+**Ausser die Art sagt es** (REQ-405). Eine Falle und ein Statblock sind
+Werkzeug der Leitung; sie einzeln zu verbergen
 hiesse, tausende Artikel anzufassen und beim nächsten Import wieder. Darum
 trägt die Art eine Vorgabe (`defaultAudience`), und sie steht **unter**
 allem, was jemand bewusst gesagt hat: dem Feld, der Regel der Kampagne,
 der Ebene. Der Statblock einer Spielerfigur ist ihr Bogen und so offen wie
-sie. Und eine Ebene lädt man wie ein Modul: **Loaded** für die Leitung,
+sie. **Das Token ist nicht der Statblock** (SV-1 b): was am Tisch auf der
+Karte steht, sehen alle — wo es steht, wie gross es ist, wie es heisst —,
+die Zahlen dahinter nicht. Hinge das Token am Statblock, verschwände mit
+der Vorgabe jedes Monster von der Kampfkarte. Und eine Ebene lädt man wie ein Modul: **Loaded** für die Leitung,
 **Released** für die Spielenden ohne das, was die Art zurückhält, **All**
 mit allem. Was eine Gruppe von Spielenden braucht (die Tiergestalten eines
 Druiden), gibt man über eine Marke oder eine regelbasierte Collection frei
@@ -3721,6 +3724,26 @@ Frage („weiss sie es?") und kein zweites Feld.
 der Holzschnitzer wie der Zauberstabmacher. Der Beruf, den das Rezept
 nennt, steht vorn; dazu zählt jeder, der sein Werkzeug führt — gerechnet,
 damit ein neuer Beruf seine Rezepte bekommt, ohne dass jemand sie anfasst.
+
+### Inspiration nach Arcadia ist eine Ebene, der Stand steht an der Figur (D113)
+
+Wie viel Inspiration eine Figur hat, ändert sich mitten in der Sitzung —
+es gehört zu `Vitals`, neben die Trefferpunkte, und nicht an das Konto:
+„meine Figur" heisst „meine Figur in dieser Runde". Die **Grenze** ist der
+Übungsbonus und wird beim Lesen gerechnet; gespeichert wäre sie beim
+nächsten Stufenaufstieg falsch.
+
+Was geschah — eingesetzt, weitergegeben, eine natürliche 1 — ist kein
+Stand, sondern ein **Ereignis**: ein Eintrag im Protokoll. Aus dem
+Protokoll wird nichts zurückgerechnet; es erklärt, warum der Stand so ist.
+
+Eine **Potenz** wird angeboten und nicht überwiesen: bis die Leitung
+bestätigt, steht das Angebot am Gebenden (`potencyOffer`). So kostet ein
+Veto nichts, und niemand muss eine halbe Buchung rückgängig machen.
+
+Die Hausregel selbst ist Kampagneninhalt: ihr Text steht als
+Regelartikel in der Kampagne, das Repository kennt nur, was eine Option
+kostet und wann sie gilt.
 
 ### Eine Ausbaustufe ist ein Rezept, ohne dass sie eines wird (Handwerk 3b)
 

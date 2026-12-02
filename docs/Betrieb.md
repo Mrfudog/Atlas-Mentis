@@ -823,7 +823,7 @@ oder ein Ergänzen überschreiben zu lassen.
 
 Kommen beim Ergänzen Artikel einer Art herein, die es in anderer Form
 schon gibt (eine umgebaute Art, ein älterer Lauf), wird **nicht direkt**
-eingelesen, sondern erst geprüft und zusammengeführt (E-220, D113). Der
+eingelesen, sondern erst geprüft und zusammengeführt (E-220, D114). Der
 Weg, wie er am 02.12.2026 für Enhancements und Encounters auf dev lief:
 
 1. **Datei lokal erzeugen, mit den Quellen der Umgebung.** Welche das
@@ -1402,6 +1402,18 @@ Inventar und Inhalt, Kapitelteile und die Vorlage ganz; Kantenziele und
 Verweise (auch Bilder) einen Schritt. Was dabei mitkommt, steht in der
 Vorschau und lässt sich abwählen; fehlt auf prod ein Kantenziel, lehnt die
 Prüfung ab und nennt es.
+
+### Ganze Ebenen mit dem Skript (T-477, E-219 a)
+
+`scripts/uebernahme-ebenen.mjs` fährt dieselbe Übernahme Ebene für Ebene
+(Probelauf ohne `--run`, Bericht mit `--out`). Ohne weitere Angabe schreibt
+es nur, was auf prod neu ist, und lässt eine Ebene mit Konflikten ganz
+stehen. Mit **`--konflikte dev`** nehmen Konfliktfelder den Stand von dev —
+**nur** in Artikeln, die ganz in 5e.tools-Ebenen liegen (E-219 a); was nur
+prod hat oder nur prod geändert hat, bleibt. Ein Konflikt ausserhalb von
+5e.tools hält die Ebene weiter an. Die Wahl steht in
+`scripts/uebernahme-wahl.mjs` und ist getestet
+(`apps/server/test/uebernahme-wahl.test.ts`).
 
 ### Überklonen (prod → dev, alles)
 
