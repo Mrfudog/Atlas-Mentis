@@ -1,6 +1,6 @@
 /**
  * **Play › Alley** (REQ-406, D111): die Taverne der Strasse mit Werten,
- * Angestellten und der Bilanz der Woche; „Roll the week" würfelt am Server
+ * Angestellten und der Bilanz der Woche; „Roll the week" würfelt die Leitung am Server
  * und schreibt ins Wochenbuch. Darunter der Ausbau als Karten. Die Leitung
  * würfelt auf Wunsch verdeckt und sieht eine verborgene Angestellte, die
  * Spielerin nicht — und ihre Bilanz rechnet ohne sie. Erfundene Artikel,
@@ -12,14 +12,25 @@ test('Alley: the tavern with values, staff and the week, rolled into the week lo
   leitung,
   spielerin,
   api,
+  lauf,
   eindeutig,
 }) => {
   /* Die Ebene, die Alley bringt, schaltet der Aufbau auf (`aufbau.ts`). */
   const fertig = { 'Status.status': 'ready' };
   const strasse = await api.anlegen('leitung', 'Place', eindeutig('Lamp Row'), { fields: fertig });
+  /* D112: ein Zustand mit Wirkung auf die Taverne, verlinkt aus der Zeile der Ereignistabelle. */
+  const fest = await api.anlegen('leitung', 'Condition', eindeutig('Alley festival'), {
+    fields: { ...fertig, 'Visibility.audience': 'public', 'Condition.kind': 'status', 'Effects.effects': [{ id: 'inc', target: 'tavern.income', op: 'add', value: '50' }] },
+  });
+  const tabelle = await api.anlegen('leitung', 'Table', eindeutig('Week events'), {
+    fields: { ...fertig, 'Table.die': '1d4', 'Table.columns': ['d4', 'Event'], 'Table.rows': [{ cells: ['1–4', `Festival: [[${fest.id}|Alley festival]]`] }] },
+  });
   const taverne = await api.anlegen('leitung', 'Tavern', eindeutig('The Copper Kettle'), {
     fields: { ...fertig, 'Tavern.drinks': 1, 'Tavern.reputation': 10 },
-    relations: [{ type: 'partOf', to: strasse.id, props: { rank: 1 } }],
+    relations: [
+      { type: 'partOf', to: strasse.id, props: { rank: 1 } },
+      { type: 'tableFor', to: tabelle.id, props: {} },
+    ],
   });
   const stufe = await api.anlegen('leitung', 'BuildingStage', eindeutig('Forge II'), { fields: { ...fertig, 'BuildingStage.gold': 120 } });
   const eins = await api.anlegen('leitung', 'BuildingStage', eindeutig('Forge I'), { fields: { ...fertig, 'BuildingStage.bonus': 'Metal +1' } });
@@ -51,14 +62,23 @@ test('Alley: the tavern with values, staff and the week, rolled into the week lo
   const personal = leitung.getByRole('region', { name: 'Staff' });
   await expect(personal).toContainText(koch.name);
   await expect(personal).toContainText(verborgen.name);
-  /* Gasse 1 → Ansehen 0.1 + 0 + 1 = 1.1; Verpflegung 4 × 1 + 1 = 5; Abend 5.5. */
-  await expect(leitung.getByRole('definition').filter({ hasText: '5.5' }).first()).toBeVisible();
+  /* Der beste Koch kommt aus dem Personal. Die genaue Zahl prüft der
+     Integrationstest: die Figur der Spielerin teilen desktop und phone,
+     und ihre Downtime ändert den Abend der Leitung mitten im Lauf. */
+  await expect(leitung.getByRole('list', { name: 'What the tavern is made of' }).or(leitung.locator('dl.eingaben'))).toContainText('staff');
   const woche = leitung.getByRole('region', { name: 'The week' });
   await expect(woche).toContainText('Balance');
   await expect(woche.getByRole('checkbox', { name: 'hidden from players' })).toBeChecked();
+  /* Hidden ausschalten: die Spielerin soll den Eintrag im Wochenbuch sehen. */
+  await woche.getByRole('checkbox', { name: 'hidden from players' }).uncheck();
   await woche.getByRole('button', { name: /Roll the week/ }).click();
   await expect(woche.getByRole('status', { name: 'This week' })).toContainText('into the till');
+  await expect(woche.getByRole('status', { name: 'This week' })).toContainText(fest.name);
   await expect(leitung.getByRole('region', { name: 'Week log' })).toContainText('Balance');
+  /* R3: das Ereignis gilt als Zustand der Woche — nach dem Neuladen an der Taverne. */
+  await oeffne(leitung);
+  await expect(leitung.getByRole('region', { name: 'Conditions this week' })).toContainText(fest.name);
+  await expect(leitung.getByRole('region', { name: 'The week' })).toContainText('150 %');
 
   /* Der Ausbau: die Schmiede als Karte mit dem nächsten Ausbau. */
   const ausbau = leitung.getByRole('region', { name: 'Development' });
@@ -72,11 +92,15 @@ test('Alley: the tavern with values, staff and the week, rolled into the week lo
   const ihr = spielerin.getByRole('region', { name: 'Staff' });
   await expect(ihr).toContainText(koch.name);
   await expect(ihr).not.toContainText(verborgen.name);
+  /* R5: die Woche würfelt nur die Leitung. */
   const ihre = spielerin.getByRole('region', { name: 'The week' });
-  await expect(ihre.getByRole('checkbox', { name: 'hidden from players' })).toHaveCount(0);
-  await ihre.getByRole('button', { name: /Roll the week/ }).click();
-  await expect(ihre.getByRole('status', { name: 'This week' })).toContainText('into the till');
-  /* Den verdeckten Wurf der Leitung sieht sie nicht — nur ihren eigenen. */
-  await expect(spielerin.getByRole('region', { name: 'Week log' }).getByRole('listitem')).toHaveCount(1);
+  await expect(ihre.getByRole('button', { name: /Roll the week/ })).toHaveCount(0);
+  await expect(ihre).toContainText('The GM rolls the week');
+  await expect(spielerin.getByRole('region', { name: 'Conditions this week' })).toContainText(fest.name);
+  await expect(spielerin.getByRole('region', { name: 'Week log' })).toContainText('Balance');
+  /* R6: ihre Figur kocht diese Woche — eine Stufe über Ann (2), ohne Lohn. */
+  const downtime = spielerin.getByRole('region', { name: 'Downtime this week' });
+  await downtime.getByRole('combobox', { name: `Downtime of ${lauf.figur.name}` }).selectOption('cook');
+  await expect(downtime.locator(`[data-id="${lauf.figur.id}"]`)).toContainText('cook · level 3');
   await expect(spielerin.getByRole('region', { name: 'Development' }).locator(`[data-id="${schmiede.id}"]`)).toBeVisible();
 });

@@ -664,7 +664,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Eigene Felder**
 
-- `backstory` *long*, `level` *gerechnet*, `proficiency` *gerechnet*
+- `backstory` *long*, `level` *gerechnet*, `downtime` *cook | serve | entertain | craft | build | suppliers | rumours | reputation | training | other*, `downtimeNote` *string*, `proficiency` *gerechnet*
 
 **Geerbte Felder**
 
@@ -818,7 +818,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Eigene Felder**
 
-- `cook` *0…5*, `kitchen` *0…3*, `drinks` *0…5*, `appeal` *0…1000*, `reputation` *0…10*, `contentment` *-5…10*, `alley` *0…10*, `seats` *0…∞*, `evenings` *0…7*, `supplies` *0…100*, `wage` *0…∞*, `license` *0…∞*
+- `cook` *0…5*, `kitchen` *0…3*, `drinks` *0…5*, `appeal` *0…1000*, `reputation` *0…10*, `contentment` *-5…10*, `alley` *0…10*, `seats` *0…∞*, `evenings` *0…7*, `supplies` *0…100*, `wage` *0…∞*, `license` *0…∞*, `conditions` *link → Condition*
 
 **Geerbte Felder**
 
@@ -4017,7 +4017,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Eigene Felder**
 
-- `kind` *system | expansion | book | adventure | world | pack | campaign | player | test | overrides | group*, `order` *number*, `abbreviation` *string*, `published` *string*, `author` *string*, `version` *string*, `levels` *string*, `storyline` *string*, `groupBy` *category | publisher*, `play` *story | maps | boards | crafting | holdings*, `takes` *array*, `defaultAudience` *Audience: public | campaign | players | gm*
+- `kind` *system | expansion | book | adventure | world | pack | campaign | player | test | overrides | group*, `order` *number*, `abbreviation` *string*, `published` *string*, `author` *string*, `version` *string*, `levels` *string*, `storyline` *string*, `groupBy` *category | publisher*, `play` *story | maps | boards | crafting | holdings | inspiration*, `takes` *array*, `defaultAudience` *Audience: public | campaign | players | gm*
 
 **Geerbte Felder**
 
@@ -4352,7 +4352,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Geerbte Felder**
 
-- *`Layer`* — `kind` *system | expansion | book | adventure | world | pack | campaign | player | test | overrides | group*, `order` *number*, `abbreviation` *string*, `published` *string*, `author` *string*, `version` *string*, `levels` *string*, `storyline` *string*, `groupBy` *category | publisher*, `play` *story | maps | boards | crafting | holdings*, `takes` *array*, `defaultAudience` *Audience: public | campaign | players | gm*
+- *`Layer`* — `kind` *system | expansion | book | adventure | world | pack | campaign | player | test | overrides | group*, `order` *number*, `abbreviation` *string*, `published` *string*, `author` *string*, `version` *string*, `levels` *string*, `storyline` *string*, `groupBy` *category | publisher*, `play` *story | maps | boards | crafting | holdings | inspiration*, `takes` *array*, `defaultAudience` *Audience: public | campaign | players | gm*
 - *`ShapeDefaults`* — `shapeGroups` *array*, `shapeItems` *array*
 - *`Identity`* — `name` **Pflicht** *string*, `id` **Pflicht** *string*, `aliases` *array*, `cover` *string*, `icon` *icon*
 - *`Prose`* — `paragraph` *long*
@@ -4409,7 +4409,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Geerbte Felder**
 
-- *`Layer`* — `kind` *system | expansion | book | adventure | world | pack | campaign | player | test | overrides | group*, `order` *number*, `abbreviation` *string*, `published` *string*, `author` *string*, `version` *string*, `levels` *string*, `storyline` *string*, `groupBy` *category | publisher*, `play` *story | maps | boards | crafting | holdings*, `takes` *array*, `defaultAudience` *Audience: public | campaign | players | gm*
+- *`Layer`* — `kind` *system | expansion | book | adventure | world | pack | campaign | player | test | overrides | group*, `order` *number*, `abbreviation` *string*, `published` *string*, `author` *string*, `version` *string*, `levels` *string*, `storyline` *string*, `groupBy` *category | publisher*, `play` *story | maps | boards | crafting | holdings | inspiration*, `takes` *array*, `defaultAudience` *Audience: public | campaign | players | gm*
 - *`Identity`* — `name` **Pflicht** *string*, `id` **Pflicht** *string*, `aliases` *array*, `cover` *string*, `icon` *icon*
 - *`Prose`* — `paragraph` *long*
 - *`Status`* — `status` *State: idea | prepared | ready*

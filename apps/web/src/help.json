@@ -196,9 +196,10 @@
       "sections": [
         {
           "text": [
-            "Your street as a game board, in two parts. Tavern: its values as tiles (evening gold, standing, fare, entertainment, alley), what it is made of, its staff with role and level, and the week’s balance after supplies, wages and licences. Roll the week rolls the event on the tavern’s table and writes balance and event into the week log.",
-            "Development: every building of the street as a card with its stars, owner, bonus and the next stage — gold, materials with what the party holds, and requirements (✓ met, ✗ not yet). Develop opens the building. It stands in Play when a layer of the campaign brings Holdings (In Play on the layer).",
-            "Staff are creatures that “work at” a building, with role and level on the edge. With several places, choose one at the top; Open with map shows the street in its Holdings view. The old address /play/holdings leads here."
+            "Your street as a game board. Tavern: its values as tiles, what it is made of, its staff with role and level, this week’s conditions, and the week’s balance after supplies, wages and licences. Musicians and storytellers add to the entertainment (+1, from level 3 +2).",
+            "The GM presses Roll the week: a d20 on the tavern’s event table. Conditions linked in the rolled row become the tavern’s conditions for this week and change the numbers; balance and event go to the week log. Players see the result.",
+            "Downtime this week: each character picks one activity — players their own, the GM any. Cooking, serving or entertaining works in the tavern one level above its best staff, without wage.",
+            "Development: every building as a card with stars, owner, bonus and the next stage — gold, materials with what the party holds, requirements. Develop opens the building. /play/holdings leads here."
           ]
         }
       ]

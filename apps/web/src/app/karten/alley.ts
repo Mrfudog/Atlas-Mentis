@@ -1,14 +1,30 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import type { BuildingRow, RollEntry } from '@nw/model';
+import { downtimeStaff, TAVERN_EFFECT_TARGETS, type BuildingRow, type DowntimeEntry, type Effect, type RollEntry, type StaffMember } from '@nw/model';
 import { Api, ApiError, type Besitzuebersicht, type Tavernenwoche } from '../kern/api';
 import { KurzLink } from '../kern/kurzansicht';
 import { Spielschirm } from '../kern/spielschirm';
+import { Session } from '../kern/session';
 import { zahl } from '../artikel/taverne';
 import { PlayLeiste } from './play-leiste';
+import { Text } from '../artikel/text';
 
 /** Wie viele Einträge das Wochenbuch zeigt. */
 const LOG = 5;
+
+/** Die Downtime-Aktivitäten (D112) — die Werte stehen am Feld `PlayerCharacter.downtime`. */
+const AKTIVITAETEN: { key: string; label: string }[] = [
+  { key: 'cook', label: 'Work in the tavern: cook' },
+  { key: 'serve', label: 'Work in the tavern: serve' },
+  { key: 'entertain', label: 'Work in the tavern: entertain' },
+  { key: 'craft', label: 'Crafting' },
+  { key: 'build', label: 'Build it yourself' },
+  { key: 'suppliers', label: 'Find suppliers' },
+  { key: 'rumours', label: 'Gather rumours' },
+  { key: 'reputation', label: 'Tend a reputation' },
+  { key: 'training', label: 'Training' },
+  { key: 'other', label: 'Something else' },
+];
 
 /**
  * **Play › Alley** (REQ-406, D111; vorher „Holdings", D106): die Strasse
@@ -26,7 +42,7 @@ const LOG = 5;
  */
 @Component({
   selector: 'nw-alley',
-  imports: [RouterLink, PlayLeiste, KurzLink],
+  imports: [RouterLink, PlayLeiste, KurzLink, Text],
   template: `
     <div class="seite">
       <nw-play-leiste />
@@ -94,7 +110,7 @@ const LOG = 5;
                   <dt>Fare</dt>
                   <dd>{{ zahl(t.fare) }}</dd>
                 </div>
-                <div class="wert" title="Appeal ÷ 100 + contentment">
+                <div class="wert" [title]="'Appeal ÷ 100 + contentment' + (t.staffEntertainment ? ' + ' + t.staffEntertainment + ' from musicians and storytellers' : '')">
                   <dt>Entertainment</dt>
                   <dd>{{ zahl(t.entertainment) }}</dd>
                 </div>
@@ -116,6 +132,19 @@ const LOG = 5;
                   <div><dt>Seats</dt><dd>{{ t.seats }}</dd></div>
                 }
               </dl>
+              @if (t.conditions?.length) {
+                <section class="zustaende" aria-label="Conditions this week">
+                  <h3>This week</h3>
+                  <ul>
+                    @for (c of t.conditions!; track c.id) {
+                      <li>
+                        <a [routerLink]="['/artikel', c.id]" [nwQuick]="c.id">{{ c.name }}</a>
+                        @if (wirkung(c.effects); as w) { <small>{{ w }}</small> }
+                      </li>
+                    }
+                  </ul>
+                </section>
+              }
               <a class="bearbeiten" [routerLink]="['/artikel', z.id]">Change the values on the tavern</a>
             </div>
 
@@ -147,7 +176,7 @@ const LOG = 5;
                   <h3 id="alley-week">The week</h3>
                   <table class="bilanz">
                     <tbody>
-                      <tr><th scope="row">Income <small>({{ b.evenings }} evenings)</small></th><td>{{ zahl(b.income) }} gp</td></tr>
+                      <tr><th scope="row">Income <small>({{ b.evenings }} evenings@if (b.incomePct !== undefined) { · {{ zahl(b.incomePct) }} % })</small></th><td>{{ zahl(b.income) }} gp</td></tr>
                       <tr><th scope="row">Supplies <small>({{ zahl(t.inputs?.supplies ?? 20) }} %)</small></th><td>−{{ zahl(b.supplies) }} gp</td></tr>
                       <tr><th scope="row">Wages</th><td>−{{ zahl(b.wages) }} gp</td></tr>
                       <tr><th scope="row">Licences</th><td>−{{ zahl(b.license) }} gp</td></tr>
@@ -156,12 +185,14 @@ const LOG = 5;
                       <tr [class.minus]="b.balance < 0"><th scope="row">Balance</th><td>{{ b.balance < 0 ? '' : '+' }}{{ zahl(b.balance) }} gp</td></tr>
                     </tfoot>
                   </table>
-                  <div class="wurf">
-                    <button type="button" class="los" [disabled]="wuerfelt()" (click)="wirf(z.id)">🎲 Roll the week</button>
-                    @if (leitet()) {
+                  @if (leitet()) {
+                    <div class="wurf">
+                      <button type="button" class="los" [disabled]="wuerfelt()" (click)="wirf(z.id)">🎲 Roll the week</button>
                       <label class="verdeckt"><input type="checkbox" [checked]="verdeckt()" (change)="verdeckt.set($any($event.target).checked)" /> hidden from players</label>
-                    }
-                  </div>
+                    </div>
+                  } @else {
+                    <p class="leer">The GM rolls the week; the result appears in the week log.</p>
+                  }
                   @if (wurfFehler(); as f) {
                     <p class="leer" role="alert">{{ f }}</p>
                   }
@@ -169,13 +200,47 @@ const LOG = 5;
                     <output class="ergebnis" role="status" aria-label="This week">
                       <b [class.minus]="e.week.balance < 0">{{ e.week.balance < 0 ? '' : '+' }}{{ zahl(e.week.balance) }} gp</b> into the till
                       @if (e.event; as ev) {
-                        <span class="ereignis"><span class="w">{{ ev.total }}</span> {{ ev.text || '—' }}</span>
+                        <span class="ereignis"><span class="w">{{ ev.total }}</span> <nw-text [text]="ev.text || '—'" [inline]="true" /></span>
+                      }
+                      @if (e.conditions.length) {
+                        <span>This week: {{ namen(e.conditions) }}</span>
                       }
                     </output>
                   }
                 </section>
               }
             </div>
+
+            @if (t.downtime?.length) {
+              <section class="kasten downtime" aria-labelledby="alley-downtime">
+                <h3 id="alley-downtime">Downtime this week</h3>
+                <ul class="leute">
+                  @for (d of t.downtime!; track d.id) {
+                    <li [attr.data-id]="d.id">
+                      <a [routerLink]="['/artikel', d.id]" [nwQuick]="d.id">{{ d.name }}</a>
+                      @if (darf(d.id)) {
+                        <select [attr.aria-label]="'Downtime of ' + d.name" [value]="d.activity ?? ''" [disabled]="speichert() === d.id" (change)="setzeDowntime(d, $any($event.target).value)">
+                          <option value="">— nothing yet —</option>
+                          @for (a of aktivitaeten; track a.key) {
+                            <option [value]="a.key" [selected]="a.key === d.activity">{{ a.label }}</option>
+                          }
+                        </select>
+                      } @else {
+                        <span class="rolle">{{ aktivitaet(d.activity) }}</span>
+                      }
+                      @if (arbeit(z, t.downtime!, d.id); as a) {
+                        <small class="lohn" [title]="'Works in the tavern this week, one level above the best staff in that role, without wage'">{{ a.role }} · level {{ a.level }}</small>
+                      } @else if (d.note) {
+                        <small class="lohn">{{ d.note }}</small>
+                      }
+                    </li>
+                  }
+                </ul>
+                @if (downtimeFehler(); as f) {
+                  <p class="leer" role="alert">{{ f }}</p>
+                }
+              </section>
+            }
 
             <section class="kasten buch" aria-labelledby="alley-log">
               <h3 id="alley-log">Week log</h3>
@@ -184,7 +249,7 @@ const LOG = 5;
                   @for (l of log(); track l.id) {
                     <li>
                       <time [attr.datetime]="l.at">{{ datum(l.at) }}</time>
-                      <span>{{ l.note || l.label }}</span>
+                      <span><nw-text [text]="l.note || l.label || ''" [inline]="true" /></span>
                       <small>{{ l.by.name }}@if (l.hidden) { · hidden }</small>
                     </li>
                   }
@@ -491,8 +556,31 @@ const LOG = 5;
       border-radius: 6px;
       margin-right: 0.3rem;
     }
-    .buch {
+    .buch,
+    .downtime {
       margin-top: 1rem;
+    }
+    .zustaende h3 {
+      font-size: 1rem;
+      margin: 0.3rem 0 0.2rem;
+    }
+    .zustaende ul {
+      list-style: none;
+      margin: 0 0 0.4rem;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .zustaende li {
+      padding: 0.15rem 0.5rem;
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      background: var(--chip);
+    }
+    .zustaende small {
+      margin-left: 0.3rem;
+      color: var(--dim);
     }
     .buch ol {
       list-style: none;
@@ -622,6 +710,10 @@ export class Alley {
   protected readonly wuerfelt = signal(false);
   protected readonly wurfFehler = signal<string | null>(null);
   protected readonly ergebnis = signal<Tavernenwoche | null>(null);
+  private readonly session = inject(Session);
+  protected readonly speichert = signal<string | null>(null);
+  protected readonly downtimeFehler = signal<string | null>(null);
+  protected readonly aktivitaeten = AKTIVITAETEN;
 
   protected readonly bringt = computed(() => !!this.schirm.da()?.dashboards.some((d) => d.key === 'holdings'));
   protected readonly orte = computed(() => this.schirm.da()?.holdings ?? []);
@@ -678,6 +770,52 @@ export class Alley {
       this.wurfFehler.set(e instanceof ApiError ? e.message : 'The week could not be rolled. Try again; if it stays, tell the GM.');
     } finally {
       this.wuerfelt.set(false);
+    }
+  }
+
+  /** Die eigene Figur setzt ihre Spielerin, jede Figur die Leitung (der Server prüft es). */
+  protected darf(id: string): boolean {
+    return this.leitet() || (this.session.user()?.actorIds ?? []).includes(id);
+  }
+
+  protected aktivitaet(key: string | undefined): string {
+    return AKTIVITAETEN.find((a) => a.key === key)?.label ?? 'nothing yet';
+  }
+
+  /** Als was eine Figur diese Woche in der Taverne arbeitet — dieselbe Rechnung wie am Server. */
+  protected arbeit(z: BuildingRow, downtime: readonly DowntimeEntry[], id: string): StaffMember | undefined {
+    return downtimeStaff(downtime, z.staff ?? []).find((s) => s.id === id);
+  }
+
+  protected wirkung(effects: readonly Effect[]): string {
+    return effects
+      .map((e) => {
+        const ziel = TAVERN_EFFECT_TARGETS[e.target] ?? e.target;
+        const v = String(e.value ?? '');
+        const zahlig = /^[-+]?\d/.test(v) && !v.startsWith('-') && !v.startsWith('+') ? `+${v}` : v;
+        return e.op === 'set' ? `${ziel} = ${v}` : e.op === 'limit' ? `${ziel} ≤ ${v}` : `${ziel} ${zahlig}${e.target === 'tavern.income' ? ' %' : ''}`;
+      })
+      .join(', ');
+  }
+
+  protected namen(cs: readonly { name: string }[]): string {
+    return cs.map((c) => c.name).join(', ');
+  }
+
+  protected async setzeDowntime(d: DowntimeEntry, activity: string): Promise<void> {
+    const ort = this.gewaehlt()?.id;
+    this.speichert.set(d.id);
+    this.downtimeFehler.set(null);
+    try {
+      await this.api.setDowntime(d.id, activity, d.note);
+      if (ort) {
+        const neu = await this.api.holdings(ort);
+        this.daten.set(neu);
+      }
+    } catch (e) {
+      this.downtimeFehler.set(e instanceof ApiError ? e.message : 'The downtime could not be saved. Try again; if it stays, tell the GM.');
+    } finally {
+      this.speichert.set(null);
     }
   }
 

@@ -74,3 +74,19 @@ Taverne der Strasse mit Werten als Kacheln, Angestellten (`worksAt`,
 Rolle und Stufe an der Kante) und der Bilanz der Woche; „Roll the week“
 würfelt das Ereignis auf der Tabelle der Taverne und schreibt ins
 Würfellog. Darunter der Ausbau als Karten. Migration 181.
+
+Seit 2.12.2026 (D112, Migration 182): Ereignisse der Woche sind Zustände
+der Taverne (`Tavern.conditions`, Wirkungen auf `tavern.*`), die Woche
+würfelt nur die Leitung, Musikanten heben die Unterhaltung, und jede Figur
+wählt ihre Downtime — kochen, bedienen, unterhalten arbeiten in der
+Taverne mit.
+
+```mermaid
+flowchart LR
+  L[Leitung: Roll the week] --> W[W20 auf der Ereignistabelle]
+  W -- "[[Zustand]] in der Zeile" --> C[Tavern.conditions]
+  D[PlayerCharacter.downtime] --> R[Rechnung der Woche]
+  S[worksAt: Koch, Musikant] --> R
+  C --> R
+  R --> B[Bilanz + Würfellog]
+```

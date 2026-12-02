@@ -27,12 +27,17 @@ const artikel: Entity[] = [
     relations: [{ id: 'c~a', type: 'activates', to: 'ly_a', props: { order: 10 } }],
   },
   art('street', 'Place', 'Lantern Row'),
+  art('party', 'Party', 'Lantern Band', { Visibility: { audience: 'public' } }, [{ id: 'pa~1', type: 'partyOf', to: 'camp_a', props: {} }]),
+  art('pc_sela', 'PlayerCharacter', 'Sela', {}, [{ id: 'ps~1', type: 'memberOfParty', to: 'party', props: {} }]),
+  art('pc_rook', 'PlayerCharacter', 'Rook', {}, [{ id: 'pr~1', type: 'memberOfParty', to: 'party', props: {} }]),
+  art('cond_fest', 'Condition', 'Alley festival', { Condition: { kind: 'status' }, Effects: { effects: [{ id: 'inc', target: 'tavern.income', op: 'add', value: '50' }] } }),
   art('shop', 'Shop', 'Bent Nail', { Place: { stage: 2 } }, [{ id: 's~1', type: 'partOf', to: 'street', props: { rank: 2 } }]),
   art('tavern', 'Tavern', 'The Lantern', { Place: { stage: 1 }, Tavern: { cook: 0, kitchen: 1, drinks: 1, reputation: 10, license: 2 } }, [
     { id: 't~1', type: 'partOf', to: 'street', props: { rank: 1 } },
     { id: 't~2', type: 'tableFor', to: 'events', props: {} },
+    { id: 't~3', type: 'ownedBy', to: 'party', props: {} },
   ]),
-  art('events', 'Table', 'Week events', { ...geheim, Table: { die: '1d4', columns: ['d4', 'Event'], rows: [{ cells: ['1–4', 'Quiet week'] }] } }),
+  art('events', 'Table', 'Week events', { ...geheim, Table: { die: '1d4', columns: ['d4', 'Event'], rows: [{ cells: ['1–4', 'Festival: [[cond_fest|Alley festival]]'] }] } }),
   art('cook', 'Creature', 'Ann', {}, [{ id: 'k~1', type: 'worksAt', to: 'tavern', props: { role: 'cook', level: 2 } }]),
   art('server', 'Creature', 'Bo', {}, [{ id: 'b~1', type: 'worksAt', to: 'tavern', props: { role: 'server', level: 1 } }]),
   art('spy', 'Creature', 'Hidden cook', geheim, [{ id: 'h~1', type: 'worksAt', to: 'tavern', props: { role: 'cook', level: 5 } }]),
@@ -40,7 +45,7 @@ const artikel: Entity[] = [
 
 const konten = {
   Mira: { roles: { camp_a: 'gm' as const } },
-  Sela: { roles: { camp_a: 'player' as const } },
+  Sela: { roles: { camp_a: 'player' as const }, actorIds: ['pc_sela'] },
   Gast: { roles: {} },
 };
 
@@ -77,39 +82,72 @@ describe('POST /api/taverns/:id/week (REQ-406)', () => {
     const r = await t.als('Mira', 'POST', '/api/taverns/tavern/week', { payload: { hidden: true } });
     expect(r.statusCode, r.body).toBe(200);
     const w = r.json<Tavernenwoche>();
-    expect(w.week.balance).toBe(32.72);
-    expect(w.event).toMatchObject({ table: { id: 'events', name: 'Week events' }, die: '1d4', text: 'Quiet week' });
+    /* R3: das Ereignis wird Zustand der Woche — +50 % Einnahmen: 75.6 − 15.12 − 5.6 − 2. */
+    expect(w.conditions.map((c) => c.name)).toEqual(['Alley festival']);
+    expect(w.week).toMatchObject({ income: 75.6, incomePct: 150, balance: 52.88 });
+    expect(w.event).toMatchObject({ table: { id: 'events', name: 'Week events' }, die: '1d4', text: 'Festival: [[cond_fest|Alley festival]]' });
     expect(w.event!.total).toBeGreaterThanOrEqual(1);
     expect(w.entry).toMatchObject({ label: 'Tavern week', subject: 'tavern', hidden: true, campaign: 'camp_a' });
-    expect(w.entry.note).toMatch(/^Balance \+32\.72 gp · 7 evenings.*Event \d: Quiet week$/);
+    expect(w.entry.note).toMatch(/^Balance \+52\.88 gp · 7 evenings, income \+75\.6 gp \(150 %\).*This week: Alley festival$/);
+    /* Der Zustand steht an der Taverne und gilt beim Lesen weiter. */
+    expect((await t.repo.getEntity('tavern'))!.components?.['Tavern']).toMatchObject({ conditions: ['cond_fest'] });
+    const u = await t.json<Uebersicht>('Mira', 'GET', '/api/places/street/holdings');
+    expect(u.rows.find((x) => x.id === 'tavern')!.tavern).toMatchObject({ conditions: [{ id: 'cond_fest' }], balance: { balance: 52.88 } });
     const log = await t.json<{ entries: RollEntry[] }>('Mira', 'GET', '/api/rolls?subject=tavern');
     expect(log.entries.map((e) => e.label)).toEqual(['Tavern week']);
     /* Verdeckt: die Spielerin sieht den Eintrag der Leitung nicht. */
     expect((await t.json<{ entries: RollEntry[] }>('Sela', 'GET', '/api/rolls?subject=tavern')).entries).toEqual([]);
   });
 
-  it('the player rolls her week: her balance, no event from the GM’s table, an open entry the GM sees', async () => {
+  it('R5: only the GM rolls the week — the player gets 403 with what to do', async () => {
     const t = await tisch({ kampagne: 'camp_a', artikel, konten });
     const r = await t.als('Sela', 'POST', '/api/taverns/tavern/week', { payload: {} });
-    expect(r.statusCode, r.body).toBe(200);
-    const w = r.json<Tavernenwoche>();
-    expect(w.event).toBeUndefined();
-    expect(w.week.wages).toBe(2.1);
-    expect(w.entry).toMatchObject({ expr: '', total: w.week.balance, label: 'Tavern week' });
-    expect(JSON.stringify(w)).not.toMatch(/Week events|Hidden cook/);
-    const log = await t.json<{ entries: RollEntry[] }>('Mira', 'GET', '/api/rolls?subject=tavern');
-    expect(log.entries.map((e) => e.by.name)).toEqual(['Sela']);
+    expect(r.statusCode).toBe(403);
+    expect(r.json().error).toMatch(/Only the GM rolls/);
+    expect((await t.json<{ entries: RollEntry[] }>('Mira', 'GET', '/api/rolls?subject=tavern')).entries).toEqual([]);
   });
 
-  it('refusals say what to do: hidden only for the GM, no role 403, not a tavern 404, signed out 401', async () => {
+  it('refusals say what to do: no role 403, not a tavern 404, signed out 401', async () => {
     const t = await tisch({ kampagne: 'camp_a', artikel, konten });
-    const verdeckt = await t.als('Sela', 'POST', '/api/taverns/tavern/week', { payload: { hidden: true } });
-    expect(verdeckt.statusCode).toBe(403);
-    expect(verdeckt.json().error).toMatch(/Roll openly/);
     const gast = await t.als('Gast', 'POST', '/api/taverns/tavern/week', { payload: {} });
     expect(gast.statusCode).toBe(403);
-    expect(gast.json().error).toMatch(/Ask the GM/);
+    expect(gast.json().error).toMatch(/Only the GM rolls/);
     expect((await t.als('Mira', 'POST', '/api/taverns/shop/week', { payload: {} })).statusCode).toBe(404);
     expect((await t.app.inject({ method: 'POST', url: '/api/taverns/tavern/week', payload: {} })).statusCode).toBe(401);
+  });
+});
+
+describe('Musicians and downtime (REQ-406, D112)', () => {
+  it('a musician at level 3 adds +2 to the entertainment', async () => {
+    const t = await tisch({ kampagne: 'camp_a', artikel: [...artikel, art('bard', 'Creature', 'Lute', {}, [{ id: 'l~1', type: 'worksAt', to: 'tavern', props: { role: 'musician', level: 3 } }])], konten });
+    const u = await t.json<Uebersicht>('Sela', 'GET', '/api/places/street/holdings');
+    expect(u.rows.find((x) => x.id === 'tavern')!.tavern).toMatchObject({ staffEntertainment: 2, entertainment: 2 });
+  });
+
+  it('the player sets her own downtime; cooking makes her one level better than the best cook, without wage', async () => {
+    const t = await tisch({ kampagne: 'camp_a', artikel, konten });
+    const r = await t.als('Sela', 'PUT', '/api/characters/pc_sela/downtime', { payload: { activity: 'cook', note: 'Stew' } });
+    expect(r.statusCode, r.body).toBe(200);
+    const u = await t.json<Uebersicht>('Sela', 'GET', '/api/places/street/holdings');
+    const tav = u.rows.find((x) => x.id === 'tavern')!.tavern!;
+    expect(tav.downtime).toEqual([
+      { id: 'pc_rook', name: 'Rook' },
+      { id: 'pc_sela', name: 'Sela', activity: 'cook', note: 'Stew' },
+    ]);
+    /* Ihr bester sichtbarer Koch ist Ann (2): Sela kocht auf 3, ohne Lohn. */
+    expect(tav).toMatchObject({ cook: 3, cookFrom: 'staff' });
+    expect(tav.balance!.wages).toBe(2.1);
+  });
+
+  it('another character: only the GM; an activity not on the list: 422 with what to do', async () => {
+    const t = await tisch({ kampagne: 'camp_a', artikel, konten });
+    const fremd = await t.als('Sela', 'PUT', '/api/characters/pc_rook/downtime', { payload: { activity: 'craft' } });
+    expect(fremd.statusCode).toBe(403);
+    expect(fremd.json().error).toMatch(/own character/);
+    expect((await t.als('Mira', 'PUT', '/api/characters/pc_rook/downtime', { payload: { activity: 'craft' } })).statusCode).toBe(200);
+    const falsch = await t.als('Sela', 'PUT', '/api/characters/pc_sela/downtime', { payload: { activity: 'nap' } });
+    expect(falsch.statusCode).toBe(422);
+    expect(falsch.json().error).toMatch(/Choose one from the list/);
+    expect((await t.als('Mira', 'PUT', '/api/characters/tavern/downtime', { payload: { activity: 'cook' } })).statusCode).toBe(404);
   });
 });

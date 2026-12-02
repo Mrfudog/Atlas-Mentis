@@ -22,6 +22,7 @@ import type { Entity } from './types.js';
 import { developmentOf, type BuildingStage, type DevelopmentInfo } from './development.js';
 import { baseArticle } from './instance.js';
 import { insideOf } from './inventory.js';
+import { effectsOf, type Effect } from './effects.js';
 
 export const OWNED_BY_RELATION = 'ownedBy';
 export const CONTROLS_RELATION = 'controls';
@@ -38,7 +39,44 @@ export interface StaffMember {
   role?: string;
   /** Die Stufe, 0 bis 5; fehlt sie, zählt sie 1. */
   level: number;
+  /** Eine Figur, die diese Woche in der Taverne arbeitet (Downtime): kein Lohn. */
+  pc?: true;
 }
+
+/** Die Downtime-Aktivitäten einer Woche (REQ-406 Nachtrag, D112); drei davon arbeiten in der Taverne. */
+export const DOWNTIME_ACTIVITIES = ['cook', 'serve', 'entertain', 'craft', 'build', 'suppliers', 'rumours', 'reputation', 'training', 'other'] as const;
+export type DowntimeActivity = (typeof DOWNTIME_ACTIVITIES)[number];
+
+/** Was eine Figur diese Woche tut (`PlayerCharacter.downtime`). */
+export interface DowntimeEntry {
+  id: string;
+  name: string;
+  activity?: DowntimeActivity | string;
+  note?: string;
+}
+
+/** Ein Zustand der Taverne für diese Woche (`Tavern.conditions` → `Condition`) mit seinen Wirkungen. */
+export interface TavernCondition {
+  id: string;
+  name: string;
+  effects: Effect[];
+}
+
+/** Die Ziele, die ein Zustand an der Taverne kennt (`tavern.<feld>`); `tavern.income` ist Prozent der Einnahmen. */
+export const TAVERN_EFFECT_TARGETS: Record<string, string> = {
+  'tavern.cook': 'recipe level',
+  'tavern.kitchen': 'kitchen bonus',
+  'tavern.drinks': 'drinks',
+  'tavern.appeal': 'appeal',
+  'tavern.reputation': 'reputation',
+  'tavern.contentment': 'contentment',
+  'tavern.entertainment': 'entertainment',
+  'tavern.evenings': 'evenings open',
+  'tavern.supplies': 'supplies (%)',
+  'tavern.wage': 'wage per level',
+  'tavern.license': 'licences',
+  'tavern.income': 'income (%)',
+};
 
 /** Ein Besitzer in der Zeile: wer es besitzt, sonst wer den Laden führt. */
 export interface HoldingOwner {
@@ -102,6 +140,8 @@ export interface TavernWeek {
   license: number;
   /** Was in die Kasse geht — darf negativ sein. */
   balance: number;
+  /** Die Einnahmen in Prozent durch Zustände (100 ohne). */
+  incomePct?: number;
 }
 
 /** Der Abend einer Taverne, gerechnet. */
@@ -127,6 +167,12 @@ export interface TavernAccount {
   balance?: TavernWeek;
   /** Die Eingaben, wie sie an der Taverne stehen — die Werte, die Play › Alley zeigt. */
   inputs?: TavernInputs;
+  /** Was Musikanten und Erzähler zur Unterhaltung beitragen (+1, ab Stufe 3 +2 je Person). */
+  staffEntertainment?: number;
+  /** Die Zustände dieser Woche, die gerechnet wurden. */
+  conditions?: TavernCondition[];
+  /** Wer diese Woche was tut (Downtime der Figuren der Gruppe). */
+  downtime?: DowntimeEntry[];
 }
 
 /** Eine Zahl auf zwei Stellen — gerechnete Werte mit Brüchen von Gold. */
@@ -204,19 +250,126 @@ export function staffOf(buildingId: string, creatures: readonly Entity[], name: 
   return raus.sort((a, b) => b.level - a.level || a.name.localeCompare(b.name));
 }
 
+/** Ob eine Rolle unterhält (Musikant, Erzähler, Barde …) — die üblichen Wörter, englisch und deutsch. */
+export function entertains(role: string | undefined): boolean {
+  return !!role && /^(musician|bard|storyteller|story-teller|entertainer|performer|singer|minstrel|musikant|geschichtenerz|barde|sänger|unterhalter)/i.test(role.trim());
+}
+
+/** Ob eine Rolle bedient. */
+export function serves(role: string | undefined): boolean {
+  return !!role && /^(server|waiter|waitress|barkeep|bartender|bedienung|kellner|schankmaid|wirt)/i.test(role.trim());
+}
+
 /**
- * **Die Taverne mit ihren Angestellten** (Play › Alley): die Rezeptstufe
- * ist die des besten Kochs am Abend — von Hand gesetzt (eine Spielerin
- * kocht) oder die höchste Stufe einer Angestellten, die kocht; die höhere
- * gilt. Dazu die Bilanz der Woche (`tavernWeek`).
+ * **Die Zustände einer Taverne** (`Tavern.conditions`, D112): die Ids der
+ * `Condition`-Artikel, die diese Woche gelten — wie `Vitals.conditions`
+ * an einer Kreatur.
  */
-export function tavernWithStaff(inputs: TavernInputs, streetAlley: number | null | undefined, staff: readonly StaffMember[]): TavernAccount {
-  const hand = zwischen(inputs.cook, 0, 5, 0);
-  const koch = staff.filter((s) => cooks(s.role)).reduce((m, s) => Math.max(m, s.level), 0);
+export function tavernConditionIds(e: Entity | undefined): string[] {
+  const roh = (e?.components?.[TAVERN_CARD] as { conditions?: unknown } | undefined)?.conditions;
+  return Array.isArray(roh) ? roh.filter((x): x is string => typeof x === 'string' && !!x) : [];
+}
+
+/** Ein Zustand als Zeile für die Rechnung: nur seine Wirkungen auf `tavern.*`. */
+export function tavernCondition(c: Entity, name: (e: Entity) => string): TavernCondition {
+  return { id: c.id, name: name(c), effects: effectsOf(c).filter((x) => typeof x.target === 'string' && x.target.startsWith('tavern.')) };
+}
+
+/** Eine Wirkung auf einen Wert: `add` zählt dazu, `set` setzt, `limit` deckelt. */
+function wirke(wert: number, e: Effect): number {
+  const v = Number(e.value);
+  if (!Number.isFinite(v)) return wert;
+  if (e.op === 'add') return wert + v;
+  if (e.op === 'set') return v;
+  if (e.op === 'limit') return Math.min(wert, v);
+  return wert;
+}
+
+const EINGABEN = ['cook', 'kitchen', 'drinks', 'appeal', 'reputation', 'contentment', 'evenings', 'supplies', 'wage', 'license'] as const;
+const VORGABE: Record<(typeof EINGABEN)[number], number> = { cook: 0, kitchen: 1, drinks: 0, appeal: 0, reputation: 0, contentment: 0, evenings: 7, supplies: 20, wage: 0.1, license: 1 };
+
+/**
+ * **Die Zustände wirken auf die Eingaben** (D112): je Wirkung auf
+ * `tavern.<feld>` der Wert des Feldes (mit Vorgabe), in der Reihenfolge der
+ * Zustände; dazu, was nicht in ein Feld geht — `tavern.income` (Prozent der
+ * Einnahmen, 100 ohne) und `tavern.entertainment` (zur Unterhaltung).
+ */
+export function applyTavernConditions(
+  inputs: TavernInputs,
+  conditions: readonly TavernCondition[],
+): { inputs: TavernInputs; incomePct: number; entertainment: number } {
+  const raus: TavernInputs = { ...inputs };
+  let incomePct = 100;
+  let entertainment = 0;
+  for (const c of conditions) {
+    for (const e of c.effects) {
+      const feld = e.target.slice('tavern.'.length);
+      if (feld === 'income') {
+        const v = Number(e.value);
+        if (Number.isFinite(v)) incomePct = e.op === 'set' ? v : e.op === 'limit' ? Math.min(incomePct, v) : incomePct + v;
+      } else if (feld === 'entertainment') entertainment = wirke(entertainment, e);
+      else if ((EINGABEN as readonly string[]).includes(feld)) {
+        const k = feld as (typeof EINGABEN)[number];
+        const da = typeof raus[k] === 'number' && Number.isFinite(raus[k]) ? (raus[k] as number) : VORGABE[k];
+        raus[k] = wirke(da, e);
+      }
+    }
+  }
+  return { inputs: raus, incomePct: Math.max(0, incomePct), entertainment };
+}
+
+/**
+ * **Wer diese Woche in der Taverne arbeitet** (Downtime, Tavernenwoche):
+ * eine Figur, die kocht, bedient oder unterhält, zählt eine Stufe besser
+ * als die beste Angestellte in dieser Funktion, mindestens Stufe 1,
+ * höchstens 5 — und bekommt keinen Lohn.
+ */
+export function downtimeStaff(downtime: readonly DowntimeEntry[], staff: readonly StaffMember[]): StaffMember[] {
+  const best = (f: (r: string | undefined) => boolean) => staff.filter((s) => !s.pc && f(s.role)).reduce((m, s) => Math.max(m, s.level), 0);
+  const rolle: Record<string, [string, (r: string | undefined) => boolean]> = { cook: ['cook', cooks], serve: ['server', serves], entertain: ['entertainer', entertains] };
+  const raus: StaffMember[] = [];
+  for (const d of downtime) {
+    const r = d.activity ? rolle[d.activity] : undefined;
+    if (!r) continue;
+    raus.push({ id: d.id, name: d.name, role: r[0], level: Math.min(5, Math.max(1, best(r[1]) + 1)), pc: true });
+  }
+  return raus;
+}
+
+/**
+ * **Die Taverne mit ihren Leuten und Zuständen** (Play › Alley; D111,
+ * D112): erst wirken die Zustände dieser Woche auf die Eingaben; die
+ * Rezeptstufe ist die des besten Kochs am Abend — von Hand gesetzt oder
+ * die höchste Stufe der Angestellten und Figuren, die kochen; Musikanten
+ * und Erzähler geben der Unterhaltung +1, ab Stufe 3 +2. Dazu die Bilanz
+ * der Woche (`tavernWeek`), Einnahmen nach Prozent der Zustände.
+ */
+export function tavernWithStaff(
+  inputs: TavernInputs,
+  streetAlley: number | null | undefined,
+  staff: readonly StaffMember[],
+  extra: { conditions?: readonly TavernCondition[]; downtime?: readonly DowntimeEntry[] } = {},
+): TavernAccount {
+  const conditions = extra.conditions ?? [];
+  const wirkt = applyTavernConditions(inputs, conditions);
+  const leute = [...staff, ...downtimeStaff(extra.downtime ?? [], staff)];
+  const hand = zwischen(wirkt.inputs.cook, 0, 5, 0);
+  const koch = leute.filter((s) => cooks(s.role)).reduce((m, s) => Math.max(m, s.level), 0);
   const cook = Math.max(hand, koch);
   const cookFrom: 'hand' | 'staff' = koch > hand ? 'staff' : 'hand';
-  const konto = tavernAccount({ ...inputs, cook }, streetAlley);
-  return { ...konto, cook, cookFrom, balance: tavernWeek(inputs, konto, staff), inputs: { ...inputs } };
+  const buehne = leute.filter((s) => entertains(s.role)).reduce((a, s) => a + (s.level >= 3 ? 2 : 1), 0);
+  const zufrieden = zahl(wirkt.inputs.contentment, 0) + buehne + wirkt.entertainment;
+  const konto = tavernAccount({ ...wirkt.inputs, cook, contentment: zufrieden }, streetAlley);
+  return {
+    ...konto,
+    cook,
+    cookFrom,
+    ...(buehne ? { staffEntertainment: buehne } : {}),
+    balance: tavernWeek(wirkt.inputs, konto, leute, wirkt.incomePct),
+    inputs: { ...inputs },
+    ...(conditions.length ? { conditions: conditions.map((c) => ({ ...c, effects: [...c.effects] })) } : {}),
+    ...(extra.downtime?.length ? { downtime: extra.downtime.map((d) => ({ ...d })) } : {}),
+  };
 }
 
 /**
@@ -226,11 +379,12 @@ export function tavernWithStaff(inputs: TavernInputs, streetAlley: number | null
  * Die Zahlen stehen an der Taverne, die Vorgaben (7 Abende, 20 %, ein
  * Silber, 1 Gold) gelten, solange dort nichts steht.
  */
-export function tavernWeek(inputs: TavernInputs, account: Pick<TavernAccount, 'success'>, staff: readonly StaffMember[]): TavernWeek {
+export function tavernWeek(inputs: TavernInputs, account: Pick<TavernAccount, 'success'>, staff: readonly StaffMember[], incomePct = 100): TavernWeek {
   const evenings = Math.round(zwischen(inputs.evenings, 0, 7, 7));
-  const income = account.success * evenings;
+  const income = (account.success * evenings * Math.max(0, incomePct)) / 100;
   const supplies = (income * zwischen(inputs.supplies, 0, 100, 20)) / 100;
-  const wages = staff.reduce((a, s) => a + s.level, 0) * zwischen(inputs.wage, 0, 1000, 0.1) * evenings;
+  /* Figuren, die in der Woche mitarbeiten, bekommen keinen Lohn. */
+  const wages = staff.filter((s) => !s.pc).reduce((a, s) => a + s.level, 0) * zwischen(inputs.wage, 0, 1000, 0.1) * evenings;
   const license = zwischen(inputs.license, 0, 1_000_000, 1);
   return {
     evenings,
@@ -239,6 +393,7 @@ export function tavernWeek(inputs: TavernInputs, account: Pick<TavernAccount, 's
     wages: rund(wages),
     license: rund(license),
     balance: rund(income - supplies - wages - license),
+    ...(incomePct !== 100 ? { incomePct: rund(incomePct) } : {}),
   };
 }
 
@@ -314,6 +469,8 @@ export function buildingRows(
   name: (e: Entity) => string,
   controllers: ReadonlyMap<string, Entity[]> = new Map(),
   staff: ReadonlyMap<string, StaffMember[]> = new Map(),
+  /** Je Taverne die Zustände dieser Woche und die Downtime der Gruppe (D112). */
+  tavernExtras: ReadonlyMap<string, { conditions?: readonly TavernCondition[]; downtime?: readonly DowntimeEntry[] }> = new Map(),
 ): { rows: BuildingRow[]; alley: number | null } {
   const infos = buildings.map((b) => ({ id: b.id, e: b, info: developmentOf(b, get, name) }));
   const reached = reachedStages(infos.map((x) => x.info));
@@ -348,7 +505,7 @@ export function buildingRows(
   for (const row of rows) {
     const e = infos.find((x) => x.id === row.id)!;
     const t = tavernInputs(e.e);
-    if (t) row.tavern = tavernWithStaff(t, alleyOf(infos, row.id), row.staff ?? []);
+    if (t) row.tavern = tavernWithStaff(t, alleyOf(infos, row.id), row.staff ?? [], tavernExtras.get(row.id) ?? {});
   }
   rows.sort((a, b) => {
     const ea = infos.find((x) => x.id === a.id)!.e;

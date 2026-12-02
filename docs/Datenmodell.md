@@ -1885,6 +1885,23 @@ gerechnet wird beim Lesen.
   (`label: 'Tavern week'`, Bilanz und Ereignis in `note`); kein Artikel
   wird geändert. Spielende würfeln offen, die Leitung auch verdeckt.
 
+- **Zustände der Woche, Musikanten, Downtime** (D112, Antworten der
+  Leitung 2.12.): `Tavern.conditions` hält wie `Vitals.conditions` die
+  Ids von `Condition`-Artikeln; deren Wirkungen auf `tavern.<feld>`
+  (`cook`, `kitchen`, `drinks`, `appeal`, `reputation`, `contentment`,
+  `entertainment`, `evenings`, `supplies`, `wage`, `license`, dazu
+  `tavern.income` in Prozent) ändern die Eingaben vor der Rechnung
+  (`applyTavernConditions`). **Die Woche würfelt nur die Leitung**: der W20
+  der Ereignistabelle wählt die Zeile, die darin verlinkten Zustände
+  ersetzen die der letzten Woche (geschrieben durch `validateEntity`), dann
+  wird gerechnet und geloggt. Musikanten und Erzähler (`entertains`) geben
+  der Unterhaltung +1, ab Stufe 3 +2. **Downtime**:
+  `PlayerCharacter.downtime` (eine Tätigkeit je Woche, `downtimeNote`),
+  gesetzt über `PUT /api/characters/:id/downtime` (eigene Figur oder
+  Leitung); `cook`/`serve`/`entertain` zählen in der Taverne der Gruppe
+  eine Stufe über der besten Angestellten, mindestens 1, ohne Lohn
+  (`downtimeStaff`). Migration 182.
+
 **Was darauf aufbaut:** im **Siedlungsbau** ist eine Siedlung oder ein
 Distrikt der Ort, an dem die Gebäude mit `partOf` hängen; die Stufen aus
 „Mögliche Gebäude" sind `BuildingStage`-Artikel mit Goldpreis und
@@ -3045,9 +3062,9 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 | `Material` | `Item` | `materialType` `trades` | `casts` `hasProperty` `enchantedWith` `carries` `instanceOf` | `equips` `sells` `buys` `holds` `leftBehind` `needs` `yields` `craftsWith` `loot` `instanceOf` | — |
 | `Party` | `Image` `Lore` | `level` `motto` `day` `watch` `sinceRation` `sinceLight` `actions` | `abilityPool` `partyOf` `carries` `craftsWith` `crafting` `regards` | `ownedBy` `discount` `memberOfParty` `knownBy` `participates` `regards` | overview, quick, full |
 | `Place` | `Image` `Lore` `ReadAloud` `Secrets` `Source` | `kind` `environment` `state` `arrival` `stage` `business` | `hasStage` `buildOption` `ownedBy` `partOf` `tableFor` `route` | `worksAt` `livesIn` `partOf` `controls` `happensAt` `mapOf` `route` | overview, quick, handout, full |
-| `PlayerCharacter` | `Creature` | `backstory` `level*` `proficiency*` | `worksAt` `worships` `casts` `hasClass` `hasAncestry` `hasBackground` `scoredWith` `chose` `owes` `memberOf` `livesIn` `discount` `memberOfParty` `carries` `craftsWith` `crafting` `follows` `regards` | `belongsTo` `ownedBy` `owes` `discount` `shopkeeper` `questGiver` `features` `knownBy` `participates` `follows` `regards` | create |
+| `PlayerCharacter` | `Creature` | `backstory` `level*` `downtime` `downtimeNote` `proficiency*` | `worksAt` `worships` `casts` `hasClass` `hasAncestry` `hasBackground` `scoredWith` `chose` `owes` `memberOf` `livesIn` `discount` `memberOfParty` `carries` `craftsWith` `crafting` `follows` `regards` | `belongsTo` `ownedBy` `owes` `discount` `shopkeeper` `questGiver` `features` `knownBy` `participates` `follows` `regards` | create |
 | `Shop` | `Place` | `priceMod` `buyRate` | `hasStage` `buildOption` `ownedBy` `partOf` `sells` `buys` `discount` `shopkeeper` `tableFor` `route` | `worksAt` `livesIn` `partOf` `controls` `happensAt` `mapOf` `route` | full |
-| `Tavern` | `Place` | `cook` `kitchen` `drinks` `appeal` `reputation` `contentment` `alley` `seats` `evenings` `supplies` `wage` `license` | `hasStage` `buildOption` `ownedBy` `partOf` `tableFor` `route` | `worksAt` `livesIn` `partOf` `controls` `happensAt` `mapOf` `route` | full |
+| `Tavern` | `Place` | `cook` `kitchen` `drinks` `appeal` `reputation` `contentment` `alley` `seats` `evenings` `supplies` `wage` `license` `conditions` | `hasStage` `buildOption` `ownedBy` `partOf` `tableFor` `route` | `worksAt` `livesIn` `partOf` `controls` `happensAt` `mapOf` `route` | full |
 | `Weapon` | `Item` | `category` `damage` `damage2` `damageType` `range` `ammoType` | `casts` `hasProperty` `enchantedWith` `carries` `instanceOf` | `equips` `sells` `buys` `holds` `leftBehind` `needs` `yields` `craftsWith` `loot` `instanceOf` | quick, handout, overview |
 | `World` | `Image` `Lore` | `calendar` | — | `inWorld` | — |
 
