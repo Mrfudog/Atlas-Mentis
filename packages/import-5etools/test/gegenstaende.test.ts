@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import type { Effect, Entity } from '@nw/model';
 import type { Knoten } from '../src/copy.js';
@@ -89,5 +90,13 @@ describe('Gegenstände beim Einlesen (T-089)', () => {
     const trim = finde('Heavy Plate Trim', 'Enhancement').components['ItemFeature'] as Record<string, unknown>;
     expect(trim['nameSuffix']).toBe(' with Trim');
     expect(trim['priceMult']).toBe(3);
+  });
+
+  /* E-220: Migration 163 machte die eingelesenen Varianten zu Enhancements
+     und behielt ihre Id — die Id rechnet darum weiter mit `Item`, sonst
+     legte `--only-new` jede Variante ein zweites Mal an. */
+  it('rechnet die Peg-Id einer Variante mit dem alten Typ Item', () => {
+    const alt = `e5_${createHash('sha1').update('Item|magicvariant|glinting weapon|dmg|').digest('hex').slice(0, 12)}`;
+    expect(finde('Glinting Weapon', 'Enhancement').id).toBe(alt);
   });
 });
