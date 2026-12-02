@@ -382,7 +382,8 @@ export function arrangeRecipes<R extends ArrangeableRecipe>(rows: readonly R[], 
  * ersten Absätze bis etwa `max` Zeichen, an einer Absatzgrenze — ein
  * Absatz, der allein länger ist, endet am letzten Satzende davor. Steht
  * der Titel doppelt vorn („Blacksmithing Blacksmithing is …", ein Rest
- * der PDF-Überschrift), fällt er weg. Den ganzen Text liest man im Buch.
+ * der PDF-Überschrift), fällt er weg, ebenso eine Überschrift als eigener
+ * Absatz oder vor dem ersten Satz. Den ganzen Text liest man im Buch.
  * Gerechnet beim Lesen, gespeichert wird nichts (D8).
  */
 export function introExcerpt(text: string | null | undefined, title = '', max = 600): string {
@@ -390,6 +391,10 @@ export function introExcerpt(text: string | null | undefined, title = '', max = 
   if (!absaetze.length) return '';
   const t = title.trim();
   if (t && absaetze[0]!.toLowerCase().startsWith(`${t.toLowerCase()} ${t.toLowerCase()}`)) absaetze[0] = absaetze[0]!.slice(t.length).trim();
+  /* Eine Überschrift vorn ist kein Text: als eigener kurzer Absatz ohne Satzende … */
+  while (absaetze.length > 1 && absaetze[0]!.length < 80 && !/[.!?…:]$/.test(absaetze[0]!)) absaetze.shift();
+  /* … oder vor dem ersten Satz („Cooking  Adventurers need …", „Poisoncraft A subdomain …"). */
+  if (t) absaetze[0] = absaetze[0]!.replace(new RegExp(`^${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s+(?=[A-Z])`), '');
   const raus: string[] = [];
   let laenge = 0;
   for (const a of absaetze) {

@@ -106,4 +106,13 @@ describe('introExcerpt (Handwerk 4)', () => {
     expect(introExcerpt('Smithing Smithing is hard work.', 'Smithing')).toBe('Smithing is hard work.');
     expect(introExcerpt('Smithing is hard work.', 'Smithing')).toBe('Smithing is hard work.');
   });
+  it('eine Überschrift vorn fällt weg — als eigener Absatz oder vor dem ersten Satz', async () => {
+    const { introExcerpt } = await import('../src/craftboard.js');
+    expect(introExcerpt('Crafting\n\nCrafting is old.\n\nMore.', 'Crafting')).toBe('Crafting is old.\n\nMore.');
+    expect(introExcerpt('Related Tool & Ability Score\n\nUse tools.', '')).toBe('Use tools.');
+    expect(introExcerpt('Cooking  Adventurers need to eat.', 'Cooking')).toBe('Adventurers need to eat.');
+    expect(introExcerpt('Poisoncraft A subdomain of alchemy.', 'Poisoncraft')).toBe('A subdomain of alchemy.');
+    /* Ein einzelner kurzer Absatz bleibt, auch ohne Satzende. */
+    expect(introExcerpt('Just a heading', '')).toBe('Just a heading');
+  });
 });
