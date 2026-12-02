@@ -3,7 +3,7 @@
 <!-- Erzeugt aus `packages/registry`. Nicht von Hand ändern:
      `pnpm --filter @nw/registry catalogue` schreibt die Datei neu. -->
 
-Stand 2026-12-02. 96 Schnittstellen, 84 Kantenarten.
+Stand 2026-12-02. 97 Schnittstellen, 84 Kantenarten.
 
 Je Art vier Fragen: **welche Felder sie selbst trägt**, **welche sie
 erbt**, **welche Kanten** sie trägt und **wie sie gezeichnet wird**. Geerbtes
@@ -1052,7 +1052,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 ### Campaign
 
-`Campaign` · erbt von `Story` ← `VisibilityRules` ← `Identity` ← `Prose` ← `Status` ← `Description` ← `Visibility` ← `Tags` ← `Todos` ← `Time` ← `Lore` ← `Secrets` ← `ReadAloud` ← `Notes` ← `Source`
+`Campaign` · erbt von `Story` ← `VisibilityRules` ← `CampaignState` ← `Identity` ← `Prose` ← `Status` ← `Description` ← `Visibility` ← `Tags` ← `Todos` ← `Time` ← `Lore` ← `Secrets` ← `ReadAloud` ← `Notes` ← `Source`
 
 **Eigene Felder**
 
@@ -1062,6 +1062,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 - *`Story`* — `kind` *string*, `played` *string*, `summary` *long*
 - *`VisibilityRules`* — `visibilityRules` *array*
+- *`CampaignState`* — `currentSession` *link → Session*, `mode` *prep | play*, `playBoards` *link → Board*
 - *`Identity`* — `name` **Pflicht** *string*, `id` **Pflicht** *string*, `aliases` *array*, `cover` *string*, `icon` *icon*
 - *`Prose`* — `paragraph` *long*
 - *`Status`* — `status` *State: idea | prepared | ready*
@@ -3488,7 +3489,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 ## Ohne Bereich
 
-*Abstrakte Oberbegriffe — sie tragen keine Artikel.* — 37 Arten.
+*Abstrakte Oberbegriffe — sie tragen keine Artikel.* — 38 Arten.
 
 ### Abilities — *abstrakt*
 
@@ -3594,6 +3595,39 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 - GlossaryTerm — `explains` → „explained by"
 - * — `describedIn` → „describes"
+- Quest — `questAbout` → „concerned by"
+- Map — `marker` → „on the map"
+- Map — `territory` → „holds ground on"
+- Board — `placed` → „lies on"
+- Event — `involves` → „took part in"
+- Table — `entry` → „rolled on"
+- Campaign — `enables` → „Enabled in"
+- Campaign — `prefers` → „Preferred in"
+- * — `variantOf` → „has variants"
+- * — `overrides` → „replaced by"
+
+**Gezeichnet** (aus `(Vorgabe)`): `image`, `description`, `fields`, `linked`, `prose`, `parts`, `composed`, `usedBy`, `standing`, `relations`
+
+### Campaign state — *abstrakt*
+
+`CampaignState`
+
+**Eigene Felder**
+
+- `currentSession` *link → Session*, `mode` *prep | play*, `playBoards` *link → Board*
+
+**Kanten von hier**
+
+- `inCollection` → Collection — „in collection"
+- `describedIn` → Article | Story | BookPart — „described in"
+- `knowledge` → Information — „knowledge about it"
+- `inLayer` → Layer — „from"
+- `variantOf` → * — „variant of"
+- `overrides` → * — „replaces"
+
+**Kanten hierher**
+
+- GlossaryTerm — `explains` → „explained by"
 - Quest — `questAbout` → „concerned by"
 - Map — `marker` → „on the map"
 - Map — `territory` → „holds ground on"

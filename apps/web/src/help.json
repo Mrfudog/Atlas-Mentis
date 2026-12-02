@@ -22,7 +22,9 @@
             "Your character shows its sheet — hit points with damage and healing, spell slots, hit dice — and under Actions and quick rolls every action with its roll. The GM chooses whose sheet to show.",
             "The party lists every member; open one for their card. Party inventory opens the chest as on the party’s page, with moving between character and party. Holdings lists what the party or a member owns, with its stage and street; the street opens Play › Alley.",
             "Players see the same table with less in it: what is hidden from them is not there, not even its name.",
-            "GMs see the same table and more: the scene and the session as dashed GM panels, with their secrets and notes, and links to set the map, encounter and scene. There is no second layout; players simply do not get these panels."
+            "GMs see the same table and more: the scene and the session as dashed GM panels, with their secrets and notes, and links to set the map, encounter and scene. There is no second layout; players simply do not get these panels.",
+            "Campaign state (GM), the dashed line under the stage: the current session — Play opens it for everyone unless a link names another — and the mode. Prep opens your stage on the campaign board and tells players the session has not started; Play opens on the map.",
+            "Boards in Play (GM, in the same line) adds more boards you can switch to on the stage, marked GM; players do not get them."
           ]
         },
         {

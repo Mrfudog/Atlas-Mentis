@@ -167,6 +167,14 @@ export const interfaces: Record<string, InterfaceDef> = {
   /* Die Regeln je Gruppe an der Kampagne (T-252, E-098). Ein eigener
      Typ und kein Feld von CampaignInfo: das sind die Regeloptionen, und
      wer sieht was ist keine Option, wie gespielt wird. */
+  /** Der Stand der Kampagne (REQ-411, REQ-412): aktuelle Sitzung, Modus, weitere Boards der Leitung in Play. */
+  CampaignState: {
+    name: 'CampaignState',
+    label: 'Campaign state',
+    abstract: true,
+    schema: g.CampaignState.schema,
+  },
+
   VisibilityRules: {
     name: 'VisibilityRules',
     label: 'Visibility by group',
@@ -1130,7 +1138,7 @@ export const interfaces: Record<string, InterfaceDef> = {
     icon: 'compass',
     area: 'story',
     label: 'Campaign',
-    extends: ['Story', 'VisibilityRules'],
+    extends: ['Story', 'VisibilityRules', 'CampaignState'],
     /* Wer die Vergleichsebenen sieht (T-092, E-021 d). */
     schema: merge(g.CampaignInfo),
     /* Wie diese Art gezeichnet wird. **Die Anordnung wohnt am Typ**;

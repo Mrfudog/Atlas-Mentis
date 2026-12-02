@@ -263,6 +263,16 @@ const APP: AppTerm[] = [
     see: '/boards',
   },
   {
+    term: 'Campaign state',
+    aliases: ['Current session', 'Prep mode', 'Play mode', 'Boards in Play'],
+    sort: 'app',
+    definition: 'What the campaign is doing now: the current session, whether the GM is preparing or playing, and the boards the GM can switch to in Play. Set by the GM in Play, stored on the campaign.',
+    effect: 'Play opens the current session on every screen unless a link names another. In Prep the GM’s stage opens on the campaign board and players see that the session has not started; in Play it opens on the map. Boards in Play are for the GM only.',
+    example: 'Before the evening the GM sets Session 7 as current and stays in Prep; when everyone sits down, Play — the beamer switches to the harbour map.',
+    translations: { de: 'Stand der Kampagne' },
+    see: '/play',
+  },
+  {
     term: 'Campaign board',
     aliases: ['Start board', 'Base bar'],
     sort: 'app',

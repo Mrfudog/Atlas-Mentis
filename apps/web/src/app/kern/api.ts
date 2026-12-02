@@ -621,6 +621,15 @@ export interface PlayDashboards {
 }
 
 /** Der Spieltisch (`GET /api/play/table`, Auftrag 01.12.2026): Sitzung, Boards, eigene Figuren, Gruppe, Besitz. */
+/** Aktuelle Sitzung und Modus einer Kampagne (REQ-411), wie `GET /api/play/table` sie nennt. */
+export interface KampagnenStand {
+  session: { id: string; name: string } | null;
+  /** `null`: nicht gesetzt — Play wie vorher. */
+  mode: 'prep' | 'play' | null;
+  sessions?: { id: string; name: string }[];
+  playBoards?: { id: string; name: string }[];
+}
+
 export interface Spieltisch {
   campaign: { id: string; name: string } | null;
   leads: boolean;
@@ -631,7 +640,10 @@ export interface Spieltisch {
     encounter: { id: string; name: string } | null;
     scene: { id: string; name: string } | null;
   } | null;
-  boards: { id: string; name: string }[];
+  /** Boards der Sitzung, der Kampagne und — nur die Leitung — weitere (`extra`, REQ-412). */
+  boards: { id: string; name: string; of?: 'session' | 'campaign' | 'extra' }[];
+  /** Der Stand der Kampagne (REQ-411); Sitzungen zur Wahl und weitere Boards nur für die Leitung. */
+  state?: KampagnenStand;
   characters: { id: string; name: string }[];
   parties: {
     id: string;
@@ -2133,6 +2145,10 @@ export class Api {
   /** Die Besitzübersicht eines Orts (REQ-400): Karte, Gasse und je Gebäude eine Zeile, gesiebt. */
   /** Was Play zeigt: die Dashboards der aufgeschalteten Ebenen (D106). */
   /** Der Spieltisch: alles, was eine Sitzung am Tisch braucht, in einem Abruf. */
+  /** **Den Stand der Kampagne setzen** (REQ-411, REQ-412): aktuelle Sitzung, Modus, weitere Boards der Leitung; `null` leert. */
+  setCampaignState(campaign: string, patch: { session?: string | null; mode?: 'prep' | 'play' | null; boards?: string[]; addBoard?: string; removeBoard?: string }): Promise<{ session: string | null; mode: 'prep' | 'play' | null; boards: string[] }> {
+    return this.call(`/api/campaigns/${encodeURIComponent(campaign)}/state`, { method: 'PUT', body: JSON.stringify(patch) });
+  }
   playTable(session?: string | null): Promise<Spieltisch> {
     return this.call(`/api/play/table${session ? `?session=${encodeURIComponent(session)}` : ''}`);
   }

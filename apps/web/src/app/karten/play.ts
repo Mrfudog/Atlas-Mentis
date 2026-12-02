@@ -9,6 +9,7 @@ import { Zugplaner } from './zugplaner';
 import { Board } from '../boards/board';
 import { PlayLeiste } from './play-leiste';
 import { SpieltischTeil } from './spieltisch';
+import { Kampagnenstand } from './kampagnenstand';
 
 /**
  * **Play › Map** (T-115, CLAUDE.md „Play ist ein Schirm"): die Karte, die
@@ -28,7 +29,7 @@ import { SpieltischTeil } from './spieltisch';
  */
 @Component({
   selector: 'nw-play',
-  imports: [Board, SpieltischTeil, PlayLeiste, RouterLink, Initiative, Karte, Zugplaner],
+  imports: [Board, SpieltischTeil, PlayLeiste, RouterLink, Initiative, Karte, Zugplaner, Kampagnenstand],
   /* Würfe auf diesem Schirm gehören zur Sitzung am Tisch (T-172). */
   providers: [WurfZiel],
   template: `
@@ -62,6 +63,12 @@ import { SpieltischTeil } from './spieltisch';
         }
       </header>
 
+      <!-- REQ-411: Spielende sehen nur, dass noch vorbereitet wird; die Leiste der Leitung steht unter der Bühne. -->
+      @if (tischDaten(); as td) {
+        @if (!td.leads && td.state?.mode === 'prep') {
+          <p class="vorbereitung" role="status">The GM is preparing — the session has not started yet.</p>
+        }
+      }
       @if (fehler(); as f) {
         <p class="leer" role="alert">{{ f }}</p>
       } @else if (!tisch()) {
@@ -74,7 +81,7 @@ import { SpieltischTeil } from './spieltisch';
             <nav class="spielbuehne-wahl" aria-label="On the stage">
               @for (b of bretter(); track b.id) {
                 <button type="button" [class.an]="buehne() === b.id" [attr.aria-pressed]="buehne() === b.id" (click)="zeige(b.id)">
-                  <span aria-hidden="true">▦</span> {{ b.name }}
+                  <span aria-hidden="true">▦</span> {{ b.name }}@if (b.of === 'extra') { <small class="nur-gm">GM</small> }
                 </button>
               }
               @if (karteId()) {
@@ -135,6 +142,10 @@ import { SpieltischTeil } from './spieltisch';
             <nw-initiative class="tracker" [begegnung]="enc" />
           </div>
         }
+        <!-- Der Stand der Kampagne (REQ-411, REQ-412): unter der Bühne, damit die Karte beim Laden nicht springt. -->
+        @if (tischDaten()?.leads) {
+          <nw-kampagnenstand [tisch]="tischDaten()" (geaendert)="standGeaendert()" />
+        }
         <!-- Der Spieltisch: Figur, Gruppe, Inventar, Besitz, Dashboards; die Leitung dazu Szene und Sitzung. -->
         <nw-spieltisch [sitzung]="tisch()?.session ?? null" (geladen)="tischDaten.set($event)" />
       }
@@ -190,6 +201,16 @@ import { SpieltischTeil } from './spieltisch';
       background: var(--chip);
       color: var(--ink);
       font-family: inherit;
+    }
+    .vorbereitung {
+      margin: 0 0 0.75rem;
+      padding: 0.4rem 0.7rem;
+      border-left: 3px solid var(--accent);
+      background: var(--chip);
+    }
+    .nur-gm {
+      font-size: 0.7rem;
+      color: var(--dim);
     }
     .rolle.gm {
       background: var(--accent);
@@ -274,6 +295,7 @@ export class Play {
   /** Der Zugplaner (T-198), wenn eine Karte daliegt — als Werkzeug in ihrer Leiste (T-325). */
   protected readonly zp = viewChild<Zugplaner>('zp');
   private readonly karte = viewChild<Karte>('karte');
+  private readonly tischTeil = viewChild(SpieltischTeil);
   protected readonly tisch = signal<Tisch | null>(null);
   protected readonly fehler = signal<string | null>(null);
   protected readonly karteId = computed(() => this.map() || this.tisch()?.map || null);
@@ -292,6 +314,12 @@ export class Play {
     const b = this.bretter();
     if (w === 'map' && this.karteId()) return 'map';
     if (w && b.some((x) => x.id === w)) return w;
+    /* REQ-411: im Modus „Prep" öffnet die Leitung auf dem Kampagnenboard. */
+    const td = this.tischDaten();
+    if (td?.leads && td.state?.mode === 'prep') {
+      const kb = b.find((x) => x.of === 'campaign');
+      if (kb) return kb.id;
+    }
     /* Eine Karte auf dem Tisch ist, worauf man gerade schaut (die Leitung hat sie hingelegt). */
     if (this.karteId()) return 'map';
     return b[0]?.id ?? (this.karteId() ? 'map' : null);
@@ -327,6 +355,10 @@ export class Play {
       if (!t) return;
       if ((e.type === 'Map' && !t.map) || e.id === t.map) this.holen(this.session());
     });
+    /* REQ-411: die Leitung ändert Sitzung oder Modus an der Kampagne — jeder Schirm fragt neu. */
+    const abKampagne = inject(Live).onArtikel((e) => {
+      if (e.id && e.id === this.tisch()?.campaign?.id) this.standGeaendert();
+    });
     /* Etwas verpasst (`reset`, T-399): neu fragen, was auf dem Tisch liegt. */
     const abNeu = inject(Live).onNeu((was) => {
       if (was === 'reset') this.holen(this.session());
@@ -335,6 +367,7 @@ export class Play {
       ab();
       abKarte();
       abNeu();
+      abKampagne();
     });
   }
 
@@ -357,6 +390,13 @@ export class Play {
       .catch((e: Error) => {
         if (n === this.lauf) this.fehler.set(e.message);
       });
+  }
+
+  /** Der Stand der Kampagne hat sich geändert: was auf dem Tisch liegt und den Spieltisch neu fragen. */
+  protected standGeaendert(): void {
+    this.gewaehlt.set(null);
+    this.holen(this.session());
+    this.tischTeil()?.neu();
   }
 
   protected zeige(was: string): void {

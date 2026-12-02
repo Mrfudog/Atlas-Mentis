@@ -690,7 +690,7 @@ Masse beim Lesen umrechnen, auch im Fliesstext. — [[F-049 Masse & Einheiten]]
 
 ## EP-08 Live-Spiel
 
-34 Stories · 127 Punkte · 15 steht · 6 teils · 12 offen · 1 ersetzt — [[EP-08 Live-Spiel]]
+36 Stories · 132 Punkte · 17 steht · 6 teils · 12 offen · 1 ersetzt — [[EP-08 Live-Spiel]]
 
 ### F-050 Spielleiter-Schirm
 
@@ -699,6 +699,8 @@ Bereich Play: der Schirm mit seinen Boards über mehrere Fenster, Tischanzeige. 
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
 | [[REQ-409]] | Play als Spieltisch und Sammlung der Dashboards, die die Ebenen bringen | Spielleitung | 1 | 8 | steht |
+| [[REQ-411]] | Stand der Kampagne in Play setzen: aktuelle Sitzung, Vorbereitung oder Spiel | Spielleitung | 1 | 3 | steht |
+| [[REQ-412]] | Leitungsansicht von Play: Kampagnenboard und weitere Boards umschaltbar | Spielleitung | 1 | 2 | steht |
 | [[REQ-187]] | Tischanzeige | Spielleitung | 3 | 2 | offen |
 | [[REQ-204]] | Spielleiter-Schirm | Spielleitung | 3 | 5 | offen |
 | [[REQ-205]] | Ein Board je Geschichtsartikel | Spielleitung | 3 | 3 | teils |

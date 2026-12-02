@@ -1537,6 +1537,8 @@ export function buildApp({
     if (/^\/api\/places\/[^/]+\/development\/(propose|choose|upgrade)$/.test(url) && request.method === 'POST') return;
     /* Die Woche der Taverne würfeln (REQ-406): die Route prüft Rolle und Sieb selbst und schreibt nur ins Log (`besitz.ts`). */
     if (/^\/api\/taverns\/[^/]+\/week$/.test(url) && request.method === 'POST') return;
+    /* Der Stand der Kampagne (REQ-411): die Route prüft die Leitung selbst (`spielschirm.ts`). */
+    if (/^\/api\/campaigns\/[^/]+\/state$/.test(url) && request.method === 'PUT') return;
     /* Werte und Personal der Taverne im Spiel (REQ-410): die Routen prüfen die Leitung selbst (`besitz.ts`). */
     if (/^\/api\/taverns\/[^/]+\/values$/.test(url) && request.method === 'PUT') return;
     if (/^\/api\/taverns\/[^/]+\/staff\/[^/]+$/.test(url) && (request.method === 'PUT' || request.method === 'DELETE')) return;
@@ -4531,7 +4533,7 @@ export function buildApp({
   /* Besitzübersicht einer Strasse (REQ-400): Gebäudezeilen und Karte, gesiebt. */
   registerBesitz(app, { repo, feed: live, viewerOf, roh, sieve, schreibeGeprueft: (e) => schreibeGeprueft(e) });
   /* Was Play zeigt: die Dashboards der aufgeschalteten Ebenen (D106). */
-  registerSpielschirm(app, { repo, viewerOf, roh, sieve });
+  registerSpielschirm(app, { repo, viewerOf, roh, sieve, schreibeGeprueft: (e) => schreibeGeprueft(e) });
   /* Enhancements an einem Stück (T-300): +1, versilbert … */
   registerAufwertung(app, {
     repo,

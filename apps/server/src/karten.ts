@@ -99,6 +99,7 @@ import {
   zoneRuleSummary,
   type ZoneRuleSummary,
   tokenShownRegardless,
+  campaignStateOf,
 } from '@nw/model';
 import type { Repository } from './repo.js';
 import { darfZiehen, plaeneDerKarte, zieher } from './zugplan.js';
@@ -709,7 +710,8 @@ export function registerKarten(app: FastifyInstance, deps: KartenDeps): void {
 
   /**
    * **Was auf dem Tisch liegt** (REQ-116): die Karte der laufenden Sitzung.
-   * Welche Sitzung läuft, sagt `?session=`; sonst die jüngste, an der eine
+   * Welche Sitzung läuft, sagt `?session=`; sonst die aktuelle der Kampagne
+   * (`CampaignState.currentSession`, REQ-411); sonst die jüngste, an der eine
    * Karte liegt — nach Weltzeit (`Time.sort`), dann nach Nummer. Eine
    * zweite Stelle dafür (am Schirm, im Browser) wäre die, an der der Beamer
    * etwas anderes zeigt als der Laptop.
@@ -750,8 +752,13 @@ export function registerKarten(app: FastifyInstance, deps: KartenDeps): void {
     const zeilen = sitzungen
       .map(zeile)
       .sort((a, b) => b.sort - a.sort || b.nummer.localeCompare(a.nummer) || a.id.localeCompare(b.id));
+    /* REQ-411: die aktuelle Sitzung der Kampagne geht vor der Regel „jüngste mit Karte". */
+    const aktuell = campaignStateOf(kampagne).session;
     const gewaehlt =
-      zeilen.find((z) => z.id === request.query.session) ?? zeilen.find((z) => z.activeMap || z.encounter) ?? null;
+      zeilen.find((z) => z.id === request.query.session) ??
+      zeilen.find((z) => z.id === aktuell) ??
+      zeilen.find((z) => z.activeMap || z.encounter) ??
+      null;
     return {
       campaign: kampagne ? { id: kampagne.id, name: entityName(kampagne) } : null,
       sessions: zeilen.map(({ sort: _s, nummer: _n, ...z }) => z),

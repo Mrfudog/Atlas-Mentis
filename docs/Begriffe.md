@@ -868,6 +868,13 @@ am selben Ort anfängt. Die **Basis-Leiste** daneben ist kein zweites Menü,
 sondern der kurze Weg zurück — Board, die eigene Figur, Karten, Suche,
 Wissen —, denn wer mitspielt, sucht nicht im Kompendium.
 
+**Der Stand der Kampagne** (REQ-411) — aktuelle Sitzung und Modus
+Vorbereitung/Spiel — steht an der Kampagne und nicht am Schirm oder im
+Konto, aus demselben Grund wie „was gerade läuft" an der Sitzung: sonst
+zeigte der Beamer eine andere Sitzung als das Telefon. Die weiteren Boards
+der Leitung (REQ-412) stehen ebenfalls dort, weil sie zur Runde gehören,
+nicht zum Gerät.
+
 **Eine Struktur-Kachel** (T-341) zeigt eine Fraktion, einen Ort, eine
 Familie so, wie die Kanten sie schon sagen: wer Mitglied ist und mit
 welchem Rang, welcher Zirkel zu ihr gehört, was sie beherrscht, wen sie
