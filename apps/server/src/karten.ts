@@ -98,6 +98,7 @@ import {
   isAreaRelation,
   zoneRuleSummary,
   type ZoneRuleSummary,
+  tokenShownRegardless,
 } from '@nw/model';
 import type { Repository } from './repo.js';
 import { darfZiehen, plaeneDerKarte, zieher } from './zugplan.js';
@@ -447,9 +448,19 @@ export function registerKarten(app: FastifyInstance, deps: KartenDeps): void {
        Betrachter sieht (`redactMap`); gesiebt wird trotzdem, denn ein Name
        ist ein Feld. */
     const zielIds = [...new Set([...markersOf(karte).map((m) => m.to), ...lifted.flatMap((g) => g.items.map((m) => m.to))])];
+    /* **Ein Statblock-Token steht auch ohne seinen Statblock** (SV-1 b,
+       REQ-405): `redactMap` lässt seinen Marker stehen, also braucht die
+       Seite Name, Bild und Grösse. Gesiebt wird eine Abschrift, die die
+       Sichtbarkeit nicht fragt — das Wissen (Deckname, verborgene Felder)
+       gilt weiter, und hinaus gehen davon nur Name, Tokenbild und Grösse,
+       nie der Statblock selbst. */
+    const alsToken = (e: Entity): Entity =>
+      tokenShownRegardless(e)
+        ? { ...e, components: { ...e.components, Visibility: { audience: 'public' }, Status: { status: 'ready' } } }
+        : e;
     const ziele = await sieve(
       request,
-      zielIds.map((id) => stand.map.get(id)).filter((e): e is Entity => !!e),
+      zielIds.map((id) => stand.map.get(id)).filter((e): e is Entity => !!e).map(alsToken),
       stand.map,
     );
     /* **Das Tokenbild** (T-117, T-119): `Statblock.token` des Statblocks,
@@ -464,7 +475,8 @@ export function registerKarten(app: FastifyInstance, deps: KartenDeps): void {
     );
     const tokenVon = new Map<string, string>();
     const groesseVon = new Map<string, string>();
-    for (const sb of boegen.length ? await sieve(request, boegen, stand.map) : []) {
+    /* Das Tokenbild und die Grösse auch aus einem verborgenen Statblock (SV-1 b). */
+    for (const sb of boegen.length ? await sieve(request, boegen.map(alsToken), stand.map) : []) {
       const t = (sb.components?.['Statblock'] as { token?: unknown } | undefined)?.token;
       const wem = (boegen.find((b) => b.id === sb.id)?.relations ?? []).find((r) => r.type === 'belongsTo' && zielSet.has(r.to))?.to;
       if (wem && typeof t === 'string' && t.trim() && !tokenVon.has(wem)) tokenVon.set(wem, t.trim());

@@ -1066,10 +1066,17 @@ seiner Art** (REQ-405), dann `public`.
 **Vorgabe je Art und Freigabe je Ebene** (REQ-405, Leitung 1.12.2026):
 Die Gefahr ist `gm`. Szenen nicht: Sitzung, Ablauf und Leseansicht
 zeigen sie den Spielenden; ob sie bei der Leitung bleiben, sagt eine
-umstellbare Regel `type:Scene` der Kampagne. Am Statblock steht nur die Ausnahme bereit
-(der einer Spielerfigur und, über `follows`, der ihres Gefolges folgt
-ihr); seine Vorgabe `gm` schaltet die Verwaltung ein, denn ein
-verborgener Statblock verbirgt auch sein Token auf der Karte. **Ein neuer
+umstellbare Regel `type:Scene` der Kampagne. Der Statblock ist `gm`
+(SV-1 b, Leitung 2.12.2026, Migration 184), ausser dem einer Spielerfigur
+und, über `follows`, dem ihres Gefolges — der folgt ihr. **Das Token steht
+für sich** (`tokenShownRegardless`, `RedactMapOptions.token`): auf einer
+freigegebenen Karte behält ein Marker auf einen Statblock seinen Platz,
+auch wenn der Statblock verborgen ist; der Kartenkontext liefert dazu
+Name (mit Deckname), Tokenbild und Grösse aus einer Abschrift, die nur die
+Sichtbarkeit nicht fragt — das Wissen siebt sie weiter, und der Statblock
+selbst, seine Werte und die Würfe darauf (`rollVisible`) gehen nicht
+hinaus. `hidden` am Marker, Nebel und Dunkel gelten weiter; eine Kreatur,
+ein Ort, ein Gegenstand sagen selbst, ob ihr Token dasteht. **Ein neuer
 Artikel trägt keine Stufe aus der Feldvorgabe**: `audience: public`
 ausdrücklich geschrieben schlug jede Regel und jede Vorgabe. **Eigenes sieht man immer**: die
 Vorgabe der Art gilt nicht für Artikel in `Viewer.own`. Die Begegnung
@@ -3039,7 +3046,7 @@ Stand 2026-12-02: 68 Artikelarten, 28 Grundtypen, 84 Kantenarten, 9 Aufzählungs
 | `Vars` | `bindings` | `Creature` `Rule` `Statblock` |
 | `Visibility` | `audience` `revealedTo` `hiddenFrom` | 27 |
 | `VisibilityRules` | `visibilityRules` | `Campaign` |
-| `Vitals` | `hp` `hpTemp` `hitDiceLeft` `deathSuccess` `deathFail` `inspiration` `inspirationPoints` `inspirationPotency` `potencyOffer` `legendaryActionUsed` `conditions` `nat1` `slotsUsed` `concentration` `durations` `hidden` `turnUsed` | `Creature` |
+| `Vitals` | `hp` `hpTemp` `hitDiceLeft` `deathSuccess` `deathFail` `inspiration` `conditions` `nat1` `slotsUsed` `concentration` `durations` `hidden` `turnUsed` | `Creature` |
 
 Ein `*` am Feld heisst gerechnet.
 
@@ -3073,7 +3080,7 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 | Art | erbt | eigene Felder | Kanten von hier | Kanten hierher | Anordnung |
 |---|---|---|---|---|---|
 | `Arc` | `Story` | `levelFrom` `levelTo` `hook` `outcome` | `partOf` `happensAt` `features` `onMap` `loot` `tableFor` | `partOf` `chapterOf` `describedIn` `mapOf` | overview, quick |
-| `Campaign` | `Story` `VisibilityRules` | `compareFor` `playerStart` `languages` `feats` `hitPoints` `inventory` `itemPricing` `enhancementsBy` `stowing` `craftFailure` `craftCritSuccess` `craftCritFailure` `craftConfirm` `craftLearning` `craftLearnRarity` `playerRolls` `inspirationStart` `inspirationLegendary` `ruleGraphs` `combat` `initNames` `initHealth` `initEffects` `initActions` `overkill` `initColumns` `initQuickActions` `turnPlanner` `fog` `moves` `tokenMove` `revealOnMove` `doors` `tokenSizes` `passageTrigger` `passageWhen` `passageMove` `passageAction` `passageConfirm` `mapLinkShow` `mapLinkShowPlayers` `mapLinkOuter` `mapTools` `markerViews` | `allowsMethod` `allowsSubstitution` `allowsEquipment` `partOf` `happensAt` `features` `craftsWith` `onMap` `loot` `tableFor` `inWorld` `activates` `layerRule` `enables` `prefers` | `partOf` `chapterOf` `describedIn` `partyOf` `mapOf` `layerOf` | full |
+| `Campaign` | `Story` `VisibilityRules` | `compareFor` `playerStart` `languages` `feats` `hitPoints` `inventory` `itemPricing` `enhancementsBy` `stowing` `craftFailure` `craftCritSuccess` `craftCritFailure` `craftConfirm` `craftLearning` `craftLearnRarity` `playerRolls` `ruleGraphs` `combat` `initNames` `initHealth` `initEffects` `initActions` `overkill` `initColumns` `initQuickActions` `turnPlanner` `fog` `moves` `tokenMove` `revealOnMove` `doors` `tokenSizes` `passageTrigger` `passageWhen` `passageMove` `passageAction` `passageConfirm` `mapLinkShow` `mapLinkShowPlayers` `mapLinkOuter` `mapTools` `markerViews` | `allowsMethod` `allowsSubstitution` `allowsEquipment` `partOf` `happensAt` `features` `craftsWith` `onMap` `loot` `tableFor` `inWorld` `activates` `layerRule` `enables` `prefers` | `partOf` `chapterOf` `describedIn` `partyOf` `mapOf` `layerOf` | full |
 | `Quest` | `Todos` `Time` `Lore` `Secrets` | `progress` `reward` `deadline` `restriction` `tasks` | `partOf` `questGiver` `questAbout` `loot` | — | overview, quick, handout, full |
 | `Scene` | `Story` `Tactics` `Difficulty` | `mode` | `partOf` `happensAt` `features` `onMap` `loot` `tableFor` | `partOf` `chapterOf` `describedIn` `mapOf` | overview, quick, full |
 | `Session` | `Story` | `activeScene` `activeEncounter` `activeMap` `mapNavigation` `nowPlaying` `moves` `log` `partyNote` `stewardship` | `partOf` `leftBehind` `happensAt` `features` `onMap` `loot` `tableFor` | `partOf` `chapterOf` `describedIn` `mapOf` | full |

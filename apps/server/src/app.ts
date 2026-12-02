@@ -124,6 +124,7 @@ import {
   redactEntity,
   initiativeRulesOf,
   redactMap,
+  tokenShownRegardless,
   zoneHidden,
   redactDark,
   zoneLightShapes,
@@ -1917,6 +1918,8 @@ export function buildApp({
               imDunkeln(redactMap(e, {
                 gm: false,
                 sees: siehtZiel,
+                /* SV-1 b: ein Statblock-Token steht, auch wenn der Statblock verborgen ist. */
+                token: (id) => tokenShownRegardless(alle.get(id)),
                 /* Unter dem Nebel (REQ-139) bleiben die eigenen stehen: die
                    Figuren der Gruppe und wer zu ihr gehört. */
                 keep: (id) => inParty(alle, id),

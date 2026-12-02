@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-02-statblocks-gm-tokens-stay",
+      "date": "2026-12-02",
+      "title": "Statblocks stay with the GM, their tokens stay on the map",
+      "text": "Statblocks are now for the GM by default — except a player character’s and its followers’. On a released map every token still shows for the players, with its position, size and name, while the statblock, its numbers and the rolls on it stay hidden. Share a layer’s statblocks with All under Campaign › Visibility.",
+      "area": "Play",
+      "link": "/campaign?tab=visibility"
+    },
+    {
       "id": "2026-12-02-inspiration-arcadia",
       "date": "2026-12-02",
       "title": "Inspiration after Arcadia: points, potency and Start session",

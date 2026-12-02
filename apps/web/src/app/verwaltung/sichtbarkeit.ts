@@ -518,7 +518,7 @@ export class KampagnenSichtbarkeit {
   /** Die drei Stufen einer Ebene (REQ-405), wie ein Modul in Fantasy Grounds. */
   protected readonly freigaben: readonly { key: LayerRelease; label: string; title: string }[] = [
     { key: 'loaded', label: 'Loaded', title: 'Loaded: only the GM sees this layer' },
-    { key: 'released', label: 'Released', title: 'Released: players see it, except what its type keeps for the GM (hazards)' },
+    { key: 'released', label: 'Released', title: 'Released: players see it, except what its type keeps for the GM (hazards, statblocks)' },
     { key: 'all', label: 'All', title: 'All: players see everything in it, statblocks included' },
   ];
 

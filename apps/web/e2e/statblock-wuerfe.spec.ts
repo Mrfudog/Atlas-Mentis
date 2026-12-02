@@ -11,6 +11,8 @@ test('a statblock rolls its saves and ability checks into the log', async ({ lei
   const sb = await api.anlegen('leitung', 'Statblock', eindeutig('Marsh lurker stats'), {
     fields: {
       'Status.status': 'ready',
+      /* Statblocks sind Spielenden verborgen (REQ-405, SV-1 b); die Leitung gibt diesen frei. */
+      'Visibility.audience': 'public',
       'Statblock.prof': 2,
       'Abilities.dex': 14,
       'Abilities.str': 10,
