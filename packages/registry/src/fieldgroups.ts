@@ -3443,6 +3443,37 @@ export const fieldGroups = {
           enum: ['gm', 'players'],
           default: 'gm',
         },
+        /* **Der Stand der Kampagne** (REQ-411, 02.12.2026): welche Sitzung
+           gerade dran ist und ob die Leitung vorbereitet oder spielt. Gesetzt
+           in der Leitungsansicht von Play; Play nimmt die Sitzung, wenn die
+           Adresse keine nennt, und die Leitung sieht im Modus `prep` zuerst
+           das Kampagnenboard. **Ohne Vorgabe:** nicht gesetzt verhält sich
+           Play wie vorher (Karte zuerst, kein Hinweis). Gelesen über
+           `campaignStateOf`. */
+        currentSession: {
+          type: 'string',
+          format: 'link',
+          title: 'Current session',
+          description: 'The session at the table now. Play opens it for everyone unless a link names another session.',
+          target: { interfaces: ['Session'] },
+        },
+        mode: {
+          type: 'string',
+          title: 'Mode',
+          description: 'Preparing or playing. While preparing, the GM’s Play opens on the campaign board and players see that the session has not started.',
+          enum: ['prep', 'play'],
+        },
+        /* **Weitere Boards in Play** (REQ-412): Boards, die die Leitung in
+           Play zur Wahl hat, neben denen der Sitzung und der Kampagne. Nur
+           für die Leitung — die Spieleransicht bleibt, wie sie ist. */
+        playBoards: {
+          type: 'array',
+          format: 'link',
+          title: 'Boards in Play (GM)',
+          description: 'More boards the GM can switch to in Play, besides the session’s and the campaign’s. Players do not see this choice.',
+          items: { type: 'string' },
+          target: { interfaces: ['Board'] },
+        },
         /* **Wo Spielende landen** (T-342): auf dem Kampagnenboard (Vorgabe)
            oder im Kompendium. Die Leitung behält ihren Start; gelesen über
            `playerStartOf`. */

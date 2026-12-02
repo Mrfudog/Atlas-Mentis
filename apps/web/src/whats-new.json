@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-02-campaign-state",
+      "date": "2026-12-02",
+      "title": "Set the current session and Prep or Play from Play",
+      "text": "GMs set the campaign’s current session and its mode in Play. Play then opens that session on every screen; in Prep your stage starts on the campaign board and players see that the session has not started yet. Boards in Play adds more boards you can switch to on your stage — players’ Play stays as it is.",
+      "area": "Play",
+      "link": "/play"
+    },
+    {
       "id": "2026-12-02-session-recording",
       "date": "2026-12-02",
       "title": "Record the session in Play",

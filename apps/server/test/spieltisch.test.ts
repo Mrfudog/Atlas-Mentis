@@ -90,3 +90,70 @@ describe('GET /api/play/table', () => {
     expect((await t.als(null, 'GET', '/api/play/table')).statusCode).toBe(401);
   });
 });
+
+describe('The campaign state in Play (REQ-411, REQ-412)', () => {
+  const mehr = [
+    ...artikel,
+    art('board_prep', 'Board', 'Prep wall'),
+    art('board_secret', 'Board', 'Villain plans', { components: geheim }),
+  ];
+
+  it('the GM sets the current session and the mode; Play opens that session for everyone', async () => {
+    const t = await tisch({ kampagne: 'camp_a', artikel: mehr, konten });
+    expect((await t.json<PlayTable>('Sela', 'GET', '/api/play/table')).state).toEqual({ session: null, mode: null });
+    const r = await t.als('Mira', 'PUT', '/api/campaigns/camp_a/state', { payload: { session: 'sess_old', mode: 'play' } });
+    expect(r.statusCode, r.body).toBe(200);
+    expect(r.json()).toEqual({ session: 'sess_old', mode: 'play', boards: [] });
+    /* Ohne ?session= nimmt Play die aktuelle — vor „jüngste mit Karte". */
+    const sela = await t.json<PlayTable>('Sela', 'GET', '/api/play/table');
+    expect(sela.session).toMatchObject({ id: 'sess_old' });
+    expect(sela.state).toEqual({ session: { id: 'sess_old', name: 'Session 1' }, mode: 'play' });
+    expect((await t.json<{ session: string }>('Sela', 'GET', '/api/play')).session).toBe('sess_old');
+    /* Die Leitung bekommt die Sitzungen zur Wahl. */
+    const mira = await t.json<PlayTable>('Mira', 'GET', '/api/play/table');
+    expect(mira.state.sessions!.map((s) => s.id)).toEqual(['sess_now', 'sess_old']);
+    /* Leeren: wieder die Regel von vorher. */
+    await t.json('Mira', 'PUT', '/api/campaigns/camp_a/state', { session: null });
+    expect((await t.json<PlayTable>('Sela', 'GET', '/api/play/table')).session).toMatchObject({ id: 'sess_now' });
+  });
+
+  it('more boards for the GM in Play; the player’s Play stays as it is', async () => {
+    const t = await tisch({ kampagne: 'camp_a', artikel: mehr, konten });
+    await t.json('Mira', 'PUT', '/api/campaigns/camp_a/state', { boards: ['board_prep', 'board_secret'] });
+    const mira = await t.json<PlayTable>('Mira', 'GET', '/api/play/table');
+    expect(mira.boards.map((b) => `${b.name}:${b.of}`)).toEqual([
+      'Clues:session', 'GM notes:session', 'Alpha campaign board:campaign', 'Prep wall:extra', 'Villain plans:extra',
+    ]);
+    const sela = await t.json<PlayTable>('Sela', 'GET', '/api/play/table');
+    expect(sela.boards.map((b) => b.name)).toEqual(['Clues', 'Alpha campaign board']);
+    expect(sela.state).not.toHaveProperty('playBoards');
+    expect(JSON.stringify(sela)).not.toContain('Prep wall');
+    /* Einzeln dazu und weg — zwei Schirme der Leitung überschreiben einander nicht. */
+    expect(await t.json('Mira', 'PUT', '/api/campaigns/camp_a/state', { removeBoard: 'board_prep' })).toMatchObject({ boards: ['board_secret'] });
+    expect(await t.json('Mira', 'PUT', '/api/campaigns/camp_a/state', { addBoard: 'board_prep' })).toMatchObject({ boards: ['board_secret', 'board_prep'] });
+    expect(await t.json('Mira', 'PUT', '/api/campaigns/camp_a/state', { addBoard: 'board_prep' })).toMatchObject({ boards: ['board_secret', 'board_prep'] });
+    expect((await t.als('Mira', 'PUT', '/api/campaigns/camp_a/state', { payload: { addBoard: 'party' } })).statusCode).toBe(400);
+    /* Modus leeren: Play wie vorher. */
+    expect(await t.json('Mira', 'PUT', '/api/campaigns/camp_a/state', { mode: 'play' })).toMatchObject({ mode: 'play' });
+    expect(await t.json('Mira', 'PUT', '/api/campaigns/camp_a/state', { mode: null })).toMatchObject({ mode: null });
+  });
+
+  it('without a session the GM still has the campaign board on the stage; the player has none', async () => {
+    const ohne = artikel.filter((e) => !e.id.startsWith('sess_') && e.id !== 'board_a' && e.id !== 'board_gm');
+    const t = await tisch({ kampagne: 'camp_a', artikel: ohne, konten });
+    expect((await t.json<PlayTable>('Mira', 'GET', '/api/play/table')).boards).toEqual([{ id: 'board_camp', name: 'Alpha campaign board', of: 'campaign' }]);
+    expect((await t.json<PlayTable>('Sela', 'GET', '/api/play/table')).boards).toEqual([]);
+  });
+
+  it('refusals say what to do: the player 403, a wrong session or board 400, a bad mode 400', async () => {
+    const t = await tisch({ kampagne: 'camp_a', artikel: mehr, konten });
+    const sela = await t.als('Sela', 'PUT', '/api/campaigns/camp_a/state', { payload: { mode: 'play' } });
+    expect(sela.statusCode).toBe(403);
+    expect(sela.json().error).toMatch(/Only the GM/);
+    expect((await t.als('Mira', 'PUT', '/api/campaigns/camp_a/state', { payload: { session: 'board_a' } })).statusCode).toBe(400);
+    expect((await t.als('Mira', 'PUT', '/api/campaigns/camp_a/state', { payload: { boards: ['sess_now'] } })).statusCode).toBe(400);
+    expect((await t.als('Mira', 'PUT', '/api/campaigns/camp_a/state', { payload: { mode: 'fight' } })).statusCode).toBe(400);
+    expect((await t.als('Mira', 'PUT', '/api/campaigns/party/state', { payload: { mode: 'play' } })).statusCode).toBe(404);
+    expect((await t.repo.getEntity('camp_a'))!.components?.['Campaign']).toBeUndefined();
+  });
+});

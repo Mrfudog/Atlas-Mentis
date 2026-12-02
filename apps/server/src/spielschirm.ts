@@ -30,9 +30,15 @@ import {
   sessionState,
   primaryInterface,
   typeChain,
+  campaignStateOf,
+  campaignBoardOf,
+  CAMPAIGN_MODES,
   type Entity,
   type PlayDashboardEntry,
+  type CampaignMode,
+  type validateEntity,
 } from '@nw/model';
+import { leitetTisch } from './wuerfe.js';
 import { kontoKampagne } from './kampagne.js';
 
 interface Stand {
@@ -42,8 +48,12 @@ interface Stand {
 
 type Sieb = (request: FastifyRequest, entities: Entity[], bestand?: Map<string, Entity>) => Promise<Entity[]>;
 
+type Schreiben = (entity: Entity) => Promise<{ stored: Entity } | { issues: ReturnType<typeof validateEntity> }>;
+
 export interface SpielschirmDeps {
   repo: Repository;
+  /** Für den Stand der Kampagne (REQ-411): geschrieben wird durch `validateEntity`. */
+  schreibeGeprueft?: Schreiben;
   viewerOf: (request: FastifyRequest) => Promise<User | null>;
   roh: () => Promise<Stand>;
   sieve: Sieb;
@@ -75,8 +85,19 @@ export interface PlayTable {
   campaign: Kurz | null;
   leads: boolean;
   session: (Kurz & { map: Kurz | null; encounter: Kurz | null; scene: Kurz | null }) | null;
-  /** Boards der Sitzung zuerst (`of: 'session'`), dann das der Kampagne — die Bühne von Play nimmt das erste. */
-  boards: (Kurz & { of: 'session' | 'campaign' })[];
+  /**
+   * Boards der Sitzung zuerst (`of: 'session'`), dann das der Kampagne —
+   * die Bühne von Play nimmt das erste. **Die Leitung** bekommt das der
+   * Kampagne auch ohne Sitzung und dazu die weiteren aus
+   * `Campaign.playBoards` (`of: 'extra'`, REQ-412); Spielende nicht.
+   */
+  boards: (Kurz & { of: 'session' | 'campaign' | 'extra' })[];
+  /**
+   * **Der Stand der Kampagne** (REQ-411): aktuelle Sitzung und Modus — für
+   * alle (Spielende sehen „noch nicht begonnen"); die Liste der Sitzungen
+   * zur Wahl und die weiteren Boards nur die Leitung.
+   */
+  state: { session: Kurz | null; mode: CampaignMode | null; sessions?: Kurz[]; playBoards?: Kurz[] };
   /** Die Figuren dieses Kontos in dieser Kampagne. */
   characters: Kurz[];
   parties: (Kurz & { inventory: Kurz | null; members: (Kurz & { own: boolean; type: string })[] })[];
@@ -86,6 +107,70 @@ export interface PlayTable {
 
 export function registerSpielschirm(app: FastifyInstance, deps: SpielschirmDeps): void {
   const { repo, viewerOf, roh, sieve } = deps;
+
+  /**
+   * **Den Stand der Kampagne setzen** (REQ-411, REQ-412): aktuelle Sitzung,
+   * Modus `prep`/`play` und die weiteren Boards der Leitung in Play
+   * (`boards` ganz, oder `addBoard`/`removeBoard` einzeln). Nur
+   * die Leitung dieser Kampagne (oder die Verwaltung); was nicht genannt
+   * ist, bleibt, `null` leert. Sitzung und Boards müssen der Leitung
+   * sichtbar und von der richtigen Art sein; geschrieben wird durch
+   * `validateEntity` — die Änderung geht über den Live-Kanal an jeden
+   * Schirm, der der Kampagne folgt.
+   */
+  app.put<{ Params: { c: string }; Body: { session?: unknown; mode?: unknown; boards?: unknown; addBoard?: unknown; removeBoard?: unknown } | null }>('/api/campaigns/:c/state', async (request, reply) => {
+    const user = await viewerOf(request);
+    if (!user) return reply.code(401).send({ error: 'Sign in first.' });
+    if (!deps.schreibeGeprueft) return reply.code(503).send({ error: 'The campaign state cannot be set here.' });
+    const stand = await roh();
+    const registry = await repo.getRegistry();
+    const kampagne = stand.map.get(request.params.c);
+    if (!kampagne || !typeChain(registry, primaryInterface(kampagne)).includes('Campaign'))
+      return reply.code(404).send({ error: 'There is no such campaign. Choose the running campaign in the header.' });
+    if (!leitetTisch(user, kampagne.id)) return reply.code(403).send({ error: 'Only the GM of this campaign sets its current session and mode. Ask the GM.' });
+    const body = request.body ?? {};
+    const k = { ...((kampagne.components?.['Campaign'] as Record<string, unknown> | undefined) ?? {}) };
+    const art = (id: string, t: string) => {
+      const e = stand.map.get(id);
+      return e && typeChain(registry, primaryInterface(e)).includes(t) ? e : null;
+    };
+    if ('session' in body) {
+      if (body.session === null || body.session === '') delete k['currentSession'];
+      else if (typeof body.session === 'string' && art(body.session, 'Session') && (await sieve(request, [art(body.session, 'Session')!], stand.map)).length)
+        k['currentSession'] = body.session;
+      else return reply.code(400).send({ error: 'That is not a session of this campaign. Choose one from the list.' });
+    }
+    if ('mode' in body) {
+      if (body.mode === null) delete k['mode'];
+      else if (!(CAMPAIGN_MODES as readonly unknown[]).includes(body.mode)) return reply.code(400).send({ error: 'The mode is either prep or play. Choose one of the two buttons.' });
+      else k['mode'] = body.mode;
+    }
+    if ('boards' in body) {
+      const ids = Array.isArray(body.boards) ? [...new Set(body.boards.filter((b): b is string => typeof b === 'string'))] : null;
+      const bretter = (ids ?? []).map((id) => art(id, 'Board'));
+      if (!ids || bretter.some((b) => !b)) return reply.code(400).send({ error: 'Only boards can be added to Play. Choose boards from the list.' });
+      if ((await sieve(request, bretter as Entity[], stand.map)).length !== bretter.length) return reply.code(400).send({ error: 'Only boards you can see can be added to Play.' });
+      if (ids.length) k['playBoards'] = ids;
+      else delete k['playBoards'];
+    }
+    /* Ein Board dazu oder weg, ohne die ganze Liste zu schicken: zwei Schirme
+       der Leitung überschreiben einander so nicht. */
+    if ('addBoard' in body || 'removeBoard' in body) {
+      let liste = campaignStateOf({ ...kampagne, components: { ...kampagne.components, Campaign: k } }).boards;
+      if (typeof body.removeBoard === 'string') liste = liste.filter((b) => b !== body.removeBoard);
+      if (body.addBoard !== undefined) {
+        const b = typeof body.addBoard === 'string' ? art(body.addBoard, 'Board') : null;
+        if (!b) return reply.code(400).send({ error: 'Only boards can be added to Play. Choose a board from the list.' });
+        if (!(await sieve(request, [b], stand.map)).length) return reply.code(400).send({ error: 'Only boards you can see can be added to Play.' });
+        if (!liste.includes(b.id)) liste = [...liste, b.id];
+      }
+      if (liste.length) k['playBoards'] = liste;
+      else delete k['playBoards'];
+    }
+    const w = await deps.schreibeGeprueft({ ...kampagne, components: { ...kampagne.components, Campaign: k } });
+    if ('issues' in w) return reply.code(422).send({ error: `The campaign was not changed: ${w.issues.map((i) => i.message ?? i.code).join('; ')}.` });
+    return reply.send(campaignStateOf(w.stored));
+  });
 
   app.get('/api/play/dashboards', async (request, reply) => {
     const user = await viewerOf(request);
@@ -144,7 +229,7 @@ export function registerSpielschirm(app: FastifyInstance, deps: SpielschirmDeps)
     const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
     const rolle = kampagne ? user.roles?.[kampagne.id] : undefined;
     const leads = !!user.isAdmin || rolle === 'gm' || rolle === 'co-gm';
-    const leer: PlayTable = { campaign: null, leads, session: null, boards: [], characters: [], parties: [], holdings: [] };
+    const leer: PlayTable = { campaign: null, leads, session: null, boards: [], characters: [], parties: [], holdings: [], state: { session: null, mode: null } };
     if (!kampagne) return reply.send(leer);
 
     const typ = (e: Entity) => typeChain(registry, primaryInterface(e));
@@ -175,10 +260,27 @@ export function registerSpielschirm(app: FastifyInstance, deps: SpielschirmDeps)
       const st = sessionState(e) as { activeMap?: unknown; activeEncounter?: unknown };
       return typeof st.activeMap === 'string' || typeof st.activeEncounter === 'string';
     };
+    /* REQ-411: die aktuelle Sitzung der Kampagne geht vor „jüngste, die läuft". */
+    const stand0 = campaignStateOf(kampagne);
     const sitzung =
-      sichtbareSitzungen.find((e) => e.id === request.query.session) ?? sichtbareSitzungen.find(laeuft) ?? sichtbareSitzungen[0] ?? null;
+      sichtbareSitzungen.find((e) => e.id === request.query.session) ??
+      sichtbareSitzungen.find((e) => e.id === stand0.session) ??
+      sichtbareSitzungen.find(laeuft) ??
+      sichtbareSitzungen[0] ??
+      null;
     let session: PlayTable['session'] = null;
     let boards: PlayTable['boards'] = [];
+    /* REQ-412: die Leitung hat das Board der Kampagne immer und dazu die weiteren aus `playBoards`. */
+    let extra: Kurz[] = [];
+    if (leads) {
+      const kandidaten = [campaignBoardOf(stand.map, kampagne.id), ...stand0.boards.map((id) => stand.map.get(id))].filter(
+        (e): e is Entity => !!e && typ(e).includes('Board'),
+      );
+      const gesehen = new Map((await sieve(request, kandidaten, stand.map)).map((e) => [e.id, e]));
+      const kb = campaignBoardOf(stand.map, kampagne.id);
+      if (!sitzung && kb && gesehen.has(kb.id)) boards = [{ id: kb.id, name: entityName(kb), of: 'campaign' }];
+      extra = stand0.boards.filter((id) => gesehen.has(id)).map((id) => ({ id, name: entityName(gesehen.get(id)) }));
+    }
     if (sitzung) {
       const st = sessionState(sitzung) as { activeMap?: unknown; activeEncounter?: unknown; activeScene?: unknown };
       const ids = [st.activeMap, st.activeEncounter, st.activeScene].filter((x): x is string => typeof x === 'string');
@@ -231,11 +333,21 @@ export function registerSpielschirm(app: FastifyInstance, deps: SpielschirmDeps)
       })
       .sort((a, b) => (a.street?.name ?? '').localeCompare(b.street?.name ?? '', 'de') || a.name.localeCompare(b.name, 'de'));
 
+    const schon = new Set(boards.map((b) => b.id));
+    boards = [...boards, ...extra.filter((b) => !schon.has(b.id)).map((b) => ({ ...b, of: 'extra' as const }))];
+    const aktuell = stand0.session ? sichtbareSitzungen.find((e) => e.id === stand0.session) : undefined;
+    const state: PlayTable['state'] = {
+      session: aktuell ? { id: aktuell.id, name: entityName(aktuell) } : null,
+      mode: stand0.mode,
+      ...(leads ? { sessions: sichtbareSitzungen.map((e) => ({ id: e.id, name: entityName(e) })), playBoards: extra } : {}),
+    };
+
     return reply.send({
       campaign: { id: kampagne.id, name: entityName(kampagne) },
       leads,
       session,
       boards,
+      state,
       characters,
       parties,
       holdings,

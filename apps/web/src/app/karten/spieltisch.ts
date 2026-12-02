@@ -365,6 +365,11 @@ export class SpieltischTeil {
     inject(DestroyRef).onDestroy(() => abSitzung());
   }
 
+  /** Neu fragen (der Stand der Kampagne hat sich geändert, REQ-411). */
+  neu(): void {
+    void this.laden(this.sitzung());
+  }
+
   private async laden(sitzung: string | null): Promise<void> {
     try {
       const t = await this.api.playTable(sitzung);

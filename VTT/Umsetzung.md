@@ -23,7 +23,7 @@ Erzeugt von `packages/registry/scripts/anforderungen.mjs`; der Stand ist ein Urt
 | **ersetzt** | anders gelöst als gefordert, mit Absicht — die Anmerkung sagt wie |
 | **verworfen** | entschieden gegen die Anforderung |
 
-Zusammen: 198 steht · 73 teils · 122 offen · 10 ersetzt · 6 verworfen — 409 Stories in 84 Features und 12 Epics.
+Zusammen: 200 steht · 73 teils · 122 offen · 10 ersetzt · 6 verworfen — 411 Stories in 84 Features und 12 Epics.
 
 | Epic | Stories | Stand |
 |---|---|---|
@@ -34,7 +34,7 @@ Zusammen: 198 steht · 73 teils · 122 offen · 10 ersetzt · 6 verworfen — 40
 | [EP-05 Kampagne & Sitzungen](#ep-05-kampagne--sitzungen) | 36 | 20 steht · 6 teils · 10 offen |
 | [EP-06 Welt & Lore](#ep-06-welt--lore) | 20 | 8 steht · 4 teils · 6 offen · 2 ersetzt |
 | [EP-07 Regeln & Nachschlagen](#ep-07-regeln--nachschlagen) | 30 | 13 steht · 4 teils · 13 offen |
-| [EP-08 Live-Spiel](#ep-08-live-spiel) | 34 | 15 steht · 6 teils · 12 offen · 1 ersetzt |
+| [EP-08 Live-Spiel](#ep-08-live-spiel) | 36 | 17 steht · 6 teils · 12 offen · 1 ersetzt |
 | [EP-09 Karten](#ep-09-karten) | 29 | 20 steht · 6 teils · 3 offen |
 | [EP-10 Medien & Assets](#ep-10-medien--assets) | 23 | 4 steht · 3 teils · 16 offen |
 | [EP-11 Oberfläche & Navigation](#ep-11-oberfläche--navigation) | 43 | 25 steht · 7 teils · 10 offen · 1 ersetzt |
@@ -715,6 +715,8 @@ Bereich Play: Spielleiter-Schirm, Initiative, Sitzungszustand und Live-Kanal, W�
 | [[REQ-204]] | Spielleiter-Schirm | 3 | **offen** |  |
 | [[REQ-205]] | Ein Board je Geschichtsartikel | 3 | **teils** | ein Board je Geschichtsartikel über `partOf`, Liste und Anlegen in der Seite (W4, D63); offen: Umschalten auf dem Schirm, Filter nach Artikeln aus offenen Boards |
 | [[REQ-409]] | Play als Spieltisch und Sammlung der Dashboards, die die Ebenen bringen | 1 | **steht** | Seit 30.11. als „REQ-409 vorgeschlagen“ im Code: `Layer.play` (Manifest, D106/D107), Teilebenen Aufbau und Boards (`layerOf`), Leiste von Play, `GET /api/play/dashboards`; Spieltisch mit Bühne, Figur, Gruppe, Inventar, Besitz und Leitungs-Teilen (`GET /api/play/table`, #505); Play › Alley (REQ-406). Migrationen 176 ff. |
+| [[REQ-411]] | Stand der Kampagne in Play setzen: aktuelle Sitzung, Vorbereitung oder Spiel | 1 | **steht** | Felder `Campaign.currentSession` und `Campaign.mode` (`prep`/`play`), Migration 187; `campaignStateOf`; `PUT /api/campaigns/:c/state` (nur Leitung); `/api/play` und `/api/play/table` nehmen die aktuelle Sitzung vor „jüngste mit Karte“; Leiste „Campaign state“ in der Leitungsansicht von Play (`karten/kampagnenstand.ts`) mit Platz für Widgets (`ng-content`, Inspiration); im Modus Prep öffnet die Bühne der Leitung auf dem Kampagnenboard, Spielende sehen „noch nicht begonnen“; Live: Änderung an der Kampagne lädt jeden Schirm neu. |
+| [[REQ-412]] | Leitungsansicht von Play: Kampagnenboard und weitere Boards umschaltbar | 1 | **steht** | `Campaign.playBoards` (Migration 187); `/api/play/table` gibt der Leitung das Kampagnenboard auch ohne Sitzung und die weiteren Boards (`of: 'extra'`, gesiebt); in der Leiste „Campaign state“ unter „Boards in Play“ suchen, hinzufügen, entfernen; auf der Bühne mit Marke GM. Spielende bekommen sie nicht. |
 
 ### F-051 Initiative
 
