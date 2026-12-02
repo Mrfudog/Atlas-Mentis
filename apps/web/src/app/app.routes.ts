@@ -122,6 +122,13 @@ export const routes: Routes = [
     loadComponent: () => import('./werkbank/werkbank').then((m) => m.Werkbank),
     title: 'Workbench · Atlas Mentis',
   },
+  /* Admin (REQ-229): Konten und Installation — nur `is_admin`; der Server prüft. */
+  {
+    path: 'admin',
+    canActivate: [wache],
+    loadComponent: () => import('./verwaltung/admin').then((m) => m.Admin),
+    title: 'Admin · Atlas Mentis',
+  },
   /* Das eigene Konto mit seinen API-Tokens. */
   {
     path: 'account',

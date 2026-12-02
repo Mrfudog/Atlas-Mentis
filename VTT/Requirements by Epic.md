@@ -137,7 +137,7 @@ Was eine Kante bedeutet und bewirkt; Typdiagramm und Graph. — [[F-008 Kanten v
 
 ## EP-02 Zugang & Betrieb
 
-52 Stories · 170 Punkte · 28 steht · 9 teils · 12 offen · 1 ersetzt · 2 verworfen — [[EP-02 Zugang & Betrieb]]
+52 Stories · 170 Punkte · 29 steht · 9 teils · 11 offen · 1 ersetzt · 2 verworfen — [[EP-02 Zugang & Betrieb]]
 
 ### F-010 Anmeldung & Konten
 
@@ -148,7 +148,7 @@ Passwort je Konto, Einladungen, Kontoverwaltung in der Seite, Demo. — [[F-010 
 | [[REQ-031]] | Anmelden mit Passwort | Spieler | 1 | 2 | steht |
 | [[REQ-033]] | Konten | Verwaltung | 1 | 2 | steht |
 | [[REQ-034]] | Einladen per Link | Spielleitung | 2 | 2 | steht |
-| [[REQ-229]] | Konten in der Seite verwalten | Verwaltung | 3 | 2 | offen |
+| [[REQ-229]] | Konten in der Seite verwalten | Verwaltung | 3 | 2 | steht |
 | [[REQ-032]] | Anmeldung über Nextcloud/OIDC | – | 4 | 5 | verworfen |
 | [[REQ-228]] | Verlorene Einladung neu ausgeben | Spielleitung | 4 | 1 | offen |
 | [[REQ-266]] | Demo-Zugang | Verwaltung | 5 | 3 | offen |

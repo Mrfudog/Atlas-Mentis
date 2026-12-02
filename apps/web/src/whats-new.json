@@ -9,6 +9,14 @@
       "link": "/play"
     },
     {
+      "id": "2026-12-02-admin-page",
+      "date": "2026-12-02",
+      "title": "Admin page: make admins, disable accounts",
+      "text": "Admins of the installation now have their own page: make another account admin or take it away, disable and enable accounts, see when each was last seen, the running campaign, the database migration state and who owns which layer — no server command line needed.",
+      "area": "Admin",
+      "link": "/admin"
+    },
+    {
       "id": "2026-12-02-crafting-book",
       "date": "2026-12-02",
       "title": "Crafting: a short introduction and the rulebook to read",
