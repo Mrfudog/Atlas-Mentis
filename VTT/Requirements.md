@@ -30,10 +30,10 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 |---|---|---|---|
 | 1 | 66 | 226 | 46 steht · 15 teils · 1 offen · 2 ersetzt · 2 verworfen |
 | 2 | 147 | 537 | 75 steht · 28 teils · 36 offen · 5 ersetzt · 3 verworfen |
-| 3 | 128 | 394 | 62 steht · 27 teils · 38 offen · 1 ersetzt |
+| 3 | 128 | 394 | 63 steht · 27 teils · 37 offen · 1 ersetzt |
 | 4 | 49 | 225 | 13 steht · 3 teils · 30 offen · 2 ersetzt · 1 verworfen |
 | 5 | 19 | 154 | 2 steht · 17 offen |
-| **Zusammen** | **409** | **1536** | 198 steht · 73 teils · 122 offen · 10 ersetzt · 6 verworfen |
+| **Zusammen** | **409** | **1536** | 199 steht · 73 teils · 121 offen · 10 ersetzt · 6 verworfen |
 
 ## Register
 
@@ -267,7 +267,7 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | [[REQ-226]] | Gegner erscheinen in Runde 1 erst in ihrem Zug | Spieler | [[F-051 Initiative\|Initiative]] | 3 | 1 | done | steht |
 | [[REQ-227]] | Masse im Fliesstext umrechnen | Spieler | [[F-049 Masse & Einheiten\|Masse & Einheiten]] | 3 | 2 | idea | offen |
 | [[REQ-228]] | Verlorene Einladung neu ausgeben | Spielleitung | [[F-010 Anmeldung & Konten\|Anmeldung & Konten]] | 4 | 1 | idea | offen |
-| [[REQ-229]] | Konten in der Seite verwalten | Verwaltung | [[F-010 Anmeldung & Konten\|Anmeldung & Konten]] | 3 | 2 | idea | offen |
+| [[REQ-229]] | Konten in der Seite verwalten | Verwaltung | [[F-010 Anmeldung & Konten\|Anmeldung & Konten]] | 3 | 2 | idea | steht |
 | [[REQ-230]] | Register in der Seite bearbeiten | Spielleitung | [[F-002 Register\|Register]] | 2 | 5 | done | steht |
 | [[REQ-231]] | Klassen wie im Buch | Spieler | [[F-044 Klassen\|Klassen]] | 3 | 3 | done | steht |
 | [[REQ-232]] | Listen rechnet der Server | Spieler | [[F-019 Leistung & Laden\|Leistung & Laden]] | 2 | 5 | done | steht |
