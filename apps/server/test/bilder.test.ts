@@ -392,8 +392,10 @@ describe('a creature without an image shows the image of its statblock (T-211)',
     expect(artikel.refs.image).toEqual({ id: a.id, version: v, from: 'sb_volo' });
     const liste = (await hole('Sela', '/api/list?type=Creature')).json() as { rows: { id: string; image?: string; imageVersion?: string }[] };
     expect(liste.rows.find((z) => z.id === 'c_offen')).toMatchObject({ image: a.id, imageVersion: v });
-    /* Am Statblock selbst nennt `assets` die Version des Feldes. */
-    const sb = (await hole('Sela', '/api/entities/sb_volo')).json() as { refs: { assets?: Record<string, string> } };
+    /* Am Statblock selbst nennt `assets` die Version des Feldes — gelesen
+       von der Leitung: Spielenden ist er verborgen (REQ-405, SV-1 b). */
+    expect((await hole('Sela', '/api/entities/sb_volo')).statusCode).toBe(404);
+    const sb = (await hole('Mira', '/api/entities/sb_volo')).json() as { refs: { assets?: Record<string, string> } };
     expect(sb.refs.assets).toEqual({ [a.id]: v });
   });
 

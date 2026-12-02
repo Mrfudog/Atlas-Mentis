@@ -38,10 +38,7 @@ async function aufbau() {
     ],
     konten: { Mira: { roles: { camp_nebel: 'gm' } }, Sela: { roles: { camp_nebel: 'player' }, actorIds: ['pc'] } },
   });
-  /* Die Vorgabe des Statblocks entscheidet die Leitung (der Seed setzt nur
-     die Ausnahme): hier eingeschaltet, wie sie sie einschalten würde. */
-  const reg = await t.repo.getRegistry();
-  await t.repo.putRegistryPart('interfaces', { ...reg.interfaces, Statblock: { ...reg.interfaces['Statblock']!, defaultAudience: 'gm' } });
+  /* Die Vorgabe `gm` am Statblock steht seit SV-1 b im Seed (Migration 183). */
   return t;
 }
 type T = Awaited<ReturnType<typeof aufbau>>;
