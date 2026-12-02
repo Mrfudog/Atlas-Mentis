@@ -2,6 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import type { PlayDashboardKey } from '../kern/api';
 import { Spielschirm } from '../kern/spielschirm';
+import { AufnahmeLeiste } from './aufnahme-leiste';
 
 /** Wohin ein Dashboard führt und wie es heisst — das Brett zeichnet Code, ob es da ist, sagt die Ebene (D106). */
 export const DASHBOARD_ZIELE: Record<PlayDashboardKey, { label: string; weg: string }> = {
@@ -22,13 +23,15 @@ export const DASHBOARD_ZIELE: Record<PlayDashboardKey, { label: string; weg: str
  */
 @Component({
   selector: 'nw-play-leiste',
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, AufnahmeLeiste],
   template: `
     <nav class="leiste" aria-label="Play dashboards">
       <a routerLink="/play" routerLinkActive="an" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page" title="The map and initiative of the session on the table">Table</a>
       @for (d of reiter(); track d.key) {
         <a [routerLink]="d.weg" routerLinkActive="an" ariaCurrentWhenActive="page" [attr.title]="d.von" [attr.data-dashboard]="d.key">{{ d.label }}</a>
       }
+      <!-- Die Aufnahme der Sitzung (REQ-196): Bedienung für die Leitung, Hinweis für alle — ohne eigene Zeile. -->
+      <nw-aufnahme-leiste />
     </nav>
   `,
   styles: `

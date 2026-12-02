@@ -41,7 +41,11 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: 'off',
     locale: 'en-GB',
-    ...(chromium ? { launchOptions: { executablePath: chromium } } : {}),
+    /* Ein Mikrofon ohne Mikrofon (REQ-196): Chromium liefert einen Ton und fragt nicht nach der Erlaubnis. */
+    launchOptions: {
+      args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
+      ...(chromium ? { executablePath: chromium } : {}),
+    },
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1360, height: 900 } } },

@@ -26,7 +26,7 @@ Kampagnenmanager, Bereich Story (Arcs, Quests, Szenen), Sitzungen und Vorbereitu
 | [[F-033 Abenteuer übernehmen]] — Vorgefertigte Abenteuer als Ebene, Kapitel und Szenen in die eigene Geschichte holen. | 2 | 18 | 2 steht |
 | [[F-034 Party]] — Die Figurengruppe einer Kampagne mit ihrer Übersicht. | 3 | 7 | 2 steht · 1 teils |
 | [[F-035 Ladebildschirm-Board]] — Ein öffentliches Board je Kampagne mit Widgets, das alle anpassen. | 1 | 3 | 1 offen |
-| [[F-036 Sitzungsmitschnitt]] — Audio aufnehmen, transkribieren, Recap-Entwurf. | 4 | 26 | 4 offen |
+| [[F-036 Sitzungsmitschnitt]] — Audio aufnehmen, transkribieren, Recap-Entwurf. | 4 | 26 | 1 teils · 3 offen |
 | [[F-083 Quest-Generator]] — Ein Modul, das aus einem Wurf auf eine Quest- oder Encounter-Tabelle Quest, Questgegenstände und Kanten in einem Schritt anlegt. | 1 | 5 | 1 teils |
 
 ### Wo es wohnt

@@ -40,6 +40,16 @@ export interface AppTerm {
 /** Die Wörter, mit denen die App über sich selbst spricht. */
 const APP: AppTerm[] = [
   {
+    term: 'Session recording',
+    aliases: ['Recording', 'Record session'],
+    sort: 'app',
+    definition: 'The audio of a session, recorded by the GM in Play from a microphone of their choice and saved on the server in parts.',
+    effect: 'The browser sends a chunk every 10 seconds and keeps it until the server has it, so a lost connection or a reloaded tab costs at most the last seconds; a reload continues in a new part. Everyone at the table sees that the session is being recorded; only the GM can download or delete it. A recording is no article: it is in no list, export or transfer.',
+    example: 'The GM plugs in the speakerphone, presses ● Record in Play and Stop after four hours — two parts, because the laptop restarted once.',
+    translations: { de: 'Sitzungsaufnahme' },
+    see: '/handbook#workflows',
+  },
+  {
     term: 'Hand tool',
     aliases: ['Hand', 'Pan tool', 'Move view'],
     sort: 'app',

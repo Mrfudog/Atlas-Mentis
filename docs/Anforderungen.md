@@ -12,7 +12,7 @@ Erzeugt von `packages/registry/scripts/anforderungen.mjs`; der Stand ist ein Urt
 | **ersetzt** | anders gelöst als gefordert, mit Absicht — die Anmerkung sagt wie |
 | **verworfen** | entschieden gegen die Anforderung |
 
-Zusammen: 198 steht · 72 teils · 123 offen · 10 ersetzt · 6 verworfen — 409 Stories in 84 Features und 12 Epics.
+Zusammen: 198 steht · 73 teils · 122 offen · 10 ersetzt · 6 verworfen — 409 Stories in 84 Features und 12 Epics.
 
 | Epic | Stories | Stand |
 |---|---|---|
@@ -20,7 +20,7 @@ Zusammen: 198 steht · 72 teils · 123 offen · 10 ersetzt · 6 verworfen — 40
 | [EP-02 Zugang & Betrieb](#ep-02-zugang--betrieb) | 52 | 28 steht · 9 teils · 12 offen · 1 ersetzt · 2 verworfen |
 | [EP-03 Kreaturen & Figuren](#ep-03-kreaturen--figuren) | 30 | 19 steht · 2 teils · 8 offen · 1 ersetzt |
 | [EP-04 Spielererlebnis](#ep-04-spielererlebnis) | 45 | 8 steht · 14 teils · 23 offen |
-| [EP-05 Kampagne & Sitzungen](#ep-05-kampagne--sitzungen) | 36 | 20 steht · 5 teils · 11 offen |
+| [EP-05 Kampagne & Sitzungen](#ep-05-kampagne--sitzungen) | 36 | 20 steht · 6 teils · 10 offen |
 | [EP-06 Welt & Lore](#ep-06-welt--lore) | 20 | 8 steht · 4 teils · 6 offen · 2 ersetzt |
 | [EP-07 Regeln & Nachschlagen](#ep-07-regeln--nachschlagen) | 30 | 13 steht · 4 teils · 13 offen |
 | [EP-08 Live-Spiel](#ep-08-live-spiel) | 34 | 15 steht · 6 teils · 12 offen · 1 ersetzt |
@@ -522,7 +522,7 @@ Kampagnenmanager, Bereich Story (Arcs, Quests, Szenen), Sitzungen und Vorbereitu
 
 | ID | Story | Prio | Stand | Anmerkung |
 |---|---|---|---|---|
-| REQ-196 | Sitzung aufnehmen | 4 | **offen** |  |
+| REQ-196 | Sitzung aufnehmen | 4 | **teils** | Aufnahme im Browser in Play steht (stückweise, Wiederaufnahme, nur Leitung); Upload einer fertigen Datei und Kapitelmarken offen |
 | REQ-197 | Transkript und Recap-Entwurf | 4 | **offen** |  |
 | REQ-198 | Sprecher im Transkript | 5 | **offen** |  |
 | REQ-389 | Aufnahme wird Chat-Text | 4 | **offen** | Später |

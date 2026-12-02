@@ -11,7 +11,7 @@
  */
 
 import { Injectable, signal } from '@angular/core';
-import type { AbilityMethod, BuildingRow, StockEntry, TavernAccount, TavernCondition, TavernWeek, FollowerContext, DefaultShape, ShapeGroup, ShapeItem, Audience, AudienceSource, LayerRelease, TransformStep, VisibilityRule, AssetMeta, Entity, EquipmentMethod, GlossaryEntry, GoldRoll, HitPointRule, AlignIssue, ChildGrid, LiftedGroup, PlacementSuggestion, MapLink, MapLinkDefaults, MapLinkShow, MapRules, MapToolGroup, MarkerView, PassageRules, Purchase, Registry, RegistryUsage, Relation, RollEntry, PlanStep, PlanTerrain, PlanTile, RolledScores, RuleSortState, StructureGraph, TokenLook, TrackerOp, TrackerView, TurnPlan, TurnPlanner, ZoneRuleSummary } from '@nw/model';
+import type { Recording, RecordingState, AbilityMethod, BuildingRow, StockEntry, TavernAccount, TavernCondition, TavernWeek, FollowerContext, DefaultShape, ShapeGroup, ShapeItem, Audience, AudienceSource, LayerRelease, TransformStep, VisibilityRule, AssetMeta, Entity, EquipmentMethod, GlossaryEntry, GoldRoll, HitPointRule, AlignIssue, ChildGrid, LiftedGroup, PlacementSuggestion, MapLink, MapLinkDefaults, MapLinkShow, MapRules, MapToolGroup, MarkerView, PassageRules, Purchase, Registry, RegistryUsage, Relation, RollEntry, PlanStep, PlanTerrain, PlanTile, RolledScores, RuleSortState, StructureGraph, TokenLook, TrackerOp, TrackerView, TurnPlan, TurnPlanner, ZoneRuleSummary } from '@nw/model';
 
 export class ApiError extends Error {
   constructor(
@@ -1271,6 +1271,14 @@ export interface HerkunftBuendel {
   variants: Entity[];
   tables: Entity[];
   features: Entity[];
+}
+
+/** `GET /api/recording` (REQ-196): Spielende bekommen nur Id, Stand, Beginn und Sitzung. */
+export interface AufnahmeStand {
+  active: (Partial<Recording> & Pick<Recording, 'id' | 'state' | 'startedAt' | 'sessionName'>) | null;
+  leads: boolean;
+  free?: number | null;
+  campaign?: string | null;
 }
 
 export interface Me {
@@ -2626,6 +2634,42 @@ export class Api {
     const b = (await res.json().catch(() => null)) as (Entity & { url: string; thumb: string; error?: string; issues?: unknown }) | null;
     if (!res.ok) throw new ApiError(res.status, b?.error ?? `Upload failed (${res.status})`, b?.issues, b);
     return b!;
+  }
+
+  /** Die Aufnahme der Sitzung (REQ-196): die laufende der eigenen Kampagne — Spielende erfahren nur, dass. */
+  recording(): Promise<AufnahmeStand> {
+    return this.call<AufnahmeStand>('/api/recording', {}, false);
+  }
+  startRecording(session: string): Promise<Recording> {
+    return this.call<Recording>('/api/recording', { method: 'POST', body: JSON.stringify({ session }) });
+  }
+  setRecordingState(id: string, state: RecordingState): Promise<Recording> {
+    return this.call<Recording>(`/api/recording/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ state }) });
+  }
+  recordings(session?: string): Promise<{ recordings: Recording[] }> {
+    return this.call(`/api/recordings${session ? `?session=${encodeURIComponent(session)}` : ''}`);
+  }
+  deleteRecording(id: string): Promise<{ ok: true }> {
+    return this.call(`/api/recording/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+  recordingSegmentUrl(id: string, seg: number): string {
+    return `${this.base}/api/recording/${encodeURIComponent(id)}/segments/${seg}`;
+  }
+  /**
+   * Ein Stück Ton hochladen. Ohne `call`: kein Warten auf „Retry", keine
+   * Ladeanzeige — die Warteschlange der Aufnahme wiederholt selbst und darf
+   * die Seite nicht anhalten. Gibt Status und Körper zurück, wirft nur,
+   * wenn das Netz weg ist.
+   */
+  async sendRecordingChunk(id: string, seg: number, seq: number, blob: Blob, ms: number): Promise<{ status: number; body: Record<string, unknown> | null }> {
+    const res = await fetch(`${this.base}/api/recording/${encodeURIComponent(id)}/chunks/${seg}/${seq}`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'content-type': blob.type || 'audio/webm', 'x-recording-ms': String(Math.round(ms)) },
+      body: blob,
+    });
+    const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    return { status: res.status, body };
   }
 
   campaigns(): Promise<Kampagnen> {

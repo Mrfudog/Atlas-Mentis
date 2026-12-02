@@ -122,6 +122,15 @@ export const EDGE_READERS: readonly EdgeReader[] = [
     },
   },
   {
+    key: 'sessionRecording',
+    label: 'Recording of a session',
+    area: 'display',
+    does: 'files a recording under the campaign the session is part of, so only that campaign’s GM can control and download it and only its table sees that it runs (REQ-196)',
+    uses: {
+      [S + 'aufnahme.ts']: ['partOf'],
+    },
+  },
+  {
     key: 'ruleMechanics',
     label: 'Rule mechanics',
     area: 'stack',
