@@ -267,10 +267,10 @@ wiederkommen, werden sie neu geschrieben.
   zeigen/verbergen je Träger), sonst die Vorgabe der Ebene
   (`Layer.defaultAudience`, die engste), sonst die **Vorgabe der Art**
   (`InterfaceDef.defaultAudience`, REQ-405: die Gefahr `gm` — Szenen über eine Regel
-  `type:Scene` der Kampagne, umstellbar —; am
-  Statblock steht nur die Ausnahme bereit — Spielerfigur und Gefolge —,
-  die Vorgabe selbst entscheidet die Verwaltung, denn ein verborgener
-  Statblock verbirgt sein Token; Eigenes sieht man immer; ein neuer
+  `type:Scene` der Kampagne, umstellbar —; der Statblock `gm` ausser
+  Spielerfigur und Gefolge, und **sein Token steht trotzdem** auf einer
+  freigegebenen Karte — Lage, Grösse, Name, keine Werte
+  (`tokenShownRegardless`, SV-1 b); Eigenes sieht man immer; ein neuer
   Artikel trägt keine Stufe aus der Feldvorgabe), sonst `public`. **Eine Ebene gibt die Kampagne frei
   wie ein Modul** (`release` an `layer:<id>`: `loaded`, `released` — die
   Art entscheidet —, `all`); eine genauere Regel geht vor, und eine Regel

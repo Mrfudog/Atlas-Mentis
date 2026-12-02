@@ -1066,10 +1066,17 @@ seiner Art** (REQ-405), dann `public`.
 **Vorgabe je Art und Freigabe je Ebene** (REQ-405, Leitung 1.12.2026):
 Die Gefahr ist `gm`. Szenen nicht: Sitzung, Ablauf und Leseansicht
 zeigen sie den Spielenden; ob sie bei der Leitung bleiben, sagt eine
-umstellbare Regel `type:Scene` der Kampagne. Am Statblock steht nur die Ausnahme bereit
-(der einer Spielerfigur und, über `follows`, der ihres Gefolges folgt
-ihr); seine Vorgabe `gm` schaltet die Verwaltung ein, denn ein
-verborgener Statblock verbirgt auch sein Token auf der Karte. **Ein neuer
+umstellbare Regel `type:Scene` der Kampagne. Der Statblock ist `gm`
+(SV-1 b, Leitung 2.12.2026, Migration 183), ausser dem einer Spielerfigur
+und, über `follows`, dem ihres Gefolges — der folgt ihr. **Das Token steht
+für sich** (`tokenShownRegardless`, `RedactMapOptions.token`): auf einer
+freigegebenen Karte behält ein Marker auf einen Statblock seinen Platz,
+auch wenn der Statblock verborgen ist; der Kartenkontext liefert dazu
+Name (mit Deckname), Tokenbild und Grösse aus einer Abschrift, die nur die
+Sichtbarkeit nicht fragt — das Wissen siebt sie weiter, und der Statblock
+selbst, seine Werte und die Würfe darauf (`rollVisible`) gehen nicht
+hinaus. `hidden` am Marker, Nebel und Dunkel gelten weiter; eine Kreatur,
+ein Ort, ein Gegenstand sagen selbst, ob ihr Token dasteht. **Ein neuer
 Artikel trägt keine Stufe aus der Feldvorgabe**: `audience: public`
 ausdrücklich geschrieben schlug jede Regel und jede Vorgabe. **Eigenes sieht man immer**: die
 Vorgabe der Art gilt nicht für Artikel in `Viewer.own`. Die Begegnung
