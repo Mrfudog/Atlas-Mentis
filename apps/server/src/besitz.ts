@@ -14,8 +14,10 @@
  * **Gesiebt wie jede Route:** Gebäude, Stufen, Materialien, Besitzer und
  * Karte gehen in **einem** Sieb durch (`sieve`); was jemand nicht sieht,
  * steht nicht in der Zeile. Spielende bekommen dieselbe Übersicht mit
- * weniger darin. Nichts wird geschrieben — Ausbauen geht über die Routen
- * aus `ausbau.ts` (T-479).
+ * weniger darin. Die Übersicht schreibt nichts — Ausbauen geht über die
+ * Routen aus `ausbau.ts` (T-479); Werte und Personal der Taverne ändert
+ * die Leitung über `PUT /api/taverns/:id/values` und
+ * `PUT|DELETE /api/taverns/:id/staff/:creature` (REQ-410).
  */
 
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -450,6 +452,91 @@ export async function downtimeSetzen(
   return { code: 200, entity: w.stored };
 }
 
+/** Die Werte einer Taverne, die die Leitung in Play › Alley ändert (REQ-410). */
+export const TAVERN_VALUES = ['cook', 'kitchen', 'drinks', 'appeal', 'reputation', 'contentment', 'alley', 'seats', 'evenings', 'supplies', 'wage', 'license'] as const;
+
+/**
+ * **Werte der Taverne im Spiel ändern** (REQ-410):
+ * die Leitung setzt Koch, Küche, Getränke … direkt in Play › Alley, ohne
+ * die Artikelseite. Eine Zahl setzt, `null` leert (dann gilt die
+ * Vorgabe); was nicht genannt ist, bleibt. Geschrieben wird durch
+ * `validateEntity` — Spannen (Koch 0–5 …) prüft das Register, nicht diese
+ * Route.
+ */
+export async function tavernenwerteSetzen(
+  deps: Omit<BesitzDeps, 'viewerOf'> & { schreibeGeprueft: Schreiben },
+  user: User,
+  id: string,
+  body: Record<string, unknown>,
+): Promise<{ code: number; error?: string; entity?: Entity }> {
+  const stand = await deps.roh();
+  const registry = await deps.repo.getRegistry();
+  const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
+  if (!leitetTisch(user, kampagne?.id ?? null)) return { code: 403, error: 'Only the GM changes the tavern’s values. Ask the GM, or suggest the change at the table.' };
+  const roh = stand.map.get(id);
+  if (!roh || !tavernInputs(roh)) return { code: 404, error: 'There is no such tavern. Open a tavern of your campaign in Play › Alley.' };
+  const karte = { ...((roh.components?.[TAVERN_CARD] as Record<string, unknown> | undefined) ?? {}) };
+  for (const k of TAVERN_VALUES) {
+    if (!(k in body)) continue;
+    const v = body[k];
+    if (v === null || v === '') delete karte[k];
+    else if (typeof v === 'number' && Number.isFinite(v)) karte[k] = v;
+    else return { code: 400, error: `${k} must be a number. Type a number, or clear the field to use the default.` };
+  }
+  const w = await deps.schreibeGeprueft({ ...roh, components: { ...roh.components, [TAVERN_CARD]: karte } });
+  if ('issues' in w) return { code: 422, error: `The tavern was not changed: ${w.issues.map((i) => i.message ?? i.code).join('; ')}. Keep each value within its range.` };
+  return { code: 200, entity: w.stored };
+}
+
+/**
+ * **Personal zuweisen und entfernen** (REQ-410): die
+ * Kante `worksAt` steht an der Kreatur (vorwärts gespeichert), Rolle und
+ * Stufe an der Kante. Zuweisen legt sie an oder ändert Rolle und Stufe;
+ * entfernen nimmt jede `worksAt` dieser Kreatur zu dieser Taverne weg. Nur
+ * die Leitung, und nur eine Kreatur, die sie sieht. Eine neue Kreatur legt
+ * die Oberfläche über `POST /api/entities` mit der Kante an — dieselbe
+ * Nummer, Ebene und Prüfung wie jedes Anlegen.
+ */
+export async function personalSetzen(
+  deps: Omit<BesitzDeps, 'viewerOf'> & { schreibeGeprueft: Schreiben },
+  request: FastifyRequest,
+  user: User,
+  tavernId: string,
+  creatureId: string,
+  body: { role?: unknown; level?: unknown } | null,
+): Promise<{ code: number; error?: string; entity?: Entity }> {
+  const stand = await deps.roh();
+  const registry = await deps.repo.getRegistry();
+  const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
+  if (!leitetTisch(user, kampagne?.id ?? null)) return { code: 403, error: 'Only the GM hires and dismisses staff. Ask the GM.' };
+  const taverne = stand.map.get(tavernId);
+  if (!taverne || !tavernInputs(taverne)) return { code: 404, error: 'There is no such tavern. Open a tavern of your campaign in Play › Alley.' };
+  const roh = stand.map.get(creatureId);
+  const [gesehen] = roh ? await deps.sieve(request, [roh], stand.map) : [];
+  if (!roh || !gesehen || !typeChain(registry, primaryInterface(roh)).includes('Creature'))
+    return { code: 404, error: 'There is no such creature. Choose a non-player character from the list, or create a new one.' };
+  const andere = (roh.relations ?? []).filter((r) => !(r.type === WORKS_AT_RELATION && r.to === tavernId));
+  let relations = andere;
+  if (body) {
+    const role = typeof body.role === 'string' ? body.role.trim().slice(0, 60) : '';
+    const level = body.level === undefined || body.level === null || body.level === '' ? undefined : Number(body.level);
+    /* Die Kante trägt `level` 0–5 (registry `worksAt`); Eigenschaften einer Kante prüft `validateEntity` nicht, also hier. */
+    if (level !== undefined && !Number.isFinite(level)) return { code: 400, error: 'The level must be a number from 0 to 5.' };
+    if (level !== undefined && (level < 0 || level > 5)) return { code: 422, error: 'The level must be between 0 and 5. Choose a level from 0 (helper) to 5 (master).' };
+    const alt = (roh.relations ?? []).find((r) => r.type === WORKS_AT_RELATION && r.to === tavernId);
+    const props: Record<string, unknown> = { ...(alt?.props ?? {}) };
+    if (role) props['role'] = role;
+    else delete props['role'];
+    if (level !== undefined) props['level'] = level;
+    relations = [...andere, { id: alt?.id ?? `${roh.id}~${WORKS_AT_RELATION}-${Date.now().toString(36)}`, type: WORKS_AT_RELATION, to: tavernId, props }];
+  } else if (andere.length === (roh.relations ?? []).length) {
+    return { code: 404, error: `${entityName(roh)} does not work at ${entityName(taverne)}. Nothing to remove.` };
+  }
+  const w = await deps.schreibeGeprueft({ ...roh, relations });
+  if ('issues' in w) return { code: 422, error: `The staff could not be changed: ${w.issues.map((i) => i.message ?? i.code).join('; ')}. Keep the level between 0 and 5.` };
+  return { code: 200, entity: w.stored };
+}
+
 export function registerBesitz(app: FastifyInstance, deps: BesitzDeps): void {
   app.post<{ Params: { id: string }; Body: { hidden?: unknown } | null }>('/api/taverns/:id/week', async (request, reply) => {
     const user = await deps.viewerOf(request);
@@ -467,6 +554,33 @@ export function registerBesitz(app: FastifyInstance, deps: BesitzDeps): void {
     const r = await downtimeSetzen({ ...deps, schreibeGeprueft: deps.schreibeGeprueft }, request, user, request.params.id, request.body ?? {});
     if (r.error) return reply.code(r.code).send({ error: r.error });
     return reply.send({ id: r.entity!.id, downtime: (r.entity!.components?.['PlayerCharacter'] as { downtime?: string } | undefined)?.downtime ?? null });
+  });
+
+  app.put<{ Params: { id: string }; Body: Record<string, unknown> | null }>('/api/taverns/:id/values', async (request, reply) => {
+    const user = await deps.viewerOf(request);
+    if (!user) return reply.code(401).send({ error: 'Sign in first.' });
+    if (!deps.schreibeGeprueft) return reply.code(503).send({ error: 'The tavern cannot be changed here.' });
+    const r = await tavernenwerteSetzen({ ...deps, schreibeGeprueft: deps.schreibeGeprueft }, user, request.params.id, request.body ?? {});
+    if (r.error) return reply.code(r.code).send({ error: r.error });
+    return reply.send({ id: r.entity!.id, values: r.entity!.components?.[TAVERN_CARD] ?? {} });
+  });
+
+  app.put<{ Params: { id: string; creature: string }; Body: { role?: unknown; level?: unknown } | null }>('/api/taverns/:id/staff/:creature', async (request, reply) => {
+    const user = await deps.viewerOf(request);
+    if (!user) return reply.code(401).send({ error: 'Sign in first.' });
+    if (!deps.schreibeGeprueft) return reply.code(503).send({ error: 'Staff cannot be changed here.' });
+    const r = await personalSetzen({ ...deps, schreibeGeprueft: deps.schreibeGeprueft }, request, user, request.params.id, request.params.creature, request.body ?? {});
+    if (r.error) return reply.code(r.code).send({ error: r.error });
+    return reply.send({ ok: true });
+  });
+
+  app.delete<{ Params: { id: string; creature: string } }>('/api/taverns/:id/staff/:creature', async (request, reply) => {
+    const user = await deps.viewerOf(request);
+    if (!user) return reply.code(401).send({ error: 'Sign in first.' });
+    if (!deps.schreibeGeprueft) return reply.code(503).send({ error: 'Staff cannot be changed here.' });
+    const r = await personalSetzen({ ...deps, schreibeGeprueft: deps.schreibeGeprueft }, request, user, request.params.id, request.params.creature, null);
+    if (r.error) return reply.code(r.code).send({ error: r.error });
+    return reply.send({ ok: true });
   });
 
   app.get<{ Params: { id: string } }>('/api/places/:id/holdings', async (request, reply) => {

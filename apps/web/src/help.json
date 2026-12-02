@@ -206,6 +206,7 @@
           "text": [
             "Your street as a game board. Tavern: its values as tiles, what it is made of, its staff with role and level, this week’s conditions, and the week’s balance after supplies, wages and licences. Musicians and storytellers add to the entertainment (+1, from level 3 +2).",
             "The GM presses Roll the week: a d20 on the tavern’s event table. Conditions linked in the rolled row become the tavern’s conditions for this week and change the numbers. The balance goes into the party inventory as coins not stowed (a loss is taken from there, then the purse); balance and event go to the week log.",
+            "GMs change the tavern right here: every value is a number field (empty means the default), saved when you leave it. Staff: change role and level, × removes someone (the creature stays); + Add staff finds an existing NPC or creates a new one with name, role and level — the level sets the wage.",
             "Downtime this week: each character picks one activity — players their own, the GM any. Cooking, serving or entertaining works in the tavern one level above its best staff, without wage.",
             "Development: every building as a card with stars, owner, bonus and the next stage — gold, materials with what the party holds, requirements. Develop opens the building. /play/holdings leads here."
           ]
