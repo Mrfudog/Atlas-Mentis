@@ -1,0 +1,143 @@
+/* Der Buchsatz (REQ-419): Bausteine eines Regelbuchs. Nur Marken, keine
+   Farbcodes; die Spalten setzt der Behälter (`.buchsatz` in lesen.scss). */
+:host {
+  display: block;
+  margin: 0.55rem 0;
+}
+/* Eine breite Tabelle geht über beide Spalten. */
+:host(.breit) {
+  column-span: all;
+}
+:host(.vorlesen),
+:host(.rand),
+:host(.geheim),
+:host(.feld),
+:host(.einbettung.statblock),
+:host(.einbettung.spell),
+:host(.einbettung.item) {
+  break-inside: avoid;
+}
+
+/* Die Initiale: der erste Buchstabe des ersten Absatzes nach einem Kapitelkopf. */
+:host(.initiale) ::ng-deep p:first-of-type::first-letter {
+  float: left;
+  margin: 0.08em 0.08em 0 0;
+  font-family: var(--caps);
+  font-size: 3.4em;
+  line-height: 0.85;
+  color: var(--heading);
+}
+
+/* Vorlesetext: ein Kasten mit Goldrand, kursiv — wie im Abenteuer. */
+:host(.vorlesen) .kasten-art {
+  padding: 0.6rem 0.9rem;
+  border-left: 4px solid var(--gold);
+  background: var(--surface);
+  font-style: italic;
+}
+:host(.vorlesen) .leg {
+  display: none;
+}
+/* Was nur die Leitung liest: zwischen zwei dunklen Linien. */
+:host(.geheim) .kasten-art {
+  padding: 0.6rem 0.9rem;
+  background: var(--line2);
+  border-top: 3px solid var(--ink);
+  border-bottom: 3px solid var(--ink);
+}
+/* Ein Kasten (5e.tools `inset`): abgesetzt, mit Kopf in Kapitälchen, serifenlos wie im Buch. */
+.kasten {
+  margin: 0;
+  padding: 0.65rem 0.95rem;
+  border-top: 2px solid var(--heading);
+  border-bottom: 2px solid var(--heading);
+  background: var(--surface);
+  font-family: var(--sans);
+  font-size: 0.93rem;
+  box-shadow: 0 1px 0.35rem rgb(0 0 0 / 0.12);
+}
+.kasten-kopf {
+  margin: 0 0 0.35rem;
+  font-family: var(--caps);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--heading);
+}
+/* Ein Zitat: eingerückt, kursiv, die Herkunft rechts darunter. */
+.zitat {
+  margin: 0.5rem 1.25rem;
+  font-style: italic;
+}
+.zitat footer {
+  margin-top: 0.25rem;
+  text-align: right;
+  font-style: normal;
+  font-size: 0.92rem;
+}
+.leg {
+  display: block;
+  font-family: var(--sans);
+  font-style: normal;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+/* Tabellen wie im Regelbuch: Kopf fett in der Kopffarbe, Zeilen im Wechsel. */
+:host ::ng-deep table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--sans);
+  font-size: 0.9rem;
+}
+:host ::ng-deep th {
+  text-align: left;
+  color: var(--heading);
+  border-bottom: 1px solid var(--heading);
+}
+:host ::ng-deep th,
+:host ::ng-deep td {
+  padding: 0.15rem 0.4rem;
+  vertical-align: top;
+}
+:host ::ng-deep tbody tr:nth-child(odd) td {
+  background: var(--surface);
+}
+
+/* Ein eingebetteter Statblock, Zauber, Gegenstand: im Rahmen wie im Monster Manual. */
+.buchkasten {
+  padding: 0.5rem 0.8rem 0.7rem;
+  border-top: 4px solid var(--rule);
+  border-bottom: 4px solid var(--rule);
+  background: var(--surface);
+  box-shadow: 0 1px 0.4rem rgb(0 0 0 / 0.15);
+  font-family: var(--sans);
+  font-size: 0.92rem;
+}
+.kasten-name {
+  margin: 0 0 0.2rem;
+  font-family: var(--caps);
+  font-size: 1.3rem;
+  color: var(--heading);
+}
+.kasten-name a {
+  color: inherit;
+  text-decoration: none;
+}
+.kasten-name a:hover {
+  text-decoration: underline;
+}
+.verweis {
+  padding: 0.45rem 0.75rem;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  font-family: var(--sans);
+  font-size: 0.95rem;
+}
+
+@media print {
+  .buchkasten,
+  .kasten {
+    box-shadow: none;
+  }
+}
