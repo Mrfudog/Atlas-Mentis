@@ -24,6 +24,19 @@ flowchart LR
   M -->|gut| G[Grundlinie in docs/Performance.md]
 ```
 
+## Nachführen nach Spielstand (#539, 4.12.2026)
+
+In der Sitzung vom 3.12. baute nach jedem Schreiben am Tisch (TP, Nebel, Tokenzug) jedes Konto seinen Listenindex über den ganzen Bestand neu; der Server beantwortete in dieser Zeit nichts, auch `/api/health` nicht (4,5 s). Jetzt prüft der Server, ob ein Schreiben **nur Spielstand** ändert (Erlaubnisliste in `apps/server/src/nachfuehren.ts`), und siebt dann nur die geänderten Artikel neu. Messung und Liste: `docs/Performance.md` › Nachführen. Entscheid: D119.
+
+```mermaid
+flowchart LR
+  W[Schreiben am Tisch] --> S{nur Spielstand?}
+  S -->|ja| N[geänderte Artikel neu sieben, Zeilen ersetzen]
+  S -->|nein, oder Einfuhr| B[Index je Konto neu bauen]
+  N --> L[Liste, Suche]
+  B --> L
+```
+
 ## Stories
 
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
