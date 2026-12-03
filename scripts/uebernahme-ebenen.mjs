@@ -66,6 +66,9 @@ const option = (n) => {
 };
 const RUN = args.includes('--run');
 const KONFLIKTE = option('--konflikte') ?? null;
+/* --batch N: der Lauf geht in Teilen zu höchstens N Artikeln, nach jedem Teil neu gezählt.
+   Ein ganzes Buch samt Bildern in einer Anfrage brachte dev am 3.12. zum Absturz (502). */
+const BATCH = Number(option('--batch') ?? 0) || 0;
 const OHNE = new Set((option('--ohne') ?? '').split(',').map((x) => x.trim()).filter(Boolean));
 if (KONFLIKTE !== null && KONFLIKTE !== 'dev') {
   console.error('--konflikte kennt nur „dev“ (E-219 a).');
@@ -128,14 +131,42 @@ async function uebernimm(name, auftrag) {
   if (!RUN) return ergebnis;
   if (w.verlust.length) return { ...ergebnis, skipped: 'Verlustliste nicht leer — in der Werkbank entscheiden' };
   if (!w.apply.length) return ergebnis;
-  const lauf = await api('/api/transfer/run', {
-    ...auftrag,
-    apply: w.apply,
-    ...(Object.keys(w.choices).length ? { choices: w.choices } : {}),
-    expect: w.expect,
-  });
-  if (lauf.status !== 200) return { ...ergebnis, error: `Lauf ${lauf.status}: ${lauf.json?.error ?? '?'}` };
-  return { ...ergebnis, written: w.apply.length, run: lauf.json?.id ?? lauf.json?.run ?? null };
+  if (!BATCH) {
+    const lauf = await api('/api/transfer/run', {
+      ...auftrag,
+      apply: w.apply,
+      ...(Object.keys(w.choices).length ? { choices: w.choices } : {}),
+      expect: w.expect,
+    });
+    if (lauf.status !== 200) return { ...ergebnis, error: `Lauf ${lauf.status}: ${lauf.json?.error ?? '?'}`, rejected: lauf.json?.rejected ?? [] };
+    return { ...ergebnis, written: w.apply.length, run: lauf.json?.id ?? lauf.json?.run ?? null };
+  }
+  /* In Teilen: was andere braucht, zuerst (Bilder, dann Bausteine wie Aktionen, dann Statblöcke, dann der Rest),
+     und vor jedem Teil eine frische Vorschau — ein Lauf zieht auf dev Nummern nach, und ein alter Stand wäre `stale`. */
+  const rang = (t) => (t === 'Layer' ? 0 : t === 'Asset' ? 1 : ['Statblock', 'Creature', 'PlayerCharacter'].includes(t) ? 3 : t === 'Table' || t === 'Chapter' || t === 'Arc' ? 4 : 2);
+  const laeufe = [];
+  let geschrieben = 0;
+  for (let runde = 0; runde < 200; runde++) {
+    const v2 = runde === 0 ? v : await api('/api/transfer/preview', auftrag);
+    if (v2.status !== 200) return { ...ergebnis, written: geschrieben, runs: laeufe, error: `Vorschau ${v2.status}: ${v2.json?.error ?? '?'}` };
+    const it = v2.json.items ?? [];
+    const w2 = wahl(it, { konflikte: KONFLIKTE, erlaubt, ohne: OHNE });
+    if (w2.verlust.length) return { ...ergebnis, written: geschrieben, runs: laeufe, skipped: 'Verlustliste nicht leer (zwischen den Teilen) — angehalten' };
+    if (!w2.apply.length) break;
+    const typ = new Map(it.map((i) => [i.id, i.type]));
+    const teil = [...w2.apply].sort((a, b) => rang(typ.get(a)) - rang(typ.get(b))).slice(0, BATCH);
+    const lauf = await api('/api/transfer/run', {
+      ...auftrag,
+      apply: teil,
+      ...(Object.keys(w2.choices).length ? { choices: Object.fromEntries(teil.filter((id) => w2.choices[id]).map((id) => [id, w2.choices[id]])) } : {}),
+      expect: Object.fromEntries(teil.map((id) => [id, w2.expect[id]])),
+    });
+    if (lauf.status !== 200) return { ...ergebnis, written: geschrieben, runs: laeufe, error: `Lauf (Teil ${runde + 1}) ${lauf.status}: ${lauf.json?.error ?? '?'}`, rejected: lauf.json?.rejected ?? [] };
+    geschrieben += teil.length;
+    laeufe.push(lauf.json?.id ?? lauf.json?.run ?? null);
+    console.log(`    ${name}: Teil ${runde + 1}, ${teil.length} Artikel, Lauf ${laeufe.at(-1)}`);
+  }
+  return { ...ergebnis, written: geschrieben, runs: laeufe, run: laeufe.join(',') };
 }
 
 const stand = await api('/api/transfer');
@@ -173,6 +204,9 @@ for (const id of EBENEN.filter((x) => geruest.has(x))) {
 for (const r of ergebnisse) {
   if (r.error) {
     console.log(`✗ ${r.name}: ${r.error}`);
+    /* Was prod ablehnt, mit Grund — sonst ist „14 Artikel bestehen die Prüfung nicht" nicht zu beheben. */
+    for (const a of (r.rejected ?? []).slice(0, 10)) console.log(`    abgelehnt: ${a.id} ${a.name} (${a.type}): ${(a.issues ?? []).join('; ')}`);
+    if ((r.rejected ?? []).length > 10) console.log(`    … und ${r.rejected.length - 10} weitere`);
     continue;
   }
   const c = r.counts ?? {};
