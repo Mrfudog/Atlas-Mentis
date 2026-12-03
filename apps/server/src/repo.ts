@@ -235,6 +235,15 @@ export interface Repository {
   /** Alles für diese Gegenstelle weg (Überklonen setzt neu). */
   clearTransferBase(peer: string): Promise<void>;
 
+  /** **Einstellungen der Installation** (`install_setting`): was die
+   *  Verwaltung in der Seite setzt und sonst in `.env` stünde — heute die
+   *  Gegenstelle der Übernahme und ob sie angenommen wird. Kein Artikel und
+   *  kein Register: wandert weder mit einer Ausfuhr noch mit einer
+   *  Übernahme (REQ-199). `undefined`: nicht gesetzt. */
+  installSetting(key: string): Promise<{ value: unknown; updatedAt: string } | undefined>;
+  /** `null` nimmt die Einstellung weg. */
+  putInstallSetting(key: string, value: unknown): Promise<void>;
+
   /** **Wo ein Konto in einem Buch stehen blieb** (T-091, REQ-247): je
    *  Konto und Ebene der zuletzt gelesene Abschnitt. Kein Artikel — ein
    *  Lesezeichen wandert nicht mit der Ausfuhr (wie `app_session`). */
@@ -536,6 +545,15 @@ export class InMemoryRepository implements Repository {
   }
   async clearTransferBase(peer: string): Promise<void> {
     this.basis.delete(peer);
+  }
+  private readonly einstellungen = new Map<string, { value: unknown; updatedAt: string }>();
+  async installSetting(key: string): Promise<{ value: unknown; updatedAt: string } | undefined> {
+    const e = this.einstellungen.get(key);
+    return e ? structuredClone(e) : undefined;
+  }
+  async putInstallSetting(key: string, value: unknown): Promise<void> {
+    if (value === null || value === undefined) this.einstellungen.delete(key);
+    else this.einstellungen.set(key, { value: structuredClone(value), updatedAt: new Date().toISOString() });
   }
   private readonly lesestand = new Map<string, string>();
   async readingPosition(userId: string, layerId: string): Promise<string | undefined> {

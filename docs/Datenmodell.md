@@ -1935,6 +1935,57 @@ flowchart LR
   F[Faction] -- controls --> G
 ```
 
+
+### 9.6c Kostenmodell: Geldniveau der Kampagne, Grundwerte an der Stufe (REQ-417, D117)
+
+**Daten sind Grundwerte, gezeigt wird Formel × Parameter.** Eine
+Ausbaustufe hält, was sie am **Bezugsniveau** kostet und bringt; die
+Kampagne sagt, wie viel Gold ihre Gruppe je Woche erwarten darf
+(`Campaign.weeklyIncome`, das Geldniveau). Gerechnet wird beim Lesen
+(`packages/model/src/economy.ts`), gespeichert wird nichts davon (D8).
+
+| Feld an `BuildingStage` | Bedeutung | skaliert |
+|---|---|---|
+| `gold` | Grundpreis in gp am Bezugsniveau (500 gp je Woche) | ja |
+| `workers`, `days` | Leute und Tage am Bau; leer: geschätzt aus dem Grundpreis | nein |
+| `housing`, `jobs` | Wohnraum, Arbeitskraft, die der Betrieb braucht | nein |
+| `food`, `morale` | Nahrung und Moral, mit Vorzeichen | nein |
+| `wealth` | Reichtum je Zyklus; ein Punkt ist 100 gp je Woche am Bezugsniveau | als Gold ja |
+
+Die Formel (`stageEconomy`), mit Faktor = `weeklyIncome` ÷ 500 (leer: 1):
+
+- **Preis** = Grundpreis × Faktor, gerundet (`roundGold`). Eine Folgestufe
+  ohne Grundpreis nimmt die Hälfte der ersten Stufe (`baseCostOf`).
+- **Lohn** = max(Grundpreis × 20 %, 200 gp) × Faktor, höchstens der Preis;
+  **Material** = Preis − Lohn.
+- **Bautage** = `days`, sonst √Grundpreis ÷ 8; **Leute** = `workers`, sonst
+  √Grundpreis ÷ 12 — mindestens 1, und als geschätzt markiert.
+- **Ertrag / Unterhalt je Woche** = |`wealth`| × 100 gp × Faktor.
+- **Wochen** = Preis ÷ Einkommen je Woche; **Rückfluss** = Preis ÷ Ertrag.
+
+Weil Preis und Einkommen mit demselben Faktor gehen, bleibt die Zahl der
+Wochen gleich: ein Grundpreis von 1 000 gp sind in jeder Runde zwei
+Wochen Einkommen. Das ist die Grösse, an der die Balance hängt
+([vorschlaege/Kostenmodell-Gebaeude.md](vorschlaege/Kostenmodell-Gebaeude.md)).
+
+**Wo es steht:** `buildingRows` hängt `economy` an die erreichte und die
+nächste Stufe jeder Zeile (Besitzübersicht, Play › Alley); die
+Ausbaustufen im Handwerk zeigen denselben Preis. **Das Hauptbuch**
+(`ledgerOf`, `settlementOf`) summiert je Gebäude die **erreichte** Stufe —
+eine Stufe nennt, was das Gebäude auf ihr bringt, nicht den Zuwachs — und
+geht nur an die Leitung der laufenden Kampagne (`leitetTisch`). Migration
+189; ohne Geldniveau zeigt jede Stufe denselben Preis wie vorher.
+
+```mermaid
+flowchart LR
+  K["Campaign.weeklyIncome"] --> F["Faktor = Einkommen ÷ 500"]
+  S["BuildingStage: Grundwerte"] --> R["stageEconomy"]
+  F --> R
+  R --> B["Besitzübersicht / Play › Alley"]
+  R --> H["Handwerk: Stufen am Beruf"]
+  R --> L["Hauptbuch (nur Leitung)"]
+```
+
 ### 9.7 Geld: Betrag, Sorten, Kurs (T-357, Teil 1)
 
 Geld ist **eine ganze Zahl in der kleinsten Sorte** einer Währung und wird
@@ -3002,11 +3053,11 @@ flowchart LR
   end
   subgraph prod["prod (Gegenstelle)"]
     R["/api/transfer/peer/read"]
-    A["/api/transfer/peer/apply<br/>nur mit ATLAS_TRANSFER_ACCEPT"]
+    A["/api/transfer/peer/apply<br/>nur mit „Accept transfers“"]
     S[("backups/uebernahme<br/>vorher-Fassungen")]
     A --> S
   end
-  P -->|"ATLAS_PEER_TOKEN<br/>(nur am Server)"| R
+  P -->|"Token aus Admin › Transfer<br/>(verschlüsselt, nur am Server)"| R
   P -->|Ergebnis, Bilder| A
   A -->|"Nummern, geschrieben"| P
 ```
@@ -3020,7 +3071,8 @@ flowchart LR
 | Ü5 | **Geschrieben wird durch `validateEntity`**, auf prod gegen den Bestand danach; vorher die Sicherung (die alten Fassungen als Ausfuhrdatei in `ATLAS_BACKUP_DIR`) und das Ereignis mit jeder alten Fassung (`transfer`, `transfer.in`). **Rückgängig** je Übernahme nimmt beide Seiten zurück, wenn seither niemand geändert hat. | Server |
 | Ü6 | **Abhängigkeiten auf Wunsch:** was zum Artikel gehört, ganz (Statblock und Instanz über `belongsTo`, Teile über `partOf`, Inventar und Inhalt über `carries`/`holds`, die Vorlage über `instanceOf`), und jedes Kantenziel und jeder Verweis in einem Feld einen Schritt weit — auch Bilder, deren Dateien mitgehen. | `withDependencies` |
 | Ü7 | **Was kein Artikel ist, wandert nicht** (REQ-199, A10): Konten, Rollen (`campaign_member`), Figuren eines Kontos, wer was angelegt hat, wer in welcher Ebene schreibt, Tokens. Auch nicht beim **Überklonen**, das dev ganz aus prod neu bestückt (Register, Artikel, Bilder; mit `confirm` und ganzer Sicherung vorher). | `uebernahme.ts`, `runImport` |
-| Ü8 | **Nur die Verwaltung der Installation**, nie in einer Sicht. Auf `prod` wird nichts ausgelöst; prod nimmt nur mit `ATLAS_TRANSFER_ACCEPT=1` an. Die Verbindung ist eine Server-Einstellung (`ATLAS_PEER_URL`, `ATLAS_PEER_TOKEN`) — das Token geht nie an den Browser. | Server |
+| Ü8 | **Nur die Verwaltung der Installation**, nie in einer Sicht. Auf `prod` wird nichts ausgelöst; prod nimmt nur an, wenn „Accept transfers" an ist. | Server |
+| Ü9 | **Eingerichtet wird in der Seite** (REQ-418): Admin › Transfer setzt Adresse und Token der Gegenstelle und den Schalter „Accept transfers", sofort wirksam. Gespeichert in `install_setting` (kein Artikel, wandert nicht); das Token **mit AES-256-GCM verschlüsselt**, Schlüssel aus `ATLAS_SECRET`, sonst dem Passwort in `DATABASE_URL` — nie in derselben Datenbank. Zurück kommt nur „gesetzt, endet auf …abcd", ins Protokoll (`transfer.config`) nur, wer was wann. Wo die Seite nichts sagt, gilt `.env` (`ATLAS_PEER_URL`, `ATLAS_PEER_TOKEN`, `ATLAS_TRANSFER_ACCEPT`). | `uebernahme-einstellung.ts` |
 
 ---
 
@@ -3031,7 +3083,7 @@ Erzeugt aus `packages/registry` — nicht von Hand ändern:
 [Artikeltypen.md](Artikeltypen.md) neu.
 
 <!-- register:anfang -->
-Stand 2026-12-02: 68 Artikelarten, 29 Grundtypen, 84 Kantenarten, 9 Aufzählungszeilen, 14 Einheiten, 6 Variablen.
+Stand 2026-12-03: 68 Artikelarten, 29 Grundtypen, 84 Kantenarten, 9 Aufzählungszeilen, 14 Einheiten, 6 Variablen.
 
 ### Grundtypen
 
@@ -3099,7 +3151,7 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 | Art | erbt | eigene Felder | Kanten von hier | Kanten hierher | Anordnung |
 |---|---|---|---|---|---|
 | `Arc` | `Story` | `levelFrom` `levelTo` `hook` `outcome` | `partOf` `happensAt` `features` `onMap` `loot` `tableFor` | `partOf` `chapterOf` `describedIn` `mapOf` | overview, quick |
-| `Campaign` | `Story` `VisibilityRules` `CampaignState` | `compareFor` `playerStart` `languages` `feats` `hitPoints` `inventory` `itemPricing` `enhancementsBy` `stowing` `craftFailure` `craftCritSuccess` `craftCritFailure` `craftConfirm` `craftLearning` `craftLearnRarity` `playerRolls` `inspirationStart` `inspirationAuto` `inspirationMax` `inspirationLegendary` `ruleGraphs` `combat` `initNames` `initHealth` `initEffects` `initActions` `overkill` `initColumns` `initQuickActions` `turnPlanner` `fog` `moves` `tokenMove` `revealOnMove` `doors` `tokenSizes` `passageTrigger` `passageWhen` `passageMove` `passageAction` `passageConfirm` `mapLinkShow` `mapLinkShowPlayers` `mapLinkOuter` `mapTools` `markerViews` | `allowsMethod` `allowsSubstitution` `allowsEquipment` `partOf` `happensAt` `features` `craftsWith` `onMap` `loot` `tableFor` `inWorld` `activates` `layerRule` `enables` `prefers` | `partOf` `chapterOf` `describedIn` `partyOf` `mapOf` `layerOf` | full |
+| `Campaign` | `Story` `VisibilityRules` `CampaignState` | `compareFor` `playerStart` `languages` `feats` `hitPoints` `inventory` `itemPricing` `enhancementsBy` `stowing` `craftFailure` `craftCritSuccess` `craftCritFailure` `craftConfirm` `craftLearning` `craftLearnRarity` `playerRolls` `inspirationStart` `inspirationAuto` `weeklyIncome` `inspirationMax` `inspirationLegendary` `ruleGraphs` `combat` `initNames` `initHealth` `initEffects` `initActions` `overkill` `initColumns` `initQuickActions` `turnPlanner` `fog` `moves` `tokenMove` `revealOnMove` `doors` `tokenSizes` `passageTrigger` `passageWhen` `passageMove` `passageAction` `passageConfirm` `mapLinkShow` `mapLinkShowPlayers` `mapLinkOuter` `mapTools` `markerViews` | `allowsMethod` `allowsSubstitution` `allowsEquipment` `partOf` `happensAt` `features` `craftsWith` `onMap` `loot` `tableFor` `inWorld` `activates` `layerRule` `enables` `prefers` | `partOf` `chapterOf` `describedIn` `partyOf` `mapOf` `layerOf` | full |
 | `Quest` | `Todos` `Time` `Lore` `Secrets` | `progress` `reward` `deadline` `restriction` `tasks` | `partOf` `questGiver` `questAbout` `loot` | — | overview, quick, handout, full |
 | `Scene` | `Story` `Tactics` `Difficulty` | `mode` | `partOf` `happensAt` `features` `onMap` `loot` `tableFor` | `partOf` `chapterOf` `describedIn` `mapOf` | overview, quick, full |
 | `Session` | `Story` | `activeScene` `activeEncounter` `activeMap` `mapNavigation` `nowPlaying` `moves` `log` `partyNote` `stewardship` | `partOf` `leftBehind` `happensAt` `features` `onMap` `loot` `tableFor` | `partOf` `chapterOf` `describedIn` `mapOf` | full |
@@ -3114,7 +3166,7 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 | `ActionType` | `Rule` | `per` `count` | `hasStage` `affects` `casts` `partOf` | `composedOf` `hasStage` `buildOption` `requires` `affects` `grants` `partOf` | — |
 | `Ancestry` | `Rule` `Proficiencies` `Choices` `Lore` `Image` | `size` `speed` `abilityBonus` `abilityNote` `age` `darkvision` `creatureType` `resistances` | `hasStage` `affects` `casts` `subraceOf` `grants` `partOf` `tableFor` | `composedOf` `hasStage` `buildOption` `requires` `affects` `subraceOf` `hasAncestry` `chose` `grants` `partOf` `knownBy` | quick, full, overview |
 | `Background` | `Rule` `Proficiencies` `Choices` `Lore` `Image` | `startingEquipment` | `hasStage` `affects` `casts` `grants` `partOf` `tableFor` | `composedOf` `hasStage` `buildOption` `requires` `affects` `hasBackground` `chose` `grants` `partOf` `knownBy` | full |
-| `BuildingStage` | `Rule` | `bonus` `gold` `requirements` | `hasStage` `requires` `affects` `casts` `partOf` `needs` | `composedOf` `hasStage` `buildOption` `requires` `affects` `grants` `partOf` | overview |
+| `BuildingStage` | `Rule` | `bonus` `gold` `workers` `days` `housing` `jobs` `food` `morale` `wealth` `requirements` | `hasStage` `requires` `affects` `casts` `partOf` `needs` | `composedOf` `hasStage` `buildOption` `requires` `affects` `grants` `partOf` | overview |
 | `Class` | `Rule` `Proficiencies` `Choices` `Lore` `Image` | `hitDie` `primaryAbility` `startingEquipment` `startingGold` `multiclassRequirement` `multiclassProficient` `subclassTitle` `casterProgression` `spellAbility` | `hasStage` `affects` `casts` `spellList` `grants` `partOf` `tableFor` | `composedOf` `hasStage` `buildOption` `requires` `affects` `subclassOf` `hasClass` `chose` `grants` `partOf` `knownBy` | quick, full, overview |
 | `Collection` | `Rule` | `types` `tags` `fields` | `hasStage` `affects` `casts` `partOf` | `composedOf` `hasStage` `buildOption` `requires` `affects` `grants` `inCollection` `partOf` `sells` `buys` | full |
 | `Condition` | `Rule` `Effects` | `kind` `stage` `recovery` | `stageOf` `hasStage` `affects` `casts` `partOf` | `composedOf` `stageOf` `hasStage` `buildOption` `requires` `affects` `grants` `partOf` | overview |

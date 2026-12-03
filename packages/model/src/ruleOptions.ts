@@ -39,6 +39,7 @@ import { substitutionsOf, substitutionText } from './substitutes.js';
 import { entityName } from './entity.js';
 import { playerStartOf } from './campaignboard.js';
 import { inspirationRulesOf } from './inspiration.js';
+import { economyRulesOf } from './economy.js';
 import type { Entity, EntityId } from './types.js';
 
 export type RuleSortKey = 'inventory' | 'items' | 'crafting' | 'abilities' | 'equipment' | 'character' | 'travel' | 'units' | 'map' | 'combat' | 'table';
@@ -189,6 +190,13 @@ export const RULE_OPTIONS: readonly RuleOptionDef[] = [
     label: 'Inspiration maximum',
     does: 'With the rule system Inspiration (Arcadia): the most inspiration points a character may hold. Empty: their proficiency bonus; 0: no maximum.',
     source: { field: 'inspirationMax' },
+  },
+  {
+    key: 'weeklyIncome',
+    sort: 'items',
+    label: 'Money level',
+    does: 'How much gold the party can expect in a week. Every building stage holds a base cost for a party earning 500 gp a week; the price, upkeep and yield shown are that base times money level ÷ 500. Empty: base values as written. Build time and workers stay.',
+    source: { field: 'weeklyIncome' },
   },
   {
     key: 'inspirationLegendary',
@@ -1009,6 +1017,10 @@ function feldwert(campaign: Entity | null | undefined, feld: string): unknown {
       return inspirationRulesOf(campaign).legendaryAction ? 'on' : 'off';
     case 'inspirationAuto':
       return inspirationRulesOf(campaign).auto ? 'session' : 'manual';
+    case 'weeklyIncome': {
+      const r = economyRulesOf(campaign);
+      return r.weeklyIncome === null ? 'base values as written' : `${r.weeklyIncome} gp a week (×${Math.round(r.factor * 100) / 100})`;
+    }
     case 'inspirationMax': {
       const m = inspirationRulesOf(campaign).max;
       return m === null ? 'proficiency bonus' : m === 0 ? 'no maximum' : String(m);

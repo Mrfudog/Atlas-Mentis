@@ -11,7 +11,7 @@
  */
 
 import { Injectable, signal } from '@angular/core';
-import type { Recording, RecordingState, AbilityMethod, BuildingRow, StockEntry, TavernAccount, TavernCondition, TavernWeek, FollowerContext, DefaultShape, ShapeGroup, ShapeItem, Audience, AudienceSource, LayerRelease, TransformStep, VisibilityRule, AssetMeta, Entity, EquipmentMethod, GlossaryEntry, GoldRoll, HitPointRule, AlignIssue, ChildGrid, LiftedGroup, PlacementSuggestion, MapLink, MapLinkDefaults, MapLinkShow, MapRules, MapToolGroup, MarkerView, PassageRules, Purchase, Registry, RegistryUsage, Relation, RollEntry, PlanStep, PlanTerrain, PlanTile, RolledScores, RuleSortState, StructureGraph, TokenLook, TrackerOp, TrackerView, TurnPlan, TurnPlanner, ZoneRuleSummary } from '@nw/model';
+import type { Recording, RecordingState, AbilityMethod, BuildingRow, Ledger, StockEntry, TavernAccount, TavernCondition, TavernWeek, FollowerContext, DefaultShape, ShapeGroup, ShapeItem, Audience, AudienceSource, LayerRelease, TransformStep, VisibilityRule, AssetMeta, Entity, EquipmentMethod, GlossaryEntry, GoldRoll, HitPointRule, AlignIssue, ChildGrid, LiftedGroup, PlacementSuggestion, MapLink, MapLinkDefaults, MapLinkShow, MapRules, MapToolGroup, MarkerView, PassageRules, Purchase, Registry, RegistryUsage, Relation, RollEntry, PlanStep, PlanTerrain, PlanTile, RolledScores, RuleSortState, StructureGraph, TokenLook, TrackerOp, TrackerView, TurnPlan, TurnPlanner, ZoneRuleSummary } from '@nw/model';
 
 export class ApiError extends Error {
   constructor(
@@ -400,6 +400,10 @@ export interface Besitzuebersicht {
   rows: BuildingRow[];
   /** Der Vorrat der Gruppe: ihr Inventar (Absprung) und je Grundartikel die Menge. */
   party?: { id: string; name: string; inventory?: string; stock: StockEntry[] };
+  /** Das Geldniveau der laufenden Kampagne (REQ-417): woraus die Preise gerechnet sind. */
+  economy?: { weeklyIncome: number | null; factor: number };
+  /** Das Hauptbuch — nur für die Leitung (REQ-417). */
+  ledger?: Ledger;
 }
 
 /** Die gewürfelte Woche einer Taverne (`POST /api/taverns/:id/week`, REQ-406). */
@@ -2551,6 +2555,26 @@ export class Api {
   adminSite(): Promise<AdminSeite> {
     return this.call<AdminSeite>('/api/admin/site');
   }
+  /* Admin › Transfer (REQ-418): Gegenstelle und Annahme in der Seite. Das
+     Token geht hin, aber nie zurück — die Antwort nennt nur seine Endung. */
+  adminTransfer(): Promise<AdminUebernahme> {
+    return this.call<AdminUebernahme>('/api/admin/transfer');
+  }
+  adminTransferPeer(url: string, token?: string): Promise<AdminUebernahme> {
+    return this.call<AdminUebernahme>('/api/admin/transfer/peer', { method: 'PUT', body: JSON.stringify(token ? { url, token } : { url }) });
+  }
+  adminTransferPeerRemove(): Promise<AdminUebernahme> {
+    return this.call<AdminUebernahme>('/api/admin/transfer/peer', { method: 'DELETE' });
+  }
+  adminTransferCheck(werte: { url?: string; token?: string } = {}): Promise<AdminUebernahmePruefung> {
+    return this.call<AdminUebernahmePruefung>('/api/admin/transfer/peer/check', { method: 'POST', body: JSON.stringify(werte) });
+  }
+  adminTransferAccept(on: boolean): Promise<AdminUebernahme> {
+    return this.call<AdminUebernahme>('/api/admin/transfer/accept', { method: 'PUT', body: JSON.stringify({ on }) });
+  }
+  adminTransferLog(): Promise<{ events: { id: string; at: string; payload: Record<string, unknown> }[] }> {
+    return this.call('/api/admin/transfer/log');
+  }
   /** Ein Konto zum Besitzer einer Ebene machen (T-098, bestehende Route). */
   adminLayerOwner(layer: string, user: string): Promise<unknown> {
     return this.call(`/api/layers/${encodeURIComponent(layer)}/editors`, { method: 'POST', body: JSON.stringify({ user, owner: true }) });
@@ -3243,6 +3267,32 @@ export interface AdminEreignis {
   at: string;
   payload: { isAdmin?: boolean; disabled?: boolean; by?: string; byName?: string; name?: string };
 }
+/** Admin › Transfer (REQ-418). `source`: `page` gesetzt hier, `env` aus der Server-Einstellung. */
+export interface AdminUebernahme {
+  env: 'dev' | 'prod' | null;
+  canTrigger: boolean;
+  keyAvailable: boolean;
+  peer: {
+    url: string;
+    source: 'page' | 'env';
+    tokenSet: boolean;
+    tokenEnds: string | null;
+    readable: boolean;
+    updatedAt: string | null;
+    by: string | null;
+  } | null;
+  accept: { on: boolean; source: 'page' | 'env' | 'default'; updatedAt: string | null; by: string | null };
+}
+
+export interface AdminUebernahmePruefung {
+  ok: boolean;
+  peer?: string;
+  status?: number;
+  error?: string;
+  hint?: string | null;
+  remote?: { env: string | null; accept: boolean; articles: number | null };
+}
+
 export interface AdminSeite {
   env: 'dev' | 'prod' | null;
   build: string | null;

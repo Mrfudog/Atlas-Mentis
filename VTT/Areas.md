@@ -2,7 +2,7 @@
 tags: [vtt, epics, view]
 aliases: [Epics]
 status: derived
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # Epics
@@ -16,11 +16,11 @@ Die Funktionsbereiche von früher sind die **Epics** (E-049): je Epic ein Bereic
 | Epic | Umfang | Features | Stories | Punkte | Stand |
 |---|---|---|---|---|---|
 | [[EP-01 Inhaltsgerüst]] | Register, Arten, Felder, Kanten, Ebenen und Fassungen, Ansichten — das Modell, mit dem jeder Artikel beschrieben, gespeichert und gezeichnet wird. | 9 | 57 | 195 | 33 steht · 10 teils · 8 offen · 4 ersetzt · 2 verworfen |
-| [[EP-02 Zugang & Betrieb]] | Konten, Rollen je Kampagne, Sichtbarkeit und Wissen, Schreibrechte, API-Tokens, Werkbank, Ausrollen, Sicherung, Übernahme zwischen dev und prod, Leistung. | 12 | 52 | 170 | 29 steht · 9 teils · 11 offen · 1 ersetzt · 2 verworfen |
+| [[EP-02 Zugang & Betrieb]] | Konten, Rollen je Kampagne, Sichtbarkeit und Wissen, Schreibrechte, API-Tokens, Werkbank, Ausrollen, Sicherung, Übernahme zwischen dev und prod, Leistung. | 12 | 53 | 172 | 29 steht · 10 teils · 11 offen · 1 ersetzt · 2 verworfen |
 | [[EP-03 Kreaturen & Figuren]] | Kreatur, Statblock (Vorlage und Instanz), Charakterbogen und Charaktermanager — alles, was eine Figur oder ein Monster beschreibt. | 5 | 30 | 125 | 19 steht · 2 teils · 8 offen · 1 ersetzt |
 | [[EP-04 Spielererlebnis]] | Was Spielende sehen und tun: Spieleransicht und Telefon, eigene Figur und eigene Inhalte, Inventar, Chat. | 6 | 45 | 123 | 8 steht · 14 teils · 23 offen |
 | [[EP-05 Kampagne & Sitzungen]] | Kampagnenmanager, Bereich Story (Arcs, Quests, Szenen), Sitzungen und Vorbereitung, Begegnungen, Abenteuer übernehmen, Party, Ladebildschirm. | 9 | 36 | 130 | 20 steht · 6 teils · 10 offen |
-| [[EP-06 Welt & Lore]] | Bereich World: Orte, Fraktionen, Gottheiten, Lore, Kalender und Zeitleisten, Beziehungen, Läden und Wirtschaft. | 5 | 22 | 84 | 9 steht · 4 teils · 7 offen · 2 ersetzt |
+| [[EP-06 Welt & Lore]] | Bereich World: Orte, Fraktionen, Gottheiten, Lore, Kalender und Zeitleisten, Beziehungen, Läden und Wirtschaft. | 5 | 23 | 89 | 9 steht · 5 teils · 7 offen · 2 ersetzt |
 | [[EP-07 Regeln & Nachschlagen]] | Bereich Rules und Kompendium, Bücher und Leseansicht, Klassen, Zauber, Zustände, Handwerk, Regelsysteme und die Auswertung von Regeln. | 8 | 30 | 149 | 13 steht · 4 teils · 13 offen |
 | [[EP-08 Live-Spiel]] | Bereich Play: Spielleiter-Schirm, Initiative, Sitzungszustand und Live-Kanal, Würfel, Werkzeuge am Tisch. | 5 | 36 | 132 | 17 steht · 6 teils · 12 offen · 1 ersetzt |
 | [[EP-09 Karten]] | Karte und Kartenebenen, Tokens und Marker, Nebel, Licht und Sicht, Bewegung und Zonen, Gebiete, Reisen, Karteneditor. | 7 | 31 | 140 | 20 steht · 6 teils · 5 offen |

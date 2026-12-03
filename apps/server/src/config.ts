@@ -25,6 +25,12 @@ export interface Config {
   transferAccept: boolean;
   /** Wohin die Sicherung vor einer Übernahme geht (`ATLAS_BACKUP_DIR`); ungesetzt: keine. */
   backupDir: string | null;
+  /**
+   * Das Geheimnis für Einstellungen, die verschlüsselt in der Datenbank
+   * stehen (REQ-418: das Token der Gegenstelle): `ATLAS_SECRET`, sonst das
+   * Passwort in `DATABASE_URL`. Steht nur in `.env`, nie in der Datenbank.
+   */
+  secret: string | null;
 }
 
 export type AtlasEnv = 'dev' | 'prod';
@@ -50,6 +56,21 @@ function trustProxy(raw: string | undefined): boolean | string {
   return v;
 }
 
+/**
+ * Das Geheimnis des Servers (REQ-418): `ATLAS_SECRET`, sonst das Passwort
+ * in `DATABASE_URL` (in jedem Betrieb gesetzt, steht nur in `.env`).
+ */
+export function geheimnisAus(env: NodeJS.ProcessEnv): string | null {
+  const eigenes = env['ATLAS_SECRET']?.trim();
+  if (eigenes) return eigenes;
+  try {
+    const pw = new URL(env['DATABASE_URL'] ?? '').password;
+    return pw ? decodeURIComponent(pw) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     port: Number(env['PORT'] ?? 8080),
@@ -70,5 +91,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     peerToken: env['ATLAS_PEER_TOKEN']?.trim() || null,
     transferAccept: ['1', 'true'].includes(env['ATLAS_TRANSFER_ACCEPT']?.trim().toLowerCase() ?? ''),
     backupDir: env['ATLAS_BACKUP_DIR']?.trim() || null,
+    secret: geheimnisAus(env),
   };
 }
