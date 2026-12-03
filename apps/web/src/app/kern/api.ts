@@ -3108,11 +3108,13 @@ export interface KartenSeite {
 /** Was auf dem Tisch liegt (`GET /api/play`, T-115). */
 export interface Tisch {
   campaign: { id: string; name: string } | null;
-  sessions: { id: string; name: string; activeMap: string | null; mapName: string | null; inPlay: boolean }[];
+  sessions: { id: string; name: string; activeMap: string | null; mapName: string | null; inPlay: boolean; released?: boolean }[];
   session: string | null;
   map: string | null;
   /** Ist die Karte auf dem Tisch eine Instanz (T-289) oder noch die Vorlage? */
   inPlay: boolean;
+  /** Ist die Karte im Spiel für Spielende freigegeben (#542)? Fehlt bei einem älteren Server. */
+  released?: boolean;
   /** Die Begegnung, die die Sitzung führt (T-022), wenn der Betrachter sie sieht. */
   encounter: string | null;
   maps: { id: string; name: string }[];

@@ -120,7 +120,7 @@ import { Kampagnenstand } from './kampagnenstand';
               <p>
                 No map is on the table.
                 @if (tisch()?.session) {
-                  Set <i>Map on the table</i> on the
+                  Choose one under <i>On the table</i> on the
                   <a [routerLink]="['/artikel', tisch()!.session]">session</a> — or open one here:
                 } @else {
                   There is no session with a map yet. Open one here:
