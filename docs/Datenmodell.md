@@ -1122,7 +1122,12 @@ für einen seiner Träger, sonst ihre Stufe — gefragt wird dann die Rolle in
 nichts; für sie gilt die nächst gröbere. Die Dimensionen der Schlüssel
 (Ebene, Ebenengruppe, Art, Bereich, Marke, Status, Sichtbarkeit) stehen in
 `visibilityDimensions`; ein Glied einer Dimension, die es nicht gibt,
-trifft nie. Gesetzt wird in der Übersicht der Kampagnenseite (Reiter
+trifft nie. **Eine Ebene ohne Ebenengruppe** steht in einer gerechneten
+(`layerHome`, 3.12.2026): Kampagnen-, Spieler- und Testebenen unter
+`@campaign` („Campaign & player layers"), ein 5e.tools-Buch ohne Gruppe
+unter `@books`, sonst `@homebrew` — nie unter einem Buch und nicht unter
+„(none)". Gespeichert wird keine Kante; `layerGroup:@campaign` ist ein
+Schlüssel wie jeder. Gesetzt wird in der Übersicht der Kampagnenseite (Reiter
 Visibility, `GET /api/campaigns/:c/visibility`, `PUT …/visibility/rules`,
 `POST …/visibility/follow`), die je Gruppe und Spalte zählt, woher die
 Stufe kommt (`effectiveAudience`: `article`, `campaign`, `layer`,

@@ -35,3 +35,7 @@ selben `PUT` wie alles andere: was dazukommt (`layerChange`), muss eine
 Schreibebene des Kontos in der laufenden Kampagne sein (`zielEbenen`), aus
 jeder Ebene heraus nimmt nur die Verwaltung. Was mitwandert, ist offen:
 E-161. Story: [[REQ-367]].
+
+## Stand
+
+- **2026-12-03 (Rückmeldung der Leitung, Datenschutz):** Spielerebenen hiessen nach dem Kontonamen, und der war bei einem Konto eine E-Mail-Adresse. `spielerAnzeige` nimmt dann die Figur der Kampagne, sonst „Player“; Migration 191 benennt bestehende um (nur, wo der Name noch mit der Adresse beginnt).

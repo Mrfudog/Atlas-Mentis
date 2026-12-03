@@ -659,6 +659,13 @@ const APP: AppTerm[] = [
     translations: { de: 'Ebenengruppe' },
   },
   {
+    term: 'Campaign & player layers',
+    aliases: ['Homebrew group', 'Other books'],
+    sort: 'app',
+    definition: 'Where a layer without a layer group stands when the page groups by layer group: campaign and player layers under “Campaign & player layers”, a 5e.tools book without a group under “Other books”, any other layer under “Homebrew”. Worked out when read; nothing is stored.',
+    translations: { de: 'Kampagnen- und Spielerebenen' },
+  },
+  {
     term: 'Campaign layer',
     sort: 'app',
     definition: 'The layer that belongs to a campaign. Its GM and co-GMs write in it.',
@@ -667,7 +674,7 @@ const APP: AppTerm[] = [
   {
     term: 'Player layer',
     sort: 'app',
-    definition: 'Each player’s own layer in a campaign; what they create goes there unless they choose another.',
+    definition: 'Each player’s own layer in a campaign; what they create goes there unless they choose another. It is named after the account, or — when the account name is an e-mail address — after the character in that campaign, else “Player”.',
     translations: { de: 'Spielerebene' },
   },
   {
