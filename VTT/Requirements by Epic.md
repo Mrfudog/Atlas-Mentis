@@ -1,7 +1,7 @@
 ---
 tags: [vtt, requirements, view]
 status: derived
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # Requirements by Epic
@@ -541,7 +541,7 @@ Ein Modul, das aus einem Wurf auf eine Quest- oder Encounter-Tabelle Quest, Ques
 
 ## EP-06 Welt & Lore
 
-22 Stories · 84 Punkte · 9 steht · 4 teils · 7 offen · 2 ersetzt — [[EP-06 Welt & Lore]]
+23 Stories · 89 Punkte · 9 steht · 5 teils · 7 offen · 2 ersetzt — [[EP-06 Welt & Lore]]
 
 ### F-037 Bereich World
 
@@ -587,6 +587,7 @@ Läden mit Waren und Preisen, Fraktionspreise, andere Währungen. — [[F-040 L�
 | [[REQ-400]] | Besitzübersicht: Strasse mit Karte, Gebäuden, Ausbaustufen und Besitzern | Spieler | 1 | 5 | teils |
 | [[REQ-406]] | Play › Alley: Taverne mit Werten, Angestellten und Wochenwurf, darunter der Ausbau | Spieler | 1 | 5 | teils |
 | [[REQ-410]] | Play › Alley: Werte der Taverne und Personal direkt im Spiel ändern | Spielleitung | 1 | 3 | steht |
+| [[REQ-417]] | Kostenmodell für Gebäude: ein Geldniveau je Kampagne, Preise aus einer Formel, Hauptbuch für die Leitung | Spielleitung | 1 | 5 | teils |
 | [[REQ-284]] | Läden mit Waren und Preisen | Spielleitung | 2 | 3 | steht |
 | [[REQ-416]] | Assets für Plätze und weitere Erweiterungen der Allee | Spielleitung | 2 | 3 | offen |
 | [[REQ-285]] | Fraktionspreise | Spielleitung | 3 | 2 | teils |

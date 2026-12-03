@@ -3224,11 +3224,54 @@ export const fieldGroups = {
           title: 'Bonus',
           description: 'What a building at this stage brings, in one line — a workshop bonus, a discount, a new service. Without it the description of the stage is the bonus.',
         },
+        /* **Grundwerte** (REQ-417, D117): `gold` ist der Preis am
+           Bezugsniveau; gezeigt wird Grundwert × Geldniveau der Kampagne
+           (`Campaign.weeklyIncome`, `stageEconomy`). Nichts davon wird
+           umgerechnet gespeichert (D8). */
         gold: {
           type: 'number',
           min: 0,
-          title: 'Gold (gp)',
-          description: 'What developing to this stage costs in gold pieces. Paying with materials instead: the resources on its needs edges.',
+          title: 'Base cost (gp)',
+          description: 'What developing to this stage costs at the reference money level (a party earning 500 gp a week). The price shown is this times the campaign’s money level; without one it is shown as written. A later stage without a base cost takes half of stage 1. Paying with materials instead: the resources on its needs edges.',
+        },
+        workers: {
+          type: 'number',
+          min: 0,
+          title: 'Builders',
+          description: 'How many workers are bound while this stage is built. Empty: estimated from the base cost.',
+        },
+        days: {
+          type: 'number',
+          min: 0,
+          title: 'Build time (days)',
+          description: 'How many days building this stage takes. Empty: estimated from the base cost. Time does not change with the money level.',
+        },
+        housing: {
+          type: 'number',
+          min: 0,
+          title: 'Housing',
+          description: 'Settlement value: how many residents a building at this stage houses.',
+        },
+        jobs: {
+          type: 'number',
+          min: 0,
+          title: 'Labour needed',
+          description: 'Settlement value: how many workers a building at this stage needs to run.',
+        },
+        food: {
+          type: 'number',
+          title: 'Food',
+          description: 'Settlement value: food a building at this stage produces (+) or uses (−) each cycle.',
+        },
+        morale: {
+          type: 'number',
+          title: 'Morale',
+          description: 'Settlement value: what a building at this stage adds to (+) or takes from (−) morale.',
+        },
+        wealth: {
+          type: 'number',
+          title: 'Wealth',
+          description: 'Settlement value: wealth points each cycle. A point is 100 gp a week at the reference money level — positive is yield, negative is upkeep; both follow the campaign’s money level.',
         },
         requirements: {
           type: 'string',
@@ -3631,6 +3674,15 @@ export const fieldGroups = {
           enum: ['manual', 'session'],
           default: 'manual',
           description: 'With Inspiration (Arcadia): manual — the GM presses Start session; session — it happens by itself once a session of this campaign is running at the table (a map, scene or fight set), once per session.',
+        },
+        /* **Das Geldniveau** (REQ-417, D117): was die Gruppe in einer Woche
+           an Gold erwarten darf. Daraus der Faktor für jeden Grundpreis
+           eines Gebäudes (`economyRulesOf`); leer heisst Faktor 1. */
+        weeklyIncome: {
+          type: 'number',
+          title: 'Money level (gp per week)',
+          min: 0,
+          description: 'How much gold the party can expect in a week, all in. Building costs, upkeep and yield are base values times this ÷ 500; empty shows the base values as written. Build time and workers do not change.',
         },
         inspirationMax: {
           type: 'number',
