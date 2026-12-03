@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { seedRegistry } from '@nw/registry';
 import type { Entity } from '@nw/model';
 import { InMemoryRepository } from '../src/repo.js';
-import { runImport } from '../src/import.js';
+import { ebenePlatzhalter, runImport } from '../src/import.js';
 
 const regel = (id: string, name: string): Entity => ({
   id,
@@ -498,5 +498,82 @@ describe('import --layers', () => {
     const eigen = await mitKonto([verlag('ly_dritte', 'Third party', 93), mitBuch(['ly_dritte'])]);
     await runImport(eigen, datei, { layers: true });
     expect(((await eigen.getEntity('e5_book_erlw'))!.relations ?? []).map((x) => x.to)).toEqual(['ly_dritte']);
+  });
+});
+
+/* Buchebenen, die nach ihrem Kürzel heissen (Rückmeldung 3.12.): Migration
+   026 nannte jede Quelle ohne Eintrag in ihrer Titeltabelle so („DoD",
+   „AL", „AitFR-AVT"), 034 schrieb das Kürzel gross, und ein Abenteuer
+   blieb `book`. `--layers` holt Name, Art und Schreibweise aus der Datei —
+   einen gewählten Namen lässt es stehen. */
+describe('Buchebenen mit Platzhalter-Namen', () => {
+  const ebene = (id: string, name: string, layer: Record<string, unknown>, extra: Record<string, unknown> = {}): Entity => ({
+    id,
+    interfaces: ['Layer'],
+    name,
+    components: { Identity: { name, id: 'layer-0100' }, Status: { status: 'ready' }, Layer: { order: 0, ...layer }, ...extra },
+    relations: [],
+  });
+  const ausDatei = (id: string, name: string, kind: string, abbreviation: string) =>
+    ebene(id, name, { kind, abbreviation, published: '2022-08-16', author: 'Wizards RPG Team' });
+
+  describe('ebenePlatzhalter', () => {
+    it('nennt den Namen, wenn der alte das Kürzel ist — gleich in welcher Schreibweise', () => {
+      const datei = ausDatei('e5_book_dod', 'Domains of Delight', 'book', 'DoD');
+      expect(ebenePlatzhalter(ebene('e5_book_dod', 'DoD', { kind: 'book', abbreviation: 'DOD' }), datei)).toEqual({ name: 'Domains of Delight', abbreviation: 'DoD' });
+      expect(ebenePlatzhalter(ebene('e5_book_dod', 'DOD', { kind: 'book' }), datei)).toEqual({ name: 'Domains of Delight' });
+    });
+    it('erkennt das Kürzel mit Bindestrich und aus der Id', () => {
+      const datei = ausDatei('e5_book_aitfr-avt', 'Adventures in the Forgotten Realms: A Verdant Tomb', 'adventure', 'AitFR-AVT');
+      expect(ebenePlatzhalter(ebene('e5_book_aitfr-avt', 'AitFR-AVT', { kind: 'book' }), datei)).toEqual({
+        name: 'Adventures in the Forgotten Realms: A Verdant Tomb',
+        kind: 'adventure',
+      });
+    });
+    it('lässt einen gewählten Namen stehen, holt aber die Art nach', () => {
+      const datei = ausDatei('e5_book_lox', 'Light of Xaryxis', 'adventure', 'LoX');
+      expect(ebenePlatzhalter(ebene('e5_book_lox', 'Spelljammer: Xaryxis', { kind: 'book', abbreviation: 'LoX' }), datei)).toEqual({ kind: 'adventure' });
+    });
+    it('sagt nichts, wo nichts fehlt, und nichts ausserhalb der Buchebenen', () => {
+      const datei = ausDatei('e5_book_lox', 'Light of Xaryxis', 'adventure', 'LoX');
+      expect(ebenePlatzhalter(ebene('e5_book_lox', 'Light of Xaryxis', { kind: 'adventure', abbreviation: 'LoX' }), datei)).toEqual({});
+      expect(ebenePlatzhalter(ebene('ly_eigen', 'LoX', { kind: 'book' }), { ...datei, id: 'ly_eigen' })).toEqual({});
+      expect(ebenePlatzhalter(ebene('e5_book_lox', 'LoX', { kind: 'book' }), { ...datei, id: 'e5_book_other' })).toEqual({});
+      /* Kennt auch die Datei nur das Kürzel (Quelle ohne Kopf und ohne parser.js), bleibt es. */
+      expect(ebenePlatzhalter(ebene('e5_book_drde', 'DrDe', { kind: 'book' }), ausDatei('e5_book_drde', 'DrDe', 'book', 'DrDe'))).toEqual({});
+      /* Ein Adventure wird nicht zum Buch zurückgestuft. */
+      expect(ebenePlatzhalter(ebene('e5_book_cos', 'Curse of Strahd', { kind: 'adventure' }), ausDatei('e5_book_cos', 'Curse of Strahd', 'book', 'CoS'))).toEqual({});
+    });
+  });
+
+  it('--layers benennt die Ebene, berichtet es im Probelauf und lässt Artikel stehen', async () => {
+    const artikel = { ...regel('r9', 'Tabelle'), relations: [{ id: 'r9~in', type: 'inLayer', to: 'e5_book_lox' }] };
+    const repo = await mitKonto([
+      ebene('e5_book_lox', 'LoX', { kind: 'book', abbreviation: 'LOX' }, { Description: { description: 'Light of Xaryxis (LoX). A supplement.' } }),
+      ebene('e5_book_cos', 'Mein Strahd', { kind: 'adventure', abbreviation: 'CoS' }),
+      artikel,
+    ]);
+    const datei = {
+      format: 'nebelwacht/1',
+      entities: [
+        ausDatei('e5_book_lox', 'Light of Xaryxis', 'adventure', 'LoX'),
+        ausDatei('e5_book_cos', 'Curse of Strahd', 'adventure', 'CoS'),
+        { ...regel('r9', 'Anders aus der Datei'), relations: [{ id: 'r9~in', type: 'inLayer', to: 'e5_book_lox' }] },
+      ],
+    };
+    const probe = await runImport(repo, datei, { layers: true, dryRun: true });
+    expect(probe.text).toContain('1 davon benannt: LoX → Light of Xaryxis');
+    expect((await repo.getEntity('e5_book_lox'))!.name).toBe('LoX');
+    await runImport(repo, datei, { layers: true });
+    const lox = (await repo.getEntity('e5_book_lox'))!;
+    expect(lox.name).toBe('Light of Xaryxis');
+    expect(lox.components['Identity']).toMatchObject({ name: 'Light of Xaryxis', id: 'layer-0100' });
+    expect(lox.components['Layer']).toMatchObject({ kind: 'adventure', abbreviation: 'LoX', published: '2022-08-16' });
+    /* Was die Leitung schrieb, bleibt: die Beschreibung und der Name der anderen Ebene. */
+    expect(lox.components['Description']).toEqual({ description: 'Light of Xaryxis (LoX). A supplement.' });
+    expect((await repo.getEntity('e5_book_cos'))!.name).toBe('Mein Strahd');
+    expect((await repo.getEntity('r9'))!.name).toBe('Tabelle');
+    /* Ein zweiter Lauf findet nichts mehr. */
+    expect((await runImport(repo, datei, { layers: true })).geschrieben).toBe(0);
   });
 });
