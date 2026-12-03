@@ -327,7 +327,9 @@
             "A layer's page shows its book below the header, chapter after chapter. The table of contents opens at the side; its chapters fold out.",
             "Search finds a passage in this book. Where you stopped is remembered for your account, on every device. A group of layers shows as a shelf.",
             "‹ and › above the text go to the previous or next section, and on to the next chapter at the end (Alt+↑ and Alt+↓). On a phone they sit at the bottom of the screen.",
-            "Pictures stand where the book has them, with their caption. Until the picture itself is uploaded, a frame with the caption holds its place."
+            "Pictures stand where the book has them, with their caption. Until the picture itself is uploaded, a frame with the caption holds its place.",
+          "The text is set like a rule book: on a wide screen each section runs in two columns, chapter titles, maps and wide tables span both. One column (above the text) sets it in one; your browser remembers the choice. The first paragraph of a chapter starts with a large initial.",
+          "Boxes (sidebars) stand with their title, quotes with who said them, read-aloud text in a gold-edged box. A statblock, spell or item the book embeds stands in full, as on its own page — click its name for the quick view. Your own chapters use the same pieces: a Paragraph of kind sidebar or quote, and an Embed of any article."
           ]
         },
         {

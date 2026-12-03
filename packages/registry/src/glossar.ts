@@ -617,6 +617,15 @@ const APP: AppTerm[] = [
     see: '/campaign',
   },
   {
+    term: 'Book layout',
+    aliases: ['Sidebar', 'Inset', 'Read view'],
+    sort: 'app',
+    definition: 'How the Read view of a layer sets its chapters: like a printed rule book, with columns, boxes (sidebars), quotes, read-aloud text and embedded statblocks, spells and items (REQ-419).',
+    effect: 'Imported books keep their formatting: a 5e.tools inset becomes a box with its title, a quote keeps who said it. Your own chapters use the same pieces — a Paragraph of kind sidebar or quote, an Embed of any article.',
+    translations: { de: 'Buchsatz' },
+    see: '/handbook',
+  },
+  {
     term: 'Version, variant, copy',
     aliases: ['Version', 'Variant', 'Copy'],
     sort: 'app',
