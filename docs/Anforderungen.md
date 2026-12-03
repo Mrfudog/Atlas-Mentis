@@ -93,7 +93,7 @@ Register, Arten, Felder, Kanten, Ebenen und Fassungen, Ansichten — das Modell,
 | REQ-100 | Welt als Ebene | 1 | **teils** | `Layer.kind: world`; keine Mitglieder je Welt |
 | REQ-102 | Artikel je Stapel und Wissen zeichnen | 2 | **teils** | Prototyp ja; Server ohne Stapel — Abgleich A2 |
 | REQ-244 | Ebenen gruppieren | 2 | **steht** | `kind: group`, `partOf`, `resolvedStack` (T-088, E-022 b); Gruppe ganz schalten und Häkchen aus dem Stand der Bücher: `groupSwitched` (T-185) |
-| REQ-245 | Ebenen beschreiben sich selbst | 2 | **steht** | Titel, Kürzel, Beschreibung an der Ebene (T-088) |
+| REQ-245 | Ebenen beschreiben sich selbst | 2 | **steht** | Titel, Kürzel, Beschreibung an der Ebene (T-088); Platzhalter-Namen aus Migration 026 holt `--layers` nach (3.12.2026), Lauf auf dev/prod offen |
 | REQ-249 | Ebenen nach Herausgeber | 2 | **teils** | `publisherOf` und Herausgeber-Gruppen (T-094, T-109); Kategorien wie die Blocklist von 5e.tools offen |
 | REQ-253 | Ebenen und Artikel kopieren | 3 | **offen** | später; Kopie ohne `overrides` |
 | REQ-255 | Ebenen teilweise aufschalten | 2 | **steht** | `activates` mit Auswahl nach Bereich und Art (T-105) |
