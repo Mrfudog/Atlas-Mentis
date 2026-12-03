@@ -143,7 +143,9 @@ async function uebernimm(name, auftrag) {
   }
   /* In Teilen: was andere braucht, zuerst (Bilder, dann Bausteine wie Aktionen, dann Statblöcke, dann der Rest),
      und vor jedem Teil eine frische Vorschau — ein Lauf zieht auf dev Nummern nach, und ein alter Stand wäre `stale`. */
-  const rang = (t) => (t === 'Layer' ? 0 : t === 'Asset' ? 1 : ['Statblock', 'Creature', 'PlayerCharacter'].includes(t) ? 3 : t === 'Table' || t === 'Chapter' || t === 'Arc' ? 4 : 2);
+  const rang = (t) => (t === 'Layer' ? 0 : ['Chapter', 'Arc', 'Book', 'Adventure'].includes(t) ? 1 : t === 'Asset' ? 2 : ['Statblock', 'Creature', 'PlayerCharacter'].includes(t) ? 4 : 3);
+  /* Was prod ablehnt, weil sein Ziel noch fehlt, kommt nach hinten; ein Teil nur aus Zurückgestelltem, der wieder scheitert, hält an. */
+  const zurueck = new Set();
   const laeufe = [];
   let geschrieben = 0;
   let staleInFolge = 0;
@@ -155,7 +157,9 @@ async function uebernimm(name, auftrag) {
     if (w2.verlust.length) return { ...ergebnis, written: geschrieben, runs: laeufe, skipped: 'Verlustliste nicht leer (zwischen den Teilen) — angehalten' };
     if (!w2.apply.length) break;
     const typ = new Map(it.map((i) => [i.id, i.type]));
-    const teil = [...w2.apply].sort((a, b) => rang(typ.get(a)) - rang(typ.get(b))).slice(0, BATCH);
+    const vorn = w2.apply.filter((id) => !zurueck.has(id));
+    const nurZurueck = vorn.length === 0;
+    const teil = (nurZurueck ? [...w2.apply] : vorn).sort((a, b) => rang(typ.get(a)) - rang(typ.get(b))).slice(0, BATCH);
     const lauf = await api('/api/transfer/run', {
       ...auftrag,
       apply: teil,
@@ -164,6 +168,16 @@ async function uebernimm(name, auftrag) {
     });
     /* 409: dev hat seit der Vorschau nachgezogen (Nummern) — neue Vorschau, höchstens dreimal hintereinander. */
     if (lauf.status === 409 && staleInFolge++ < 3) continue;
+    if (lauf.status === 422 && (lauf.json?.rejected ?? []).length && !nurZurueck) {
+      for (const a of lauf.json.rejected) zurueck.add(a.id);
+      continue;
+    }
+    if (lauf.status === 422 && nurZurueck && (lauf.json?.rejected ?? []).length < teil.length) {
+      /* Auch unter den Zurückgestellten geht, was jetzt sein Ziel hat. */
+      zurueck.clear();
+      for (const a of lauf.json.rejected) zurueck.add(a.id);
+      continue;
+    }
     if (lauf.status !== 200) return { ...ergebnis, written: geschrieben, runs: laeufe, error: `Lauf (Teil ${runde + 1}) ${lauf.status}: ${lauf.json?.error ?? '?'}`, rejected: lauf.json?.rejected ?? [] };
     staleInFolge = 0;
     geschrieben += teil.length;
