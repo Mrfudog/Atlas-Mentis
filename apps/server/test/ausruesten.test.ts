@@ -5,7 +5,7 @@
  * rechnet dasselbe Modell aus dem, was der Server zurückgibt.
  */
 import { describe, expect, it } from 'vitest';
-import { applyWield, handState, heldPlaceOf, turnActions, turnRows, wieldPlan, type Entity, type HeldItem } from '@nw/model';
+import { applyWield, handState, heldPlaceOf, stowProps, turnActions, turnRows, wieldPlan, type Entity, type HeldItem } from '@nw/model';
 import { tisch } from './hilfen/tisch.js';
 
 const ident = (name: string, id: string) => ({ Identity: { name, id, aliases: [] }, Status: { status: 'ready' } });
@@ -77,4 +77,27 @@ describe('equipping hands (T-244)', () => {
     const nach = await t.json<Entity>('Mira', 'GET', '/api/entities/inv_rook');
     expect(heldPlaceOf(nach.relations?.find((r) => r.id === 'h_staff')?.props)).toBe('both');
   });
+});
+
+/* #540: ohne Raster (Gewicht, Slots) liess „Stow" ein Stück unter „Not
+   stowed" stehen — seit #518 ging es dann am Sitzungsende in die Gruppe. */
+describe('stowing without a grid (#540)', () => {
+  for (const wer of ['Sela', 'Mira'] as const) {
+    it(`clears "Not stowed" — ${wer}`, async () => {
+      const t = await aufbau();
+      const inv = await t.json<Entity>(wer, 'GET', '/api/entities/inv_rook');
+      const { refs: _r, ...rein } = inv as Entity & { refs?: unknown };
+      const relations = (inv.relations ?? []).map((r) =>
+        r.id === 'h_shield' ? { ...r, props: stowProps({ tier: 'pack', unstowed: true }, null, false) } : r,
+      );
+      const put = await t.als(wer, 'PUT', '/api/entities/inv_rook', { payload: { ...rein, relations } });
+      expect(put.statusCode, put.body.slice(0, 200)).toBe(200);
+      for (const leser of ['Sela', 'Mira']) {
+        const nach = await t.json<Entity>(leser, 'GET', '/api/entities/inv_rook');
+        const p = nach.relations?.find((r) => r.id === 'h_shield')?.props as Record<string, unknown>;
+        expect(p['unstowed']).toBeUndefined();
+        expect(p['tier']).toBe('pack');
+      }
+    });
+  }
 });
