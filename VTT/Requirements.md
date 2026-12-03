@@ -455,7 +455,7 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | [[REQ-414]] | Gitter je Stockwerk: Ursprung, Farbe, Ausrichtung gegenüber dem Grundstock | Spielleitung | [[F-055 Karte & Kartenebenen\|Karte & Kartenebenen]] | 2 | 5 | defined | offen |
 | [[REQ-415]] | Zwei Bilder für denselben Stock: Varianten wie sauber und verwahrlost | Spielleitung | [[F-055 Karte & Kartenebenen\|Karte & Kartenebenen]] | 2 | 3 | defined | offen |
 | [[REQ-416]] | Assets für Plätze und weitere Erweiterungen der Allee | Spielleitung | [[F-040 Läden & Wirtschaft\|Läden & Wirtschaft]] | 2 | 3 | defined | offen |
-| [[REQ-490]] | Übernahme in der Seite einrichten | Verwaltung | [[F-018 Übernahme dev - prod\|Übernahme dev ↔ prod]] | 1 | 2 | in progress | teils |
+| [[REQ-417]] | Übernahme in der Seite einrichten | Verwaltung | [[F-018 Übernahme dev - prod\|Übernahme dev ↔ prod]] | 1 | 2 | in progress | teils |
 
 ## Verlauf
 - **0.9** (2026-10-14): Umstellung auf User Stories (T-154): 12 Epics, Features, je Story eine Notiz; REQ-236 … REQ-257 aus dem Projektbrett nachgetragen, REQ-258 ff. aus der Ernte aller Gespräche. Die Tabelle wird seither erzeugt.

@@ -2551,7 +2551,7 @@ export class Api {
   adminSite(): Promise<AdminSeite> {
     return this.call<AdminSeite>('/api/admin/site');
   }
-  /* Admin › Transfer (REQ-490): Gegenstelle und Annahme in der Seite. Das
+  /* Admin › Transfer (REQ-417): Gegenstelle und Annahme in der Seite. Das
      Token geht hin, aber nie zurück — die Antwort nennt nur seine Endung. */
   adminTransfer(): Promise<AdminUebernahme> {
     return this.call<AdminUebernahme>('/api/admin/transfer');
@@ -3263,7 +3263,7 @@ export interface AdminEreignis {
   at: string;
   payload: { isAdmin?: boolean; disabled?: boolean; by?: string; byName?: string; name?: string };
 }
-/** Admin › Transfer (REQ-490). `source`: `page` gesetzt hier, `env` aus der Server-Einstellung. */
+/** Admin › Transfer (REQ-417). `source`: `page` gesetzt hier, `env` aus der Server-Einstellung. */
 export interface AdminUebernahme {
   env: 'dev' | 'prod' | null;
   canTrigger: boolean;

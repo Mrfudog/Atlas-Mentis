@@ -247,7 +247,7 @@ Artikel auf dev vorbereiten und nach prod übernehmen, Konflikte lösen. — [[F
 
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
-| [[REQ-490]] | Übernahme in der Seite einrichten | Verwaltung | 1 | 2 | teils |
+| [[REQ-417]] | Übernahme in der Seite einrichten | Verwaltung | 1 | 2 | teils |
 | [[REQ-270]] | Artikel von dev nach prod übernehmen | Spielleitung | 2 | 5 | teils |
 | [[REQ-271]] | Konflikte bei der Übernahme nebeneinander lösen | Spielleitung | 3 | 5 | offen |
 

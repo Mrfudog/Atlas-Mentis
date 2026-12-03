@@ -418,7 +418,7 @@ export interface AppOptions {
   transferAccept?: boolean;
   /** Wohin die Sicherung vor einer Übernahme geht (`ATLAS_BACKUP_DIR`). */
   sicherung?: Sicherung | null;
-  /** Das Geheimnis, mit dem das Token der Gegenstelle verschlüsselt wird (REQ-490); ungesetzt kann die Seite keins speichern. */
+  /** Das Geheimnis, mit dem das Token der Gegenstelle verschlüsselt wird (REQ-417); ungesetzt kann die Seite keins speichern. */
   transferSecret?: string | null;
   /** Wie die Gegenstelle aus Admin › Transfer angesprochen wird; ungesetzt `fetch` — Tests reichen eine App durch. */
   transferFetch?: typeof fetch;
@@ -6118,7 +6118,7 @@ export function buildApp({
     if (await sichtVon(request)) return 'In einer Sicht wird nicht übernommen.';
     return echt;
   }
-  /* Gegenstelle und Annahme aus Admin › Transfer, sonst aus `.env` (REQ-490). */
+  /* Gegenstelle und Annahme aus Admin › Transfer, sonst aus `.env` (REQ-417). */
   const transferEinstellung = uebernahmeEinstellung(app, {
     repo,
     env,

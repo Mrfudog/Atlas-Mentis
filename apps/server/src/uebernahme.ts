@@ -5,7 +5,7 @@
  *
  * **Zwei Rollen, ein Server.** Die Installation, auf der die Leitung
  * auswählt (dev), ist der **Auslöser**: sie kennt ihre Gegenstelle aus
- * Admin › Transfer (REQ-490, Token verschlüsselt in `install_setting`) oder
+ * Admin › Transfer (REQ-417, Token verschlüsselt in `install_setting`) oder
  * der Server-Einstellung (`ATLAS_PEER_URL`, `ATLAS_PEER_TOKEN`) und spricht
  * sie über deren API an — nie der Browser, und das Token steht nie in
  * einer Antwort. Die andere (prod) ist die **Gegenstelle**: sie liefert
@@ -172,7 +172,7 @@ interface Wer {
 export interface UebernahmeOptionen {
   repo: Repository;
   env: AtlasEnv | null;
-  /** Die geltende Gegenstelle — aus Admin › Transfer, sonst aus `.env` (REQ-490). */
+  /** Die geltende Gegenstelle — aus Admin › Transfer, sonst aus `.env` (REQ-417). */
   peer: () => Promise<Gegenstelle | null>;
   /** Nimmt diese Installation Übernahmen an? Aus Admin › Transfer, sonst `ATLAS_TRANSFER_ACCEPT`. */
   accept: () => Promise<boolean>;

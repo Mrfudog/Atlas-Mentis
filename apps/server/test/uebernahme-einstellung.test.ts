@@ -6,7 +6,7 @@ import { hashPassword } from '../src/auth.js';
 import { geheimnisAus } from '../src/config.js';
 import { entschluesseln, peerUrlFehler, schluesselAus, verschluesseln, ACCEPT_SETTING, PEER_SETTING } from '../src/uebernahme-einstellung.js';
 
-/* Die Übernahme in der Seite einrichten (REQ-490): Gegenstelle und Token
+/* Die Übernahme in der Seite einrichten (REQ-417): Gegenstelle und Token
    unter Admin › Transfer, das Token verschlüsselt, „Accept transfers" als
    Schalter — ohne `.env` und ohne Neustart. */
 
@@ -59,7 +59,7 @@ beforeEach(async () => {
 
 const setzen = (payload: object, headers = admin) => dev.inject({ method: 'PUT', url: '/api/admin/transfer/peer', headers, payload });
 
-describe('Admin › Transfer (REQ-490)', () => {
+describe('Admin › Transfer (REQ-417)', () => {
   it('only an admin reads or changes it', async () => {
     const mira = await anmelden(dev, devRepo, 'mira', false);
     expect((await dev.inject({ method: 'GET', url: '/api/admin/transfer', headers: mira })).statusCode).toBe(403);
@@ -205,7 +205,7 @@ describe('Admin › Transfer (REQ-490)', () => {
   });
 });
 
-describe('Verschlüsselung (REQ-490)', () => {
+describe('Verschlüsselung (REQ-417)', () => {
   it('round-trips with the same secret and fails with another', () => {
     const k = schluesselAus('geheim')!;
     const v = verschluesseln(k, 'atm_abc123');

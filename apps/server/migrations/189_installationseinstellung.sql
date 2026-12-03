@@ -1,5 +1,5 @@
 -- Einstellungen der Installation, gesetzt in der Seite (Admin › Transfer,
--- REQ-490): heute die Gegenstelle der Übernahme (Adresse, Token
+-- REQ-417): heute die Gegenstelle der Übernahme (Adresse, Token
 -- verschlüsselt) und ob diese Installation Übernahmen annimmt. Bisher
 -- standen sie nur in `.env` und brauchten einen Neustart; `.env` gilt
 -- weiter, wo hier nichts steht.

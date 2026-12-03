@@ -1341,7 +1341,7 @@ und **überklont** dev ganz. Die Regeln: [Datenmodell §12.2](Datenmodell.md#122
 
 ### Einrichten (einmal, die Verwaltung)
 
-Seit REQ-490 **in der Seite**, ohne `.env` und ohne Neustart:
+Seit REQ-417 **in der Seite**, ohne `.env` und ohne Neustart:
 
 1. **Auf prod** als Verwaltung anmelden, **Admin › Transfer**: „Accept
    transfers" einschalten. Dann **Account › API tokens**: ein Token

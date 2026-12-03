@@ -1,5 +1,5 @@
 /**
- * **Die Übernahme in der Seite einrichten** (REQ-490, Auftrag der
+ * **Die Übernahme in der Seite einrichten** (REQ-417, Auftrag der
  * Verwaltung 03.12.2026): Gegenstelle (Adresse und API-Token) und „nimmt
  * Übernahmen an" setzt die Verwaltung unter Admin › Transfer, ohne `.env`
  * und ohne Neustart.
