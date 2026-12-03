@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-03-book-layout",
+      "date": "2026-12-03",
+      "title": "Read a layer like a printed rule book",
+      "text": "The Read view of a layer now sets its chapters like a book: two columns on a wide screen, a large initial at the start of a chapter, boxes with their title, quotes with who said them, and embedded statblocks, spells and items shown in full instead of as a link. One column switches back to a single column.",
+      "area": "Rules",
+      "link": "/campaign"
+    },
+    {
       "id": "2026-12-03-admin-transfer",
       "date": "2026-12-03",
       "title": "Set up transfers between dev and prod on the Admin page",

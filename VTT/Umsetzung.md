@@ -23,7 +23,7 @@ Erzeugt von `packages/registry/scripts/anforderungen.mjs`; der Stand ist ein Urt
 | **ersetzt** | anders gelöst als gefordert, mit Absicht — die Anmerkung sagt wie |
 | **verworfen** | entschieden gegen die Anforderung |
 
-Zusammen: 202 steht · 75 teils · 125 offen · 10 ersetzt · 6 verworfen — 418 Stories in 84 Features und 12 Epics.
+Zusammen: 203 steht · 75 teils · 127 offen · 10 ersetzt · 6 verworfen — 421 Stories in 84 Features und 12 Epics.
 
 | Epic | Stories | Stand |
 |---|---|---|
@@ -33,10 +33,10 @@ Zusammen: 202 steht · 75 teils · 125 offen · 10 ersetzt · 6 verworfen — 41
 | [EP-04 Spielererlebnis](#ep-04-spielererlebnis) | 45 | 8 steht · 14 teils · 23 offen |
 | [EP-05 Kampagne & Sitzungen](#ep-05-kampagne--sitzungen) | 36 | 20 steht · 6 teils · 10 offen |
 | [EP-06 Welt & Lore](#ep-06-welt--lore) | 23 | 9 steht · 5 teils · 7 offen · 2 ersetzt |
-| [EP-07 Regeln & Nachschlagen](#ep-07-regeln--nachschlagen) | 30 | 13 steht · 4 teils · 13 offen |
+| [EP-07 Regeln & Nachschlagen](#ep-07-regeln--nachschlagen) | 32 | 14 steht · 4 teils · 14 offen |
 | [EP-08 Live-Spiel](#ep-08-live-spiel) | 36 | 17 steht · 6 teils · 12 offen · 1 ersetzt |
 | [EP-09 Karten](#ep-09-karten) | 31 | 20 steht · 6 teils · 5 offen |
-| [EP-10 Medien & Assets](#ep-10-medien--assets) | 23 | 4 steht · 3 teils · 16 offen |
+| [EP-10 Medien & Assets](#ep-10-medien--assets) | 24 | 4 steht · 3 teils · 17 offen |
 | [EP-11 Oberfläche & Navigation](#ep-11-oberfläche--navigation) | 43 | 25 steht · 7 teils · 10 offen · 1 ersetzt |
 | [EP-12 Import & Inhalte](#ep-12-import--inhalte) | 11 | 5 steht · 2 teils · 2 offen · 2 verworfen |
 
@@ -622,7 +622,7 @@ Bereich Rules und Kompendium, Bücher und Leseansicht, Klassen, Zauber, Zuständ
 
 **Erklärt in:** [Regelsysteme.md](../docs/Regelsysteme.md), [Datenmodell.md](../docs/Datenmodell.md)
 
-**Offen mit Prio 1–3:** REQ-018 Wirkungen von Regeln beschreiben (offen) · REQ-092 Zauber als Artikel (offen) · REQ-227 Masse im Fliesstext umrechnen (offen) · REQ-287 Regelsysteme und Module als Ebenen (teils) · REQ-289 Homebrew-Regeln erfassen (offen) · REQ-313 Zustände als Artikel (teils) · REQ-319 Inventarregeln als wählbares Modul (offen) · REQ-357 Regelgraphen wirken am Tisch (teils) · REQ-369 Module als Baum mit selbst gesetzten Transformationen (offen) · REQ-375 Register als Module (offen) · REQ-407 Inspiration nach Arcadia: Punkte und Potenz je Figur, Einsatz, Weitergabe und Sitzungsbeginn (teils)
+**Offen mit Prio 1–3:** REQ-018 Wirkungen von Regeln beschreiben (offen) · REQ-092 Zauber als Artikel (offen) · REQ-227 Masse im Fliesstext umrechnen (offen) · REQ-287 Regelsysteme und Module als Ebenen (teils) · REQ-289 Homebrew-Regeln erfassen (offen) · REQ-313 Zustände als Artikel (teils) · REQ-319 Inventarregeln als wählbares Modul (offen) · REQ-357 Regelgraphen wirken am Tisch (teils) · REQ-369 Module als Baum mit selbst gesetzten Transformationen (offen) · REQ-375 Register als Module (offen) · REQ-407 Inspiration nach Arcadia: Punkte und Potenz je Figur, Einsatz, Weitergabe und Sitzungsbeginn (teils) · REQ-420 Eine Ebene als Buch gestalten (offen)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 
@@ -642,6 +642,8 @@ Bereich Rules und Kompendium, Bücher und Leseansicht, Klassen, Zauber, Zuständ
 | ID | Story | Prio | Stand | Anmerkung |
 |---|---|---|---|---|
 | [[REQ-247]] | Bücher lesen | 2 | **steht** | `/read/:layer` mit Inhaltsverzeichnis, Suche, Lesestand (T-091, T-108); Reiter „Read“ am Ebenen-Artikel, Vorschau vor dem Aufschalten, Regal einer Gruppe, aufklappbares Verzeichnis (T-167) |
+| [[REQ-419]] | Leseansicht wie ein Buch | 2 | **steht** | Buchsatz in Leseansicht und Element parts: zwei Spalten je Abschnitt, Initiale, Kasten mit Kopf, Zitat mit Herkunft, eingebettete Statblocks/Zauber/Gegenstände. Konzept: docs/vorschlaege/Buchansicht.md. |
+| [[REQ-420]] | Eine Ebene als Buch gestalten | 2 | **offen** | Konzept in docs/vorschlaege/Buchansicht.md; Modellfrage (Obertyp an Layer oder Art Book) offen. |
 
 ### F-044 Klassen
 
@@ -865,7 +867,7 @@ Bilder und Dateien: Ablage, Bildverwaltung und Bildklassen, Token-Werkstatt, Dru
 
 **Erklärt in:** [Betrieb.md](../docs/Betrieb.md), [Datenmodell.md](../docs/Datenmodell.md)
 
-**Offen mit Prio 1–3:** REQ-022 Vorschaubilder und Kacheln (offen) · REQ-145 Ablage in der Seite (teils) · REQ-146 Grosse Dateien auf dem NAS (offen) · REQ-147 Bilder hochladen (teils) · REQ-167 Drucken (offen) · REQ-295 Bild ersetzen als Fassung oder neue Quelle (offen) · REQ-296 Bildklassen (teils) · REQ-297 Bilder aus 5e.tools einlesen und verknüpfen (offen) · REQ-329 Bilder im Inventar (offen) · REQ-330 Inventory image an einen Gegenstand binden (offen) · REQ-378 Regelbuch-PDFs auf dem Server, geteilt nach ihrer Ebene (offen)
+**Offen mit Prio 1–3:** REQ-022 Vorschaubilder und Kacheln (offen) · REQ-145 Ablage in der Seite (teils) · REQ-146 Grosse Dateien auf dem NAS (offen) · REQ-147 Bilder hochladen (teils) · REQ-167 Drucken (offen) · REQ-295 Bild ersetzen als Fassung oder neue Quelle (offen) · REQ-296 Bildklassen (teils) · REQ-297 Bilder aus 5e.tools einlesen und verknüpfen (offen) · REQ-329 Bilder im Inventar (offen) · REQ-330 Inventory image an einen Gegenstand binden (offen) · REQ-378 Regelbuch-PDFs auf dem Server, geteilt nach ihrer Ebene (offen) · REQ-421 Buch und Artikel als PDF (offen)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 
@@ -907,6 +909,7 @@ Bilder und Dateien: Ablage, Bildverwaltung und Bildklassen, Token-Werkstatt, Dru
 | [[REQ-029]] | Ausfuhr und Einfuhr | 3 | **steht** | Ausfuhr/Einfuhr als eine Datei; Register allein (`register-datei.mjs`) |
 | [[REQ-167]] | Drucken | 3 | **offen** |  |
 | [[REQ-195]] | Statblock nach Obsidian ausführen | 4 | **offen** |  |
+| [[REQ-421]] | Buch und Artikel als PDF | 2 | **offen** | Konzept in docs/vorschlaege/Buchansicht.md; Server-Chromium im Abbild ist eine Rückfrage. |
 
 ### F-066 PDF & OCR
 
@@ -1158,6 +1161,8 @@ Offene und teilweise Stories mit Priorität 1 bis 3, nach Priorität:
 - **[[REQ-414]]** (2, offen, Karten) — Gitter je Stockwerk: Ursprung, Farbe, Ausrichtung gegenüber dem Grundstock — *Angelegt 2.12.2026 (Teil B des Auftrags), nicht umgesetzt — nach Session 10.*
 - **[[REQ-415]]** (2, offen, Karten) — Zwei Bilder für denselben Stock: Varianten wie sauber und verwahrlost — *Angelegt 2.12.2026 (Teil B des Auftrags), nicht umgesetzt — nach Session 10.*
 - **[[REQ-416]]** (2, offen, Welt & Lore) — Assets für Plätze und weitere Erweiterungen der Allee — *Angelegt 2.12.2026 (Teil B des Auftrags), nicht umgesetzt — nach Session 10.*
+- **[[REQ-420]]** (2, offen, Regeln & Nachschlagen) — Eine Ebene als Buch gestalten — *Konzept in docs/vorschlaege/Buchansicht.md; Modellfrage (Obertyp an Layer oder Art Book) offen.*
+- **[[REQ-421]]** (2, offen, Medien & Assets) — Buch und Artikel als PDF — *Konzept in docs/vorschlaege/Buchansicht.md; Server-Chromium im Abbild ist eine Rückfrage.*
 - **[[REQ-007]]** (3, offen, Inhaltsgerüst) — Stapel für Fortgeschrittene
 - **[[REQ-022]]** (3, offen, Medien & Assets) — Vorschaubilder und Kacheln
 - **[[REQ-025]]** (3, offen, Welt & Lore) — Kalender der Welt — *nur die Einstellung `calendar`; keine Kalenderzeile*
