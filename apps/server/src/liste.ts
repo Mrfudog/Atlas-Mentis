@@ -169,6 +169,9 @@ export interface ListIndex {
   registry: Registry;
   /** Konto-Id → Name, für „Added by" (T-382). */
   users: ReadonlyMap<string, string>;
+  /** Wie eine Zeile entsteht, und das Gesiebte nach Id — für das
+   *  Nachführen nach einem Schreiben (`patchListIndex`, #539). */
+  bau?: { zeile: (e: Entity, byId: ReadonlyMap<string, Entity>) => IndexZeile | null; byId: ReadonlyMap<string, Entity> };
 }
 
 /**
@@ -253,12 +256,14 @@ export function buildListIndex(
     herkunft.statblocks ??
     ((id: string) => (ein.get(id) ?? []).filter((k) => k.type === 'belongsTo').map((k) => byId.get(k.from)).filter((x): x is Entity => !!x));
 
-  const rows: IndexZeile[] = [];
-  for (const e of visible) {
+  /* Eine Zeile je Artikel, als Funktion (#539): das Nachführen nach einem
+     Schreiben (`patchListIndex`, #539) baut mit ihr genau die geänderten Zeilen
+     neu, gegen dieselben Namen, Kanten und Fassungen. */
+  const zeile = (e: Entity, byId: ReadonlyMap<string, Entity>): IndexZeile | null => {
     /* Eine Instanz steht in keiner Liste (D82): sie gehört ihrer Kreatur. */
-    if (isInstance(e)) continue;
+    if (isInstance(e)) return null;
     /* Ein Teil eines Buchs auch nicht (T-108): er gehört seinem Kapitel. */
-    if (isBookPart(e)) continue;
+    if (isBookPart(e)) return null;
     const type = primaryInterface(e);
     const art = artVon(type);
     const name = entityName(e);
@@ -279,7 +284,7 @@ export function buildListIndex(
           : wert;
       if (cols[c.ref] === undefined) delete cols[c.ref];
     }
-    rows.push({
+    return {
       id: e.id,
       name,
       sortName: name.toLowerCase(),
@@ -306,10 +311,78 @@ export function buildListIndex(
       ...(fassungen.has(e.id) ? { fassung: fassungen.get(e.id)! } : {}),
       rang: rank(e),
       ...zeitenVon(e, herkunft),
-    });
+    };
+  };
+  const rows: IndexZeile[] = [];
+  for (const e of visible) {
+    const z = zeile(e, byId);
+    if (z) rows.push(z);
   }
-  rows.sort((a, b) => (a.sortName < b.sortName ? -1 : a.sortName > b.sortName ? 1 : a.id < b.id ? -1 : 1));
-  return { rows, names, types, typeOf, ein, registry, users: herkunft.users ?? new Map() };
+  rows.sort(zeilenFolge);
+  return { rows, names, types, typeOf, ein, registry, users: herkunft.users ?? new Map(), bau: { zeile, byId } };
+}
+
+const zeilenFolge = (a: IndexZeile, b: IndexZeile): number =>
+  a.sortName < b.sortName ? -1 : a.sortName > b.sortName ? 1 : a.id < b.id ? -1 : 1;
+
+/**
+ * **Den Index nachführen statt neu bauen** (#539, P5, Hebel 3 Schritt 2 in
+ * docs/vorschlaege/Laden-Analyse.md): nach einem Schreiben am Tisch
+ * (Trefferpunkte, Nebel, ein Tokenzug) ändern sich wenige Artikel, und
+ * jedes Konto baute seinen ganzen Index neu — bei 47 000 Artikeln Sekunden
+ * Rechenzeit je Konto, während der Server sonst nichts beantwortet.
+ *
+ * `gesiebt` sind die geänderten Artikel, frisch durch dasselbe Sieb wie
+ * der ganze Bestand; `ids` alle geänderten Ids (auch die, die dieser
+ * Betrachter nicht sieht). Nachgeführt wird nur, was nichts anderes im
+ * Index berührt: jeder geänderte Artikel war vorher genauso sichtbar und
+ * ist es noch, mit demselben Namen und denselben Kanten (Ziel und Art) —
+ * dann stimmen `names`, `ein`, Teile und Fassungen weiter, und nur seine
+ * eigene Zeile ist neu. Sonst `null`: der Aufrufer baut neu, wie bisher.
+ * Was am Artikel selbst harmlos ist (welche Karten), sagt der Aufrufer.
+ */
+export function patchListIndex(idx: ListIndex, gesiebt: readonly Entity[], ids: ReadonlySet<string>): ListIndex | null {
+  const bau = idx.bau;
+  if (!bau) return null;
+  const neu = new Map(gesiebt.map((e) => [e.id, e]));
+  for (const id of ids) {
+    const alt = bau.byId.get(id);
+    const jetzt = neu.get(id);
+    /* Sichtbar geworden oder verschwunden: das ändert Namen und Kanten. */
+    if (!alt !== !jetzt) return null;
+    if (!alt || !jetzt) continue;
+    if (entityName(alt) !== entityName(jetzt)) return null;
+    if (primaryInterface(alt) !== primaryInterface(jetzt)) return null;
+    if (!gleicheKanten(alt, jetzt)) return null;
+  }
+  if (!neu.size) return { ...idx };
+  const byId = new Map(bau.byId);
+  for (const [id, e] of neu) byId.set(id, e);
+  const rows = idx.rows.slice();
+  const stelle = new Map<string, number>();
+  rows.forEach((z, i) => {
+    if (neu.has(z.id)) stelle.set(z.id, i);
+  });
+  for (const [id, e] of neu) {
+    const z = bau.zeile(e, byId);
+    const i = stelle.get(id);
+    /* Eine Zeile, die es vorher nicht gab oder die jetzt fehlt (Instanz,
+       Teil): lieber neu bauen als raten. */
+    if ((z === null) !== (i === undefined)) return null;
+    if (z && i !== undefined) {
+      if (z.sortName !== rows[i]!.sortName) return null;
+      rows[i] = z;
+    }
+  }
+  return { ...idx, rows, bau: { zeile: bau.zeile, byId } };
+}
+
+/** Dieselben Kanten, nach Id, Art und Ziel — die Eigenschaften dürfen anders sein. */
+function gleicheKanten(a: Entity, b: Entity): boolean {
+  const ka = a.relations ?? [];
+  const kb = b.relations ?? [];
+  if (ka.length !== kb.length) return false;
+  return ka.every((r, i) => r.id === kb[i]!.id && r.type === kb[i]!.type && r.to === kb[i]!.to);
 }
 
 /** Zeiten und Konto einer Zeile (T-382) — leere fallen weg. */

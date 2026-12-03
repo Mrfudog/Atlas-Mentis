@@ -57,12 +57,15 @@ export async function tisch(opts: {
   konten?: Record<string, Konto>;
   registry?: Registry;
   app?: Omit<AppOptions, 'repo'>;
+  /** Ein eigenes Repository statt des gewöhnlichen — etwa eines, das wie
+   *  Postgres die Artikel zwischen zwei Ständen teilt (#539). */
+  repo?: (registry: Registry, artikel: Entity[]) => InMemoryRepository;
 }): Promise<Tisch> {
   const basis = opts.registry ?? seedRegistry;
   const registry = opts.kampagne
     ? { ...basis, settings: { ...(basis.settings ?? {}), campaign: opts.kampagne } }
     : basis;
-  const repo = new InMemoryRepository(registry, opts.artikel ?? []);
+  const repo = opts.repo ? opts.repo(registry, opts.artikel ?? []) : new InMemoryRepository(registry, opts.artikel ?? []);
   const app = buildApp({ ...opts.app, repo });
   const ids = new Map<string, string>();
   const kekse = new Map<string, string>();

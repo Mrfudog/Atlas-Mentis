@@ -82,6 +82,33 @@ kleine Abfragen je Anfrage (Stempel, Register, Zuteilungen) —, die fertigen
 Stände im Sieb (`s.fertig`, 0,3–0,6 s) und doppelte Abrufe
 (`/api/me/prefs` ×3, `entities?ids` ×8).
 
+## Nachführen nach einem Schreiben am Tisch (#539)
+
+Seit dem 4.12.2026 gilt P5 für den Listenindex und die Tafeln je Stand,
+wenn ein Schreiben **nur Spielstand** ändert (`apps/server/src/nachfuehren.ts`,
+eine Erlaubnisliste: Karten `Vitals`, `Map`, `Encounter`, `Session`,
+`SessionState`, `Party`; Eigenschaften der Kanten `marker`, `holds`,
+`participates`). Dann werden nur die geänderten Artikel neu gesiebt und
+ihre Zeilen ersetzt (`patchListIndex`); Namenstafel, Augen und
+Ausgenommenes gelten weiter. Alles andere baut neu wie bisher. Erkannt
+wird die Änderung am Gegenstand: das Repository tauscht nach einem
+eigenen Schreiben nur die eine Zeile. `Server-Timing` nennt dann
+`nachfuehren` statt `index`.
+
+Lokal gemessen (Postgres, 47 008 Artikel, Leitung und drei Spielende, je
+eine Suche und ein Artikel gleichzeitig nach einem TP-Schreiben):
+
+| | vorher | nachher |
+|---|---:|---:|
+| Alle sechs Anfragen beantwortet | 2,1–2,7 s | 0,26–0,46 s |
+| Suche je Konto | 1,3–2,7 s | 0,2–0,45 s |
+| längste Blockade des Servers | 0,67–1,1 s | 0,09–0,17 s |
+| Suche warm, ohne Schreiben | 22–27 ms | unverändert |
+
+Offen bleibt: ein Schreiben, das mehr als Spielstand ändert (Name,
+Sichtbarkeit, Stand, eine neue Kante, ein neuer Artikel), baut weiter neu,
+ebenso ein Schreiben aus einem anderen Prozess (Einfuhr).
+
 ## Im Review
 
 Wer einen PR liest, fragt der Reihe nach:

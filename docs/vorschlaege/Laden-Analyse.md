@@ -180,7 +180,9 @@ zwar je Betrachter. Vorschlag in zwei Schritten:
    setzt den Stempel nach. Neu gelesen wird nur, wenn ein fremder Prozess
    geschrieben hat (Einfuhr).
 2. **Den Listenindex ändern statt neu bauen:** eine geänderte Zeile wird
-   neu gesiebt und eingesetzt. Das Wissen der Spielenden (T-006) wird je
+   neu gesiebt und eingesetzt. *Stand 4.12.2026 (#539, D119): für Schreiben,
+   die nur Spielstand ändern, umgesetzt — `apps/server/src/nachfuehren.ts`,
+   `patchListIndex`; das Wissen als Index steht noch aus.* Das Wissen der Spielenden (T-006) wird je
    Stempel einmal als Index `knownBy → Felder` gerechnet, nicht je Artikel
    über den ganzen Bestand.
 

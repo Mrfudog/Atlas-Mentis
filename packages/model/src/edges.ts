@@ -505,6 +505,15 @@ export const EDGE_READERS: readonly EdgeReader[] = [
     },
   },
   {
+    key: 'playState',
+    label: 'Play state',
+    area: 'play',
+    does: 'tells the server which edge changes are only play state — a token moved on a map, a piece moved within its container, a combatant’s marks — so that after such a write it updates the lists instead of rebuilding them (#539)',
+    uses: {
+      [S + 'nachfuehren.ts']: ['holds', 'marker', 'participates'],
+    },
+  },
+  {
     key: 'leftBehind',
     label: 'Left behind',
     area: 'play',

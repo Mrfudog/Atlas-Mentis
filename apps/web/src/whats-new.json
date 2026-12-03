@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-04-faster-at-the-table",
+      "date": "2026-12-04",
+      "title": "The site stays quick while you play",
+      "text": "Hit points, fog, token moves and the round of a fight no longer make the server rebuild every list for every player. Search, lists and pages answer during a session as quickly as before it.",
+      "area": "Play",
+      "link": "/play"
+    },
+    {
       "id": "2026-12-03-admin-transfer",
       "date": "2026-12-03",
       "title": "Set up transfers between dev and prod on the Admin page",
