@@ -3224,7 +3224,7 @@ export const fieldGroups = {
           title: 'Bonus',
           description: 'What a building at this stage brings, in one line — a workshop bonus, a discount, a new service. Without it the description of the stage is the bonus.',
         },
-        /* **Grundwerte** (REQ-413, D117): `gold` ist der Preis am
+        /* **Grundwerte** (REQ-417, D117): `gold` ist der Preis am
            Bezugsniveau; gezeigt wird Grundwert × Geldniveau der Kampagne
            (`Campaign.weeklyIncome`, `stageEconomy`). Nichts davon wird
            umgerechnet gespeichert (D8). */
@@ -3476,6 +3476,50 @@ export const fieldGroups = {
    * 2024-Fassung eines Zaubers sieht, den die Runde nach 2014 spielt, sieht
    * etwas, das am Tisch nicht gilt. Die Leitung kann es freigeben.
    */
+  /**
+   * **Der Stand der Kampagne** (REQ-411, REQ-412): ein eigener Typ und
+   * keine Felder von `CampaignInfo` — die sind Regeloptionen (T-190), und
+   * welche Sitzung gerade läuft ist keine Regel. Eigene Karte
+   * `CampaignState` an der Kampagne.
+   */
+  CampaignState: {
+    schema: {
+      type: 'object',
+      properties: {
+        /* **Der Stand der Kampagne** (REQ-411, 02.12.2026): welche Sitzung
+           gerade dran ist und ob die Leitung vorbereitet oder spielt. Gesetzt
+           in der Leitungsansicht von Play; Play nimmt die Sitzung, wenn die
+           Adresse keine nennt, und die Leitung sieht im Modus `prep` zuerst
+           das Kampagnenboard. **Ohne Vorgabe:** nicht gesetzt verhält sich
+           Play wie vorher (Karte zuerst, kein Hinweis). Gelesen über
+           `campaignStateOf`. */
+        currentSession: {
+          type: 'string',
+          format: 'link',
+          title: 'Current session',
+          description: 'The session at the table now. Play opens it for everyone unless a link names another session.',
+          target: { interfaces: ['Session'] },
+        },
+        mode: {
+          type: 'string',
+          title: 'Mode',
+          description: 'Preparing or playing. While preparing, the GM’s Play opens on the campaign board and players see that the session has not started.',
+          enum: ['prep', 'play'],
+        },
+        /* **Weitere Boards in Play** (REQ-412): Boards, die die Leitung in
+           Play zur Wahl hat, neben denen der Sitzung und der Kampagne. Nur
+           für die Leitung — die Spieleransicht bleibt, wie sie ist. */
+        playBoards: {
+          type: 'array',
+          format: 'link',
+          title: 'Boards in Play (GM)',
+          description: 'More boards the GM can switch to in Play, besides the session’s and the campaign’s. Players do not see this choice.',
+          items: { type: 'string' },
+          target: { interfaces: ['Board'] },
+        },
+      },
+    },
+  },
   CampaignInfo: {
     schema: {
       type: 'object',
@@ -3631,7 +3675,7 @@ export const fieldGroups = {
           default: 'manual',
           description: 'With Inspiration (Arcadia): manual — the GM presses Start session; session — it happens by itself once a session of this campaign is running at the table (a map, scene or fight set), once per session.',
         },
-        /* **Das Geldniveau** (REQ-413, D117): was die Gruppe in einer Woche
+        /* **Das Geldniveau** (REQ-417, D117): was die Gruppe in einer Woche
            an Gold erwarten darf. Daraus der Faktor für jeden Grundpreis
            eines Gebäudes (`economyRulesOf`); leer heisst Faktor 1. */
         weeklyIncome: {

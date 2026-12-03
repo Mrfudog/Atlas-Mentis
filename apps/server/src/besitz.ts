@@ -104,10 +104,10 @@ export interface Besitzuebersicht {
    * der Betrachter ihr Inventar nicht sieht.
    */
   party?: { id: string; name: string; inventory?: string; stock: StockEntry[] };
-  /** Das Geldniveau der laufenden Kampagne (REQ-413): woraus die Preise gerechnet sind. */
+  /** Das Geldniveau der laufenden Kampagne (REQ-417): woraus die Preise gerechnet sind. */
   economy: { weeklyIncome: number | null; factor: number };
   /**
-   * Das Hauptbuch (REQ-413): Siedlungswerte, Gold je Woche und die
+   * Das Hauptbuch (REQ-417): Siedlungswerte, Gold je Woche und die
    * Rechnung je Ausbau — nur für die Leitung der laufenden Kampagne.
    */
   ledger?: Ledger;
@@ -250,7 +250,7 @@ export async function besitzuebersicht(deps: Omit<BesitzDeps, 'viewerOf'>, reque
         },
       ]),
   );
-  /* Das Geldniveau steht an der laufenden Kampagne (REQ-413); gerechnet wird beim Lesen (D8). */
+  /* Das Geldniveau steht an der laufenden Kampagne (REQ-417); gerechnet wird beim Lesen (D8). */
   const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
   const geld = economyRulesOf(kampagne);
   const { rows, alley } = buildingRows(gesehen, sichtbareGebaeude, get, entityName, halter, personal, extras, geld);

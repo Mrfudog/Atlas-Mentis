@@ -16,7 +16,7 @@ import {
   type Entity,
 } from '../src/index.js';
 
-/* REQ-413, D117: ein Geldniveau je Kampagne, Grundwerte an der Stufe, gezeigt wird Grundwert × Faktor. */
+/* REQ-417, D117: ein Geldniveau je Kampagne, Grundwerte an der Stufe, gezeigt wird Grundwert × Faktor. */
 
 const kampagne = (weeklyIncome?: unknown): Entity => ({ id: 'c', interfaces: ['Campaign'], name: 'C', components: { Campaign: weeklyIncome === undefined ? {} : { weeklyIncome } }, relations: [] });
 

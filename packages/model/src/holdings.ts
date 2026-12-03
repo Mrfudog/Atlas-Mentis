@@ -472,7 +472,7 @@ export function buildingRows(
   staff: ReadonlyMap<string, StaffMember[]> = new Map(),
   /** Je Taverne die Zustände dieser Woche und die Downtime der Gruppe (D112). */
   tavernExtras: ReadonlyMap<string, { conditions?: readonly TavernCondition[]; downtime?: readonly DowntimeEntry[] }> = new Map(),
-  /** Das Geldniveau der Kampagne (REQ-413): damit bekommt jede Stufe mit Grundwerten ihren Preis. */
+  /** Das Geldniveau der Kampagne (REQ-417): damit bekommt jede Stufe mit Grundwerten ihren Preis. */
   economy?: EconomyRules,
 ): { rows: BuildingRow[]; alley: number | null } {
   const infos = buildings.map((b) => ({ id: b.id, e: b, info: developmentOf(b, get, name) }));
@@ -489,7 +489,7 @@ export function buildingRows(
     const leute = staff.get(e.id) ?? [];
     if (!info && !owners.length && !taverne && !leute.length) continue;
     const next = info?.next ? { ...info.next, requires: info.next.requires.map((r) => ({ ...r })) } : undefined;
-    /* Preis, Bau und Ertrag aus Grundwert × Geldniveau (REQ-413); die erste Stufe gibt Folgestufen ohne Grundpreis die Hälfte. */
+    /* Preis, Bau und Ertrag aus Grundwert × Geldniveau (REQ-417); die erste Stufe gibt Folgestufen ohne Grundpreis die Hälfte. */
     const erste = info?.stages.find((x) => x.level === 1)?.base;
     const rechne = (st: BuildingStage | undefined): StageEconomy | undefined =>
       economy && st ? (stageEconomy(st.base ?? {}, economy, st.level, erste) ?? undefined) : undefined;
@@ -537,7 +537,7 @@ export function buildingRows(
 
 // ------------------------------------------------------------ Hauptbuch der Besitzerin
 
-/** Eine Zeile im Hauptbuch (REQ-413): was ein Gebäude heute bringt und was sein nächster Ausbau kostet. */
+/** Eine Zeile im Hauptbuch (REQ-417): was ein Gebäude heute bringt und was sein nächster Ausbau kostet. */
 export interface LedgerRow {
   id: string;
   name: string;
@@ -557,7 +557,7 @@ export interface Ledger {
 }
 
 /**
- * **Das Hauptbuch** (REQ-413): die Strasse, wie ihre Besitzerin sie liest —
+ * **Das Hauptbuch** (REQ-417): die Strasse, wie ihre Besitzerin sie liest —
  * Siedlungswerte der erreichten Stufen, Gold je Woche, und je Gebäude,
  * was der nächste Ausbau kostet, wie lange er dauert und wann er sich
  * trägt. Gerechnet aus den Zeilen der Besitzübersicht; wer es bekommt

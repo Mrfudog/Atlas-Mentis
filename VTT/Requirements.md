@@ -1,7 +1,7 @@
 ---
 tags: [vtt, requirements, registry]
 status: derived
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # Requirements Registry
@@ -28,12 +28,12 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 
 | Prio | Stories | Punkte | Stand |
 |---|---|---|---|
-| 1 | 68 | 234 | 47 steht · 16 teils · 1 offen · 2 ersetzt · 2 verworfen |
-| 2 | 147 | 537 | 75 steht · 28 teils · 36 offen · 5 ersetzt · 3 verworfen |
-| 3 | 128 | 394 | 62 steht · 27 teils · 38 offen · 1 ersetzt |
+| 1 | 70 | 239 | 49 steht · 16 teils · 1 offen · 2 ersetzt · 2 verworfen |
+| 2 | 151 | 553 | 75 steht · 28 teils · 40 offen · 5 ersetzt · 3 verworfen |
+| 3 | 128 | 394 | 63 steht · 27 teils · 37 offen · 1 ersetzt |
 | 4 | 49 | 225 | 13 steht · 3 teils · 30 offen · 2 ersetzt · 1 verworfen |
 | 5 | 19 | 154 | 2 steht · 17 offen |
-| **Zusammen** | **411** | **1544** | 199 steht · 74 teils · 122 offen · 10 ersetzt · 6 verworfen |
+| **Zusammen** | **417** | **1565** | 202 steht · 74 teils · 125 offen · 10 ersetzt · 6 verworfen |
 
 ## Register
 
@@ -267,7 +267,7 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | [[REQ-226]] | Gegner erscheinen in Runde 1 erst in ihrem Zug | Spieler | [[F-051 Initiative\|Initiative]] | 3 | 1 | done | steht |
 | [[REQ-227]] | Masse im Fliesstext umrechnen | Spieler | [[F-049 Masse & Einheiten\|Masse & Einheiten]] | 3 | 2 | idea | offen |
 | [[REQ-228]] | Verlorene Einladung neu ausgeben | Spielleitung | [[F-010 Anmeldung & Konten\|Anmeldung & Konten]] | 4 | 1 | idea | offen |
-| [[REQ-229]] | Konten in der Seite verwalten | Verwaltung | [[F-010 Anmeldung & Konten\|Anmeldung & Konten]] | 3 | 2 | idea | offen |
+| [[REQ-229]] | Konten in der Seite verwalten | Verwaltung | [[F-010 Anmeldung & Konten\|Anmeldung & Konten]] | 3 | 2 | idea | steht |
 | [[REQ-230]] | Register in der Seite bearbeiten | Spielleitung | [[F-002 Register\|Register]] | 2 | 5 | done | steht |
 | [[REQ-231]] | Klassen wie im Buch | Spieler | [[F-044 Klassen\|Klassen]] | 3 | 3 | done | steht |
 | [[REQ-232]] | Listen rechnet der Server | Spieler | [[F-019 Leistung & Laden\|Leistung & Laden]] | 2 | 5 | done | steht |
@@ -449,7 +449,13 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | [[REQ-408]] | Unverstautes wandert ins Gruppeninventar statt zu Boden, einstellbar an der Raster-Ebene | Spielleitung | [[F-026 Inventar\|Inventar]] | 1 | 3 | done | steht |
 | [[REQ-409]] | Play als Spieltisch und Sammlung der Dashboards, die die Ebenen bringen | Spielleitung | [[F-050 Spielleiter-Schirm\|Spielleiter-Schirm]] | 1 | 8 | done | steht |
 | [[REQ-410]] | Play › Alley: Werte der Taverne und Personal direkt im Spiel ändern | Spielleitung | [[F-040 Läden & Wirtschaft\|Läden & Wirtschaft]] | 1 | 3 | in progress | steht |
-| [[REQ-413]] | Kostenmodell für Gebäude: ein Geldniveau je Kampagne, Preise aus einer Formel, Hauptbuch für die Leitung | Spielleitung | [[F-040 Läden & Wirtschaft\|Läden & Wirtschaft]] | 1 | 5 | in progress | teils |
+| [[REQ-411]] | Stand der Kampagne in Play setzen: aktuelle Sitzung, Vorbereitung oder Spiel | Spielleitung | [[F-050 Spielleiter-Schirm\|Spielleiter-Schirm]] | 1 | 3 | in progress | steht |
+| [[REQ-412]] | Leitungsansicht von Play: Kampagnenboard und weitere Boards umschaltbar | Spielleitung | [[F-050 Spielleiter-Schirm\|Spielleiter-Schirm]] | 1 | 2 | in progress | steht |
+| [[REQ-413]] | Play als Ansicht: Werkzeuge je Play und Edit, Karte direkt in Play öffnen | Spielleitung | [[F-006 Ansichten & Anordnung\|Ansichten & Anordnung]] | 2 | 5 | defined | offen |
+| [[REQ-414]] | Gitter je Stockwerk: Ursprung, Farbe, Ausrichtung gegenüber dem Grundstock | Spielleitung | [[F-055 Karte & Kartenebenen\|Karte & Kartenebenen]] | 2 | 5 | defined | offen |
+| [[REQ-415]] | Zwei Bilder für denselben Stock: Varianten wie sauber und verwahrlost | Spielleitung | [[F-055 Karte & Kartenebenen\|Karte & Kartenebenen]] | 2 | 3 | defined | offen |
+| [[REQ-416]] | Assets für Plätze und weitere Erweiterungen der Allee | Spielleitung | [[F-040 Läden & Wirtschaft\|Läden & Wirtschaft]] | 2 | 3 | defined | offen |
+| [[REQ-417]] | Kostenmodell für Gebäude: ein Geldniveau je Kampagne, Preise aus einer Formel, Hauptbuch für die Leitung | Spielleitung | [[F-040 Läden & Wirtschaft\|Läden & Wirtschaft]] | 1 | 5 | in progress | teils |
 
 ## Verlauf
 - **0.9** (2026-10-14): Umstellung auf User Stories (T-154): 12 Epics, Features, je Story eine Notiz; REQ-236 … REQ-257 aus dem Projektbrett nachgetragen, REQ-258 ff. aus der Ernte aller Gespräche. Die Tabelle wird seither erzeugt.

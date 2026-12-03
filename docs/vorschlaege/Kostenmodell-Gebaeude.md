@@ -1,6 +1,6 @@
 # Kostenmodell für Gebäude: Formel und Balance
 
-Stand 2.12.2026, zu REQ-413 und D117. Auftrag der Leitung: die Kosten
+Stand 2.12.2026, zu REQ-417 und D117. Auftrag der Leitung: die Kosten
 aller Gebäude und Ausbaustufen (Siedlungsbau, Strasse der Gruppe,
 Ausbau-Rezepte) über einen Parameter je Kampagne steuern und aus einer
 Formel rechnen, und prüfen, ob sie zum Spiel passen.

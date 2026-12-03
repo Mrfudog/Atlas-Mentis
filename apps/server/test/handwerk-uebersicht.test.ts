@@ -329,7 +329,7 @@ describe('Handwerk 3b: Konzept, Anleitung, Ausbaustufen, Dubletten', () => {
     const inEbene = (id: string) => [{ id: `${id}~l`, type: 'inLayer', to: 'buch', props: {} }];
     const zusatz: Entity[] = [
       { ...art('buch', 'Layer', 'Herb Book', 'layer-0009'), components: { Identity: { name: 'Herb Book', id: 'layer-0009' }, Layer: { kind: 'book', play: ['crafting'] } } },
-      art('intro', 'Rule', 'Crafting: Introduction', 'rule-0001', { components: { Description: { description: 'Gather, then brew.' } }, relations: inEbene('intro') }),
+      art('intro', 'Rule', 'Crafting: Introduction', 'rule-0001', { components: { Description: { description: `Introduction Introduction: gather, then brew.\n\n${'Long rules text. '.repeat(60)}` } }, relations: inEbene('intro') }),
       art('kap', 'Rule', 'Crafting: Herbalism', 'rule-0002', { components: { Description: { description: 'Herbalists brew.' } }, relations: inEbene('kap') }),
       art('beruf', 'Trade', 'Herbalism', 'trade-0001', {
         components: { Trade: { tools: ['Herb Kit'] }, Description: { description: 'Herbalists brew.' } },
@@ -360,7 +360,7 @@ describe('Handwerk 3b: Konzept, Anleitung, Ausbaustufen, Dubletten', () => {
     for (const wer of ['l', 's']) {
       const s = (await get(wer, '/api/crafting/overview')).json();
       expect(s.concept).toEqual([
-        { layer: { id: 'buch', name: 'Herb Book' }, text: 'Gather, then brew.', intro: { id: 'intro', name: 'Crafting: Introduction' }, rules: [{ id: 'kap', name: 'Crafting: Herbalism' }] },
+        { layer: { id: 'buch', name: 'Herb Book' }, text: 'Introduction: gather, then brew.', intro: { id: 'intro', name: 'Crafting: Introduction' }, rules: [{ id: 'kap', name: 'Crafting: Herbalism' }] },
       ]);
     }
   });

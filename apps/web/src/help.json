@@ -22,7 +22,9 @@
             "Your character shows its sheet — hit points with damage and healing, spell slots, hit dice — and under Actions and quick rolls every action with its roll. The GM chooses whose sheet to show.",
             "The party lists every member; open one for their card. Party inventory opens the chest as on the party’s page, with moving between character and party. Holdings lists what the party or a member owns, with its stage and street; the street opens Play › Alley.",
             "Players see the same table with less in it: what is hidden from them is not there, not even its name.",
-            "GMs see the same table and more: the scene and the session as dashed GM panels, with their secrets and notes, and links to set the map, encounter and scene. There is no second layout; players simply do not get these panels."
+            "GMs see the same table and more: the scene and the session as dashed GM panels, with their secrets and notes, and links to set the map, encounter and scene. There is no second layout; players simply do not get these panels.",
+            "Campaign state (GM), the dashed line under the stage: the current session — Play opens it for everyone unless a link names another — and the mode. Prep opens your stage on the campaign board and tells players the session has not started; Play opens on the map.",
+            "Boards in Play (GM, in the same line) adds more boards you can switch to on the stage, marked GM; players do not get them."
           ]
         },
         {
@@ -708,6 +710,27 @@
     },
     {
       "routes": [
+        "admin"
+      ],
+      "title": "Admin — accounts and installation",
+      "sections": [
+        {
+          "heading": "Accounts",
+          "text": [
+            "Only admins of the installation see this page. Tick Admin to make an account an admin, untick to take it away; Disable signs the account out everywhere, Enable lets it back.",
+            "You cannot remove your own admin right or disable yourself, and the last active admin stays — make another account admin first. Account changes lists who changed what and when. Passwords are not shown or set here."
+          ]
+        },
+        {
+          "heading": "Installation",
+          "text": [
+            "Environment, the build the server delivers, how many database migrations ran and the latest one, and the running campaign — change it here like in the bar. Under Layer owners you add an owner to any layer; adding takes nobody away."
+          ]
+        }
+      ]
+    },
+    {
+      "routes": [
         "trash"
       ],
       "title": "Deleted — the trash",
@@ -806,7 +829,7 @@
         {
           "heading": "Trades",
           "text": [
-            "The page starts with how crafting works: the introduction of the layer that brings crafting to Play, with links to its other rules. Below it the trades.",
+            "The page starts with how crafting works: a short introduction from the layer that brings crafting to Play, Open the book for the whole rulebook in the reader, and its chapters. Below it the trades.",
             "Crafting stands in the bar of Play when a layer of the campaign brings it (In Play on the layer, such as a crafting book).",
             "Everything about crafting in the running campaign on one page, in two tabs: Overview and Materials. Trades are tiles, drawn from the Trade articles — open one for its page with tools, recipes and materials. + New trade creates a Trade article; a new trade needs no code.",
             "A recipe belongs to the trade it names and to every trade practised with the tool it asks for, so one recipe can count for two trades. A tile shows a workshop of the party’s holdings when its name or bonus names the trade or one of its tools.",

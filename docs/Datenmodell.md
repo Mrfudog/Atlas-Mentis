@@ -1936,7 +1936,7 @@ flowchart LR
 ```
 
 
-### 9.6c Kostenmodell: Geldniveau der Kampagne, Grundwerte an der Stufe (REQ-413, D117)
+### 9.6c Kostenmodell: Geldniveau der Kampagne, Grundwerte an der Stufe (REQ-417, D117)
 
 **Daten sind Grundwerte, gezeigt wird Formel × Parameter.** Eine
 Ausbaustufe hält, was sie am **Bezugsniveau** kostet und bringt; die
@@ -2605,6 +2605,19 @@ Rolle, Board (gesiebt), Landeplatz und die eigene Figur; daraus zeichnet
 die Oberfläche für Spielende die **Basis-Leiste** (Board · My character ·
 Maps · Search · Knowledge), am Telefon unten, am Desktop oben.
 
+**Der Stand der Kampagne** (REQ-411, REQ-412, `campaignStateOf`): der
+Typ `CampaignState`, den `Campaign` dazunimmt (eigene Karte, **keine
+Regeloption** — die Felder von `CampaignInfo` stehen alle unter Rules &
+options, und welche Sitzung läuft, ist keine Regel) — `currentSession` (Verweis auf eine `Session`),
+`mode` (`prep`, Vorgabe, oder `play`) und `playBoards` (Verweise auf
+weitere Boards). Gesetzt nur von der Leitung in Play
+(`PUT /api/campaigns/:c/state`). **Play nimmt die aktuelle Sitzung**, wenn
+die Adresse keine nennt (`/api/play`, `/api/play/table`), vor der Regel
+„jüngste mit Karte". Im Modus `prep` öffnet die Bühne der Leitung auf dem
+Kampagnenboard, Spielende sehen einen Hinweis. Die Leitung hat das
+Kampagnenboard auch ohne Sitzung auf der Bühne und die `playBoards` dazu
+(`of: 'extra'`); die Spieleransicht bleibt, wie sie ist. Migration 188.
+
 **Eine Struktur-Kachel ist ebenfalls eine Kante des Boards auf sich
 selbst** (T-341, `structure.ts`): `placed` mit `props.structure` — ein
 Startartikel (`root`), die Kanten, denen sie folgt (`edges`, aus
@@ -3069,7 +3082,7 @@ Erzeugt aus `packages/registry` — nicht von Hand ändern:
 [Artikeltypen.md](Artikeltypen.md) neu.
 
 <!-- register:anfang -->
-Stand 2026-12-02: 68 Artikelarten, 28 Grundtypen, 84 Kantenarten, 9 Aufzählungszeilen, 14 Einheiten, 6 Variablen.
+Stand 2026-12-03: 68 Artikelarten, 29 Grundtypen, 84 Kantenarten, 9 Aufzählungszeilen, 14 Einheiten, 6 Variablen.
 
 ### Grundtypen
 
@@ -3077,6 +3090,7 @@ Stand 2026-12-02: 68 Artikelarten, 28 Grundtypen, 84 Kantenarten, 9 Aufzählungs
 |---|---|---|
 | `Abilities` | `str` `strMod*` `dex` `dexMod*` `con` `conMod*` `int` `intMod*` `wis` `wisMod*` `cha` `chaMod*` `initiative*` `passivePerception*` | `Statblock` |
 | `BookPart` | — | 5 |
+| `CampaignState` | `currentSession` `mode` `playBoards` | `Campaign` |
 | `Choices` | `choices` | 6 |
 | `Description` | `description` | 26 |
 | `Difficulty` | `difficulty` | `Scene` `Encounter` |
@@ -3136,7 +3150,7 @@ Die Grundausstattung (`Identity`, `Status`, `Description`, `Visibility`, `Tags`,
 | Art | erbt | eigene Felder | Kanten von hier | Kanten hierher | Anordnung |
 |---|---|---|---|---|---|
 | `Arc` | `Story` | `levelFrom` `levelTo` `hook` `outcome` | `partOf` `happensAt` `features` `onMap` `loot` `tableFor` | `partOf` `chapterOf` `describedIn` `mapOf` | overview, quick |
-| `Campaign` | `Story` `VisibilityRules` | `compareFor` `playerStart` `languages` `feats` `hitPoints` `inventory` `itemPricing` `enhancementsBy` `stowing` `craftFailure` `craftCritSuccess` `craftCritFailure` `craftConfirm` `craftLearning` `craftLearnRarity` `playerRolls` `inspirationStart` `inspirationAuto` `weeklyIncome` `inspirationMax` `inspirationLegendary` `ruleGraphs` `combat` `initNames` `initHealth` `initEffects` `initActions` `overkill` `initColumns` `initQuickActions` `turnPlanner` `fog` `moves` `tokenMove` `revealOnMove` `doors` `tokenSizes` `passageTrigger` `passageWhen` `passageMove` `passageAction` `passageConfirm` `mapLinkShow` `mapLinkShowPlayers` `mapLinkOuter` `mapTools` `markerViews` | `allowsMethod` `allowsSubstitution` `allowsEquipment` `partOf` `happensAt` `features` `craftsWith` `onMap` `loot` `tableFor` `inWorld` `activates` `layerRule` `enables` `prefers` | `partOf` `chapterOf` `describedIn` `partyOf` `mapOf` `layerOf` | full |
+| `Campaign` | `Story` `VisibilityRules` `CampaignState` | `compareFor` `playerStart` `languages` `feats` `hitPoints` `inventory` `itemPricing` `enhancementsBy` `stowing` `craftFailure` `craftCritSuccess` `craftCritFailure` `craftConfirm` `craftLearning` `craftLearnRarity` `playerRolls` `inspirationStart` `inspirationAuto` `weeklyIncome` `inspirationMax` `inspirationLegendary` `ruleGraphs` `combat` `initNames` `initHealth` `initEffects` `initActions` `overkill` `initColumns` `initQuickActions` `turnPlanner` `fog` `moves` `tokenMove` `revealOnMove` `doors` `tokenSizes` `passageTrigger` `passageWhen` `passageMove` `passageAction` `passageConfirm` `mapLinkShow` `mapLinkShowPlayers` `mapLinkOuter` `mapTools` `markerViews` | `allowsMethod` `allowsSubstitution` `allowsEquipment` `partOf` `happensAt` `features` `craftsWith` `onMap` `loot` `tableFor` `inWorld` `activates` `layerRule` `enables` `prefers` | `partOf` `chapterOf` `describedIn` `partyOf` `mapOf` `layerOf` | full |
 | `Quest` | `Todos` `Time` `Lore` `Secrets` | `progress` `reward` `deadline` `restriction` `tasks` | `partOf` `questGiver` `questAbout` `loot` | — | overview, quick, handout, full |
 | `Scene` | `Story` `Tactics` `Difficulty` | `mode` | `partOf` `happensAt` `features` `onMap` `loot` `tableFor` | `partOf` `chapterOf` `describedIn` `mapOf` | overview, quick, full |
 | `Session` | `Story` | `activeScene` `activeEncounter` `activeMap` `mapNavigation` `nowPlaying` `moves` `log` `partyNote` `stewardship` | `partOf` `leftBehind` `happensAt` `features` `onMap` `loot` `tableFor` | `partOf` `chapterOf` `describedIn` `mapOf` | full |

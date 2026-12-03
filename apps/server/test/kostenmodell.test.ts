@@ -1,5 +1,5 @@
 /**
- * **Kostenmodell für Gebäude** (REQ-413, D117): die Besitzübersicht rechnet
+ * **Kostenmodell für Gebäude** (REQ-417, D117): die Besitzübersicht rechnet
  * jeden Preis aus Grundwert × Geldniveau der laufenden Kampagne; das
  * Hauptbuch (Siedlungswerte, Rechnung je Ausbau) bekommt nur die Leitung.
  */
@@ -49,7 +49,7 @@ interface Uebersicht {
   ledger?: Ledger;
 }
 
-describe('Kostenmodell in der Besitzübersicht (REQ-413)', () => {
+describe('Kostenmodell in der Besitzübersicht (REQ-417)', () => {
   it('ohne Geldniveau: die Grundwerte, wie sie dastehen', async () => {
     const t = await aufbau();
     const u = await t.json<Uebersicht>('Mira', 'GET', '/api/places/p_street/holdings');

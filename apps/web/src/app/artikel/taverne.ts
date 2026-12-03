@@ -11,7 +11,7 @@ export function zahl(n: number | null | undefined): string {
 }
 
 /**
- * Woher ein Preis kommt, als Tooltip (REQ-413): Grundpreis × Geldniveau —
+ * Woher ein Preis kommt, als Tooltip (REQ-417): Grundpreis × Geldniveau —
  * damit niemand am Tisch rätselt, warum die Stufe hier anders kostet als
  * in ihrem Artikel.
  */

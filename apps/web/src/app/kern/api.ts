@@ -400,9 +400,9 @@ export interface Besitzuebersicht {
   rows: BuildingRow[];
   /** Der Vorrat der Gruppe: ihr Inventar (Absprung) und je Grundartikel die Menge. */
   party?: { id: string; name: string; inventory?: string; stock: StockEntry[] };
-  /** Das Geldniveau der laufenden Kampagne (REQ-413): woraus die Preise gerechnet sind. */
+  /** Das Geldniveau der laufenden Kampagne (REQ-417): woraus die Preise gerechnet sind. */
   economy?: { weeklyIncome: number | null; factor: number };
-  /** Das Hauptbuch — nur für die Leitung (REQ-413). */
+  /** Das Hauptbuch — nur für die Leitung (REQ-417). */
   ledger?: Ledger;
 }
 
@@ -625,6 +625,15 @@ export interface PlayDashboards {
 }
 
 /** Der Spieltisch (`GET /api/play/table`, Auftrag 01.12.2026): Sitzung, Boards, eigene Figuren, Gruppe, Besitz. */
+/** Aktuelle Sitzung und Modus einer Kampagne (REQ-411), wie `GET /api/play/table` sie nennt. */
+export interface KampagnenStand {
+  session: { id: string; name: string } | null;
+  /** `null`: nicht gesetzt — Play wie vorher. */
+  mode: 'prep' | 'play' | null;
+  sessions?: { id: string; name: string }[];
+  playBoards?: { id: string; name: string }[];
+}
+
 export interface Spieltisch {
   campaign: { id: string; name: string } | null;
   leads: boolean;
@@ -635,7 +644,10 @@ export interface Spieltisch {
     encounter: { id: string; name: string } | null;
     scene: { id: string; name: string } | null;
   } | null;
-  boards: { id: string; name: string }[];
+  /** Boards der Sitzung, der Kampagne und — nur die Leitung — weitere (`extra`, REQ-412). */
+  boards: { id: string; name: string; of?: 'session' | 'campaign' | 'extra' }[];
+  /** Der Stand der Kampagne (REQ-411); Sitzungen zur Wahl und weitere Boards nur für die Leitung. */
+  state?: KampagnenStand;
   characters: { id: string; name: string }[];
   parties: {
     id: string;
@@ -2137,6 +2149,10 @@ export class Api {
   /** Die Besitzübersicht eines Orts (REQ-400): Karte, Gasse und je Gebäude eine Zeile, gesiebt. */
   /** Was Play zeigt: die Dashboards der aufgeschalteten Ebenen (D106). */
   /** Der Spieltisch: alles, was eine Sitzung am Tisch braucht, in einem Abruf. */
+  /** **Den Stand der Kampagne setzen** (REQ-411, REQ-412): aktuelle Sitzung, Modus, weitere Boards der Leitung; `null` leert. */
+  setCampaignState(campaign: string, patch: { session?: string | null; mode?: 'prep' | 'play' | null; boards?: string[]; addBoard?: string; removeBoard?: string }): Promise<{ session: string | null; mode: 'prep' | 'play' | null; boards: string[] }> {
+    return this.call(`/api/campaigns/${encodeURIComponent(campaign)}/state`, { method: 'PUT', body: JSON.stringify(patch) });
+  }
   playTable(session?: string | null): Promise<Spieltisch> {
     return this.call(`/api/play/table${session ? `?session=${encodeURIComponent(session)}` : ''}`);
   }
@@ -2524,6 +2540,24 @@ export class Api {
   /** „ready" per Knopf (REQ-237); der Server prüft, wer darf. */
   setReady(id: string): Promise<Entity> {
     return this.call<Entity>(`/api/entities/${encodeURIComponent(id)}/ready`, { method: 'POST' });
+  }
+
+  /* Verwaltung › Konten und Installation (REQ-229) — nur `is_admin`; der Server prüft. */
+  adminAccounts(): Promise<{ accounts: AdminKonto[] }> {
+    return this.call<{ accounts: AdminKonto[] }>('/api/admin/accounts');
+  }
+  adminAccountSet(id: string, aenderung: { isAdmin?: boolean; disabled?: boolean }): Promise<AdminKonto> {
+    return this.call<AdminKonto>(`/api/admin/accounts/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(aenderung) });
+  }
+  adminAccountLog(): Promise<{ events: AdminEreignis[] }> {
+    return this.call<{ events: AdminEreignis[] }>('/api/admin/accounts/log');
+  }
+  adminSite(): Promise<AdminSeite> {
+    return this.call<AdminSeite>('/api/admin/site');
+  }
+  /** Ein Konto zum Besitzer einer Ebene machen (T-098, bestehende Route). */
+  adminLayerOwner(layer: string, user: string): Promise<unknown> {
+    return this.call(`/api/layers/${encodeURIComponent(layer)}/editors`, { method: 'POST', body: JSON.stringify({ user, owner: true }) });
   }
 
   /** Prüfungen; `limit` 0 heisst nur die Zahlen, `'all'` jeden Treffer. */
@@ -3194,3 +3228,32 @@ export interface FormenUebersicht {
   }[];
 }
 
+
+/** Eine Kontozeile der Verwaltung (REQ-229) — ohne Passwort, ohne Hash. */
+export interface AdminKonto {
+  id: string;
+  name: string;
+  isAdmin: boolean;
+  disabled: boolean;
+  self: boolean;
+  lastSeen: string | null;
+  createdAt: string | null;
+  roles: { campaign: string; name: string; role: string }[];
+}
+export interface AdminEreignis {
+  id: string;
+  name: string;
+  subject: string | null;
+  at: string;
+  payload: { isAdmin?: boolean; disabled?: boolean; by?: string; byName?: string; name?: string };
+}
+export interface AdminSeite {
+  env: 'dev' | 'prod' | null;
+  build: string | null;
+  migrations: { count: number; latest: string | null; at: string | null } | null;
+  accounts: { total: number; admins: number; disabled: number };
+  articles: number;
+  currentCampaign: { id: string; name: string } | null;
+  campaigns: { id: string; name: string }[];
+  layers: { id: string; name: string; owners: { id: string; name: string }[] }[];
+}

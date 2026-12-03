@@ -15,7 +15,7 @@ Epic: [[EP-06 Welt & Lore]]
 ## Stories
 
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
-8 Stories · 30 Punkte · 2 steht · 5 teils · 1 offen
+9 Stories · 33 Punkte · 2 steht · 5 teils · 2 offen
 
 | Story | Rolle | Prio | Stand |
 |---|---|---|---|
@@ -26,7 +26,8 @@ Epic: [[EP-06 Welt & Lore]]
 | [[REQ-400]] Besitzübersicht: Strasse mit Karte, Gebäuden, Ausbaustufen und Besitzern | Spieler | 1 | teils |
 | [[REQ-406]] Play › Alley: Taverne mit Werten, Angestellten und Wochenwurf, darunter der Ausbau | Spieler | 1 | teils |
 | [[REQ-410]] Play › Alley: Werte der Taverne und Personal direkt im Spiel ändern | Spielleitung | 1 | steht |
-| [[REQ-413]] Kostenmodell für Gebäude: ein Geldniveau je Kampagne, Preise aus einer Formel, Hauptbuch für die Leitung | Spielleitung | 1 | teils |
+| [[REQ-416]] Assets für Plätze und weitere Erweiterungen der Allee | Spielleitung | 2 | offen |
+| [[REQ-417]] Kostenmodell für Gebäude: ein Geldniveau je Kampagne, Preise aus einer Formel, Hauptbuch für die Leitung | Spielleitung | 1 | teils |
 <!-- stories:ende -->
 
 ## Stand: Laden nach Kategorien (T-425, REQ-439, E-175)
@@ -69,7 +70,7 @@ flowchart LR
   Z -- Kurs --> X[andere Währung]
 ```
 
-## Stand: Kostenmodell und Hauptbuch (REQ-413, D117)
+## Stand: Kostenmodell und Hauptbuch (REQ-417, D117)
 
 Ein Parameter je Kampagne (`Campaign.weeklyIncome`, „Money level“ unter
 Rules & options) und Grundwerte an der Ausbaustufe; gezeigt wird

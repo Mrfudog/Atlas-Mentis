@@ -248,7 +248,7 @@ flowchart LR
 ```
 
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
-5 Stories · 24 Punkte · 2 steht · 2 offen · 1 ersetzt
+6 Stories · 29 Punkte · 2 steht · 3 offen · 1 ersetzt
 
 | Story | Rolle | Prio | Stand |
 |---|---|---|---|
@@ -257,4 +257,5 @@ flowchart LR
 | [[REQ-256]] Ansichten ohne Code definieren | Spielleitung | 1 | steht |
 | [[REQ-376]] Sammlungsansichten neben Artikelansichten | Spielleitung | 2 | offen |
 | [[REQ-383]] Ansicht je Artikeltyp teilen, mit Vorschau als Spieler | Spielleitung | 2 | offen |
+| [[REQ-413]] Play als Ansicht: Werkzeuge je Play und Edit, Karte direkt in Play öffnen | Spielleitung | 2 | offen |
 <!-- stories:ende -->

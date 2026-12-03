@@ -1,7 +1,7 @@
 ---
 tags: [vtt, requirements, view, umsetzung]
 status: derived
-updated: 2026-12-02
+updated: 2026-12-03
 source: ../docs/Anforderungen.md
 ---
 
@@ -11,7 +11,7 @@ source: ../docs/Anforderungen.md
 
 # Anforderungen — was gefordert war und was steht
 
-Stand 2026-12-02. Jede Story aus dem Vault (`VTT/Stories/`, gegliedert in Epics und Features), mit dem Stand im Repo.
+Stand 2026-12-03. Jede Story aus dem Vault (`VTT/Stories/`, gegliedert in Epics und Features), mit dem Stand im Repo.
 Erzeugt von `packages/registry/scripts/anforderungen.mjs`; der Stand ist ein Urteil und steht in der Story-Notiz
 (`stand`, `standNotiz`) — wer ihn anders sieht, ändert die Notiz und lässt das Skript laufen.
 
@@ -23,19 +23,19 @@ Erzeugt von `packages/registry/scripts/anforderungen.mjs`; der Stand ist ein Urt
 | **ersetzt** | anders gelöst als gefordert, mit Absicht — die Anmerkung sagt wie |
 | **verworfen** | entschieden gegen die Anforderung |
 
-Zusammen: 199 steht · 74 teils · 122 offen · 10 ersetzt · 6 verworfen — 411 Stories in 84 Features und 12 Epics.
+Zusammen: 202 steht · 74 teils · 125 offen · 10 ersetzt · 6 verworfen — 417 Stories in 84 Features und 12 Epics.
 
 | Epic | Stories | Stand |
 |---|---|---|
-| [EP-01 Inhaltsgerüst](#ep-01-inhaltsgerüst) | 56 | 33 steht · 10 teils · 7 offen · 4 ersetzt · 2 verworfen |
-| [EP-02 Zugang & Betrieb](#ep-02-zugang--betrieb) | 52 | 28 steht · 9 teils · 12 offen · 1 ersetzt · 2 verworfen |
+| [EP-01 Inhaltsgerüst](#ep-01-inhaltsgerüst) | 57 | 33 steht · 10 teils · 8 offen · 4 ersetzt · 2 verworfen |
+| [EP-02 Zugang & Betrieb](#ep-02-zugang--betrieb) | 52 | 29 steht · 9 teils · 11 offen · 1 ersetzt · 2 verworfen |
 | [EP-03 Kreaturen & Figuren](#ep-03-kreaturen--figuren) | 30 | 19 steht · 2 teils · 8 offen · 1 ersetzt |
 | [EP-04 Spielererlebnis](#ep-04-spielererlebnis) | 45 | 8 steht · 14 teils · 23 offen |
 | [EP-05 Kampagne & Sitzungen](#ep-05-kampagne--sitzungen) | 36 | 20 steht · 6 teils · 10 offen |
-| [EP-06 Welt & Lore](#ep-06-welt--lore) | 22 | 9 steht · 5 teils · 6 offen · 2 ersetzt |
+| [EP-06 Welt & Lore](#ep-06-welt--lore) | 23 | 9 steht · 5 teils · 7 offen · 2 ersetzt |
 | [EP-07 Regeln & Nachschlagen](#ep-07-regeln--nachschlagen) | 30 | 13 steht · 4 teils · 13 offen |
-| [EP-08 Live-Spiel](#ep-08-live-spiel) | 34 | 15 steht · 6 teils · 12 offen · 1 ersetzt |
-| [EP-09 Karten](#ep-09-karten) | 29 | 20 steht · 6 teils · 3 offen |
+| [EP-08 Live-Spiel](#ep-08-live-spiel) | 36 | 17 steht · 6 teils · 12 offen · 1 ersetzt |
+| [EP-09 Karten](#ep-09-karten) | 31 | 20 steht · 6 teils · 5 offen |
 | [EP-10 Medien & Assets](#ep-10-medien--assets) | 23 | 4 steht · 3 teils · 16 offen |
 | [EP-11 Oberfläche & Navigation](#ep-11-oberfläche--navigation) | 43 | 25 steht · 7 teils · 10 offen · 1 ersetzt |
 | [EP-12 Import & Inhalte](#ep-12-import--inhalte) | 11 | 5 steht · 2 teils · 2 offen · 2 verworfen |
@@ -52,7 +52,7 @@ Register, Arten, Felder, Kanten, Ebenen und Fassungen, Ansichten — das Modell,
 
 **Erklärt in:** [Datenmodell.md](../docs/Datenmodell.md), [Begriffe.md](../docs/Begriffe.md), [Ebenen.md](../docs/Ebenen.md), [Artikeltypen.md](../docs/Artikeltypen.md), [Durchgang.md](../docs/Durchgang.md)
 
-**Offen mit Prio 1–3:** REQ-003 Änderungsverlauf je Artikel (teils) · REQ-006 Stapel: was in der Kampagne gilt (teils) · REQ-007 Stapel für Fortgeschrittene (offen) · REQ-008 Varianten einer Sache (teils) · REQ-013 Verweise nach Nummer, getippt nach Name (teils) · REQ-045 Ebenen-Aktionen am Artikel (offen) · REQ-100 Welt als Ebene (teils) · REQ-102 Artikel je Stapel und Wissen zeichnen (teils) · REQ-176 Ähnliches vor dem Anlegen vorschlagen (teils) · REQ-249 Ebenen nach Herausgeber (teils) · REQ-253 Ebenen und Artikel kopieren (offen) · REQ-258 Verweisfeld nennt, welche Artikel es annimmt (teils) · REQ-264 Vergleichsebenen der Kampagne (teils) · REQ-370 Neuere Fassung zum Vergleich anfragen (offen) · REQ-376 Sammlungsansichten neben Artikelansichten (offen) · REQ-383 Ansicht je Artikeltyp teilen, mit Vorschau als Spieler (offen)
+**Offen mit Prio 1–3:** REQ-003 Änderungsverlauf je Artikel (teils) · REQ-006 Stapel: was in der Kampagne gilt (teils) · REQ-007 Stapel für Fortgeschrittene (offen) · REQ-008 Varianten einer Sache (teils) · REQ-013 Verweise nach Nummer, getippt nach Name (teils) · REQ-045 Ebenen-Aktionen am Artikel (offen) · REQ-100 Welt als Ebene (teils) · REQ-102 Artikel je Stapel und Wissen zeichnen (teils) · REQ-176 Ähnliches vor dem Anlegen vorschlagen (teils) · REQ-249 Ebenen nach Herausgeber (teils) · REQ-253 Ebenen und Artikel kopieren (offen) · REQ-258 Verweisfeld nennt, welche Artikel es annimmt (teils) · REQ-264 Vergleichsebenen der Kampagne (teils) · REQ-370 Neuere Fassung zum Vergleich anfragen (offen) · REQ-376 Sammlungsansichten neben Artikelansichten (offen) · REQ-383 Ansicht je Artikeltyp teilen, mit Vorschau als Spieler (offen) · REQ-413 Play als Ansicht: Werkzeuge je Play und Edit, Karte direkt in Play öffnen (offen)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 
@@ -130,6 +130,7 @@ Register, Arten, Felder, Kanten, Ebenen und Fassungen, Ansichten — das Modell,
 | [[REQ-256]] | Ansichten ohne Code definieren | 1 | **steht** | Ansichten im Register, Anpassung je Art (T-110, E-030 b) |
 | [[REQ-376]] | Sammlungsansichten neben Artikelansichten | 2 | **offen** |  |
 | [[REQ-383]] | Ansicht je Artikeltyp teilen, mit Vorschau als Spieler | 2 | **offen** |  |
+| [[REQ-413]] | Play als Ansicht: Werkzeuge je Play und Edit, Karte direkt in Play öffnen | 2 | **offen** | Angelegt 2.12.2026 (Teil B des Auftrags), nicht umgesetzt — nach Session 10. |
 
 ### F-007 Verweise & Platzhalter
 
@@ -169,7 +170,7 @@ Konten, Rollen je Kampagne, Sichtbarkeit und Wissen, Schreibrechte, API-Tokens, 
 
 **Erklärt in:** [Zugang.md](../docs/Zugang.md), [Wissen.md](../docs/Wissen.md), [Betrieb.md](../docs/Betrieb.md), [Architektur.md](../docs/Architektur.md)
 
-**Offen mit Prio 1–3:** REQ-041 Wer was schreiben darf (teils) · REQ-088 Massenänderungen an Wissen und Rechten (teils) · REQ-229 Konten in der Seite verwalten (offen) · REQ-242 Felder der eigenen Figur sperren (offen) · REQ-268 Dev-Token aus der Werkbank erzeugen (teils) · REQ-269 Ankündigen, wann produktiv gearbeitet werden kann (teils) · REQ-270 Artikel von dev nach prod übernehmen (teils) · REQ-271 Konflikte bei der Übernahme nebeneinander lösen (offen) · REQ-354 Wissenspunkte bei eigener Herkunft und eigenem Hintergrund (offen) · REQ-367 Ebene eines Artikels im Bearbeiten ändern, als erstes Feld (teils) · REQ-368 Artikel mit ihrer Ebene in Layers und Visibility der Kampagne, einzeln und mehrfach entscheiden (teils) · REQ-371 Informationen selbst definieren: benannte Auswahl aus Feldern, Textteilen und Beziehungen (offen) · REQ-372 Regeln lernen, wenn sie vorkommen (offen) · REQ-381 Ein Rahmen für alle Werkbank-Seiten (offen) · REQ-392 Featureseiten im Projektbrett (offen) · REQ-393 Demo-Video der Seite (teils) · REQ-405 Sichtbarkeit je Art, Freigabe je Ebene und über Collections (teils)
+**Offen mit Prio 1–3:** REQ-041 Wer was schreiben darf (teils) · REQ-088 Massenänderungen an Wissen und Rechten (teils) · REQ-242 Felder der eigenen Figur sperren (offen) · REQ-268 Dev-Token aus der Werkbank erzeugen (teils) · REQ-269 Ankündigen, wann produktiv gearbeitet werden kann (teils) · REQ-270 Artikel von dev nach prod übernehmen (teils) · REQ-271 Konflikte bei der Übernahme nebeneinander lösen (offen) · REQ-354 Wissenspunkte bei eigener Herkunft und eigenem Hintergrund (offen) · REQ-367 Ebene eines Artikels im Bearbeiten ändern, als erstes Feld (teils) · REQ-368 Artikel mit ihrer Ebene in Layers und Visibility der Kampagne, einzeln und mehrfach entscheiden (teils) · REQ-371 Informationen selbst definieren: benannte Auswahl aus Feldern, Textteilen und Beziehungen (offen) · REQ-372 Regeln lernen, wenn sie vorkommen (offen) · REQ-381 Ein Rahmen für alle Werkbank-Seiten (offen) · REQ-392 Featureseiten im Projektbrett (offen) · REQ-393 Demo-Video der Seite (teils) · REQ-405 Sichtbarkeit je Art, Freigabe je Ebene und über Collections (teils)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 
@@ -182,7 +183,7 @@ Konten, Rollen je Kampagne, Sichtbarkeit und Wissen, Schreibrechte, API-Tokens, 
 | [[REQ-033]] | Konten | 1 | **steht** | `app_user` |
 | [[REQ-034]] | Einladen per Link | 2 | **steht** | Einladung, Konto selbst anlegen |
 | [[REQ-228]] | Verlorene Einladung neu ausgeben | 4 | **offen** | heute widerrufen und neu anlegen (W3) |
-| [[REQ-229]] | Konten in der Seite verwalten | 3 | **offen** | nur über `user` auf dem Server; die Kontoliste der Verwaltung steht in der Seite (W3) |
+| [[REQ-229]] | Konten in der Seite verwalten | 3 | **steht** | Seite /admin (02.12.2026): is_admin, Sperren/Entsperren, zuletzt gesehen, Protokoll; Installation (Umgebung, Bau, Migrationen, laufende Kampagne, Ebenenbesitz) |
 | [[REQ-266]] | Demo-Zugang | 5 | **offen** |  |
 
 ### F-011 Rollen je Kampagne
@@ -556,7 +557,7 @@ Bereich World: Orte, Fraktionen, Gottheiten, Lore, Kalender und Zeitleisten, Bez
 
 **Erklärt in:** [Beziehungen.md](../docs/Beziehungen.md), [Datenmodell.md](../docs/Datenmodell.md)
 
-**Offen mit Prio 1–3:** REQ-025 Kalender der Welt (offen) · REQ-285 Fraktionspreise (teils) · REQ-397 Strassenkarte: Gebäude mit Stufe wählen und ausbauen (teils) · REQ-400 Besitzübersicht: Strasse mit Karte, Gebäuden, Ausbaustufen und Besitzern (teils) · REQ-406 Play › Alley: Taverne mit Werten, Angestellten und Wochenwurf, darunter der Ausbau (teils) · REQ-413 Kostenmodell für Gebäude: ein Geldniveau je Kampagne, Preise aus einer Formel, Hauptbuch für die Leitung (teils)
+**Offen mit Prio 1–3:** REQ-025 Kalender der Welt (offen) · REQ-285 Fraktionspreise (teils) · REQ-397 Strassenkarte: Gebäude mit Stufe wählen und ausbauen (teils) · REQ-400 Besitzübersicht: Strasse mit Karte, Gebäuden, Ausbaustufen und Besitzern (teils) · REQ-406 Play › Alley: Taverne mit Werten, Angestellten und Wochenwurf, darunter der Ausbau (teils) · REQ-416 Assets für Plätze und weitere Erweiterungen der Allee (offen) · REQ-417 Kostenmodell für Gebäude: ein Geldniveau je Kampagne, Preise aus einer Formel, Hauptbuch für die Leitung (teils)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 
@@ -599,7 +600,8 @@ Bereich World: Orte, Fraktionen, Gottheiten, Lore, Kalender und Zeitleisten, Bez
 | [[REQ-400]] | Besitzübersicht: Strasse mit Karte, Gebäuden, Ausbaustufen und Besitzern | 1 | **teils** | Ansicht `holdings` (Karte über `mapOf`, Element `buildings`), `GET /api/places/:id/holdings`, Art `BuildingStage` (Bonus, Gold, Voraussetzungen; `needs`, `requires`), Kante `ownedBy`, Art `Tavern` mit `refs.tavern` (Erfolg je Abend, Gasse aus der Strasse), Migration 175. Offen: Abbuchen von Gold und Material beim Ausbau, Ruf je Laden als Wirkung (Rabatt, Werkstatt), Truppen (REQ-469 im Vault mindlab), Plätze als Grenze der Gäste. |
 | [[REQ-406]] | Play › Alley: Taverne mit Werten, Angestellten und Wochenwurf, darunter der Ausbau | 1 | **teils** | Seite `/play/alley` (alte Adresse `/play/holdings` leitet weiter), Reiter „Alley“ in der Leiste von Play; Kante `worksAt` (Rolle, Stufe), Felder `Tavern.evenings`/`supplies`/`wage`/`license`, Wochenbilanz (`tavernWithStaff`, `tavernWeek`), `POST /api/taverns/:id/week` würfelt das Ereignis auf der Tabelle der Taverne (`tableFor`) und schreibt ins Würfellog; Migration 181, D111. Nachtrag 2.12. (D112, Migration 182): Ereignisse als Zustände der Taverne (`Tavern.conditions`, Wirkungen auf `tavern.*`), Wochenwurf nur Leitung, Musikanten → Unterhaltung, Downtime je Figur (`PlayerCharacter.downtime`, `PUT /api/characters/:id/downtime`). Offen: Bilanz in die Kasse buchen und Angestellte nach der Woche heben (R2). |
 | [[REQ-410]] | Play › Alley: Werte der Taverne und Personal direkt im Spiel ändern | 1 | **steht** | Leitung setzt in Play › Alley jeden Wert der Taverne als Zahl (`PUT /api/taverns/:id/values`, leer = Vorgabe, Spannen prüft das Register) und verwaltet das Personal: bestehende Kreatur suchen und zuweisen oder neue anlegen (Name, Rolle, Stufe; `POST /api/entities` mit `worksAt`), Rolle und Stufe ändern, entfernen (`PUT\|DELETE /api/taverns/:id/staff/:creature`). Der Lohn folgt der Stufe (Stufe × Lohn je Stufe × Abende). Spielende sehen dieselbe Taverne ohne Eingaben. Komponente `karten/taverne-leitung.ts`. |
-| [[REQ-413]] | Kostenmodell für Gebäude: ein Geldniveau je Kampagne, Preise aus einer Formel, Hauptbuch für die Leitung | 1 | **teils** | `Campaign.weeklyIncome` (Geldniveau, Rules & options › Money level), Grundwerte an `BuildingStage` (`gold` als Grundpreis, `workers`, `days`, `housing`, `jobs`, `food`, `morale`, `wealth`), Formel in `packages/model/src/economy.ts` (`stageEconomy`, `settlementOf`), eingehängt in Besitzübersicht, Play › Alley und die Ausbaustufen im Handwerk; Hauptbuch (`ledgerOf`) nur für die Leitung in der Ansicht Holdings; Migration 189, D117. Offen: Grundwerte an den Stufen der Allee auf dev nachtragen und die Stufen generisch benennen (mit Handwerk 4 abgestimmt, nach dem Merge); Zykluswürfe, Händler und Feste als Abläufe; Geldniveau der Kampagne wählen (Rückfrage). |
+| [[REQ-416]] | Assets für Plätze und weitere Erweiterungen der Allee | 2 | **offen** | Angelegt 2.12.2026 (Teil B des Auftrags), nicht umgesetzt — nach Session 10. |
+| [[REQ-417]] | Kostenmodell für Gebäude: ein Geldniveau je Kampagne, Preise aus einer Formel, Hauptbuch für die Leitung | 1 | **teils** | `Campaign.weeklyIncome` (Geldniveau, Rules & options › Money level), Grundwerte an `BuildingStage` (`gold` als Grundpreis, `workers`, `days`, `housing`, `jobs`, `food`, `morale`, `wealth`), Formel in `packages/model/src/economy.ts` (`stageEconomy`, `settlementOf`), eingehängt in Besitzübersicht, Play › Alley und die Ausbaustufen im Handwerk; Hauptbuch (`ledgerOf`) nur für die Leitung in der Ansicht Holdings; Migration 189, D117. Offen: Grundwerte an den Stufen der Allee auf dev nachtragen und die Stufen generisch benennen (mit Handwerk 4 abgestimmt, nach dem Merge); Zykluswürfe, Händler und Feste als Abläufe; Geldniveau der Kampagne wählen (Rückfrage). |
 
 ### F-041 Namensgenerator
 
@@ -717,6 +719,8 @@ Bereich Play: Spielleiter-Schirm, Initiative, Sitzungszustand und Live-Kanal, W�
 | [[REQ-204]] | Spielleiter-Schirm | 3 | **offen** |  |
 | [[REQ-205]] | Ein Board je Geschichtsartikel | 3 | **teils** | ein Board je Geschichtsartikel über `partOf`, Liste und Anlegen in der Seite (W4, D63); offen: Umschalten auf dem Schirm, Filter nach Artikeln aus offenen Boards |
 | [[REQ-409]] | Play als Spieltisch und Sammlung der Dashboards, die die Ebenen bringen | 1 | **steht** | Seit 30.11. als „REQ-409 vorgeschlagen“ im Code: `Layer.play` (Manifest, D106/D107), Teilebenen Aufbau und Boards (`layerOf`), Leiste von Play, `GET /api/play/dashboards`; Spieltisch mit Bühne, Figur, Gruppe, Inventar, Besitz und Leitungs-Teilen (`GET /api/play/table`, #505); Play › Alley (REQ-406). Migrationen 176 ff. |
+| [[REQ-411]] | Stand der Kampagne in Play setzen: aktuelle Sitzung, Vorbereitung oder Spiel | 1 | **steht** | Typ `CampaignState` an der Kampagne mit `currentSession` und `mode` (`prep`/`play`, ohne Vorgabe), Migration 188; `campaignStateOf`; `PUT /api/campaigns/:c/state` (nur Leitung); `/api/play` und `/api/play/table` nehmen die aktuelle Sitzung vor „jüngste mit Karte“; zugeklappte Zeile „Campaign state“ unter der Bühne in der Leitungsansicht von Play (`karten/kampagnenstand.ts`) mit Platz für Widgets (`ng-content`, Inspiration); im Modus Prep öffnet die Bühne der Leitung auf dem Kampagnenboard, Spielende sehen „noch nicht begonnen“; Live: Änderung an der Kampagne lädt jeden Schirm neu. |
+| [[REQ-412]] | Leitungsansicht von Play: Kampagnenboard und weitere Boards umschaltbar | 1 | **steht** | `CampaignState.playBoards` (Migration 188); `/api/play/table` gibt der Leitung das Kampagnenboard auch ohne Sitzung und die weiteren Boards (`of: 'extra'`, gesiebt); in der Leiste „Campaign state“ unter „Boards in Play“ suchen, hinzufügen, entfernen; auf der Bühne mit Marke GM. Spielende bekommen sie nicht. |
 
 ### F-051 Initiative
 
@@ -780,7 +784,7 @@ Karte und Kartenebenen, Tokens und Marker, Nebel, Licht und Sicht, Bewegung und 
 
 **Erklärt in:** [Karten.md](../docs/Karten.md)
 
-**Offen mit Prio 1–3:** REQ-135 Tokens im Spiel (teils) · REQ-208 Zonen mit eigenen Regeln (teils) · REQ-210 Karte und Initiative im Vollbild (teils) · REQ-294 Token ohne Bild zeigt den Anfangsbuchstaben (teils) · REQ-312 Eigenes Token bewegen (teils) · REQ-385 Karten-Widget mit Werkzeugen, Ebenen und Grössen (offen)
+**Offen mit Prio 1–3:** REQ-135 Tokens im Spiel (teils) · REQ-208 Zonen mit eigenen Regeln (teils) · REQ-210 Karte und Initiative im Vollbild (teils) · REQ-294 Token ohne Bild zeigt den Anfangsbuchstaben (teils) · REQ-312 Eigenes Token bewegen (teils) · REQ-385 Karten-Widget mit Werkzeugen, Ebenen und Grössen (offen) · REQ-414 Gitter je Stockwerk: Ursprung, Farbe, Ausrichtung gegenüber dem Grundstock (offen) · REQ-415 Zwei Bilder für denselben Stock: Varianten wie sauber und verwahrlost (offen)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 
@@ -794,6 +798,8 @@ Karte und Kartenebenen, Tokens und Marker, Nebel, Licht und Sicht, Bewegung und 
 | [[REQ-138]] | Grosse Karten in Kacheln | 4 | **steht** | `Map.tiles` |
 | [[REQ-293]] | Ladeanzeige für Kartenbilder | 3 | **steht** | T-126 |
 | [[REQ-385]] | Karten-Widget mit Werkzeugen, Ebenen und Grössen | 2 | **offen** |  |
+| [[REQ-414]] | Gitter je Stockwerk: Ursprung, Farbe, Ausrichtung gegenüber dem Grundstock | 2 | **offen** | Angelegt 2.12.2026 (Teil B des Auftrags), nicht umgesetzt — nach Session 10. |
+| [[REQ-415]] | Zwei Bilder für denselben Stock: Varianten wie sauber und verwahrlost | 2 | **offen** | Angelegt 2.12.2026 (Teil B des Auftrags), nicht umgesetzt — nach Session 10. |
 
 ### F-056 Tokens & Marker
 
@@ -1081,7 +1087,7 @@ Offene und teilweise Stories mit Priorität 1 bis 3, nach Priorität:
 - **[[REQ-405]]** (1, teils, Zugang & Betrieb) — Sichtbarkeit je Art, Freigabe je Ebene und über Collections — *Vorgabe je Art (`InterfaceDef.defaultAudience`, Gefahr `gm`, Szenen über die Regel `type:Scene` der Kampagne; Statblock `gm` ausser Spielerfigur und Gefolge, sein Token steht auf freigegebenen Karten trotzdem — SV-1 b, 2.12.2026, Migration 184), Freigabe je Ebene (`release`: loaded, released, all) an der Kampagne, Merkmal `collection:<id>` in den Regeln; Migration 179. Offen: Vorgabe je Art im Register bearbeiten (heute nur über Migration und Seed), Absprung aus Visibility kommt mit REQ-404.*
 - **[[REQ-406]]** (1, teils, Welt & Lore) — Play › Alley: Taverne mit Werten, Angestellten und Wochenwurf, darunter der Ausbau — *Seite `/play/alley` (alte Adresse `/play/holdings` leitet weiter), Reiter „Alley“ in der Leiste von Play; Kante `worksAt` (Rolle, Stufe), Felder `Tavern.evenings`/`supplies`/`wage`/`license`, Wochenbilanz (`tavernWithStaff`, `tavernWeek`), `POST /api/taverns/:id/week` würfelt das Ereignis auf der Tabelle der Taverne (`tableFor`) und schreibt ins Würfellog; Migration 181, D111. Nachtrag 2.12. (D112, Migration 182): Ereignisse als Zustände der Taverne (`Tavern.conditions`, Wirkungen auf `tavern.*`), Wochenwurf nur Leitung, Musikanten → Unterhaltung, Downtime je Figur (`PlayerCharacter.downtime`, `PUT /api/characters/:id/downtime`). Offen: Bilanz in die Kasse buchen und Angestellte nach der Woche heben (R2).*
 - **[[REQ-407]]** (1, teils, Regeln & Nachschlagen) — Inspiration nach Arcadia: Punkte und Potenz je Figur, Einsatz, Weitergabe und Sitzungsbeginn — *Regelsystem „Inspiration“ mit Mechanik „Inspiration (Arcadia)“ (`ly_rs_inspiration`, `ly_rm_inspiration`, Methode `inspiration`), Felder `Vitals.inspirationPoints`/`inspirationPotency`/`potencyOffer`/`legendaryActionUsed`, `Campaign.inspirationStart`/`inspirationLegendary`; Logik `packages/model/src/inspiration.ts`, Routen `apps/server/src/inspiration.ts` mit Protokoll (`event_log` `inspiration`), Play › Inspiration (`/play/inspiration`, Kachel `nw-inspiration`) und Punkte am Bogen; Migration 183; Einstellungen (Sitzungsbeginn von selbst, Maximum) und das Board-Widget `placed.props.widget: inspiration` mit Migration 187 (D116). Offen: Legendäre Aktion automatisch nach der langen Rast zurück, Sitzungsbeginn an einer Sitzung statt per Knopf.*
-- **[[REQ-413]]** (1, teils, Welt & Lore) — Kostenmodell für Gebäude: ein Geldniveau je Kampagne, Preise aus einer Formel, Hauptbuch für die Leitung — *`Campaign.weeklyIncome` (Geldniveau, Rules & options › Money level), Grundwerte an `BuildingStage` (`gold` als Grundpreis, `workers`, `days`, `housing`, `jobs`, `food`, `morale`, `wealth`), Formel in `packages/model/src/economy.ts` (`stageEconomy`, `settlementOf`), eingehängt in Besitzübersicht, Play › Alley und die Ausbaustufen im Handwerk; Hauptbuch (`ledgerOf`) nur für die Leitung in der Ansicht Holdings; Migration 189, D117. Offen: Grundwerte an den Stufen der Allee auf dev nachtragen und die Stufen generisch benennen (mit Handwerk 4 abgestimmt, nach dem Merge); Zykluswürfe, Händler und Feste als Abläufe; Geldniveau der Kampagne wählen (Rückfrage).*
+- **[[REQ-417]]** (1, teils, Welt & Lore) — Kostenmodell für Gebäude: ein Geldniveau je Kampagne, Preise aus einer Formel, Hauptbuch für die Leitung — *`Campaign.weeklyIncome` (Geldniveau, Rules & options › Money level), Grundwerte an `BuildingStage` (`gold` als Grundpreis, `workers`, `days`, `housing`, `jobs`, `food`, `morale`, `wealth`), Formel in `packages/model/src/economy.ts` (`stageEconomy`, `settlementOf`), eingehängt in Besitzübersicht, Play › Alley und die Ausbaustufen im Handwerk; Hauptbuch (`ledgerOf`) nur für die Leitung in der Ansicht Holdings; Migration 189, D117. Offen: Grundwerte an den Stufen der Allee auf dev nachtragen und die Stufen generisch benennen (mit Handwerk 4 abgestimmt, nach dem Merge); Zykluswürfe, Händler und Feste als Abläufe; Geldniveau der Kampagne wählen (Rückfrage).*
 - **[[REQ-041]]** (2, teils, Zugang & Betrieb) — Wer was schreiben darf — *Verwaltung oder eigene Figur (+ carries/holds/crafting); die Leitung fehlt in `mayWrite`*
 - **[[REQ-072]]** (2, offen, Spielererlebnis) — Eigene Notizen — *`Notes` an Artikeln; kein eigener Notizartikel je Spieler*
 - **[[REQ-079]]** (2, teils, Kampagne & Sitzungen) — Schnelle Aktionen in der Sitzung — *Wissen zuteilen im Seitenpanel; kein Ein-Tipp-Knopf in der Sitzung*
@@ -1146,6 +1152,10 @@ Offene und teilweise Stories mit Priorität 1 bis 3, nach Priorität:
 - **[[REQ-386]]** (2, offen, Oberfläche & Navigation) — Suche und Filter in den Modulen
 - **[[REQ-392]]** (2, offen, Zugang & Betrieb) — Featureseiten im Projektbrett
 - **[[REQ-404]]** (2, teils, Oberfläche & Navigation) — Ein Filter-Baukasten für alle Listen, mit Absprung aus jeder Zählung — *Teil 1 (01.12.2026, D109): Baukasten `packages/model/src/listfilter.ts` (Facetten in f=, @layer/@tag/@status am Server, FilterDef, listLink, groupKeyLink), Leiste `apps/web/src/app/muster/filterleiste.ts`; Kompendium mit Suche und Sortierung in der Adresse und Reset, Medien ganz in der Adresse, Herkünfte und Suche auf der gemeinsamen Form, Absprung aus Visibility und Layers. E2E `apps/web/e2e/filter-baukasten.spec.ts`. Teil 1b (D110): Reset mit Filtergruppe, `@layer` mit Ebenengruppe, `@in` nach Ort, Links aus Ebenengruppe, Beziehung, Artikel, Collection und Maps-Gruppen. Teil 2: „Articles and their layers“, Crafting und Maps mit Leiste und Filter in der Adresse (`plainQueryFrom`), „N recipes without a trade“ als Absprung; Medien „When & who“ vom Medien-Lauf. Offen: 2b–4 in docs/vorschlaege/Filter-Baukasten.md.*
+- **[[REQ-413]]** (2, offen, Inhaltsgerüst) — Play als Ansicht: Werkzeuge je Play und Edit, Karte direkt in Play öffnen — *Angelegt 2.12.2026 (Teil B des Auftrags), nicht umgesetzt — nach Session 10.*
+- **[[REQ-414]]** (2, offen, Karten) — Gitter je Stockwerk: Ursprung, Farbe, Ausrichtung gegenüber dem Grundstock — *Angelegt 2.12.2026 (Teil B des Auftrags), nicht umgesetzt — nach Session 10.*
+- **[[REQ-415]]** (2, offen, Karten) — Zwei Bilder für denselben Stock: Varianten wie sauber und verwahrlost — *Angelegt 2.12.2026 (Teil B des Auftrags), nicht umgesetzt — nach Session 10.*
+- **[[REQ-416]]** (2, offen, Welt & Lore) — Assets für Plätze und weitere Erweiterungen der Allee — *Angelegt 2.12.2026 (Teil B des Auftrags), nicht umgesetzt — nach Session 10.*
 - **[[REQ-007]]** (3, offen, Inhaltsgerüst) — Stapel für Fortgeschrittene
 - **[[REQ-022]]** (3, offen, Medien & Assets) — Vorschaubilder und Kacheln
 - **[[REQ-025]]** (3, offen, Welt & Lore) — Kalender der Welt — *nur die Einstellung `calendar`; keine Kalenderzeile*
@@ -1180,7 +1190,6 @@ Offene und teilweise Stories mit Priorität 1 bis 3, nach Priorität:
 - **[[REQ-221]]** (3, offen, Kampagne & Sitzungen) — Begegnungen bauen
 - **[[REQ-225]]** (3, teils, Spielererlebnis) — Fallenlassen und Verstauen — *„Drop“/„Stow“ am Bogen in der Zeile ihrer Kosten (Einstellung `handActions`), `tier: ground`, Gurt frei in `slotDraw`; `handActions`/`inHand` im Modell (Prototyp, D58). Offen nach E-080 a: Kosten aus dem Modul (`fixed`/`drawPlusOne`), am Platz und im Verdrängen-Dialog*
 - **[[REQ-227]]** (3, offen, Regeln & Nachschlagen) — Masse im Fliesstext umrechnen — *umgerechnet werden nur Felder mit `unit` und Angriffszeilen (`convertText`, W2)*
-- **[[REQ-229]]** (3, offen, Zugang & Betrieb) — Konten in der Seite verwalten — *nur über `user` auf dem Server; die Kontoliste der Verwaltung steht in der Seite (W3)*
 - **[[REQ-242]]** (3, offen, Zugang & Betrieb) — Felder der eigenen Figur sperren — *die eigene Figur verwaltet der Spieler ganz (E-014 d)*
 - **[[REQ-253]]** (3, offen, Inhaltsgerüst) — Ebenen und Artikel kopieren — *später; Kopie ohne `overrides`*
 - **[[REQ-268]]** (3, teils, Zugang & Betrieb) — Dev-Token aus der Werkbank erzeugen — *Tokens am Konto in `konto/`; aus der Werkbank für andere Konten nicht*

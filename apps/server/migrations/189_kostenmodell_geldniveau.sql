@@ -1,4 +1,4 @@
--- Kostenmodell für Gebäude (REQ-413, D117; Leitung 2.12.2026): ein
+-- Kostenmodell für Gebäude (REQ-417, D117; Leitung 2.12.2026): ein
 -- Geldniveau je Kampagne, Grundwerte an der Ausbaustufe, gezeigt wird
 -- Grundwert × Geldniveau (gerechnet beim Lesen, D8).
 --

@@ -1,5 +1,5 @@
 /**
- * **Kostenmodell für Gebäude** (REQ-413, D117): die Leitung öffnet an
+ * **Kostenmodell für Gebäude** (REQ-417, D117): die Leitung öffnet an
  * einer Strasse die Besitzübersicht und klappt das Hauptbuch auf — die
  * Siedlungswerte der erreichten Stufen und je Gebäude, was der nächste
  * Ausbau kostet, wie lange er dauert und was er bringt. Die Spielerin

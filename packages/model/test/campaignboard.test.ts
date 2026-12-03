@@ -3,6 +3,7 @@ import { seedRegistry } from '@nw/registry';
 import {
   boardQueryOf,
   campaignBoardOf,
+  campaignStateOf,
   liveArticles,
   newCampaignBoard,
   playerStartOf,
@@ -78,5 +79,17 @@ describe('Kampagnenboard (T-342)', () => {
   it('lässt Spielende ohne Angabe auf dem Board landen', () => {
     expect(playerStartOf(map.get('k'))).toBe('board');
     expect(playerStartOf({ ...map.get('k')!, components: { Campaign: { playerStart: 'compendium' } } })).toBe('compendium');
+  });
+});
+
+describe('campaignStateOf (REQ-411, REQ-412)', () => {
+  const k = (CampaignState: Record<string, unknown> | undefined) => ({ id: 'c', interfaces: ['Campaign'], name: 'C', components: CampaignState ? { CampaignState } : {}, relations: [] });
+  it('without anything: no session, no mode (Play as before), no boards', () => {
+    expect(campaignStateOf(k(undefined))).toEqual({ session: null, mode: null, boards: [] });
+    expect(campaignStateOf(null)).toEqual({ session: null, mode: null, boards: [] });
+  });
+  it('reads session, mode and boards; drops nonsense and doubles', () => {
+    expect(campaignStateOf(k({ currentSession: 's1', mode: 'play', playBoards: ['b1', 'b1', '', 3, 'b2'] }))).toEqual({ session: 's1', mode: 'play', boards: ['b1', 'b2'] });
+    expect(campaignStateOf(k({ currentSession: '', mode: 'fight', playBoards: 'b1' }))).toEqual({ session: null, mode: null, boards: [] });
   });
 });

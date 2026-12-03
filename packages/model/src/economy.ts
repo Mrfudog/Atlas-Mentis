@@ -1,5 +1,5 @@
 /**
- * **Das Kostenmodell für Gebäude** (REQ-413, D117): ein Parameter je
+ * **Das Kostenmodell für Gebäude** (REQ-417, D117): ein Parameter je
  * Kampagne, eine Formel für alles, was gebaut wird — Siedlungsbau,
  * Strasse (Allee) und, sobald sie Gold tragen, die Ausbau-Rezepte.
  *

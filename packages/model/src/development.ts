@@ -41,9 +41,9 @@ export interface BuildingStage {
   cost?: string;
   /** Was das Gebäude auf dieser Stufe einbringt (das Gasthaus), als Text. */
   yield?: string;
-  /** Der Grundpreis der Stufe (`BuildingStage.gold`, REQ-400) — am Bezugsniveau (REQ-413). */
+  /** Der Grundpreis der Stufe (`BuildingStage.gold`, REQ-400) — am Bezugsniveau (REQ-417). */
   gold?: number;
-  /** Die Grundwerte der Stufe: Preis, Bau, Siedlungswerte (REQ-413). */
+  /** Die Grundwerte der Stufe: Preis, Bau, Siedlungswerte (REQ-417). */
   base?: StageBase;
   /** Was daraus mit dem Geldniveau der Kampagne wird — gesetzt von `buildingRows`, nie gespeichert. */
   economy?: StageEconomy;

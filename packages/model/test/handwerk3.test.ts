@@ -83,3 +83,36 @@ describe('arrangeRecipes', () => {
     expect(g('duration')).toEqual([['2 hours', 'c'], ['4 hours', 'b'], ['No duration', 'a']]);
   });
 });
+
+describe('introExcerpt (Handwerk 4)', () => {
+  it('leer bleibt leer', async () => {
+    const { introExcerpt } = await import('../src/craftboard.js');
+    expect(introExcerpt('')).toBe('');
+    expect(introExcerpt(null)).toBe('');
+    expect(introExcerpt('\n\n  \n')).toBe('');
+  });
+  it('nimmt ganze Absätze bis zur Grenze, den ersten immer', async () => {
+    const { introExcerpt } = await import('../src/craftboard.js');
+    expect(introExcerpt('One.\n\nTwo.\n\nThree.', '', 9)).toBe('One.\n\nTwo.');
+    expect(introExcerpt('Short.\n\nA much longer second paragraph.', '', 10)).toBe('Short.');
+  });
+  it('ein zu langer erster Absatz endet am letzten Satzende, sonst am Wort mit …', async () => {
+    const { introExcerpt } = await import('../src/craftboard.js');
+    expect(introExcerpt('First sentence. Second sentence goes on and on.', '', 25)).toBe('First sentence.');
+    expect(introExcerpt('No full stop in this long run of words', '', 20)).toBe('No full stop in …');
+  });
+  it('der doppelte Titel aus dem PDF fällt weg, ein einfacher nicht', async () => {
+    const { introExcerpt } = await import('../src/craftboard.js');
+    expect(introExcerpt('Smithing Smithing is hard work.', 'Smithing')).toBe('Smithing is hard work.');
+    expect(introExcerpt('Smithing is hard work.', 'Smithing')).toBe('Smithing is hard work.');
+  });
+  it('eine Überschrift vorn fällt weg — als eigener Absatz oder vor dem ersten Satz', async () => {
+    const { introExcerpt } = await import('../src/craftboard.js');
+    expect(introExcerpt('Crafting\n\nCrafting is old.\n\nMore.', 'Crafting')).toBe('Crafting is old.\n\nMore.');
+    expect(introExcerpt('Related Tool & Ability Score\n\nUse tools.', '')).toBe('Use tools.');
+    expect(introExcerpt('Cooking  Adventurers need to eat.', 'Cooking')).toBe('Adventurers need to eat.');
+    expect(introExcerpt('Poisoncraft A subdomain of alchemy.', 'Poisoncraft')).toBe('A subdomain of alchemy.');
+    /* Ein einzelner kurzer Absatz bleibt, auch ohne Satzende. */
+    expect(introExcerpt('Just a heading', '')).toBe('Just a heading');
+  });
+});

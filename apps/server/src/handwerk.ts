@@ -101,6 +101,7 @@ import {
   isRawMaterial,
   recipeHours,
   resolvedStack,
+  introExcerpt,
   partiesOf as gruppenDerKampagne,
   workshopTrades,
   type BoardHolding,
@@ -569,7 +570,7 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
       const tradeIds = (st.relations ?? []).filter((r) => r.type === 'partOf' && ids.has(r.to)).map((r) => r.to);
       const beruf = berufe.find((b) => b.id === tradeIds[0]);
       const karte = (st.components?.['BuildingStage'] ?? {}) as Record<string, unknown>;
-      /* Der Preis ist Grundwert × Geldniveau der Kampagne (REQ-413) — dieselbe Zahl wie in der Besitzübersicht. */
+      /* Der Preis ist Grundwert × Geldniveau der Kampagne (REQ-417) — dieselbe Zahl wie in der Besitzübersicht. */
       const gold = typeof karte['gold'] === 'number' ? roundGold(karte['gold'] * geld.factor) : null;
       return {
         id: st.id,
@@ -1007,7 +1008,8 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
       if (!intro && !text(ebene) && !regeln.length) continue;
       konzept.push({
         layer: { id: ebene.id, name: entityName(ebene) },
-        text: text(intro) || text(ebene),
+        /* Eine kurze Einführung (Handwerk 4); das Ganze liest man im Buch (`/read/:layer`). */
+        text: introExcerpt(text(intro) || text(ebene), intro ? entityName(intro).replace(/^.*:\s*/, '') : ''),
         ...(intro ? { intro: { id: intro.id, name: entityName(intro) } } : {}),
         rules: regeln.filter((r) => r !== intro).map((r) => ({ id: r.id, name: entityName(r) })),
       });
