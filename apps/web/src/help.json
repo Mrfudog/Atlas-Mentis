@@ -726,6 +726,14 @@
           "text": [
             "Environment, the build the server delivers, how many database migrations ran and the latest one, and the running campaign — change it here like in the bar. Under Layer owners you add an owner to any layer; adding takes nobody away."
           ]
+        },
+        {
+          "heading": "Transfer",
+          "text": [
+            "Sets up transfers between this installation and another one (dev ↔ prod). On dev, enter the address of the other installation and an API token created there (Account › API tokens, scope write, by an admin), Save, then Check connection — it says whether the other side answers, with which environment and whether it accepts transfers.",
+            "The token is stored encrypted and never shown again: the page only says that it is set and its last four characters. Leave the token field empty to change only the address; Remove deletes it here.",
+            "Accept transfers lets another installation write here (on prod). Switch it off again when no transfer is planned. Everything works at once, without a restart; values from the server’s .env apply where the page has none. Every change is listed below the section."
+          ]
         }
       ]
     },

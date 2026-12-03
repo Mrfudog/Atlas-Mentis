@@ -33,6 +33,8 @@ const app = buildApp({
   transferPeer: gegenstelleAus(config.peerUrl ?? undefined, config.peerToken ?? undefined),
   transferAccept: config.transferAccept,
   sicherung: config.backupDir ? new DateiSicherung(config.backupDir) : null,
+  /* Gegenstelle und Annahme auch aus Admin › Transfer (REQ-418); das Token verschlüsselt. */
+  transferSecret: config.secret,
 });
 
 async function main(): Promise<void> {

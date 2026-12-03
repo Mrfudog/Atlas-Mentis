@@ -621,6 +621,14 @@
             "Open Admin in the bar (only admins see it). Under Accounts, tick Admin in the row of the account — it is an admin at once; untick to take it away.",
             "Disable signs an account out everywhere and keeps it from signing in; Enable lets it back. You cannot take your own admin right or disable yourself, and the last active admin stays: make another account admin first. Account changes lists who changed what and when."
           ]
+        },
+        {
+          "heading": "Setting up a transfer between dev and prod",
+          "text": [
+            "On prod: open Admin › Transfer and tick Accept transfers. Then under Account › API tokens create a token with scope write (as an admin) and copy it — it is shown only once.",
+            "On dev: open Admin › Transfer, enter the address of prod and paste the token, Save. Check connection says “Connected to …, accepts transfers” when both sides are ready; otherwise its sentence says what to fix.",
+            "Transfers are then started under Workbench › Transfer on dev. Afterwards switch Accept transfers off again on prod. No restart is needed at any step."
+          ]
         }
       ]
     },
