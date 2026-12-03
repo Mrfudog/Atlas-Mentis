@@ -96,7 +96,7 @@ async function wiederDa() {
 
 async function api(pfad, body, versuch = 0) {
   const r = await api1(pfad, body);
-  if ([502, 503, 504].includes(r.status) && versuch < 3 && (await wiederDa())) {
+  if ([502, 503, 504, 599].includes(r.status) && versuch < 3 && (await wiederDa())) {
     console.log(`    (${pfad}: ${r.status}, dev wieder da — noch einmal)`);
     return api(pfad, body, versuch + 1);
   }
@@ -104,6 +104,10 @@ async function api(pfad, body, versuch = 0) {
 }
 
 async function api1(pfad, body) {
+  return api2(pfad, body).catch((e) => ({ status: 599, json: { error: `keine Antwort (${e?.name ?? e})` } }));
+}
+
+async function api2(pfad, body) {
   const res = await fetch(`${BASE}${pfad}`, {
     method: body === undefined ? 'GET' : 'POST',
     headers: {
@@ -111,7 +115,8 @@ async function api1(pfad, body) {
       ...(body === undefined ? {} : { 'content-type': 'application/json' }),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    signal: AbortSignal.timeout(20 * 60 * 1000),
+    /* Ein Lauf von 200 Artikeln braucht unter einer Minute; was 5 Minuten hängt, hängt (3.12.: 20 Minuten Stillstand). */
+    signal: AbortSignal.timeout(5 * 60 * 1000),
   });
   const text = await res.text();
   let json;
