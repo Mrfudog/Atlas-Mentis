@@ -1227,6 +1227,33 @@ gelöschte Doppel steht wieder da). Was bleiben soll, gehört in den
 Importer (Doppel: `packages/import-5etools/src/doppel.ts`) oder als
 überschreibende Fassung in eine eigene Ebene.
 
+## Ausbaustufen generisch machen und Gebäude umhängen
+
+Für REQ-417: aus Stufen je Laden („<Ladenname>: Stufe 2“) werden Stufen je
+Gebäudetyp („Schmiede: Stufe 2“) mit Grundwerten für das Kostenmodell, und
+die Gebäude hängen an den neuen. `scripts/stufen-umhaengen.mjs` liest einen
+Plan, der **ausserhalb des Repositorys** liegt (er nennt Läden einer
+Kampagne), und schreibt über die API — nur nach dev oder lokal.
+
+```bash
+node scripts/stufen-umhaengen.mjs <plan.json>                        # Probelauf, schreibt nichts
+node scripts/stufen-umhaengen.mjs <plan.json> --apply --detach-old   # schreibt
+node scripts/stufen-umhaengen.mjs <plan.json> --revert               # hängt zurück
+```
+
+- Angelegt wird je Typ und Stufe ein `BuildingStage` in der Ebene des Plans;
+  `copyFrom` übernimmt von der alten Stufe Material (`needs`),
+  Voraussetzungen (`requires`), den Beruf (`partOf`), Stand und Sichtbarkeit.
+- Umgehängt werden nur die `hasStage`-Kanten der genannten Gebäude. Was nur
+  ein Gebäude bringt, steht als `yield` an seiner Kante.
+- **Gelöscht wird nichts.** Die alten Stufen bleiben stehen; `--detach-old`
+  löst sie vom Beruf, damit die Rezeptliste jede Stufe einmal zeigt.
+- Neben dem Plan liegt `<plan>.state.json`: was angelegt wurde und was die
+  Gebäude vorher trugen. `--revert` liest es. Ein zweiter Lauf legt nichts
+  doppelt an.
+
+Die Form des Plans steht im Kopf des Skripts.
+
 ## Ein Regelwerk eines Drittverlags laden
 
 Für Bücher, die nicht aus 5e.tools kommen — das erste ist Kibbles’
