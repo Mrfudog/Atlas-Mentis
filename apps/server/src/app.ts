@@ -249,6 +249,7 @@ import { registerKampfstart } from './kampfstart.js';
 import { registerTracker } from './initiative.js';
 import { insSpiel, registerSpielinstanz } from './spielinstanz.js';
 import { uebernahmeRouten, type Gegenstelle, type Sicherung } from './uebernahme.js';
+import { schluesselAus, uebernahmeEinstellung } from './uebernahme-einstellung.js';
 import { LocalChangeFeed, mitKanal, registerLive, type ChangeFeed } from './live.js';
 import { AufnahmeAblage, registerAufnahme } from './aufnahme.js';
 import { anfrageKonto, jeAnfrage, jeRegister, messe, messeSync, mitAnfrageSpeicher, mitZeiten, mitZeitmessung, setzeAnfrageKonto, zeitenKopf } from './zeitmessung.js';
@@ -417,6 +418,10 @@ export interface AppOptions {
   transferAccept?: boolean;
   /** Wohin die Sicherung vor einer Übernahme geht (`ATLAS_BACKUP_DIR`). */
   sicherung?: Sicherung | null;
+  /** Das Geheimnis, mit dem das Token der Gegenstelle verschlüsselt wird (REQ-490); ungesetzt kann die Seite keins speichern. */
+  transferSecret?: string | null;
+  /** Wie die Gegenstelle aus Admin › Transfer angesprochen wird; ungesetzt `fetch` — Tests reichen eine App durch. */
+  transferFetch?: typeof fetch;
 }
 
 const REGISTRY_PARTS = ['interfaces', 'relations', 'views', 'vars', 'enums', 'settings', 'tokens'] as const;
@@ -442,6 +447,8 @@ export function buildApp({
   transferPeer = null,
   transferAccept = false,
   sicherung = null,
+  transferSecret = null,
+  transferFetch = fetch,
 }: AppOptions): FastifyInstance {
   const app = Fastify({ logger, trustProxy });
   /* **Jedes Schreiben meldet sich beim Live-Kanal** (T-116): die Hülle
@@ -6111,11 +6118,21 @@ export function buildApp({
     if (await sichtVon(request)) return 'In einer Sicht wird nicht übernommen.';
     return echt;
   }
+  /* Gegenstelle und Annahme aus Admin › Transfer, sonst aus `.env` (REQ-490). */
+  const transferEinstellung = uebernahmeEinstellung(app, {
+    repo,
+    env,
+    envPeer: transferPeer,
+    envAccept: transferAccept,
+    schluessel: schluesselAus(transferSecret),
+    holen: transferFetch,
+    verwaltung: verwaltungFuer,
+  });
   uebernahmeRouten(app, {
     repo,
     env,
-    peer: transferPeer,
-    accept: transferAccept,
+    peer: transferEinstellung.peer,
+    accept: transferEinstellung.accept,
     sicherung,
     assets,
     verwaltung: verwaltungFuer,

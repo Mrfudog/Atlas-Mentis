@@ -5,11 +5,13 @@
  *
  * **Zwei Rollen, ein Server.** Die Installation, auf der die Leitung
  * auswählt (dev), ist der **Auslöser**: sie kennt ihre Gegenstelle aus
+ * Admin › Transfer (REQ-490, Token verschlüsselt in `install_setting`) oder
  * der Server-Einstellung (`ATLAS_PEER_URL`, `ATLAS_PEER_TOKEN`) und spricht
  * sie über deren API an — nie der Browser, und das Token steht nie in
  * einer Antwort. Die andere (prod) ist die **Gegenstelle**: sie liefert
  * ihren Bestand an ein Verwaltungskonto (`/api/transfer/peer/…`) und nimmt
- * nur an, wenn dort `ATLAS_TRANSFER_ACCEPT=1` steht (E-042). Auf `prod`
+ * nur an, wenn dort „Accept transfers" an ist (Admin › Transfer, sonst
+ * `ATLAS_TRANSFER_ACCEPT=1`; E-042). Auf `prod`
  * löst nichts aus: ein Überklonen, das prod überschreibt, gibt es nicht.
  *
  * **Die Basis steht beim Auslöser** (`transfer_base`): je Artikel und
@@ -170,9 +172,10 @@ interface Wer {
 export interface UebernahmeOptionen {
   repo: Repository;
   env: AtlasEnv | null;
-  peer: Gegenstelle | null;
-  /** Nimmt diese Installation Übernahmen an (`ATLAS_TRANSFER_ACCEPT`)? */
-  accept: boolean;
+  /** Die geltende Gegenstelle — aus Admin › Transfer, sonst aus `.env` (REQ-490). */
+  peer: () => Promise<Gegenstelle | null>;
+  /** Nimmt diese Installation Übernahmen an? Aus Admin › Transfer, sonst `ATLAS_TRANSFER_ACCEPT`. */
+  accept: () => Promise<boolean>;
   sicherung: Sicherung | null;
   assets: AssetStore;
   /** Nur die Verwaltung der Installation (`is_admin`), nie in einer Sicht. */
@@ -368,8 +371,8 @@ export function uebernahmeRouten(app: FastifyInstance, o: UebernahmeOptionen): v
   async function peerWer(request: FastifyRequest, schreibt: boolean): Promise<Wer | { code: number; error: string }> {
     const wer = await o.verwaltung(request);
     if (typeof wer === 'string') return { code: 403, error: wer };
-    if (schreibt && !o.accept) {
-      return { code: 403, error: 'Diese Installation nimmt keine Übernahmen an (ATLAS_TRANSFER_ACCEPT ist nicht gesetzt).' };
+    if (schreibt && !(await o.accept())) {
+      return { code: 403, error: 'This installation does not accept transfers. An admin switches on “Accept transfers” under Admin › Transfer here (or sets ATLAS_TRANSFER_ACCEPT=1).' };
     }
     return wer;
   }
@@ -378,7 +381,7 @@ export function uebernahmeRouten(app: FastifyInstance, o: UebernahmeOptionen): v
   app.get('/api/transfer/peer', async (request, reply) => {
     const wer = await peerWer(request, false);
     if (istFehler(wer)) return reply.code(wer.code).send({ error: wer.error });
-    return { env: o.env, accept: o.accept, articles: await repo.countEntities() };
+    return { env: o.env, accept: await o.accept(), articles: await repo.countEntities() };
   });
 
   /** Gespeicherte Artikel (ungesiebt, Instanzen dünn) nach Auswahl oder Ids. */
@@ -534,8 +537,9 @@ export function uebernahmeRouten(app: FastifyInstance, o: UebernahmeOptionen): v
     const wer = await o.verwaltung(request);
     if (typeof wer === 'string') return { code: 403, error: wer };
     if (o.env === 'prod') return { code: 403, error: 'Auf prod wird keine Übernahme ausgelöst — prod ist die Gegenstelle.' };
-    if (!o.peer) return { code: 409, error: 'Keine Gegenstelle eingerichtet (ATLAS_PEER_URL und ATLAS_PEER_TOKEN am Server).' };
-    return { wer, peer: o.peer };
+    const peer = await o.peer();
+    if (!peer) return { code: 409, error: 'No other installation is set up. Enter its address and token under Admin › Transfer.' };
+    return { wer, peer };
   }
   const nichtDa = (x: object): x is { code: number; error: string } => 'code' in x;
 
@@ -556,16 +560,17 @@ export function uebernahmeRouten(app: FastifyInstance, o: UebernahmeOptionen): v
     );
     const zurueck = new Set((await repo.listEvents({ name: 'transfer.undone', limit: 1000, light: true })).map((e) => e.subject));
     let peerState: unknown = null;
-    if (o.peer && o.env !== 'prod') {
-      const r = await frage<{ env?: string; accept?: boolean; articles?: number; error?: string }>(o.peer, 'GET', '/api/transfer/peer');
+    const peer = await o.peer();
+    if (peer && o.env !== 'prod') {
+      const r = await frage<{ env?: string; accept?: boolean; articles?: number; error?: string }>(peer, 'GET', '/api/transfer/peer');
       peerState = r.status === 200 ? r.body : { error: r.body?.error ?? `HTTP ${r.status}` };
     }
     return {
       env: o.env,
-      accept: o.accept,
+      accept: await o.accept(),
       canTrigger: o.env !== 'prod',
       backup: Boolean(o.sicherung),
-      peer: o.peer ? { name: o.peer.name, url: o.peer.url } : null,
+      peer: peer ? { name: peer.name, url: peer.url } : null,
       peerState,
       runs: runs
         .sort((a, b) => b.at.localeCompare(a.at))

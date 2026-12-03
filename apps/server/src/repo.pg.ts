@@ -782,6 +782,26 @@ export class PgRepository implements Repository {
     await this.pool.query('delete from transfer_base where peer = $1', [peer]);
   }
 
+  async installSetting(key: string): Promise<{ value: unknown; updatedAt: string } | undefined> {
+    const { rows } = await this.pool.query<Row>('select value, updated_at from install_setting where key = $1', [key]);
+    const r = rows[0];
+    if (!r) return undefined;
+    const at = r['updated_at'];
+    return { value: r['value'], updatedAt: at instanceof Date ? at.toISOString() : String(at) };
+  }
+
+  async putInstallSetting(key: string, value: unknown): Promise<void> {
+    if (value === null || value === undefined) {
+      await this.pool.query('delete from install_setting where key = $1', [key]);
+      return;
+    }
+    await this.pool.query(
+      `insert into install_setting (key, value, updated_at) values ($1, $2::jsonb, now())
+       on conflict (key) do update set value = excluded.value, updated_at = now()`,
+      [key, JSON.stringify(value)],
+    );
+  }
+
   async readingPosition(userId: string, layerId: string): Promise<string | undefined> {
     const { rows } = await this.pool.query<Row>(
       'select entity_id from reading_position where user_id = $1 and layer_id = $2',
