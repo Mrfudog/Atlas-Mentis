@@ -1,7 +1,7 @@
 ---
 tags: [vtt, requirements, view, umsetzung]
 status: derived
-updated: 2026-12-02
+updated: 2026-12-03
 source: ../docs/Anforderungen.md
 ---
 
@@ -11,7 +11,7 @@ source: ../docs/Anforderungen.md
 
 # Anforderungen — was gefordert war und was steht
 
-Stand 2026-12-02. Jede Story aus dem Vault (`VTT/Stories/`, gegliedert in Epics und Features), mit dem Stand im Repo.
+Stand 2026-12-03. Jede Story aus dem Vault (`VTT/Stories/`, gegliedert in Epics und Features), mit dem Stand im Repo.
 Erzeugt von `packages/registry/scripts/anforderungen.mjs`; der Stand ist ein Urteil und steht in der Story-Notiz
 (`stand`, `standNotiz`) — wer ihn anders sieht, ändert die Notiz und lässt das Skript laufen.
 
@@ -23,12 +23,12 @@ Erzeugt von `packages/registry/scripts/anforderungen.mjs`; der Stand ist ein Urt
 | **ersetzt** | anders gelöst als gefordert, mit Absicht — die Anmerkung sagt wie |
 | **verworfen** | entschieden gegen die Anforderung |
 
-Zusammen: 202 steht · 73 teils · 125 offen · 10 ersetzt · 6 verworfen — 416 Stories in 84 Features und 12 Epics.
+Zusammen: 202 steht · 74 teils · 125 offen · 10 ersetzt · 6 verworfen — 417 Stories in 84 Features und 12 Epics.
 
 | Epic | Stories | Stand |
 |---|---|---|
 | [EP-01 Inhaltsgerüst](#ep-01-inhaltsgerüst) | 57 | 33 steht · 10 teils · 8 offen · 4 ersetzt · 2 verworfen |
-| [EP-02 Zugang & Betrieb](#ep-02-zugang--betrieb) | 52 | 29 steht · 9 teils · 11 offen · 1 ersetzt · 2 verworfen |
+| [EP-02 Zugang & Betrieb](#ep-02-zugang--betrieb) | 53 | 29 steht · 10 teils · 11 offen · 1 ersetzt · 2 verworfen |
 | [EP-03 Kreaturen & Figuren](#ep-03-kreaturen--figuren) | 30 | 19 steht · 2 teils · 8 offen · 1 ersetzt |
 | [EP-04 Spielererlebnis](#ep-04-spielererlebnis) | 45 | 8 steht · 14 teils · 23 offen |
 | [EP-05 Kampagne & Sitzungen](#ep-05-kampagne--sitzungen) | 36 | 20 steht · 6 teils · 10 offen |
@@ -170,7 +170,7 @@ Konten, Rollen je Kampagne, Sichtbarkeit und Wissen, Schreibrechte, API-Tokens, 
 
 **Erklärt in:** [Zugang.md](../docs/Zugang.md), [Wissen.md](../docs/Wissen.md), [Betrieb.md](../docs/Betrieb.md), [Architektur.md](../docs/Architektur.md)
 
-**Offen mit Prio 1–3:** REQ-041 Wer was schreiben darf (teils) · REQ-088 Massenänderungen an Wissen und Rechten (teils) · REQ-242 Felder der eigenen Figur sperren (offen) · REQ-268 Dev-Token aus der Werkbank erzeugen (teils) · REQ-269 Ankündigen, wann produktiv gearbeitet werden kann (teils) · REQ-270 Artikel von dev nach prod übernehmen (teils) · REQ-271 Konflikte bei der Übernahme nebeneinander lösen (offen) · REQ-354 Wissenspunkte bei eigener Herkunft und eigenem Hintergrund (offen) · REQ-367 Ebene eines Artikels im Bearbeiten ändern, als erstes Feld (teils) · REQ-368 Artikel mit ihrer Ebene in Layers und Visibility der Kampagne, einzeln und mehrfach entscheiden (teils) · REQ-371 Informationen selbst definieren: benannte Auswahl aus Feldern, Textteilen und Beziehungen (offen) · REQ-372 Regeln lernen, wenn sie vorkommen (offen) · REQ-381 Ein Rahmen für alle Werkbank-Seiten (offen) · REQ-392 Featureseiten im Projektbrett (offen) · REQ-393 Demo-Video der Seite (teils) · REQ-405 Sichtbarkeit je Art, Freigabe je Ebene und über Collections (teils)
+**Offen mit Prio 1–3:** REQ-041 Wer was schreiben darf (teils) · REQ-088 Massenänderungen an Wissen und Rechten (teils) · REQ-242 Felder der eigenen Figur sperren (offen) · REQ-268 Dev-Token aus der Werkbank erzeugen (teils) · REQ-269 Ankündigen, wann produktiv gearbeitet werden kann (teils) · REQ-270 Artikel von dev nach prod übernehmen (teils) · REQ-271 Konflikte bei der Übernahme nebeneinander lösen (offen) · REQ-354 Wissenspunkte bei eigener Herkunft und eigenem Hintergrund (offen) · REQ-367 Ebene eines Artikels im Bearbeiten ändern, als erstes Feld (teils) · REQ-368 Artikel mit ihrer Ebene in Layers und Visibility der Kampagne, einzeln und mehrfach entscheiden (teils) · REQ-371 Informationen selbst definieren: benannte Auswahl aus Feldern, Textteilen und Beziehungen (offen) · REQ-372 Regeln lernen, wenn sie vorkommen (offen) · REQ-381 Ein Rahmen für alle Werkbank-Seiten (offen) · REQ-392 Featureseiten im Projektbrett (offen) · REQ-393 Demo-Video der Seite (teils) · REQ-405 Sichtbarkeit je Art, Freigabe je Ebene und über Collections (teils) · REQ-490 Übernahme in der Seite einrichten (teils)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 
@@ -265,6 +265,7 @@ Konten, Rollen je Kampagne, Sichtbarkeit und Wissen, Schreibrechte, API-Tokens, 
 |---|---|---|---|---|
 | [[REQ-270]] | Artikel von dev nach prod übernehmen | 2 | **teils** | Übernahme (T-130) |
 | [[REQ-271]] | Konflikte bei der Übernahme nebeneinander lösen | 3 | **offen** | Konflikte werden heute nur gemeldet |
+| [[REQ-490]] | Übernahme in der Seite einrichten | 1 | **teils** | Admin › Transfer: Gegenstelle, Token verschlüsselt, Verbindung prüfen, Accept transfers (D117). Offen: auf prod ausrollen. |
 
 ### F-019 Leistung & Laden
 
@@ -1086,6 +1087,7 @@ Offene und teilweise Stories mit Priorität 1 bis 3, nach Priorität:
 - **[[REQ-405]]** (1, teils, Zugang & Betrieb) — Sichtbarkeit je Art, Freigabe je Ebene und über Collections — *Vorgabe je Art (`InterfaceDef.defaultAudience`, Gefahr `gm`, Szenen über die Regel `type:Scene` der Kampagne; Statblock `gm` ausser Spielerfigur und Gefolge, sein Token steht auf freigegebenen Karten trotzdem — SV-1 b, 2.12.2026, Migration 184), Freigabe je Ebene (`release`: loaded, released, all) an der Kampagne, Merkmal `collection:<id>` in den Regeln; Migration 179. Offen: Vorgabe je Art im Register bearbeiten (heute nur über Migration und Seed), Absprung aus Visibility kommt mit REQ-404.*
 - **[[REQ-406]]** (1, teils, Welt & Lore) — Play › Alley: Taverne mit Werten, Angestellten und Wochenwurf, darunter der Ausbau — *Seite `/play/alley` (alte Adresse `/play/holdings` leitet weiter), Reiter „Alley“ in der Leiste von Play; Kante `worksAt` (Rolle, Stufe), Felder `Tavern.evenings`/`supplies`/`wage`/`license`, Wochenbilanz (`tavernWithStaff`, `tavernWeek`), `POST /api/taverns/:id/week` würfelt das Ereignis auf der Tabelle der Taverne (`tableFor`) und schreibt ins Würfellog; Migration 181, D111. Nachtrag 2.12. (D112, Migration 182): Ereignisse als Zustände der Taverne (`Tavern.conditions`, Wirkungen auf `tavern.*`), Wochenwurf nur Leitung, Musikanten → Unterhaltung, Downtime je Figur (`PlayerCharacter.downtime`, `PUT /api/characters/:id/downtime`). Offen: Bilanz in die Kasse buchen und Angestellte nach der Woche heben (R2).*
 - **[[REQ-407]]** (1, teils, Regeln & Nachschlagen) — Inspiration nach Arcadia: Punkte und Potenz je Figur, Einsatz, Weitergabe und Sitzungsbeginn — *Regelsystem „Inspiration“ mit Mechanik „Inspiration (Arcadia)“ (`ly_rs_inspiration`, `ly_rm_inspiration`, Methode `inspiration`), Felder `Vitals.inspirationPoints`/`inspirationPotency`/`potencyOffer`/`legendaryActionUsed`, `Campaign.inspirationStart`/`inspirationLegendary`; Logik `packages/model/src/inspiration.ts`, Routen `apps/server/src/inspiration.ts` mit Protokoll (`event_log` `inspiration`), Play › Inspiration (`/play/inspiration`, Kachel `nw-inspiration`) und Punkte am Bogen; Migration 183; Einstellungen (Sitzungsbeginn von selbst, Maximum) und das Board-Widget `placed.props.widget: inspiration` mit Migration 187 (D116). Offen: Legendäre Aktion automatisch nach der langen Rast zurück, Sitzungsbeginn an einer Sitzung statt per Knopf.*
+- **[[REQ-490]]** (1, teils, Zugang & Betrieb) — Übernahme in der Seite einrichten — *Admin › Transfer: Gegenstelle, Token verschlüsselt, Verbindung prüfen, Accept transfers (D117). Offen: auf prod ausrollen.*
 - **[[REQ-041]]** (2, teils, Zugang & Betrieb) — Wer was schreiben darf — *Verwaltung oder eigene Figur (+ carries/holds/crafting); die Leitung fehlt in `mayWrite`*
 - **[[REQ-072]]** (2, offen, Spielererlebnis) — Eigene Notizen — *`Notes` an Artikeln; kein eigener Notizartikel je Spieler*
 - **[[REQ-079]]** (2, teils, Kampagne & Sitzungen) — Schnelle Aktionen in der Sitzung — *Wissen zuteilen im Seitenpanel; kein Ein-Tipp-Knopf in der Sitzung*

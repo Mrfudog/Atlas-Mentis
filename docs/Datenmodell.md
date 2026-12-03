@@ -3002,11 +3002,11 @@ flowchart LR
   end
   subgraph prod["prod (Gegenstelle)"]
     R["/api/transfer/peer/read"]
-    A["/api/transfer/peer/apply<br/>nur mit ATLAS_TRANSFER_ACCEPT"]
+    A["/api/transfer/peer/apply<br/>nur mit „Accept transfers“"]
     S[("backups/uebernahme<br/>vorher-Fassungen")]
     A --> S
   end
-  P -->|"ATLAS_PEER_TOKEN<br/>(nur am Server)"| R
+  P -->|"Token aus Admin › Transfer<br/>(verschlüsselt, nur am Server)"| R
   P -->|Ergebnis, Bilder| A
   A -->|"Nummern, geschrieben"| P
 ```
@@ -3020,7 +3020,8 @@ flowchart LR
 | Ü5 | **Geschrieben wird durch `validateEntity`**, auf prod gegen den Bestand danach; vorher die Sicherung (die alten Fassungen als Ausfuhrdatei in `ATLAS_BACKUP_DIR`) und das Ereignis mit jeder alten Fassung (`transfer`, `transfer.in`). **Rückgängig** je Übernahme nimmt beide Seiten zurück, wenn seither niemand geändert hat. | Server |
 | Ü6 | **Abhängigkeiten auf Wunsch:** was zum Artikel gehört, ganz (Statblock und Instanz über `belongsTo`, Teile über `partOf`, Inventar und Inhalt über `carries`/`holds`, die Vorlage über `instanceOf`), und jedes Kantenziel und jeder Verweis in einem Feld einen Schritt weit — auch Bilder, deren Dateien mitgehen. | `withDependencies` |
 | Ü7 | **Was kein Artikel ist, wandert nicht** (REQ-199, A10): Konten, Rollen (`campaign_member`), Figuren eines Kontos, wer was angelegt hat, wer in welcher Ebene schreibt, Tokens. Auch nicht beim **Überklonen**, das dev ganz aus prod neu bestückt (Register, Artikel, Bilder; mit `confirm` und ganzer Sicherung vorher). | `uebernahme.ts`, `runImport` |
-| Ü8 | **Nur die Verwaltung der Installation**, nie in einer Sicht. Auf `prod` wird nichts ausgelöst; prod nimmt nur mit `ATLAS_TRANSFER_ACCEPT=1` an. Die Verbindung ist eine Server-Einstellung (`ATLAS_PEER_URL`, `ATLAS_PEER_TOKEN`) — das Token geht nie an den Browser. | Server |
+| Ü8 | **Nur die Verwaltung der Installation**, nie in einer Sicht. Auf `prod` wird nichts ausgelöst; prod nimmt nur an, wenn „Accept transfers" an ist. | Server |
+| Ü9 | **Eingerichtet wird in der Seite** (REQ-490): Admin › Transfer setzt Adresse und Token der Gegenstelle und den Schalter „Accept transfers", sofort wirksam. Gespeichert in `install_setting` (kein Artikel, wandert nicht); das Token **mit AES-256-GCM verschlüsselt**, Schlüssel aus `ATLAS_SECRET`, sonst dem Passwort in `DATABASE_URL` — nie in derselben Datenbank. Zurück kommt nur „gesetzt, endet auf …abcd", ins Protokoll (`transfer.config`) nur, wer was wann. Wo die Seite nichts sagt, gilt `.env` (`ATLAS_PEER_URL`, `ATLAS_PEER_TOKEN`, `ATLAS_TRANSFER_ACCEPT`). | `uebernahme-einstellung.ts` |
 
 ---
 

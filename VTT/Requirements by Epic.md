@@ -1,7 +1,7 @@
 ---
 tags: [vtt, requirements, view]
 status: derived
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # Requirements by Epic
@@ -138,7 +138,7 @@ Was eine Kante bedeutet und bewirkt; Typdiagramm und Graph. — [[F-008 Kanten v
 
 ## EP-02 Zugang & Betrieb
 
-52 Stories · 170 Punkte · 29 steht · 9 teils · 11 offen · 1 ersetzt · 2 verworfen — [[EP-02 Zugang & Betrieb]]
+53 Stories · 172 Punkte · 29 steht · 10 teils · 11 offen · 1 ersetzt · 2 verworfen — [[EP-02 Zugang & Betrieb]]
 
 ### F-010 Anmeldung & Konten
 
@@ -247,6 +247,7 @@ Artikel auf dev vorbereiten und nach prod übernehmen, Konflikte lösen. — [[F
 
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
+| [[REQ-490]] | Übernahme in der Seite einrichten | Verwaltung | 1 | 2 | teils |
 | [[REQ-270]] | Artikel von dev nach prod übernehmen | Spielleitung | 2 | 5 | teils |
 | [[REQ-271]] | Konflikte bei der Übernahme nebeneinander lösen | Spielleitung | 3 | 5 | offen |
 

@@ -1341,37 +1341,47 @@ und **überklont** dev ganz. Die Regeln: [Datenmodell §12.2](Datenmodell.md#122
 
 ### Einrichten (einmal, die Verwaltung)
 
-Die Verbindung ist eine **Server-Einstellung** in `.env` — nie im Browser,
-nie im Repository.
+Seit REQ-490 **in der Seite**, ohne `.env` und ohne Neustart:
 
-1. **Auf prod** ein Konto der Verwaltung anmelden, Seite „Account" › API
-   tokens: ein Token **`write`** anlegen, Name z. B. `dev-uebernahme`
-   (mit `read` gehen Vorschau, Holen und Überklonen, aber kein Schieben).
-2. **Auf prod** in `/srv/atlas/prod/.env`:
+1. **Auf prod** als Verwaltung anmelden, **Admin › Transfer**: „Accept
+   transfers" einschalten. Dann **Account › API tokens**: ein Token
+   **`write`** anlegen (Name z. B. `dev-uebernahme`) und kopieren — es
+   steht nur einmal da. Mit `read` gehen Vorschau, Holen und Überklonen,
+   aber kein Schieben.
+2. **Auf dev** als Verwaltung **Admin › Transfer**: Adresse von prod
+   (`https://…`) und das Token eintragen, „Save", dann „Check connection".
+   Sie sagt „Connected to …, accepts transfers" oder in einem Satz, was
+   fehlt (Token falsch, Konto ohne Verwaltung, Gegenstelle antwortet nicht,
+   nimmt nicht an).
+3. Nach der Übernahme auf prod „Accept transfers" wieder ausschalten (E-042).
 
-   ```
-   ATLAS_TRANSFER_ACCEPT=1
-   ```
+Das Token liegt **verschlüsselt** in der Tabelle `install_setting`
+(AES-256-GCM). Der Schlüssel kommt aus `ATLAS_SECRET` in `.env`, sonst aus
+dem Datenbankpasswort (`POSTGRES_PASSWORD` in `DATABASE_URL`) — eine
+Sicherung der Datenbank allein gibt das Token nicht her. Wechselt das
+Geheimnis, kann der Server das Token nicht mehr lesen; die Seite sagt es,
+und man trägt es neu ein. Zurück an den Browser geht nur seine Endung.
+Jede Änderung steht im Protokoll (`transfer.config`).
 
-   Ohne diese Zeile liefert prod nur aus und nimmt nichts an
-   (403 „nimmt keine Übernahmen an"). Wer gerade nicht übernimmt, nimmt sie
-   wieder heraus (E-042).
-3. **Auf dev** in `/srv/atlas/dev/.env`:
+**Weiter möglich: `.env`** — gilt, wo die Seite nichts gespeichert hat;
+was in der Seite steht, geht vor (die Seite zeigt, woher der Wert kommt):
 
-   ```
-   ATLAS_PEER_URL=https://atlas.<domain>
-   ATLAS_PEER_TOKEN=atm_…        # das Token aus Schritt 1
-   ```
+```
+# prod: /srv/atlas/prod/.env
+ATLAS_TRANSFER_ACCEPT=1
+# dev: /srv/atlas/dev/.env
+ATLAS_PEER_URL=https://atlas.<domain>
+ATLAS_PEER_TOKEN=atm_…
+```
 
-4. Beide neu starten, damit die Einstellung gilt:
-   `./deploy.sh "$(sed -n 's/^IMAGE=//p' .env)"` (im jeweiligen Verzeichnis).
-   `deploy.sh` legt dabei `backups/uebernahme/` an; dorthin schreibt der
-   Server vor jedem Schreiben seine Sicherung (`ATLAS_BACKUP_DIR`,
-   im Container `/data/backups`).
+Danach neu starten: `./deploy.sh "$(sed -n 's/^IMAGE=//p' .env)"`.
+`deploy.sh` legt dabei `backups/uebernahme/` an; dorthin schreibt der
+Server vor jedem Schreiben seine Sicherung (`ATLAS_BACKUP_DIR`, im
+Container `/data/backups`).
 
-Ob es steht, zeigt die Werkbank auf dev (Abschnitt „Transfer between installations": Gegenstelle,
-Umgebung, „accepts transfers"), oder lesend:
-`curl -s -H "Authorization: Bearer $ATLAS_DEV_TOKEN" https://dev…/api/transfer`.
+Ob es steht, zeigt Admin › Transfer („Check connection") und die Werkbank
+auf dev (Abschnitt „Transfer between installations"), oder lesend:
+`curl -s -H "Authorization: Bearer $ATLAS_DEV_TOKEN" https://dev…/api/admin/transfer`.
 Auf prod löst niemand aus — dort antwortet die Seite mit „prod ist die
 Gegenstelle".
 
