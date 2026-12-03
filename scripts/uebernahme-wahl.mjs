@@ -25,8 +25,9 @@ export const VERLUST = new Set(['changed', 'conflict', 'target-ahead']);
 
 /**
  * @param {Array<{id:string,status:string,layers?:string[],fields?:Array<{key:string,state:string,source?:unknown,target?:unknown}>,sourceKey:string,targetKey:string,name?:string,type?:string,number?:string}>} items
- * @param {{ konflikte?: 'dev' | null, erlaubt?: (item: any) => boolean }} [opt]
- * @returns {{ apply: string[], choices: Record<string, Record<string,'source'>>, expect: Record<string,[string,string]>, verlust: any[], ueberschrieben: any[] }}
+ * @param {{ konflikte?: 'dev' | null, erlaubt?: (item: any) => boolean, ohne?: Set<string> }} [opt]
+ *   `ohne`: Ids, die nie geschickt werden (privat, Test, erst nach Prüfung) — sie stehen in `ausgelassen`.
+ * @returns {{ apply: string[], choices: Record<string, Record<string,'source'>>, expect: Record<string,[string,string]>, verlust: any[], ueberschrieben: any[], ausgelassen: any[] }}
  */
 export function wahl(items, opt = {}) {
   const dev = opt.konflikte === 'dev';
@@ -35,8 +36,14 @@ export function wahl(items, opt = {}) {
   const choices = {};
   const verlust = [];
   const ueberschrieben = [];
+  const ausgelassen = [];
+  const ohne = opt.ohne ?? new Set();
   const kurz = (i, felder) => ({ id: i.id, number: i.number, name: i.name, type: i.type, status: i.status, fields: felder });
   for (const i of items) {
+    if (ohne.has(i.id)) {
+      if (i.status !== 'unchanged') ausgelassen.push(kurz(i, []));
+      continue;
+    }
     const felder = (i.fields ?? []).filter((f) => f.state === 'conflict').map((f) => f.key);
     if (i.status === 'new') {
       apply.push(i.id);
@@ -64,5 +71,5 @@ export function wahl(items, opt = {}) {
     const i = nachId.get(id);
     expect[id] = [i.sourceKey, i.targetKey];
   }
-  return { apply, choices, expect, verlust, ueberschrieben };
+  return { apply, choices, expect, verlust, ueberschrieben, ausgelassen };
 }

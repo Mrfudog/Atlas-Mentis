@@ -53,6 +53,15 @@ describe('wahl (Übernahme-Lauf)', () => {
   });
 
   it('leere Vorschau: nichts zu tun', () => {
-    expect(wahl([], { konflikte: 'dev', erlaubt: e5 })).toEqual({ apply: [], choices: {}, expect: {}, verlust: [], ueberschrieben: [] });
+    expect(wahl([], { konflikte: 'dev', erlaubt: e5 })).toEqual({ apply: [], choices: {}, expect: {}, verlust: [], ueberschrieben: [], ausgelassen: [] });
+  });
+
+  it('schickt nie, was unter `ohne` steht, auch neu nicht, und zählt es auf', () => {
+    const w = wahl([item('privat', 'new', ['Kampagne']), item('test', 'conflict', ['Kampagne'], [{ key: 'a', state: 'conflict' }]), item('ok', 'new', ['Kampagne'])], {
+      ohne: new Set(['privat', 'test']),
+    });
+    expect(w.apply).toEqual(['ok']);
+    expect(w.verlust).toEqual([]);
+    expect(w.ausgelassen.map((x: { id: string }) => x.id)).toEqual(['privat', 'test']);
   });
 });

@@ -8,6 +8,7 @@
  *   node scripts/uebernahme-ebenen.mjs --layers e5_book_wdh,e5_book_phb [--run]
  *   node scripts/uebernahme-ebenen.mjs --out bericht.json   # Zählung als Datei
  *   node scripts/uebernahme-ebenen.mjs --konflikte dev [--run]  # E-219 a: Konflikte nehmen dev
+ *   node scripts/uebernahme-ebenen.mjs --ohne e_1,e_2 [--run]   # diese Artikel nie schicken (privat, Test)
  *
  * Gesprochen wird nur mit **dev** (`ATLAS_URL`, Vorgabe
  * https://dev.ttrpg.fuchsbau.io). dev fragt prod selbst, über die
@@ -65,6 +66,7 @@ const option = (n) => {
 };
 const RUN = args.includes('--run');
 const KONFLIKTE = option('--konflikte') ?? null;
+const OHNE = new Set((option('--ohne') ?? '').split(',').map((x) => x.trim()).filter(Boolean));
 if (KONFLIKTE !== null && KONFLIKTE !== 'dev') {
   console.error('--konflikte kennt nur „dev“ (E-219 a).');
   process.exit(1);
@@ -121,8 +123,8 @@ async function uebernimm(name, auftrag) {
     const z = (nachArt[i.type] ??= { new: 0, changed: 0, unchanged: 0, conflict: 0, 'target-ahead': 0 });
     z[i.status] = (z[i.status] ?? 0) + 1;
   }
-  const w = wahl(items, { konflikte: KONFLIKTE, erlaubt });
-  const ergebnis = { name, counts: v.json.counts, byType: nachArt, loss: w.verlust, overwritten: w.ueberschrieben, written: 0 };
+  const w = wahl(items, { konflikte: KONFLIKTE, erlaubt, ohne: OHNE });
+  const ergebnis = { name, counts: v.json.counts, byType: nachArt, loss: w.verlust, overwritten: w.ueberschrieben, left: w.ausgelassen, written: 0 };
   if (!RUN) return ergebnis;
   if (w.verlust.length) return { ...ergebnis, skipped: 'Verlustliste nicht leer — in der Werkbank entscheiden' };
   if (!w.apply.length) return ergebnis;
@@ -176,6 +178,7 @@ for (const r of ergebnisse) {
   const c = r.counts ?? {};
   console.log(`${r.skipped ? '!' : '✓'} ${r.name}: neu ${c.new} · geändert ${c.changed} · unverändert ${c.unchanged} · Konflikt ${c.conflict} · nur prod ${c.targetAhead}${RUN ? ` · geschrieben ${r.written}` : ''}${r.skipped ? ` — ${r.skipped}` : ''}`);
   if (r.overwritten?.length) console.log(`    E-219 a: ${r.overwritten.length} Artikel nehmen in Konfliktfeldern dev`);
+  for (const l of r.left ?? []) console.log(`    ausgelassen (--ohne): ${l.number || l.id} ${l.name} (${l.type})`);
   for (const l of r.loss.slice(0, 10)) console.log(`    Verlust? ${l.status} ${l.number || l.id} ${l.name} (${l.type}) ${l.fields.join(', ')}`);
   if (r.loss.length > 10) console.log(`    … und ${r.loss.length - 10} weitere`);
 }
