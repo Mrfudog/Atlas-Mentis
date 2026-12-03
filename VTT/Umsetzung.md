@@ -982,7 +982,7 @@ Boards, Suche, Filter und Filtergruppen, Navigation und Kurzansicht, Bearbeiten 
 | [[REQ-342]] | Handbuch: alle Erklärungen an einer Stelle | 1 | **steht** | `/handbook`, `help.json`, `RULE_OPTIONS.does`, `APP_TERMS`, Tests erzwingen das Nachziehen (T-242, T-225, T-205) |
 | [[REQ-345]] | Schwebende Werkzeugleiste für eine Auswahl | 2 | **teils** | Muster `nw-werkzeugleiste` mit Blatt von unten, in „Your turn“ im Einsatz (T-247); Karte folgt |
 | [[REQ-361]] | Lange Seiten: Bereiche klappen und springen | 1 | **teils** | Klappleiste `nw-klappleiste` auf Kampagnenseite (Layers, auch im Ebenen-Popup) und in der Leseansicht (T-220); seit T-359 auch Filter in Kompendium/Bereichen, Artikelseite (Admin/Log gemerkt), Register-Typseite und Assistent; offen: Klappstand von Facetten und Registergruppen am Konto |
-| [[REQ-403]] | Kurzansicht deckt den Inhalt dahinter ganz | 2 | **steht** | Kurzansicht (30.11.2026): der Kasten des Popups trägt selbst das Papier (`apps/web/src/app/artikel/kurzpopup.ts`, `.kurz`), die Karte darin darf nachgeben, ohne dass die Seite durchscheint; auch als Blatt am Telefon. E2E `apps/web/e2e/sitzung-ablauf.spec.ts`. |
+| [[REQ-403]] | Kurzansicht deckt den Inhalt dahinter ganz | 2 | **steht** | Kurzansicht (30.11.2026): der Kasten des Popups trägt selbst das Papier (`apps/web/src/app/artikel/kurzpopup.ts`, `.kurz`), die Karte darin darf nachgeben, ohne dass die Seite durchscheint; auch als Blatt am Telefon. Seit 03.12. trägt der Kasten auch den Rahmen, die Karte darin ist rahmenlos — der Rahmen war bei langem Text kürzer als das Papier. E2E `apps/web/e2e/sitzung-ablauf.spec.ts`, `apps/web/e2e/kurzansicht-rahmen.spec.ts`. |
 
 ### F-071 Bearbeiten in der Ansicht
 

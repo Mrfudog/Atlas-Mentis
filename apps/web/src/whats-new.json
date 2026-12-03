@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-03-quick-view-frame",
+      "date": "2026-12-03",
+      "title": "The quick view frame fits its page",
+      "text": "The frame of a quick view now runs around the whole page it shows. Long text no longer runs out below the frame.",
+      "area": "Articles",
+      "link": "/compendium"
+    },
+    {
       "id": "2026-12-03-admin-transfer",
       "date": "2026-12-03",
       "title": "Set up transfers between dev and prod on the Admin page",
