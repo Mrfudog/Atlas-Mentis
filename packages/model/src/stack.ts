@@ -89,6 +89,40 @@ export const GROUP_KIND = 'group';
 export const OFF_MODE = 'off';
 /** Die Kante, mit der eine Ebene an ihrer Gruppe hängt (E-022 b). */
 export const GROUP_RELATION = 'partOf';
+
+/**
+ * **Wohin eine Ebene ohne Gruppe gehört** (Rückmeldung der Leitung
+ * 3.12.2026: „Aus Nebel wacht liegt in Astral Adventurer's Guide"). Wo
+ * nach Ebenengruppe geordnet wird, stand eine Ebene ohne `partOf` unter
+ * „(none)" — oder, in einer flachen Liste, gleich neben dem Buch, das
+ * alphabetisch davor kommt. Sie bekommt darum eine **gerechnete Gruppe**:
+ * die Ebenen von Kampagnen und Spielenden (`kind` campaign, player, test)
+ * stehen unter „Campaign & player layers", ein Buch aus 5e.tools ohne
+ * Gruppe unter „Other books", alles andere unter „Homebrew". Gespeichert
+ * wird nichts — das ist die Antwort auf „wo steht sie", nicht eine Kante.
+ */
+export const LAYER_HOME = {
+  campaign: { id: '@campaign', label: 'Campaign & player layers' },
+  books: { id: '@books', label: 'Other books' },
+  homebrew: { id: '@homebrew', label: 'Homebrew' },
+} as const;
+const KAMPAGNENARTEN: ReadonlySet<string> = new Set(['campaign', 'player', 'test']);
+const BUCHARTEN: ReadonlySet<string> = new Set(['book', 'adventure', 'system']);
+
+/** Die gerechnete Gruppe einer Ebene ohne Gruppe (`LAYER_HOME`); eine Gruppe selbst hat keine. */
+export function layerHome(layer: Entity | null | undefined): (typeof LAYER_HOME)[keyof typeof LAYER_HOME] | undefined {
+  if (!layer) return undefined;
+  const kind = String((layer.components['Layer'] as { kind?: unknown } | undefined)?.kind ?? '');
+  if (kind === GROUP_KIND) return undefined;
+  if (KAMPAGNENARTEN.has(kind)) return LAYER_HOME.campaign;
+  if (BUCHARTEN.has(kind) && layer.id.startsWith('e5_')) return LAYER_HOME.books;
+  return LAYER_HOME.homebrew;
+}
+
+/** Der Name einer gerechneten Gruppe (`@campaign` …), sonst `undefined`. */
+export function layerHomeLabel(id: string): string | undefined {
+  return Object.values(LAYER_HOME).find((h) => h.id === id)?.label;
+}
 /**
  * **Typ-Regel über viele Quellen** (T-187): eine Kante `layerRule` von der
  * Kampagne an eine Gruppe mit `props.areas`/`props.types` sagt, was jede

@@ -12,7 +12,7 @@ import { activeStack, type Entity } from '@nw/model';
 import { buildApp } from '../src/app.js';
 import { InMemoryRepository } from '../src/repo.js';
 import { hashPassword } from '../src/auth.js';
-import { sorgeSpielerEbene, spielerEbeneVon } from '../src/spielerebene.js';
+import { sorgeSpielerEbene, spielerAnzeige, spielerEbeneVon } from '../src/spielerebene.js';
 
 const PASSWORT = 'nebel-wacht-am-tor';
 
@@ -151,5 +151,37 @@ describe('player layer (T-164)', () => {
     expect(await repo.getEntity(ly)).toBeUndefined();
     expect((await repo.getEntity('camp_nebel'))!.relations?.some((k) => k.to === ly)).toBe(false);
     expect((await repo.layerGrants()).some((g) => g.layerId === ly)).toBe(false);
+  });
+});
+
+/* Datenschutz (Rückmeldung der Leitung 3.12.2026): eine Spielerebene nennt
+   keine E-Mail-Adresse — die Figur in dieser Runde, sonst „Player". */
+describe('player layer name without e-mail', () => {
+  it('spielerAnzeige: Kontoname, sonst Figur, sonst Player', () => {
+    expect(spielerAnzeige('Sela')).toBe('Sela');
+    expect(spielerAnzeige(' Rook ', ['Thalia'])).toBe('Rook');
+    expect(spielerAnzeige('sela@example.org', ['Thalia'])).toBe('Thalia');
+    expect(spielerAnzeige('sela@example.org', ['', 'x@y.z', 'Thalia'])).toBe('Thalia');
+    expect(spielerAnzeige('sela@example.org')).toBe('Player');
+    expect(spielerAnzeige('')).toBe('Player');
+  });
+
+  it('names the layer after the character of this campaign, never the address', async () => {
+    const { repo, ids } = await aufbau();
+    const figur: Entity = { id: 'pc_thalia', interfaces: ['PlayerCharacter'], name: 'Thalia', components: { Identity: { name: 'Thalia', id: 'pc-0001', aliases: [] } }, relations: [] };
+    const fremd: Entity = { id: 'pc_fremd', interfaces: ['PlayerCharacter'], name: 'Andere Runde', components: { Identity: { name: 'Andere Runde', id: 'pc-0002', aliases: [] } }, relations: [] };
+    await repo.putEntity(figur);
+    await repo.putEntity(fremd);
+    const mit = `u_mail_${randomUUID().slice(0, 4)}`;
+    await repo.putUser({ id: mit, name: 'thalia@example.org', passwordHash: 'x', isAdmin: false, actorIds: ['pc_fremd', 'pc_thalia'], actorCampaigns: { pc_fremd: 'camp_anders', pc_thalia: 'camp_nebel' }, roles: { camp_nebel: 'player' } });
+    const ohne = `u_leer_${randomUUID().slice(0, 4)}`;
+    await repo.putUser({ id: ohne, name: 'leer@example.org', passwordHash: 'x', isAdmin: false, actorIds: [], roles: { camp_nebel: 'player' } });
+    const a = (await repo.getEntity((await sorgeSpielerEbene(repo, mit, 'camp_nebel'))!))!;
+    const b = (await repo.getEntity((await sorgeSpielerEbene(repo, ohne, 'camp_nebel'))!))!;
+    expect(a.name).toBe('Thalia · Nebelwacht');
+    expect(b.name).toBe('Player · Nebelwacht');
+    expect(JSON.stringify([a, b])).not.toContain('@');
+    /* Ein Konto ohne Adresse heisst weiter wie bisher. */
+    expect((await repo.getEntity(spielerEbeneVon(await repo.layerGrants(), ids.get('Sela')!, 'camp_nebel')!))!.name).toBe('Sela · Nebelwacht');
   });
 });
