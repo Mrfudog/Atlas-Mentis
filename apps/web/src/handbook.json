@@ -514,6 +514,16 @@
           ]
         },
         {
+          "heading": "Setting building costs for your campaign (money level)",
+          "text": [
+            "1. On the campaign open Rules & options and set Money level: the gold your party can expect in a week, all in — adventure rewards, the tavern, wages. Leave it empty and every base cost is shown as written.",
+            "2. On each Building stage fill the base values: Base cost (what it costs a party earning 500 gp a week), Builders and Build time, and the settlement values Housing, Labour needed, Food, Morale and Wealth. A later stage without a base cost takes half of stage 1.",
+            "3. Open the street and choose Holdings, or open Play › Alley: every next stage shows base cost × money level ÷ 500, rounded, with build time and builders. Time and builders do not change with the money level. Crafting lists the same price where a stage hangs on a trade.",
+            "4. As GM open Owner’s ledger under the rows: the sums of the stages reached, gold per week (a wealth point is 100 gp at the reference level), and per building the price in weeks of income, material (80 %) and labour, and when a yield pays the price back.",
+            "5. If prices feel too steep or too cheap, change the money level — not the stages. A stage costing 1'000 gp base is always two weeks of your party’s income."
+          ]
+        },
+        {
           "heading": "Running the tavern week in Play › Alley",
           "text": [
             "1. Turn on a layer that brings Holdings to Play (In Play on the layer); the Play bar now shows Alley. With several streets, choose one at the top.",

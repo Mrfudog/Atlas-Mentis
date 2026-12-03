@@ -33,6 +33,9 @@ import {
   WORKS_AT_RELATION,
   bookCoins,
   buildingRows,
+  economyRulesOf,
+  ledgerOf,
+  type Ledger,
   parseInline,
   staffOf,
   tavernCondition,
@@ -101,6 +104,13 @@ export interface Besitzuebersicht {
    * der Betrachter ihr Inventar nicht sieht.
    */
   party?: { id: string; name: string; inventory?: string; stock: StockEntry[] };
+  /** Das Geldniveau der laufenden Kampagne (REQ-417): woraus die Preise gerechnet sind. */
+  economy: { weeklyIncome: number | null; factor: number };
+  /**
+   * Das Hauptbuch (REQ-417): Siedlungswerte, Gold je Woche und die
+   * Rechnung je Ausbau — nur für die Leitung der laufenden Kampagne.
+   */
+  ledger?: Ledger;
 }
 
 /**
@@ -160,7 +170,7 @@ function zieleVon(e: Entity, map: ReadonlyMap<string, Entity>): string[] {
  * Ort nicht sieht. Ein Durchlauf über den Bestand für die Gebäude, die
  * Karte und wer sie hält — nur für diese Route, nicht je Artikel (P4).
  */
-export async function besitzuebersicht(deps: Omit<BesitzDeps, 'viewerOf'>, request: FastifyRequest, id: string, vorgabe?: Stand): Promise<Besitzuebersicht | null> {
+export async function besitzuebersicht(deps: Omit<BesitzDeps, 'viewerOf'>, request: FastifyRequest, id: string, vorgabe?: Stand, user?: User | null): Promise<Besitzuebersicht | null> {
   const stand = vorgabe ?? (await deps.roh());
   const ort = stand.map.get(id);
   const registry = await deps.repo.getRegistry();
@@ -240,7 +250,10 @@ export async function besitzuebersicht(deps: Omit<BesitzDeps, 'viewerOf'>, reque
         },
       ]),
   );
-  const { rows, alley } = buildingRows(gesehen, sichtbareGebaeude, get, entityName, halter, personal, extras);
+  /* Das Geldniveau steht an der laufenden Kampagne (REQ-417); gerechnet wird beim Lesen (D8). */
+  const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
+  const geld = economyRulesOf(kampagne);
+  const { rows, alley } = buildingRows(gesehen, sichtbareGebaeude, get, entityName, halter, personal, extras, geld);
   const karte = karten.map((k) => sichtbar.get(k.id)).find((x): x is Entity => !!x);
   const sichtbareGruppe = gruppe ? sichtbar.get(gruppe.id) : undefined;
   const sichtbareInventare = inventare.filter((i) => sichtbar.has(i));
@@ -253,6 +266,9 @@ export async function besitzuebersicht(deps: Omit<BesitzDeps, 'viewerOf'>, reque
     ...(sichtbareGruppe
       ? { party: { id: sichtbareGruppe.id, name: entityName(sichtbareGruppe), ...(sichtbareInventare[0] ? { inventory: sichtbareInventare[0] } : {}), stock } }
       : {}),
+    economy: geld,
+    /* Das Hauptbuch liest nur die Leitung: es ist die Rechnung hinter den Preisen, nicht das Spielbrett. */
+    ...(user && leitetTisch(user, kampagne?.id ?? null) ? { ledger: ledgerOf(rows, geld) } : {}),
   };
 }
 
@@ -586,7 +602,7 @@ export function registerBesitz(app: FastifyInstance, deps: BesitzDeps): void {
   app.get<{ Params: { id: string } }>('/api/places/:id/holdings', async (request, reply) => {
     const user = await deps.viewerOf(request);
     if (!user) return reply.code(401).send({ error: 'Sign in first.' });
-    const u = await besitzuebersicht(deps, request, request.params.id);
+    const u = await besitzuebersicht(deps, request, request.params.id, undefined, user);
     if (!u) return reply.code(404).send({ error: 'There is no such place — or not one you may see. Open a street, district or settlement you can see.' });
     return reply.send(u);
   });

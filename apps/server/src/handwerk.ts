@@ -105,6 +105,8 @@ import {
   partiesOf as gruppenDerKampagne,
   workshopTrades,
   type BoardHolding,
+  economyRulesOf,
+  roundGold,
 } from '@nw/model';
 import type { User } from './auth.js';
 import type { Repository } from './repo.js';
@@ -563,11 +565,13 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
     const sichtbar = new Map(
       (await sieve(request, [...ziele].map((i) => stand.map.get(i)).filter((x): x is Entity => !!x), stand.map)).map((e) => [e.id, e]),
     );
+    const geld = economyRulesOf(kontoKampagne(stand.map, registry.settings ?? null));
     return stufen.map((st) => {
       const tradeIds = (st.relations ?? []).filter((r) => r.type === 'partOf' && ids.has(r.to)).map((r) => r.to);
       const beruf = berufe.find((b) => b.id === tradeIds[0]);
       const karte = (st.components?.['BuildingStage'] ?? {}) as Record<string, unknown>;
-      const gold = typeof karte['gold'] === 'number' ? karte['gold'] : null;
+      /* Der Preis ist Grundwert × Geldniveau der Kampagne (REQ-417) — dieselbe Zahl wie in der Besitzübersicht. */
+      const gold = typeof karte['gold'] === 'number' ? roundGold(karte['gold'] * geld.factor) : null;
       return {
         id: st.id,
         name: entityName(st),

@@ -1,9 +1,9 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { BuildingRow } from '@nw/model';
+import { REFERENCE_WEEKLY_INCOME, type BuildingRow, type Ledger } from '@nw/model';
 import { Api, ApiError, type Besitzuebersicht } from '../kern/api';
 import { KurzLink } from '../kern/kurzansicht';
-import { TaverneTeil, zahl } from './taverne';
+import { TaverneTeil, preisWoher, zahl } from './taverne';
 
 /**
  * **Die Gebäudezeilen einer Strasse** (REQ-400, Element `buildings`): je
@@ -63,7 +63,10 @@ import { TaverneTeil, zahl } from './taverne';
                     @if (z.next; as n) {
                       <a [routerLink]="['/artikel', n.rule]" [nwQuick]="n.rule">{{ n.level }}: {{ n.name }}</a>
                       @if (n.bonus) { <small class="dim">{{ n.bonus }}</small> }
-                      @if (n.gold !== undefined) { <span class="gold">{{ zahl(n.gold) }} gp</span> }
+                      @if (n.economy?.price !== undefined) {
+                        <span class="gold" [title]="preisWoher(n, d.economy)">{{ zahl(n.economy!.price!) }} gp</span>
+                        @if (n.economy?.days) { <small class="dim bau">{{ zahl(n.economy!.days!) }} d · {{ zahl(n.economy!.workers ?? 0) }} builders</small> }
+                      } @else if (n.gold !== undefined) { <span class="gold">{{ zahl(n.gold) }} gp</span> }
                       @if (n.cost) { <small>{{ n.cost }}</small> }
                     } @else if (!z.open && z.stage > 0) {
                       <span class="dim">fully developed</span>
@@ -114,6 +117,60 @@ import { TaverneTeil, zahl } from './taverne';
             </tbody>
           </table>
         }
+        @if (d.ledger; as l) {
+          <details class="hauptbuch" data-test="ledger">
+            <summary>Owner’s ledger <small class="dim">· GM only · {{ geldniveau(l) }}</small></summary>
+            <p class="dim">
+              What the owner of this street reads: the settlement values of the stages reached, gold per week, and what each next stage costs.
+              Every price is the base cost of the stage × the campaign’s money level ÷ {{ bezug }}; set it on the campaign under Rules &amp; options › Money level.
+            </p>
+            <dl class="summe">
+              <div><dt>Housing</dt><dd>{{ zahl(l.totals.housing) }}</dd></div>
+              <div><dt>Labour needed</dt><dd>{{ zahl(l.totals.jobs) }}</dd></div>
+              <div><dt>Food</dt><dd>{{ vz(l.totals.food) }}</dd></div>
+              <div><dt>Morale</dt><dd>{{ vz(l.totals.morale) }}</dd></div>
+              <div><dt>Wealth</dt><dd>{{ vz(l.totals.wealth) }}</dd></div>
+              <div><dt title="Wealth × 100 gp × money level">Per week</dt><dd>{{ vz(l.totals.perWeek) }} gp</dd></div>
+              <div><dt title="All next stages together">Planned</dt><dd>{{ zahl(l.totals.planned) }} gp</dd></div>
+            </dl>
+            <table class="zeilen buch">
+              <thead>
+                <tr>
+                  <th scope="col">Building</th>
+                  <th scope="col">Now, per week</th>
+                  <th scope="col">Next stage</th>
+                  <th scope="col">Price</th>
+                  <th scope="col">Material · labour</th>
+                  <th scope="col">Build</th>
+                  <th scope="col">Then, per week</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (z of l.rows; track z.id) {
+                  <tr [attr.data-buch]="z.id">
+                    <th scope="row" data-lbl="Building"><a [routerLink]="['/artikel', z.id]">{{ z.name }}</a> <small class="dim">stage {{ z.stage }}</small></th>
+                    <td data-lbl="Now, per week">{{ z.perWeek ? vz(z.perWeek) + ' gp' : '—' }}</td>
+                    @if (z.next; as n) {
+                      <td data-lbl="Next stage">{{ n.level }}: {{ n.name }}</td>
+                      <td data-lbl="Price">
+                        @if (n.price !== undefined) { {{ zahl(n.price) }} gp <small class="dim">{{ zahl(n.weeks ?? 0) }} wk of income</small> } @else { — }
+                      </td>
+                      <td data-lbl="Material · labour">@if (n.price !== undefined) { {{ zahl(n.material ?? 0) }} · {{ zahl(n.labour ?? 0) }} gp } @else { — }</td>
+                      <td data-lbl="Build">
+                        @if (n.days) { {{ zahl(n.days) }} d · {{ zahl(n.workers ?? 0) }} builders @if (n.estimated) { <small class="dim" title="Not set on the stage: estimated from the base cost">est.</small> } } @else { — }
+                      </td>
+                      <td data-lbl="Then, per week">
+                        @if (n.yield) { +{{ zahl(n.yield) }} gp @if (n.payback) { <small class="dim">pays back in {{ zahl(n.payback) }} wk</small> } } @else if (n.upkeep) { −{{ zahl(n.upkeep) }} gp } @else { — }
+                      </td>
+                    } @else {
+                      <td data-lbl="Next stage" colspan="5"><span class="dim">no further stage</span></td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </details>
+        }
         @if (d.party; as p) {
           <section class="vorratsliste" aria-label="Party resources">
             <h3>
@@ -157,6 +214,14 @@ import { TaverneTeil, zahl } from './taverne';
     .vorrat { font-weight: 600; margin-right: 0.25rem; white-space: nowrap; }
     .fehlt .vorrat { text-decoration-style: dashed; }
     .genug { display: block; font-style: italic; }
+    .bau { display: block; }
+    .hauptbuch { margin-top: 1rem; border: 1px dashed color-mix(in srgb, currentColor 30%, transparent); border-radius: 6px; padding: 0.4rem 0.7rem; }
+    .hauptbuch summary { cursor: pointer; font-weight: 600; }
+    .summe { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin: 0.5rem 0; }
+    .summe div { min-width: 5.5rem; }
+    .summe dt { font-size: 0.78em; text-transform: uppercase; opacity: 0.7; }
+    .summe dd { margin: 0; font-weight: 600; }
+    .buch small { display: block; }
     .vorratsliste { margin-top: 1rem; }
     .vorratsliste ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; }
     .vorratsliste li.gebraucht a { font-weight: 600; }
@@ -197,6 +262,15 @@ export class BesitzTeil {
   }
 
   protected readonly zahl = zahl;
+  protected readonly bezug = REFERENCE_WEEKLY_INCOME;
+  protected readonly preisWoher = preisWoher;
+  /** Eine Zahl mit Vorzeichen, wie die Siedlungswerte sie tragen. */
+  protected vz(n: number): string {
+    return `${n > 0 ? '+' : n < 0 ? '−' : ''}${zahl(Math.abs(n))}`;
+  }
+  protected geldniveau(l: Ledger): string {
+    return l.weeklyIncome === null ? 'no money level set: base values as written' : `money level ${zahl(l.weeklyIncome)} gp a week (×${zahl(Math.round(l.factor * 100) / 100)})`;
+  }
   /** Was eine nächste Stufe dieser Strasse braucht — in der Liste des Vorrats hervorgehoben. */
   protected readonly gebraucht = computed(() => new Set((this.daten()?.rows ?? []).flatMap((r) => r.next?.resources.map((m) => m.id) ?? [])));
 

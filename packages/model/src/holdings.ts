@@ -23,6 +23,7 @@ import { developmentOf, type BuildingStage, type DevelopmentInfo } from './devel
 import { baseArticle } from './instance.js';
 import { insideOf } from './inventory.js';
 import { effectsOf, type Effect } from './effects.js';
+import { settlementOf, stageEconomy, type EconomyRules, type SettlementTotals, type StageBase, type StageEconomy } from './economy.js';
 
 export const OWNED_BY_RELATION = 'ownedBy';
 export const CONTROLS_RELATION = 'controls';
@@ -97,7 +98,7 @@ export interface BuildingRow {
   /** Was die erreichte Stufe bringt. */
   bonus?: string;
   /** Die erreichte Stufe als Artikel. */
-  current?: { id: string; name: string; yield?: string };
+  current?: { id: string; name: string; yield?: string; base?: StageBase; economy?: StageEconomy };
   /** Der nächste Ausbau — mit Kosten, Voraussetzungen und Ressourcen. */
   next?: BuildingStage & { ready: boolean; stocked?: boolean };
   /** Ein leerer Bauplatz: hier wird gewählt. */
@@ -471,6 +472,8 @@ export function buildingRows(
   staff: ReadonlyMap<string, StaffMember[]> = new Map(),
   /** Je Taverne die Zustände dieser Woche und die Downtime der Gruppe (D112). */
   tavernExtras: ReadonlyMap<string, { conditions?: readonly TavernCondition[]; downtime?: readonly DowntimeEntry[] }> = new Map(),
+  /** Das Geldniveau der Kampagne (REQ-417): damit bekommt jede Stufe mit Grundwerten ihren Preis. */
+  economy?: EconomyRules,
 ): { rows: BuildingRow[]; alley: number | null } {
   const infos = buildings.map((b) => ({ id: b.id, e: b, info: developmentOf(b, get, name) }));
   const reached = reachedStages(infos.map((x) => x.info));
@@ -486,13 +489,30 @@ export function buildingRows(
     const leute = staff.get(e.id) ?? [];
     if (!info && !owners.length && !taverne && !leute.length) continue;
     const next = info?.next ? { ...info.next, requires: info.next.requires.map((r) => ({ ...r })) } : undefined;
+    /* Preis, Bau und Ertrag aus Grundwert × Geldniveau (REQ-417); die erste Stufe gibt Folgestufen ohne Grundpreis die Hälfte. */
+    const erste = info?.stages.find((x) => x.level === 1)?.base;
+    const rechne = (st: BuildingStage | undefined): StageEconomy | undefined =>
+      economy && st ? (stageEconomy(st.base ?? {}, economy, st.level, erste) ?? undefined) : undefined;
+    const nextEco = rechne(next);
+    if (next && nextEco) next.economy = nextEco;
+    const curEco = rechne(info?.current);
     const row: BuildingRow = {
       id: e.id,
       name: name(e),
       stage: info?.stage ?? 0,
       ...(info?.business?.name ? { business: info.business.name } : {}),
       ...(info?.current?.bonus ? { bonus: info.current.bonus } : {}),
-      ...(info?.current ? { current: { id: info.current.rule, name: info.current.name, ...(info.current.yield ? { yield: info.current.yield } : {}) } } : {}),
+      ...(info?.current
+        ? {
+            current: {
+              id: info.current.rule,
+              name: info.current.name,
+              ...(info.current.yield ? { yield: info.current.yield } : {}),
+              ...(info.current.base ? { base: info.current.base } : {}),
+              ...(curEco ? { economy: curEco } : {}),
+            },
+          }
+        : {}),
       ...(next ? { next: { ...next, ready: requirementsMet(next, reached) } } : {}),
       open: !!info?.open,
       options: (info?.options ?? []).map((o) => ({ id: o.rule, name: o.name })),
@@ -513,6 +533,54 @@ export function buildingRows(
     return rang(ea) - rang(eb) || a.name.localeCompare(b.name);
   });
   return { rows, alley };
+}
+
+// ------------------------------------------------------------ Hauptbuch der Besitzerin
+
+/** Eine Zeile im Hauptbuch (REQ-417): was ein Gebäude heute bringt und was sein nächster Ausbau kostet. */
+export interface LedgerRow {
+  id: string;
+  name: string;
+  stage: number;
+  /** Gold je Woche heute, mit Vorzeichen (Ertrag − Unterhalt der erreichten Stufe). */
+  perWeek: number;
+  /** Der nächste Ausbau, gerechnet. */
+  next?: { name: string; level: number } & StageEconomy;
+}
+
+/** Das Hauptbuch einer Strasse: die Summe der Siedlungswerte und je Gebäude eine Zeile. */
+export interface Ledger {
+  weeklyIncome: number | null;
+  factor: number;
+  totals: SettlementTotals;
+  rows: LedgerRow[];
+}
+
+/**
+ * **Das Hauptbuch** (REQ-417): die Strasse, wie ihre Besitzerin sie liest —
+ * Siedlungswerte der erreichten Stufen, Gold je Woche, und je Gebäude,
+ * was der nächste Ausbau kostet, wie lange er dauert und wann er sich
+ * trägt. Gerechnet aus den Zeilen der Besitzübersicht; wer es bekommt
+ * (nur die Leitung), entscheidet der Server.
+ */
+export function ledgerOf(rows: readonly BuildingRow[], economy: EconomyRules): Ledger {
+  const zeilen: LedgerRow[] = rows.map((r) => {
+    const e = r.current?.economy;
+    const n = r.next;
+    return {
+      id: r.id,
+      name: r.name,
+      stage: r.stage,
+      perWeek: Math.round(((e?.yield ?? 0) - (e?.upkeep ?? 0)) * 100) / 100,
+      ...(n?.economy ? { next: { name: n.name, level: n.level, ...n.economy } } : {}),
+    };
+  });
+  return {
+    weeklyIncome: economy.weeklyIncome,
+    factor: economy.factor,
+    totals: settlementOf(rows.map((r) => r.current?.base), rows.map((r) => r.next?.economy?.price), economy),
+    rows: zeilen,
+  };
 }
 
 // ------------------------------------------------------------ Vorrat der Gruppe
