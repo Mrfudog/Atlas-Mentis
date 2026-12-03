@@ -9,6 +9,7 @@
  *   node scripts/uebernahme-ebenen.mjs --out bericht.json   # Zählung als Datei
  *   node scripts/uebernahme-ebenen.mjs --konflikte dev [--run]  # E-219 a: Konflikte nehmen dev
  *   node scripts/uebernahme-ebenen.mjs --ohne e_1,e_2 [--run]   # diese Artikel nie schicken (privat, Test)
+ *   node scripts/uebernahme-ebenen.mjs --konflikte dev --dev-gilt   # dev gilt in jeder Ebene der Auswahl
  *
  * Gesprochen wird nur mit **dev** (`ATLAS_URL`, Vorgabe
  * https://dev.ttrpg.fuchsbau.io). dev fragt prod selbst, über die
@@ -135,7 +136,10 @@ function stirb(text) {
 
 /** Namen der 5e.tools-Ebenen: nur dort gilt `--konflikte dev` (E-219 a). */
 const E5_NAMEN = new Set();
-const erlaubt = (i) => ((i.layers ?? []).length > 0
+/* --dev-gilt: dev gilt für jeden Artikel der Auswahl, nicht nur in 5e.tools (Basil, 3.12.: „Dev counts for now“).
+   Was nur prod geändert hat (`target-ahead`), bleibt trotzdem stehen. */
+const DEV_GILT = args.includes('--dev-gilt');
+const erlaubt = (i) => DEV_GILT || ((i.layers ?? []).length > 0
   ? i.layers.every((n) => E5_NAMEN.has(n))
   /* Ebenen, Gruppen und Herausgeber selbst liegen in keiner Ebene. */
   : String(i.id).startsWith('e5_'));
