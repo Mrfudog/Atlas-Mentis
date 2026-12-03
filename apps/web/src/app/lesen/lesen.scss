@@ -203,13 +203,13 @@
     column-gap: 2.25rem;
     column-rule: 1px solid var(--line2);
   }
-  .satz.spaltig .ueber,
+  .satz.spaltig .abschnitt,
   .satz.spaltig .karte,
   .satz.spaltig .abbildung {
     column-span: all;
   }
 }
-.satz .abschnitt .ueber {
+.satz .abschnitt {
   break-after: avoid;
 }
 .teil.ganz,

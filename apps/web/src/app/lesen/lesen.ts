@@ -289,6 +289,11 @@ export function mitInitiale(liste: Abschnitt[]): Abschnitt[] {
                     <a [routerLink]="['/artikel', o.id]" [nwQuick]="o.id">{{ o.name }}</a>
                   </div>
                 }
+              </section>
+              <!-- Der Rumpf läuft in den Spalten; der Abschnitt (Kopf) geht über beide.
+                   Stünde der Rumpf im Abschnitt, hätte ein Abschnitt aus nur einem Kopf
+                   im Spaltensatz keine Höhe (REQ-419). -->
+              <div class="rumpf">
                 @for (bl of a.bloecke; track bl.key) {
                   <nw-buchblock [block]="bl" [scopes]="scopes" [initiale]="a.initiale === bl.key" />
                 }
@@ -320,7 +325,7 @@ export function mitInitiale(liste: Abschnitt[]): Abschnitt[] {
                     }
                   </div>
                 }
-              </section>
+              </div>
               }
             }
             </div>
