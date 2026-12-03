@@ -44,7 +44,7 @@ services:
       ATLAS_PEER_URL: ${ATLAS_PEER_URL:-}
       ATLAS_PEER_TOKEN: ${ATLAS_PEER_TOKEN:-}
       ATLAS_TRANSFER_ACCEPT: ${ATLAS_TRANSFER_ACCEPT:-}
-      # Verschlüsselt das Token, das Admin › Transfer speichert (REQ-490);
+      # Verschlüsselt das Token, das Admin › Transfer speichert (REQ-418);
       # ungesetzt das Passwort in DATABASE_URL.
       ATLAS_SECRET: ${ATLAS_SECRET:-}
       ATLAS_BACKUP_DIR: /data/backups
