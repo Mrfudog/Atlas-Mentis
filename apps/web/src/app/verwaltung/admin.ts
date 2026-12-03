@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Api, ApiError, type AdminEreignis, type AdminKonto, type AdminSeite } from '../kern/api';
+import { Api, ApiError, type AdminEreignis, type AdminKonto, type AdminSeite, type AdminUebernahme, type AdminUebernahmePruefung } from '../kern/api';
 import { Session } from '../kern/session';
 import { Stapel } from '../kern/stapel';
 
@@ -8,7 +8,8 @@ import { Stapel } from '../kern/stapel';
  *
  * Die Verwaltung der Installation (`is_admin`) vergibt hier die Verwaltung,
  * sperrt und entsperrt Konten und sieht, auf welchem Stand die Installation
- * läuft. Was nicht geht, sagt der Server (sich selbst entziehen, die letzte
+ * läuft, und richtet die Übernahme ein (Abschnitt Transfer, REQ-490:
+ * Gegenstelle, Token, „Accept transfers"). Was nicht geht, sagt der Server (sich selbst entziehen, die letzte
  * Verwaltung) — die Seite zeigt seinen Satz. Passwörter stehen hier nicht.
  */
 @Component({
@@ -158,6 +159,106 @@ import { Stapel } from '../kern/stapel';
           </section>
         }
 
+        @if (uebernahme(); as u) {
+          <section class="kasten" aria-label="Transfer">
+            <h2>Transfer</h2>
+            <p class="fuss">
+              Moves articles between this installation and another one (dev ↔ prod), started under Workbench › Transfer.
+              Changes here work at once — no restart.
+            </p>
+
+            @if (u.canTrigger) {
+              <h3>Other installation</h3>
+              @if (u.peer; as p) {
+                <dl class="werte">
+                  <dt>Address</dt>
+                  <dd><code>{{ p.url }}</code></dd>
+                  <dt>Token</dt>
+                  <dd>
+                    @if (p.source === 'env') {
+                      set in the server’s .env
+                    } @else if (!p.readable) {
+                      <span class="problem">stored, but this server cannot read it (its secret changed) — enter the token again</span>
+                    } @else {
+                      set, ends in <code>…{{ p.tokenEnds }}</code>
+                    }
+                  </dd>
+                  <dt>Set</dt>
+                  <dd class="dim">
+                    @if (p.source === 'env') {
+                      from the server’s .env (ATLAS_PEER_URL) — saving here takes over
+                    } @else {
+                      here{{ p.by ? ' by ' + p.by : '' }}{{ p.updatedAt ? ', ' + datum(p.updatedAt) : '' }}
+                    }
+                  </dd>
+                </dl>
+              } @else {
+                <p class="dim">No other installation is set up yet.</p>
+              }
+
+              <form class="formular" (submit)="$event.preventDefault(); peerSpeichern()">
+                <label>
+                  Address of the other installation
+                  <input type="url" name="peerUrl" autocomplete="off" placeholder="https://atlas.example.org"
+                         [value]="peerUrl()" (input)="peerUrl.set($any($event.target).value)" />
+                </label>
+                <label>
+                  API token
+                  <input type="password" name="peerToken" autocomplete="new-password"
+                         [placeholder]="u.peer?.source === 'page' ? 'leave empty to keep the stored token' : 'atm_… (Account › API tokens there, scope write)'"
+                         [value]="peerToken()" (input)="peerToken.set($any($event.target).value)" />
+                </label>
+                <div class="knoepfe">
+                  <button type="submit" [disabled]="arbeitet() || !u.keyAvailable">Save</button>
+                  <button type="button" [disabled]="arbeitet()" (click)="pruefen()">Check connection</button>
+                  @if (u.peer?.source === 'page') {
+                    <button type="button" [disabled]="arbeitet()" (click)="peerEntfernen()">Remove</button>
+                  }
+                </div>
+                @if (!u.keyAvailable) {
+                  <p class="problem">The server has no secret to encrypt the token with — set ATLAS_SECRET in its .env first.</p>
+                }
+              </form>
+              @if (pruefung(); as c) {
+                <p [class.ergebnis]="c.ok" [class.problem]="!c.ok" role="status" class="pruefung">
+                  @if (c.ok) {
+                    Connected to {{ c.peer }} ({{ c.remote?.env ?? 'no environment set' }}, {{ c.remote?.articles ?? '?' }} articles,
+                    {{ c.remote?.accept ? 'accepts transfers' : 'does not accept transfers' }}).
+                    @if (c.hint) {
+                      <br />{{ c.hint }}
+                    }
+                  } @else {
+                    {{ c.error }}
+                  }
+                </p>
+              }
+            }
+
+            <h3>Accept transfers</h3>
+            <label class="schalter">
+              <input type="checkbox" aria-label="Accept transfers" [checked]="u.accept.on" [disabled]="arbeitet()"
+                     (change)="annehmen($any($event.target).checked)" />
+              Accept transfers from another installation
+            </label>
+            <p class="fuss">
+              @switch (u.accept.source) {
+                @case ('page') { Set here{{ u.accept.by ? ' by ' + u.accept.by : '' }}{{ u.accept.updatedAt ? ', ' + datum(u.accept.updatedAt) : '' }}. }
+                @case ('env') { Switched on in the server’s .env (ATLAS_TRANSFER_ACCEPT) — the switch here takes over. }
+                @default { Off by default. }
+              }
+              Switch it off again when no transfer is planned. Reading (pulling) works without it.
+            </p>
+
+            @if (uebernahmeLog().length) {
+              <ul class="log">
+                @for (e of uebernahmeLog(); track e.id) {
+                  <li><span class="dim">{{ datum(e.at) }}</span> {{ uebernahmeText(e.payload) }}</li>
+                }
+              </ul>
+            }
+          </section>
+        }
+
         <section class="kasten" aria-label="Account changes">
           <h2>Account changes</h2>
           <ul class="log">
@@ -189,6 +290,12 @@ import { Stapel } from '../kern/stapel';
     .ebenen .name { font-weight: 600; }
     .ebenen select { margin-left: auto; }
     .problem { color: var(--fehler, #a02020); }
+    .formular { display: grid; gap: 0.6rem; max-width: 560px; margin-top: 0.75rem; }
+    .formular label { display: grid; gap: 0.2rem; }
+    .formular input { width: 100%; box-sizing: border-box; }
+    .knoepfe { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .pruefung { margin-top: 0.5rem; }
+    h3 { margin: 1rem 0 0.4rem; font-size: 1rem; }
     @media (max-width: 600px) {
       th:nth-child(2), td:nth-child(2), th:nth-child(3), td:nth-child(3) { display: none; }
     }
@@ -206,6 +313,12 @@ export class Admin {
   protected readonly meldung = signal<string | null>(null);
   protected readonly problem = signal<string | null>(null);
   protected readonly aktive = computed(() => this.konten().filter((k) => !k.disabled));
+  /* Admin › Transfer (REQ-490). Das Token steht nur im Eingabefeld, bis es gespeichert ist. */
+  protected readonly uebernahme = signal<AdminUebernahme | null>(null);
+  protected readonly uebernahmeLog = signal<{ id: string; at: string; payload: Record<string, unknown> }[]>([]);
+  protected readonly pruefung = signal<AdminUebernahmePruefung | null>(null);
+  protected readonly peerUrl = signal('');
+  protected readonly peerToken = signal('');
 
   constructor() {
     if (this.session.isAdmin()) void this.laden();
@@ -217,6 +330,10 @@ export class Admin {
       this.konten.set(k.accounts);
       this.seite.set(s);
       this.log.set(l.events);
+      const [u, ul] = await Promise.all([this.api.adminTransfer(), this.api.adminTransferLog()]);
+      this.uebernahme.set(u);
+      this.uebernahmeLog.set(ul.events);
+      if (!this.peerUrl()) this.peerUrl.set(u.peer?.url ?? '');
     } catch (e) {
       this.problem.set(this.grund(e));
     }
@@ -266,6 +383,49 @@ export class Admin {
     if (!user) return Promise.resolve();
     const name = this.konten().find((k) => k.id === user)?.name ?? user;
     return this.tun(() => this.api.adminLayerOwner(layer, user), `${name} now owns this layer.`);
+  }
+
+  protected async peerSpeichern(): Promise<void> {
+    const url = this.peerUrl().trim();
+    const token = this.peerToken().trim();
+    this.pruefung.set(null);
+    await this.tun(() => this.api.adminTransferPeer(url, token || undefined), 'Saved. Use “Check connection” to see that it answers.');
+    if (!this.problem()) this.peerToken.set('');
+  }
+
+  protected peerEntfernen(): Promise<void> {
+    this.pruefung.set(null);
+    this.peerUrl.set('');
+    this.peerToken.set('');
+    return this.tun(() => this.api.adminTransferPeerRemove(), 'The other installation is removed; its token is deleted here.');
+  }
+
+  /** Mit den Werten im Formular, sonst mit dem gespeicherten. */
+  protected async pruefen(): Promise<void> {
+    const url = this.peerUrl().trim();
+    const token = this.peerToken().trim();
+    const gespeichert = this.uebernahme()?.peer?.url;
+    const werte = token || (url && url !== gespeichert) ? { ...(url ? { url } : {}), ...(token ? { token } : {}) } : {};
+    this.arbeitet.set(true);
+    this.pruefung.set(null);
+    try {
+      this.pruefung.set(await this.api.adminTransferCheck(werte));
+    } catch (e) {
+      this.pruefung.set({ ok: false, error: this.grund(e) });
+    } finally {
+      this.arbeitet.set(false);
+    }
+  }
+
+  protected annehmen(on: boolean): Promise<void> {
+    return this.tun(() => this.api.adminTransferAccept(on), on ? 'This installation now accepts transfers.' : 'This installation no longer accepts transfers.');
+  }
+
+  protected uebernahmeText(p: Record<string, unknown>): string {
+    const wer = String(p['byName'] ?? p['by'] ?? 'someone');
+    if (p['what'] === 'accept') return `${wer} switched accepting transfers ${p['on'] ? 'on' : 'off'}`;
+    if (p['what'] === 'peer.removed') return `${wer} removed the other installation ${String(p['url'] ?? '')}`;
+    return `${wer} set the other installation to ${String(p['url'] ?? '')}${p['tokenChanged'] ? ' with a new token' : ''}`;
   }
 
   protected datum(iso: string): string {

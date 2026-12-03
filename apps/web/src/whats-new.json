@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-03-admin-transfer",
+      "date": "2026-12-03",
+      "title": "Set up transfers between dev and prod on the Admin page",
+      "text": "Admins now enter the other installation’s address and API token under Admin › Transfer, check the connection with one click and switch Accept transfers on or off — at once, without editing the server or restarting. The token is stored encrypted and only its last four characters are shown.",
+      "area": "Admin",
+      "link": "/admin"
+    },
+    {
       "id": "2026-12-02-campaign-state",
       "date": "2026-12-02",
       "title": "Set the current session and Prep or Play from Play",

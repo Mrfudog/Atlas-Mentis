@@ -63,11 +63,11 @@ import {
       }
       @if (stand(); as s) {
         @if (!s.canTrigger) {
-          <p class="leer">This is prod — transfers are started on dev. {{ s.accept ? 'This installation accepts them.' : 'This installation does not accept them (ATLAS_TRANSFER_ACCEPT).' }}</p>
+          <p class="leer">This is prod — transfers are started on dev. {{ s.accept ? 'This installation accepts them.' : 'This installation does not accept them — switch on Accept transfers under Admin › Transfer.' }}</p>
         } @else if (!s.peer) {
           <p class="leer">
-            No other installation is set up. The administration sets <code>ATLAS_PEER_URL</code> and
-            <code>ATLAS_PEER_TOKEN</code> on the server (docs/Betrieb.md › Übernahme).
+            No other installation is set up. Enter its address and token under
+            <a routerLink="/admin">Admin › Transfer</a>.
           </p>
         } @else {
           <form (ngSubmit)="vorschauen()">
