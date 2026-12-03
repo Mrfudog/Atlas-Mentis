@@ -84,7 +84,26 @@ const VORGABE = [
 ];
 const EBENEN = (option('--layers') ?? VORGABE.join(',')).split(',').map((s) => s.trim()).filter(Boolean);
 
-async function api(pfad, body) {
+/** dev fiel am 3.12. unter grossen Läufen kurz aus (502) und stand nach 20–60 s wieder: warten statt aufgeben. */
+async function wiederDa() {
+  for (let i = 0; i < 36; i++) {
+    await new Promise((r) => setTimeout(r, 5000));
+    const h = await fetch(`${BASE}/api/health`).then((r) => r.status).catch(() => 0);
+    if (h === 200) return true;
+  }
+  return false;
+}
+
+async function api(pfad, body, versuch = 0) {
+  const r = await api1(pfad, body);
+  if ([502, 503, 504].includes(r.status) && versuch < 3 && (await wiederDa())) {
+    console.log(`    (${pfad}: ${r.status}, dev wieder da — noch einmal)`);
+    return api(pfad, body, versuch + 1);
+  }
+  return r;
+}
+
+async function api1(pfad, body) {
   const res = await fetch(`${BASE}${pfad}`, {
     method: body === undefined ? 'GET' : 'POST',
     headers: {
