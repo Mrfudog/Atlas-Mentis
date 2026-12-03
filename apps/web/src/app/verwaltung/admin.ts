@@ -8,7 +8,7 @@ import { Stapel } from '../kern/stapel';
  *
  * Die Verwaltung der Installation (`is_admin`) vergibt hier die Verwaltung,
  * sperrt und entsperrt Konten und sieht, auf welchem Stand die Installation
- * läuft, und richtet die Übernahme ein (Abschnitt Transfer, REQ-417:
+ * läuft, und richtet die Übernahme ein (Abschnitt Transfer, REQ-418:
  * Gegenstelle, Token, „Accept transfers"). Was nicht geht, sagt der Server (sich selbst entziehen, die letzte
  * Verwaltung) — die Seite zeigt seinen Satz. Passwörter stehen hier nicht.
  */
@@ -313,7 +313,7 @@ export class Admin {
   protected readonly meldung = signal<string | null>(null);
   protected readonly problem = signal<string | null>(null);
   protected readonly aktive = computed(() => this.konten().filter((k) => !k.disabled));
-  /* Admin › Transfer (REQ-417). Das Token steht nur im Eingabefeld, bis es gespeichert ist. */
+  /* Admin › Transfer (REQ-418). Das Token steht nur im Eingabefeld, bis es gespeichert ist. */
   protected readonly uebernahme = signal<AdminUebernahme | null>(null);
   protected readonly uebernahmeLog = signal<{ id: string; at: string; payload: Record<string, unknown> }[]>([]);
   protected readonly pruefung = signal<AdminUebernahmePruefung | null>(null);

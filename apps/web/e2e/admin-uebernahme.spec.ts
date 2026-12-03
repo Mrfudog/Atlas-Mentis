@@ -1,5 +1,5 @@
 /**
- * **Admin › Transfer** (REQ-417): die Verwaltung trägt Gegenstelle und
+ * **Admin › Transfer** (REQ-418): die Verwaltung trägt Gegenstelle und
  * Token in der Seite ein, prüft die Verbindung und schaltet „Accept
  * transfers" — ohne Neustart. Das Token erscheint danach nirgends mehr,
  * nur seine Endung.

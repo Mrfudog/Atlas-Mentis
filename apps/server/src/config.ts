@@ -27,7 +27,7 @@ export interface Config {
   backupDir: string | null;
   /**
    * Das Geheimnis für Einstellungen, die verschlüsselt in der Datenbank
-   * stehen (REQ-417: das Token der Gegenstelle): `ATLAS_SECRET`, sonst das
+   * stehen (REQ-418: das Token der Gegenstelle): `ATLAS_SECRET`, sonst das
    * Passwort in `DATABASE_URL`. Steht nur in `.env`, nie in der Datenbank.
    */
   secret: string | null;
@@ -57,7 +57,7 @@ function trustProxy(raw: string | undefined): boolean | string {
 }
 
 /**
- * Das Geheimnis des Servers (REQ-417): `ATLAS_SECRET`, sonst das Passwort
+ * Das Geheimnis des Servers (REQ-418): `ATLAS_SECRET`, sonst das Passwort
  * in `DATABASE_URL` (in jedem Betrieb gesetzt, steht nur in `.env`).
  */
 export function geheimnisAus(env: NodeJS.ProcessEnv): string | null {
