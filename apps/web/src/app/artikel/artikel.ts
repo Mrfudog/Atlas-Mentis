@@ -78,6 +78,7 @@ import { Laden } from './laden';
 import { AusbauTeil } from './ausbau';
 import { Haltung } from './haltung';
 import { Liegengelassen } from './liegen';
+import { AufDemTisch } from './auf-dem-tisch';
 import { Werkstatt } from './werkstatt';
 import { Abschnitte } from './abschnitte';
 import { Fluss } from './fluss';
@@ -220,7 +221,7 @@ const FALT_PREF = 'fold';
     Kennzahlen, TokenBild, Form,
     Zauber,
     Gegenstand,
-    Laden, AusbauTeil, Liegengelassen, Werkstatt, Haltung,
+    Laden, AusbauTeil, Liegengelassen, AufDemTisch, Werkstatt, Haltung,
     Abschnitte,
     Fluss,
     FassungsKasten,
@@ -1078,6 +1079,7 @@ const FALT_PREF = 'fold';
                     }
                   }
                   @case ('liegen') {
+                    <nw-auf-dem-tisch [sitzung]="e" />
                     <nw-liegengelassen [sitzung]="e" />
                   }
                   @case ('fluss') {

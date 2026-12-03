@@ -408,9 +408,10 @@ export function anordnen(
         felderDa.add('CraftingOrder');
         out.push({ id: el.id, art: 'handwerk' });
         break;
-      /* Was an der Sitzung läuft (`live`): bisher zeichnet die Seite davon
-         das Liegengelassene und „End session" (T-140); Szene, Kampf und
-         Karte stehen in den Feldern, bis Play sie übernimmt. */
+      /* Was an der Sitzung läuft (`live`): „On the table" — Karte, Szene
+         und Kampf, die Karte für die Leitung wählbar (#542, `nw-auf-dem-tisch`) —,
+         dazu das Liegengelassene und „End session" (T-140). Die Felder
+         `activeMap` usw. stehen weiter in „Fields", wenn sie gesetzt sind. */
       case 'live':
         out.push({ id: el.id, art: 'liegen' });
         break;
