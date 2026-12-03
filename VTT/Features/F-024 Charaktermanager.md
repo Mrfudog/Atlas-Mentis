@@ -15,7 +15,7 @@ Epic: [[EP-03 Kreaturen & Figuren]]
 ## Stories
 
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
-8 Stories · 47 Punkte · 4 steht · 4 offen
+11 Stories · 55 Punkte · 4 steht · 7 offen
 
 | Story | Rolle | Prio | Stand |
 |---|---|---|---|
@@ -27,4 +27,7 @@ Epic: [[EP-03 Kreaturen & Figuren]]
 | [[REQ-251]] Sprachen der Kampagne | Spielleitung | 1 | steht |
 | [[REQ-273]] Eigene Verfahren für Attributswerte | Spielleitung | 2 | steht |
 | [[REQ-274]] Charakter- und Kampagnenmanager jederzeit aufrufen | Spieler | 3 | offen |
+| [[REQ-422]] Eigener Hintergrund im Charakter-Assistenten | Spieler | 2 | offen |
+| [[REQ-423]] Getroffene Entscheidungen oben im Charakter-Assistenten | Spieler | 2 | offen |
+| [[REQ-424]] Wahlen im Charakter-Assistenten sofort und einheitlich speichern | Spieler | 1 | offen |
 <!-- stories:ende -->
