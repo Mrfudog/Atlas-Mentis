@@ -146,8 +146,9 @@ async function uebernimm(name, auftrag) {
   const rang = (t) => (t === 'Layer' ? 0 : t === 'Asset' ? 1 : ['Statblock', 'Creature', 'PlayerCharacter'].includes(t) ? 3 : t === 'Table' || t === 'Chapter' || t === 'Arc' ? 4 : 2);
   const laeufe = [];
   let geschrieben = 0;
-  for (let runde = 0; runde < 200; runde++) {
-    const v2 = runde === 0 ? v : await api('/api/transfer/preview', auftrag);
+  let staleInFolge = 0;
+  for (let runde = 0; runde < 500; runde++) {
+    const v2 = runde === 0 && !staleInFolge ? v : await api('/api/transfer/preview', auftrag);
     if (v2.status !== 200) return { ...ergebnis, written: geschrieben, runs: laeufe, error: `Vorschau ${v2.status}: ${v2.json?.error ?? '?'}` };
     const it = v2.json.items ?? [];
     const w2 = wahl(it, { konflikte: KONFLIKTE, erlaubt, ohne: OHNE });
@@ -161,7 +162,10 @@ async function uebernimm(name, auftrag) {
       ...(Object.keys(w2.choices).length ? { choices: Object.fromEntries(teil.filter((id) => w2.choices[id]).map((id) => [id, w2.choices[id]])) } : {}),
       expect: Object.fromEntries(teil.map((id) => [id, w2.expect[id]])),
     });
+    /* 409: dev hat seit der Vorschau nachgezogen (Nummern) — neue Vorschau, höchstens dreimal hintereinander. */
+    if (lauf.status === 409 && staleInFolge++ < 3) continue;
     if (lauf.status !== 200) return { ...ergebnis, written: geschrieben, runs: laeufe, error: `Lauf (Teil ${runde + 1}) ${lauf.status}: ${lauf.json?.error ?? '?'}`, rejected: lauf.json?.rejected ?? [] };
+    staleInFolge = 0;
     geschrieben += teil.length;
     laeufe.push(lauf.json?.id ?? lauf.json?.run ?? null);
     console.log(`    ${name}: Teil ${runde + 1}, ${teil.length} Artikel, Lauf ${laeufe.at(-1)}`);
