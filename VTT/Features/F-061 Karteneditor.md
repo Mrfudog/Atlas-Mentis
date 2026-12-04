@@ -15,13 +15,14 @@ Epic: [[EP-09 Karten]]
 ## Stories
 
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
-3 Stories · 29 Punkte · 1 steht · 2 offen
+4 Stories · 31 Punkte · 1 steht · 3 offen
 
 | Story | Rolle | Prio | Stand |
 |---|---|---|---|
 | [[REQ-141]] Effekte auf der Karte | Spielleitung | 5 | offen |
 | [[REQ-142]] Auf Karten zeichnen | Spielleitung | 5 | steht |
 | [[REQ-143]] Karteneditor | Spielleitung | 5 | offen |
+| [[REQ-430]] Wände als Linienzug bearbeiten: Punkt einfügen, entfernen, verschieben | Spielleitung | 2 | offen |
 <!-- stories:ende -->
 
 ## Zeichnen auf der Karte (T-219, REQ-142)

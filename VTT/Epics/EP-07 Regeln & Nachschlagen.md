@@ -24,8 +24,8 @@ Bereich Rules und Kompendium, Bücher und Leseansicht, Klassen, Zauber, Zuständ
 | [[F-044 Klassen]] — Klassenansicht mit Stufentabelle und Unterklassen. | 1 | 3 | 1 steht |
 | [[F-045 Zauber]] — Zauber als Artikel, Zauberlisten. | 2 | 5 | 1 steht · 1 offen |
 | [[F-046 Regelauswertung]] — Effekte, Bedingungen und Wechselwirkungen von Regeln auswerten. | 7 | 57 | 1 teils · 6 offen |
-| [[F-047 Handwerk]] — Rezepte, Material, Fortschritt, Blaupausen lernen. | 5 | 14 | 5 steht |
-| [[F-048 Regelsysteme & Module]] — Regelsysteme und Module als Ebenen, je Sorte ein Modul, gewählt an der Kampagne; Homebrew-Regeln; Rahmen wie Taverne. | 7 | 44 | 2 teils · 5 offen |
+| [[F-047 Handwerk]] — Rezepte, Material, Fortschritt, Blaupausen lernen. | 7 | 18 | 5 steht · 2 offen |
+| [[F-048 Regelsysteme & Module]] — Regelsysteme und Module als Ebenen, je Sorte ein Modul, gewählt an der Kampagne; Homebrew-Regeln; Rahmen wie Taverne. | 9 | 54 | 2 teils · 7 offen |
 | [[F-049 Masse & Einheiten]] — Masse beim Lesen umrechnen, auch im Fliesstext. | 1 | 2 | 1 offen |
 
 ### Wo es wohnt
@@ -38,7 +38,7 @@ Bereich Rules und Kompendium, Bücher und Leseansicht, Klassen, Zauber, Zuständ
 
 **Erklärt in:** [Regelsysteme.md](../../docs/Regelsysteme.md), [Datenmodell.md](../../docs/Datenmodell.md)
 
-**Offen mit Prio 1–3:** [[REQ-018]] Wirkungen von Regeln beschreiben (offen) · [[REQ-092]] Zauber als Artikel (offen) · [[REQ-227]] Masse im Fliesstext umrechnen (offen) · [[REQ-287]] Regelsysteme und Module als Ebenen (teils) · [[REQ-289]] Homebrew-Regeln erfassen (offen) · [[REQ-313]] Zustände als Artikel (teils) · [[REQ-319]] Inventarregeln als wählbares Modul (offen) · [[REQ-357]] Regelgraphen wirken am Tisch (teils) · [[REQ-369]] Module als Baum mit selbst gesetzten Transformationen (offen) · [[REQ-375]] Register als Module (offen) · [[REQ-407]] Inspiration nach Arcadia: Punkte und Potenz je Figur, Einsatz, Weitergabe und Sitzungsbeginn (teils)
+**Offen mit Prio 1–3:** [[REQ-018]] Wirkungen von Regeln beschreiben (offen) · [[REQ-092]] Zauber als Artikel (offen) · [[REQ-227]] Masse im Fliesstext umrechnen (offen) · [[REQ-287]] Regelsysteme und Module als Ebenen (teils) · [[REQ-289]] Homebrew-Regeln erfassen (offen) · [[REQ-313]] Zustände als Artikel (teils) · [[REQ-319]] Inventarregeln als wählbares Modul (offen) · [[REQ-357]] Regelgraphen wirken am Tisch (teils) · [[REQ-369]] Module als Baum mit selbst gesetzten Transformationen (offen) · [[REQ-375]] Register als Module (offen) · [[REQ-407]] Inspiration nach Arcadia: Punkte und Potenz je Figur, Einsatz, Weitergabe und Sitzungsbeginn (teils) · [[REQ-425]] Werkzeug eines Rezepts oder Berufs je Figur abweichend, von der Leitung erteilt (offen) · [[REQ-426]] Gleichwertige Alternativ-Werkzeuge an Rezept oder Beruf (offen) · [[REQ-428]] Regelmodul Ressourcenwürfel: Pool je Figur nach Stufe, volle und halbe Kampfklassen, Erholung (offen) · [[REQ-429]] Manöver als Artikel: Kampfstil mit Manöverliste, bekannte Manöver nach Stufe, Einsatz in Play (offen)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 <!-- stories:ende -->

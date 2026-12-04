@@ -1,7 +1,7 @@
 ---
 tags: [vtt, requirements, view, umsetzung]
 status: derived
-updated: 2026-12-03
+updated: 2026-12-04
 source: ../docs/Anforderungen.md
 ---
 
@@ -11,7 +11,7 @@ source: ../docs/Anforderungen.md
 
 # Anforderungen — was gefordert war und was steht
 
-Stand 2026-12-03. Jede Story aus dem Vault (`VTT/Stories/`, gegliedert in Epics und Features), mit dem Stand im Repo.
+Stand 2026-12-04. Jede Story aus dem Vault (`VTT/Stories/`, gegliedert in Epics und Features), mit dem Stand im Repo.
 Erzeugt von `packages/registry/scripts/anforderungen.mjs`; der Stand ist ein Urteil und steht in der Story-Notiz
 (`stand`, `standNotiz`) — wer ihn anders sieht, ändert die Notiz und lässt das Skript laufen.
 
@@ -23,19 +23,19 @@ Erzeugt von `packages/registry/scripts/anforderungen.mjs`; der Stand ist ein Urt
 | **ersetzt** | anders gelöst als gefordert, mit Absicht — die Anmerkung sagt wie |
 | **verworfen** | entschieden gegen die Anforderung |
 
-Zusammen: 202 steht · 75 teils · 125 offen · 10 ersetzt · 6 verworfen — 418 Stories in 84 Features und 12 Epics.
+Zusammen: 202 steht · 75 teils · 138 offen · 10 ersetzt · 6 verworfen — 431 Stories in 84 Features und 12 Epics.
 
 | Epic | Stories | Stand |
 |---|---|---|
 | [EP-01 Inhaltsgerüst](#ep-01-inhaltsgerüst) | 57 | 33 steht · 10 teils · 8 offen · 4 ersetzt · 2 verworfen |
 | [EP-02 Zugang & Betrieb](#ep-02-zugang--betrieb) | 53 | 29 steht · 10 teils · 11 offen · 1 ersetzt · 2 verworfen |
-| [EP-03 Kreaturen & Figuren](#ep-03-kreaturen--figuren) | 30 | 19 steht · 2 teils · 8 offen · 1 ersetzt |
+| [EP-03 Kreaturen & Figuren](#ep-03-kreaturen--figuren) | 38 | 19 steht · 2 teils · 16 offen · 1 ersetzt |
 | [EP-04 Spielererlebnis](#ep-04-spielererlebnis) | 45 | 8 steht · 14 teils · 23 offen |
 | [EP-05 Kampagne & Sitzungen](#ep-05-kampagne--sitzungen) | 36 | 20 steht · 6 teils · 10 offen |
 | [EP-06 Welt & Lore](#ep-06-welt--lore) | 23 | 9 steht · 5 teils · 7 offen · 2 ersetzt |
-| [EP-07 Regeln & Nachschlagen](#ep-07-regeln--nachschlagen) | 30 | 13 steht · 4 teils · 13 offen |
+| [EP-07 Regeln & Nachschlagen](#ep-07-regeln--nachschlagen) | 34 | 13 steht · 4 teils · 17 offen |
 | [EP-08 Live-Spiel](#ep-08-live-spiel) | 36 | 17 steht · 6 teils · 12 offen · 1 ersetzt |
-| [EP-09 Karten](#ep-09-karten) | 31 | 20 steht · 6 teils · 5 offen |
+| [EP-09 Karten](#ep-09-karten) | 32 | 20 steht · 6 teils · 6 offen |
 | [EP-10 Medien & Assets](#ep-10-medien--assets) | 23 | 4 steht · 3 teils · 16 offen |
 | [EP-11 Oberfläche & Navigation](#ep-11-oberfläche--navigation) | 43 | 25 steht · 7 teils · 10 offen · 1 ersetzt |
 | [EP-12 Import & Inhalte](#ep-12-import--inhalte) | 11 | 5 steht · 2 teils · 2 offen · 2 verworfen |
@@ -299,7 +299,7 @@ Kreatur, Statblock (Vorlage und Instanz), Charakterbogen und Charaktermanager �
 
 **Erklärt in:** [Datenmodell.md](../docs/Datenmodell.md), [Begriffe.md](../docs/Begriffe.md)
 
-**Offen mit Prio 1–3:** REQ-055 Merkmale beim Tippen wiederverwenden (offen) · REQ-060 Begleiter und Beschwörungen (teils) · REQ-274 Charakter- und Kampagnenmanager jederzeit aufrufen (offen) · REQ-344 Gesperrte Aktionen bleiben sichtbar, mit Grund (teils)
+**Offen mit Prio 1–3:** REQ-055 Merkmale beim Tippen wiederverwenden (offen) · REQ-060 Begleiter und Beschwörungen (teils) · REQ-274 Charakter- und Kampagnenmanager jederzeit aufrufen (offen) · REQ-344 Gesperrte Aktionen bleiben sichtbar, mit Grund (teils) · REQ-422 Eigener Hintergrund im Charakter-Assistenten (offen) · REQ-423 Getroffene Entscheidungen oben im Charakter-Assistenten (offen) · REQ-424 Wahlen im Charakter-Assistenten sofort und einheitlich speichern (offen) · REQ-427 Begrenzte Nutzungen an Merkmalen und Talenten: Zähler je Rast, mit Wahl des Effekts (offen) · REQ-437 Wissens-System als Hintergrund: Wissenspunkte verteilen, Wissensgebiete verfeinern, Wissenswurf (offen) · REQ-438 Abweichungen, von der Leitung erteilt: ein Muster für Herkunft, Attribut und Werkzeug (offen) · REQ-439 Herkunft mit abweichenden Boni, sichtbar eingebaut, mit Folgen für die Erscheinung (offen) · REQ-440 Attribut einer Fertigkeit oder eines Werkzeugwurfs je Figur übersteuern (offen)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 
@@ -344,6 +344,8 @@ Kreatur, Statblock (Vorlage und Instanz), Charakterbogen und Charaktermanager �
 | [[REQ-343]] | Konzentration und Zustandsdauer in der Statuszeile | 1 | **steht** | Statuszeile im Kopf, `Vitals.concentration`/`durations` (T-247) |
 | [[REQ-344]] | Gesperrte Aktionen bleiben sichtbar, mit Grund | 1 | **teils** | „Your turn“ und Spells sperren nach den Händen (T-247, T-246); das Ausrüsten selbst wartet auf T-244 |
 | [[REQ-390]] | Kurze und lange Rast | 2 | **steht** | PR #325 (T-352), Abnahme durch die Leitung offen |
+| [[REQ-427]] | Begrenzte Nutzungen an Merkmalen und Talenten: Zähler je Rast, mit Wahl des Effekts | 2 | **offen** | Konzept (Nachtlauf 3.12.2026). Heute gibt es keinen Nutzungszähler für Merkmale oder Talente: `FeatureInfo` trägt nur `featureType`, `ActionInfo.uses`/`recharge` sind freie Wörter aus der Einfuhr, die Rast (`packages/model/src/rest.ts`) setzt nur Trefferpunkte, Trefferwürfel, Plätze und Todesrettungen zurück. |
+| [[REQ-440]] | Attribut einer Fertigkeit oder eines Werkzeugwurfs je Figur übersteuern | 2 | **offen** | Konzept (Nachtlauf 4.12.2026). Heute steht das Attribut einer Fertigkeit am `Skill`-Artikel (`ability`) und gilt für jede Figur; beim Handwerk ersetzt `craftsWith.props.ability` es je Rezept oder Werkzeug, aber nicht für Werkzeugwürfe ausserhalb des Handwerks und nicht für Fertigkeiten. |
 
 ### F-024 Charaktermanager
 
@@ -357,6 +359,12 @@ Kreatur, Statblock (Vorlage und Instanz), Charakterbogen und Charaktermanager �
 | [[REQ-251]] | Sprachen der Kampagne | 1 | **steht** | `Campaign.languages` (T-095) |
 | [[REQ-273]] | Eigene Verfahren für Attributswerte | 2 | **steht** | E-016; Gruppenpool als Vorgabe für jede Kampagne mit Instanz und Zuschlag je Figur (T-491, D103) |
 | [[REQ-274]] | Charakter- und Kampagnenmanager jederzeit aufrufen | 3 | **offen** | Kampagnenteil steht (T-141, PR #437: Decisions auf /campaign › Overview); Figurenteil offen, wartet auf den Assistenten als Ansicht (T-436 → T-451). |
+| [[REQ-422]] | Eigener Hintergrund im Charakter-Assistenten | 2 | **offen** | Konzept (Nachtlauf 3.12.2026). Heute wählt der Assistent nur unter bestehenden `Background`-Artikeln (`hasBackground`, Schritt `pick`); einen eigenen gibt es nur über einen Artikel, den man vorher von Hand anlegt. |
+| [[REQ-423]] | Getroffene Entscheidungen oben im Charakter-Assistenten | 2 | **offen** | Konzept (Nachtlauf 3.12.2026). Die Schrittleiste (`ol.leiste` in `apps/web/src/app/figur/assistent.ts`) zeigt nur Titel und ob ein Schritt erledigt ist, nicht was gewählt wurde. |
+| [[REQ-424]] | Wahlen im Charakter-Assistenten sofort und einheitlich speichern | 1 | **offen** | Konzept (Nachtlauf 3.12.2026). Heute: Entwurf nur bei Neuanlage, 800 ms nach der letzten Änderung in `/api/me/prefs` (`characterDraft`, T-193), ein Entwurf je Konto, Fehler beim Speichern still verworfen; Bearbeiten und Stufenaufstieg schreiben erst bei „Save“. |
+| [[REQ-437]] | Wissens-System als Hintergrund: Wissenspunkte verteilen, Wissensgebiete verfeinern, Wissenswurf | 2 | **offen** | Konzept (Nachtlauf 4.12.2026). Heute gibt es kein Wissen ausserhalb der Übungen: `Proficiencies.proficient` zieht aus Skill, Language, Werkzeugen, Waffen und Rüstungsarten; die Zeile `KnowledgeField` ist seit P4 weg (M6). „Knowledge“ und „Information“ sind im Modell die Wissensfreigabe (`knownBy`) und nicht gemeint. |
+| [[REQ-438]] | Abweichungen, von der Leitung erteilt: ein Muster für Herkunft, Attribut und Werkzeug | 2 | **offen** | Konzept (Nachtlauf 4.12.2026). Heute gibt es eine einzige solche Abweichung, die Kante `craftsWith` (Werkzeug, Attribut, SG beim Handwerk), ohne Begründung, ohne Erteilt-Stand und ohne Übersicht. Herkunft und Fertigkeiten kennen keine Abweichung je Figur. |
+| [[REQ-439]] | Herkunft mit abweichenden Boni, sichtbar eingebaut, mit Folgen für die Erscheinung | 2 | **offen** | Konzept (Nachtlauf 4.12.2026). Heute bringt die Herkunft feste Boni (`Ancestry.abilityBonus`, `size`, `age` …); eine Abweichung je Figur geht nur, indem man eine eigene Herkunft anlegt oder die Werte von Hand ändert, und dann sieht niemand mehr, dass es eine Ausnahme ist. Grösse und Gewicht der Figur gibt es nicht als Feld. |
 
 ## EP-04 Spielererlebnis
 
@@ -622,7 +630,7 @@ Bereich Rules und Kompendium, Bücher und Leseansicht, Klassen, Zauber, Zuständ
 
 **Erklärt in:** [Regelsysteme.md](../docs/Regelsysteme.md), [Datenmodell.md](../docs/Datenmodell.md)
 
-**Offen mit Prio 1–3:** REQ-018 Wirkungen von Regeln beschreiben (offen) · REQ-092 Zauber als Artikel (offen) · REQ-227 Masse im Fliesstext umrechnen (offen) · REQ-287 Regelsysteme und Module als Ebenen (teils) · REQ-289 Homebrew-Regeln erfassen (offen) · REQ-313 Zustände als Artikel (teils) · REQ-319 Inventarregeln als wählbares Modul (offen) · REQ-357 Regelgraphen wirken am Tisch (teils) · REQ-369 Module als Baum mit selbst gesetzten Transformationen (offen) · REQ-375 Register als Module (offen) · REQ-407 Inspiration nach Arcadia: Punkte und Potenz je Figur, Einsatz, Weitergabe und Sitzungsbeginn (teils)
+**Offen mit Prio 1–3:** REQ-018 Wirkungen von Regeln beschreiben (offen) · REQ-092 Zauber als Artikel (offen) · REQ-227 Masse im Fliesstext umrechnen (offen) · REQ-287 Regelsysteme und Module als Ebenen (teils) · REQ-289 Homebrew-Regeln erfassen (offen) · REQ-313 Zustände als Artikel (teils) · REQ-319 Inventarregeln als wählbares Modul (offen) · REQ-357 Regelgraphen wirken am Tisch (teils) · REQ-369 Module als Baum mit selbst gesetzten Transformationen (offen) · REQ-375 Register als Module (offen) · REQ-407 Inspiration nach Arcadia: Punkte und Potenz je Figur, Einsatz, Weitergabe und Sitzungsbeginn (teils) · REQ-425 Werkzeug eines Rezepts oder Berufs je Figur abweichend, von der Leitung erteilt (offen) · REQ-426 Gleichwertige Alternativ-Werkzeuge an Rezept oder Beruf (offen) · REQ-428 Regelmodul Ressourcenwürfel: Pool je Figur nach Stufe, volle und halbe Kampfklassen, Erholung (offen) · REQ-429 Manöver als Artikel: Kampfstil mit Manöverliste, bekannte Manöver nach Stufe, Einsatz in Play (offen)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 
@@ -677,6 +685,8 @@ Bereich Rules und Kompendium, Bücher und Leseansicht, Klassen, Zauber, Zuständ
 | [[REQ-219]] | Material beim Start binden | 3 | **steht** | beim Start gebunden in `crafting.props.put` (D55); was ein Misserfolg kostet, sagt `Campaign.craftFailure` (T-165) |
 | [[REQ-347]] | Handwerk an der Figur | 2 | **steht** | Reiter Crafting an der Figur auf der Werkbank (T-247, T-128, T-197) |
 | [[REQ-349]] | Wie Blaupausen gelernt werden, ist eine Regeloption | 1 | **steht** | T-280: Campaign.craftLearning (all · taught · rarity) mit craftLearnRarity; gerechnet in blueprintKnown |
+| [[REQ-425]] | Werkzeug eines Rezepts oder Berufs je Figur abweichend, von der Leitung erteilt | 2 | **offen** | Konzept (Nachtlauf 3.12.2026). Das Modell kann es schon: die Kante `craftsWith` von einer Figur zum Rezept mit `props.tool` ersetzt das Werkzeug (`craftCheck`, `packages/model/src/crafting.ts`, Quelle `actor`). Es fehlen der Weg in der Oberfläche, die Markierung, Begründung und Erteilung. Seit dem Nachtrag vom 4.12. ein Fall des Musters [[REQ-438]] (Abweichung, von der Leitung erteilt). |
+| [[REQ-426]] | Gleichwertige Alternativ-Werkzeuge an Rezept oder Beruf | 2 | **offen** | Konzept (Nachtlauf 3.12.2026). Heute nennt ein Rezept genau ein Werkzeug (`Recipe.tool`); `craftsWith` ersetzt es, ergänzt aber nicht. `Trade.tools` gilt nur für Rezepte ohne eigenes Werkzeug (`recipeTools`). |
 
 ### F-048 Regelsysteme & Module
 
@@ -689,6 +699,8 @@ Bereich Rules und Kompendium, Bücher und Leseansicht, Klassen, Zauber, Zuständ
 | [[REQ-369]] | Module als Baum mit selbst gesetzten Transformationen | 2 | **offen** |  |
 | [[REQ-375]] | Register als Module | 2 | **offen** |  |
 | [[REQ-407]] | Inspiration nach Arcadia: Punkte und Potenz je Figur, Einsatz, Weitergabe und Sitzungsbeginn | 1 | **teils** | Regelsystem „Inspiration“ mit Mechanik „Inspiration (Arcadia)“ (`ly_rs_inspiration`, `ly_rm_inspiration`, Methode `inspiration`), Felder `Vitals.inspirationPoints`/`inspirationPotency`/`potencyOffer`/`legendaryActionUsed`, `Campaign.inspirationStart`/`inspirationLegendary`; Logik `packages/model/src/inspiration.ts`, Routen `apps/server/src/inspiration.ts` mit Protokoll (`event_log` `inspiration`), Play › Inspiration (`/play/inspiration`, Kachel `nw-inspiration`) und Punkte am Bogen; Migration 183; Einstellungen (Sitzungsbeginn von selbst, Maximum) und das Board-Widget `placed.props.widget: inspiration` mit Migration 187 (D116). Offen: Legendäre Aktion automatisch nach der langen Rast zurück, Sitzungsbeginn an einer Sitzung statt per Knopf. |
+| [[REQ-428]] | Regelmodul Ressourcenwürfel: Pool je Figur nach Stufe, volle und halbe Kampfklassen, Erholung | 2 | **offen** | Konzept (Nachtlauf 3.12.2026), erster Teil des Homebrew-Moduls „Manöver mit Ressourcenwürfeln“; der zweite ist [[REQ-429]]. Vorbild im Code ist das Regelsystem Inspiration (REQ-407): Gruppe und Mechanik als Ebenen, Stand in `Vitals`, Protokoll, Kachel in Play. |
+| [[REQ-429]] | Manöver als Artikel: Kampfstil mit Manöverliste, bekannte Manöver nach Stufe, Einsatz in Play | 2 | **offen** | Konzept (Nachtlauf 3.12.2026), zweiter Teil des Homebrew-Moduls „Manöver mit Ressourcenwürfeln“ nach [[REQ-428]]. Heute kommen Manöver aus 5e.tools als `Feature` mit `featureType` „Maneuver …“; eine Liste wie die Zauberliste (`spellList`) und ein Kampfstil fehlen. Die Manöver der Kampagne kommen später als Daten auf dev, nicht ins Repo. |
 
 ### F-049 Masse & Einheiten
 
@@ -785,7 +797,7 @@ Karte und Kartenebenen, Tokens und Marker, Nebel, Licht und Sicht, Bewegung und 
 
 **Erklärt in:** [Karten.md](../docs/Karten.md)
 
-**Offen mit Prio 1–3:** REQ-135 Tokens im Spiel (teils) · REQ-208 Zonen mit eigenen Regeln (teils) · REQ-210 Karte und Initiative im Vollbild (teils) · REQ-294 Token ohne Bild zeigt den Anfangsbuchstaben (teils) · REQ-312 Eigenes Token bewegen (teils) · REQ-385 Karten-Widget mit Werkzeugen, Ebenen und Grössen (offen) · REQ-414 Gitter je Stockwerk: Ursprung, Farbe, Ausrichtung gegenüber dem Grundstock (offen) · REQ-415 Zwei Bilder für denselben Stock: Varianten wie sauber und verwahrlost (offen)
+**Offen mit Prio 1–3:** REQ-135 Tokens im Spiel (teils) · REQ-208 Zonen mit eigenen Regeln (teils) · REQ-210 Karte und Initiative im Vollbild (teils) · REQ-294 Token ohne Bild zeigt den Anfangsbuchstaben (teils) · REQ-312 Eigenes Token bewegen (teils) · REQ-385 Karten-Widget mit Werkzeugen, Ebenen und Grössen (offen) · REQ-414 Gitter je Stockwerk: Ursprung, Farbe, Ausrichtung gegenüber dem Grundstock (offen) · REQ-415 Zwei Bilder für denselben Stock: Varianten wie sauber und verwahrlost (offen) · REQ-430 Wände als Linienzug bearbeiten: Punkt einfügen, entfernen, verschieben (offen)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 
@@ -854,6 +866,7 @@ Karte und Kartenebenen, Tokens und Marker, Nebel, Licht und Sicht, Bewegung und 
 | [[REQ-141]] | Effekte auf der Karte | 5 | **offen** |  |
 | [[REQ-142]] | Auf Karten zeichnen | 5 | **steht** | Zeichenebene = Blatt ohne Bild (#445), Text und Stempel (#449, T-219); Pinsel und Effekte → REQ-141 |
 | [[REQ-143]] | Karteneditor | 5 | **offen** |  |
+| [[REQ-430]] | Wände als Linienzug bearbeiten: Punkt einfügen, entfernen, verschieben | 2 | **offen** | Konzept (Nachtlauf 3.12.2026). Heute: Points verschiebt eine Ecke samt aller Wände daran (`moveWallPoint`, T-304), Erase löscht eine ganze Sperre. Einen Punkt in eine Wand setzen oder einen Punkt herausnehmen, ohne die Wand neu zu zeichnen, geht nicht. |
 
 ## EP-10 Medien & Assets
 
@@ -1090,6 +1103,7 @@ Offene und teilweise Stories mit Priorität 1 bis 3, nach Priorität:
 - **[[REQ-407]]** (1, teils, Regeln & Nachschlagen) — Inspiration nach Arcadia: Punkte und Potenz je Figur, Einsatz, Weitergabe und Sitzungsbeginn — *Regelsystem „Inspiration“ mit Mechanik „Inspiration (Arcadia)“ (`ly_rs_inspiration`, `ly_rm_inspiration`, Methode `inspiration`), Felder `Vitals.inspirationPoints`/`inspirationPotency`/`potencyOffer`/`legendaryActionUsed`, `Campaign.inspirationStart`/`inspirationLegendary`; Logik `packages/model/src/inspiration.ts`, Routen `apps/server/src/inspiration.ts` mit Protokoll (`event_log` `inspiration`), Play › Inspiration (`/play/inspiration`, Kachel `nw-inspiration`) und Punkte am Bogen; Migration 183; Einstellungen (Sitzungsbeginn von selbst, Maximum) und das Board-Widget `placed.props.widget: inspiration` mit Migration 187 (D116). Offen: Legendäre Aktion automatisch nach der langen Rast zurück, Sitzungsbeginn an einer Sitzung statt per Knopf.*
 - **[[REQ-417]]** (1, teils, Welt & Lore) — Kostenmodell für Gebäude: ein Geldniveau je Kampagne, Preise aus einer Formel, Hauptbuch für die Leitung — *`Campaign.weeklyIncome` (Geldniveau, Rules & options › Money level), Grundwerte an `BuildingStage` (`gold` als Grundpreis, `workers`, `days`, `housing`, `jobs`, `food`, `morale`, `wealth`), Formel in `packages/model/src/economy.ts` (`stageEconomy`, `settlementOf`), eingehängt in Besitzübersicht, Play › Alley und die Ausbaustufen im Handwerk; Hauptbuch (`ledgerOf`) nur für die Leitung in der Ansicht Holdings; Migration 189, D117. Generische Stufen je Gebäudetyp (Leitung, 3.12.): `scripts/stufen-umhaengen.mjs` legt sie nach einem Plan an und hängt die Gebäude um, mit Probelauf und Zurück. Offen: der Lauf auf dev nach der Übernahme; Zykluswürfe, Händler und Feste als Abläufe; Geldniveau der Kampagne wählen (Rückfrage).*
 - **[[REQ-418]]** (1, teils, Zugang & Betrieb) — Übernahme in der Seite einrichten — *Admin › Transfer: Gegenstelle, Token verschlüsselt, Verbindung prüfen, Accept transfers (D118). Offen: auf prod ausrollen.*
+- **[[REQ-424]]** (1, offen, Kreaturen & Figuren) — Wahlen im Charakter-Assistenten sofort und einheitlich speichern — *Konzept (Nachtlauf 3.12.2026). Heute: Entwurf nur bei Neuanlage, 800 ms nach der letzten Änderung in `/api/me/prefs` (`characterDraft`, T-193), ein Entwurf je Konto, Fehler beim Speichern still verworfen; Bearbeiten und Stufenaufstieg schreiben erst bei „Save“.*
 - **[[REQ-041]]** (2, teils, Zugang & Betrieb) — Wer was schreiben darf — *Verwaltung oder eigene Figur (+ carries/holds/crafting); die Leitung fehlt in `mayWrite`*
 - **[[REQ-072]]** (2, offen, Spielererlebnis) — Eigene Notizen — *`Notes` an Artikeln; kein eigener Notizartikel je Spieler*
 - **[[REQ-079]]** (2, teils, Kampagne & Sitzungen) — Schnelle Aktionen in der Sitzung — *Wissen zuteilen im Seitenpanel; kein Ein-Tipp-Knopf in der Sitzung*
@@ -1158,6 +1172,18 @@ Offene und teilweise Stories mit Priorität 1 bis 3, nach Priorität:
 - **[[REQ-414]]** (2, offen, Karten) — Gitter je Stockwerk: Ursprung, Farbe, Ausrichtung gegenüber dem Grundstock — *Angelegt 2.12.2026 (Teil B des Auftrags), nicht umgesetzt — nach Session 10.*
 - **[[REQ-415]]** (2, offen, Karten) — Zwei Bilder für denselben Stock: Varianten wie sauber und verwahrlost — *Angelegt 2.12.2026 (Teil B des Auftrags), nicht umgesetzt — nach Session 10.*
 - **[[REQ-416]]** (2, offen, Welt & Lore) — Assets für Plätze und weitere Erweiterungen der Allee — *Angelegt 2.12.2026 (Teil B des Auftrags), nicht umgesetzt — nach Session 10.*
+- **[[REQ-422]]** (2, offen, Kreaturen & Figuren) — Eigener Hintergrund im Charakter-Assistenten — *Konzept (Nachtlauf 3.12.2026). Heute wählt der Assistent nur unter bestehenden `Background`-Artikeln (`hasBackground`, Schritt `pick`); einen eigenen gibt es nur über einen Artikel, den man vorher von Hand anlegt.*
+- **[[REQ-423]]** (2, offen, Kreaturen & Figuren) — Getroffene Entscheidungen oben im Charakter-Assistenten — *Konzept (Nachtlauf 3.12.2026). Die Schrittleiste (`ol.leiste` in `apps/web/src/app/figur/assistent.ts`) zeigt nur Titel und ob ein Schritt erledigt ist, nicht was gewählt wurde.*
+- **[[REQ-425]]** (2, offen, Regeln & Nachschlagen) — Werkzeug eines Rezepts oder Berufs je Figur abweichend, von der Leitung erteilt — *Konzept (Nachtlauf 3.12.2026). Das Modell kann es schon: die Kante `craftsWith` von einer Figur zum Rezept mit `props.tool` ersetzt das Werkzeug (`craftCheck`, `packages/model/src/crafting.ts`, Quelle `actor`). Es fehlen der Weg in der Oberfläche, die Markierung, Begründung und Erteilung. Seit dem Nachtrag vom 4.12. ein Fall des Musters [[REQ-438]] (Abweichung, von der Leitung erteilt).*
+- **[[REQ-426]]** (2, offen, Regeln & Nachschlagen) — Gleichwertige Alternativ-Werkzeuge an Rezept oder Beruf — *Konzept (Nachtlauf 3.12.2026). Heute nennt ein Rezept genau ein Werkzeug (`Recipe.tool`); `craftsWith` ersetzt es, ergänzt aber nicht. `Trade.tools` gilt nur für Rezepte ohne eigenes Werkzeug (`recipeTools`).*
+- **[[REQ-427]]** (2, offen, Kreaturen & Figuren) — Begrenzte Nutzungen an Merkmalen und Talenten: Zähler je Rast, mit Wahl des Effekts — *Konzept (Nachtlauf 3.12.2026). Heute gibt es keinen Nutzungszähler für Merkmale oder Talente: `FeatureInfo` trägt nur `featureType`, `ActionInfo.uses`/`recharge` sind freie Wörter aus der Einfuhr, die Rast (`packages/model/src/rest.ts`) setzt nur Trefferpunkte, Trefferwürfel, Plätze und Todesrettungen zurück.*
+- **[[REQ-428]]** (2, offen, Regeln & Nachschlagen) — Regelmodul Ressourcenwürfel: Pool je Figur nach Stufe, volle und halbe Kampfklassen, Erholung — *Konzept (Nachtlauf 3.12.2026), erster Teil des Homebrew-Moduls „Manöver mit Ressourcenwürfeln“; der zweite ist [[REQ-429]]. Vorbild im Code ist das Regelsystem Inspiration (REQ-407): Gruppe und Mechanik als Ebenen, Stand in `Vitals`, Protokoll, Kachel in Play.*
+- **[[REQ-429]]** (2, offen, Regeln & Nachschlagen) — Manöver als Artikel: Kampfstil mit Manöverliste, bekannte Manöver nach Stufe, Einsatz in Play — *Konzept (Nachtlauf 3.12.2026), zweiter Teil des Homebrew-Moduls „Manöver mit Ressourcenwürfeln“ nach [[REQ-428]]. Heute kommen Manöver aus 5e.tools als `Feature` mit `featureType` „Maneuver …“; eine Liste wie die Zauberliste (`spellList`) und ein Kampfstil fehlen. Die Manöver der Kampagne kommen später als Daten auf dev, nicht ins Repo.*
+- **[[REQ-430]]** (2, offen, Karten) — Wände als Linienzug bearbeiten: Punkt einfügen, entfernen, verschieben — *Konzept (Nachtlauf 3.12.2026). Heute: Points verschiebt eine Ecke samt aller Wände daran (`moveWallPoint`, T-304), Erase löscht eine ganze Sperre. Einen Punkt in eine Wand setzen oder einen Punkt herausnehmen, ohne die Wand neu zu zeichnen, geht nicht.*
+- **[[REQ-437]]** (2, offen, Kreaturen & Figuren) — Wissens-System als Hintergrund: Wissenspunkte verteilen, Wissensgebiete verfeinern, Wissenswurf — *Konzept (Nachtlauf 4.12.2026). Heute gibt es kein Wissen ausserhalb der Übungen: `Proficiencies.proficient` zieht aus Skill, Language, Werkzeugen, Waffen und Rüstungsarten; die Zeile `KnowledgeField` ist seit P4 weg (M6). „Knowledge“ und „Information“ sind im Modell die Wissensfreigabe (`knownBy`) und nicht gemeint.*
+- **[[REQ-438]]** (2, offen, Kreaturen & Figuren) — Abweichungen, von der Leitung erteilt: ein Muster für Herkunft, Attribut und Werkzeug — *Konzept (Nachtlauf 4.12.2026). Heute gibt es eine einzige solche Abweichung, die Kante `craftsWith` (Werkzeug, Attribut, SG beim Handwerk), ohne Begründung, ohne Erteilt-Stand und ohne Übersicht. Herkunft und Fertigkeiten kennen keine Abweichung je Figur.*
+- **[[REQ-439]]** (2, offen, Kreaturen & Figuren) — Herkunft mit abweichenden Boni, sichtbar eingebaut, mit Folgen für die Erscheinung — *Konzept (Nachtlauf 4.12.2026). Heute bringt die Herkunft feste Boni (`Ancestry.abilityBonus`, `size`, `age` …); eine Abweichung je Figur geht nur, indem man eine eigene Herkunft anlegt oder die Werte von Hand ändert, und dann sieht niemand mehr, dass es eine Ausnahme ist. Grösse und Gewicht der Figur gibt es nicht als Feld.*
+- **[[REQ-440]]** (2, offen, Kreaturen & Figuren) — Attribut einer Fertigkeit oder eines Werkzeugwurfs je Figur übersteuern — *Konzept (Nachtlauf 4.12.2026). Heute steht das Attribut einer Fertigkeit am `Skill`-Artikel (`ability`) und gilt für jede Figur; beim Handwerk ersetzt `craftsWith.props.ability` es je Rezept oder Werkzeug, aber nicht für Werkzeugwürfe ausserhalb des Handwerks und nicht für Fertigkeiten.*
 - **[[REQ-007]]** (3, offen, Inhaltsgerüst) — Stapel für Fortgeschrittene
 - **[[REQ-022]]** (3, offen, Medien & Assets) — Vorschaubilder und Kacheln
 - **[[REQ-025]]** (3, offen, Welt & Lore) — Kalender der Welt — *nur die Einstellung `calendar`; keine Kalenderzeile*
