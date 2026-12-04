@@ -157,6 +157,22 @@ describe('Gruppe im Handwerk (REQ-419)', () => {
     expect(geaendert.components?.['Tags']).toEqual({ tags: ['crafting', 'looting'] });
   });
 
+  it('ohne eigene Kampagnenebene: gespeichert in der Schreibebene der Leitung (Demo, eine Kampagne aus einer Gruppe)', async () => {
+    /* Die Kampagne schaltet nur das geteilte Regelwerk auf — `campaignLayer` gibt es nicht. */
+    const artikel = bestand().map((e) => (e.id === 'k' ? { ...e, relations: [kante('k', 'activates', 'regeln')] } : e));
+    const t = await tisch({ kampagne: 'k', artikel, konten });
+    await t.repo.grantLayer(t.ids.get('Mira')!, 'regeln');
+    const body = { name: 'Shrine looting', section: 'looting', columns: ['d20', 'Found'], rows: [{ cells: ['1–20', 'string'] }] };
+    const r = await t.als('Mira', 'POST', '/api/crafting/tables', { payload: body });
+    expect(r.statusCode, r.body).toBe(201);
+    const { id } = r.json() as { id: string };
+    expect((await t.repo.getEntity(id))!.relations?.find((k) => k.type === 'inLayer')?.to).toBe('regeln');
+    const s = await t.json<Uebersicht>('Mira', 'GET', '/api/crafting/overview');
+    const l = s.craftTables.sections.find((x) => x.key === 'looting')!;
+    expect(l.tables.find((x) => x.id === id)?.campaign).toBe(true);
+    expect((await t.als('Mira', 'PUT', `/api/crafting/tables/${id}`, { payload: { ...body, name: 'Shrine looting II' } })).statusCode).toBe(200);
+  });
+
   it('abgewiesen: Spielerin, leere Tabelle, ohne Namen, Regelwerkstabelle direkt ändern', async () => {
     const t = await tisch({ kampagne: 'k', artikel: bestand(), konten });
     const body = { name: 'Mine', section: 'gathering', columns: ['d6', 'Found'], rows: [{ cells: ['1', 'moss'] }] };

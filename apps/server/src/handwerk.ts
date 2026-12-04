@@ -141,6 +141,8 @@ export interface HandwerkDeps {
   sieve: (request: FastifyRequest, entities: Entity[], bestand?: Map<string, Entity>) => Promise<Entity[]>;
   schreibeGeprueft: (entity: Entity) => Promise<{ stored: Entity } | { issues: ReturnType<typeof validateEntity> }>;
   kampagnenEbene: (map: Map<string, Entity>, kampagne: Entity | null) => Promise<Entity | null>;
+  /** Die Schreibebene des Kontos (T-161) — Ersatz, wo eine Kampagne keine eigene Ebene hat (REQ-419). */
+  vorgabeEbene?: (user: User | null, map: Map<string, Entity>, kampagne: Entity | null) => Promise<Entity | null>;
   /** Eine eingetragene Probe ins Log des Auftrags (T-172, `wurfEintragen`). */
   wurf?: (subject: Entity, payload: RollPayload) => Promise<unknown>;
 }
@@ -174,6 +176,21 @@ export function handwerksBonus(actor: Entity, map: ReadonlyMap<string, Entity>, 
 
 export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void {
   const { repo, viewerOf, roh, sieve, schreibeGeprueft, kampagnenEbene } = deps;
+
+  /**
+   * **Wohin eine Crafting-Tabelle gespeichert wird** (REQ-419): in die Ebene
+   * der Kampagne; hat die Kampagne keine eigene (ihre Ebenen liegen in einer
+   * Gruppe, wie die Demo), in die Schreibebene des Kontos, sofern sie im
+   * Stapel steht — eine Tabelle ausserhalb stünde auf keinem Reiter.
+   * `eigene`: in diesen Ebenen ändert die Leitung eine Tabelle direkt.
+   */
+  async function tabellenEbene(user: User | null, map: Map<string, Entity>, kampagne: Entity | null): Promise<{ ziel: Entity | null; eigene: Set<string> }> {
+    const k = kampagne ? await kampagnenEbene(map, kampagne) : null;
+    const v = deps.vorgabeEbene && kampagne ? await deps.vorgabeEbene(user, map, kampagne) : null;
+    const imStapel = new Set(kampagne ? resolvedStack(map, kampagne).map((l) => l.id) : []);
+    const schreib = v && imStapel.has(v.id) ? v : null;
+    return { ziel: k ?? schreib, eigene: new Set([k?.id, schreib?.id].filter((x): x is string => !!x)) };
+  }
 
   /** Wer am Tisch leitet: Verwaltung, `gm` und `co-gm` der laufenden Kampagne. */
   function leitet(user: User, kampagne: Entity | null): boolean {
@@ -903,14 +920,14 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
    * `craftTableSection`), dazu je Abschnitt die Regel, die ihn erklärt
    * (aus einer Ebene, die Crafting nach Play bringt). Ein Durchlauf.
    */
-  async function craftingTabellen(request: FastifyRequest, stand: Stand, registry: Registry, regeln: Map<CraftTableSection, Entity>) {
+  async function craftingTabellen(request: FastifyRequest, user: User, stand: Stand, registry: Registry, regeln: Map<CraftTableSection, Entity>) {
     const roh_ = stand.alle.filter((e) => {
       if (!typeChain(registry, primaryInterface(e)).includes('Table')) return false;
       return isCraftingTable(e.components?.['Table']?.['kind'], tagsOf(e));
     });
     const tabellen = await sieve(request, roh_, stand.map);
     const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
-    const ebene = kampagne ? await kampagnenEbene(stand.map, kampagne) : null;
+    const { eigene } = await tabellenEbene(user, stand.map, kampagne);
     const text = (e: Entity) => {
       const d = e.components?.['Description']?.['description'];
       return typeof d === 'string' ? d.trim() : '';
@@ -931,8 +948,8 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
             die: typeof k['die'] === 'string' && k['die'] ? k['die'] : '1d100',
             columns: Array.isArray(k['columns']) ? k['columns'].map(String) : [],
             rows: rt ? rt.rows.map((z) => ({ cells: rt.counted ? [rangeText(z.lo, z.hi), ...z.cells] : z.cells })) : [],
-            /* Gespeichert in der Ebene der Kampagne: dort ändert die Leitung sie direkt. */
-            campaign: !!ebene && (t.relations ?? []).some((r) => r.type === LAYER_RELATION && r.to === ebene.id),
+            /* Gespeichert für die Kampagne (`tabellenEbene`): dort ändert die Leitung sie direkt. */
+            campaign: (t.relations ?? []).some((r) => r.type === LAYER_RELATION && eigene.has(r.to)),
           };
         });
       if (key === 'other' && !hier.length) continue;
@@ -986,8 +1003,8 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
     const registry = await repo.getRegistry();
     const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
     if (!leitet(user, kampagne)) return reply.code(403).send({ error: 'Crafting tables are saved by the GM. Ask your GM to save this table for the campaign.' });
-    const ebene = await kampagnenEbene(stand.map, kampagne);
-    if (!ebene) return reply.code(409).send({ error: 'This campaign has no layer to save into. Choose a campaign in the header first.' });
+    const ebene = (await tabellenEbene(user, stand.map, kampagne)).ziel;
+    if (!ebene) return reply.code(409).send({ error: 'There is no layer in this campaign you can save into. Choose a write layer in the header, or turn on the campaign’s own layer.' });
     const ein = tabellenEingabe(request.body);
     if (typeof ein === 'string') return reply.code(400).send({ error: ein });
     const vorlageRoh = typeof request.body?.from === 'string' ? stand.map.get(request.body.from) : undefined;
@@ -1020,13 +1037,13 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
     const registry = await repo.getRegistry();
     const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
     if (!leitet(user, kampagne)) return reply.code(403).send({ error: 'Crafting tables are changed by the GM. Save your version as a suggestion to your GM instead.' });
-    const ebene = await kampagnenEbene(stand.map, kampagne);
+    const { eigene } = await tabellenEbene(user, stand.map, kampagne);
     const alt = stand.map.get(request.params.id);
     const [sichtbar] = alt ? await sieve(request, [alt], stand.map) : [];
     if (!alt || !sichtbar || !typeChain(registry, primaryInterface(alt)).includes('Table')) {
       return reply.code(404).send({ error: 'No such table — reload the page.' });
     }
-    if (!ebene || !(alt.relations ?? []).some((r) => r.type === LAYER_RELATION && r.to === ebene.id)) {
+    if (!(alt.relations ?? []).some((r) => r.type === LAYER_RELATION && eigene.has(r.to))) {
       return reply.code(409).send({ error: 'This table belongs to a rulebook. Use “Save as new crafting table” to keep your changes in the campaign.' });
     }
     const ein = tabellenEingabe(request.body);
@@ -1303,7 +1320,7 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
       stand, registry, kampagne, leitung, rules, berufe, sichtbareBerufe, figuren, eigene,
       rezepte: recipes.filter((r) => nachId.has(r.id)),
     });
-    const craftTables = await craftingTabellen(request, stand, registry, tabellenRegeln);
+    const craftTables = await craftingTabellen(request, user, stand, registry, tabellenRegeln);
 
     return {
       campaign: kampagne ? { id: kampagne.id, name: entityName(kampagne) } : null,
