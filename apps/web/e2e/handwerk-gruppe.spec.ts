@@ -47,7 +47,7 @@ test('party crafting: GM sees the character’s resource mix and saves an adapte
   /* Die Leitung: die Figur mit ihrem gelernten Rezept und der Verteilung. */
   await leitung.goto('/crafting');
   const gruppe = leitung.getByRole('region', { name: /Party crafting/ });
-  const karte = gruppe.getByRole('article', { name: `Crafting of ${lauf.figur.name}` });
+  const karte = gruppe.getByRole('article', { name: `Crafting of ${lauf.figur.name}`, exact: true });
   await expect(karte).toBeVisible();
   await expect(karte.getByRole('img', { name: /Resources of/ })).toHaveAttribute('aria-label', /Essence \d+ %/);
   await karte.getByText(/learned recipes?/).click();
@@ -73,7 +73,7 @@ test('party crafting: GM sees the character’s resource mix and saves an adapte
 
   /* Die Spielerin: ihre Figur mit Rezept, die Tabellen, nichts zum Anpassen. */
   await spielerin.goto('/crafting');
-  const ihre = spielerin.getByRole('region', { name: /Party crafting/ }).getByRole('article', { name: `Crafting of ${lauf.figur.name}` });
+  const ihre = spielerin.getByRole('region', { name: /Party crafting/ }).getByRole('article', { name: `Crafting of ${lauf.figur.name}`, exact: true });
   await expect(ihre).toContainText('your character');
   await expect(ihre.getByRole('img', { name: /Resources of/ })).toBeVisible();
   const ihreErnte = spielerin.getByRole('region', { name: /Looting, gathering/ }).getByRole('group', { name: 'Harvesting' });
