@@ -659,8 +659,33 @@ export interface Spieltisch {
 }
 
 /** `GET /api/crafting/overview` — das Handwerks-Dashboard (REQ-401, vorgeschlagen). */
+/** Die Verteilung der Bestandteile (REQ-437, `resourceMix`). */
+export interface RessourcenMix {
+  total: number;
+  recipes: number;
+  categories: { name: string; qty: number; share: number; subs: { name: string; qty: number; share: number }[] }[];
+}
+
+/** Eine Crafting-Tabelle, wie Play › Crafting sie zeigt und speichert (REQ-437). */
+export interface CraftingTabelle {
+  id: string;
+  name: string;
+  die: string;
+  columns: string[];
+  rows: { cells: string[] }[];
+  /** Liegt in der Ebene der Kampagne — die Leitung ändert sie direkt. */
+  campaign: boolean;
+}
+
 export interface HandwerkDashboard {
   campaign: { id: string; name: string } | null;
+  /** Die Gruppe im Handwerk (REQ-437): je Figur Berufe, gelernte Rezepte, Verteilung; fremde Figuren für Spielende nur mit Berufen. */
+  party?: {
+    characters: { id: string; name: string; own: boolean; trades: { id: string; name: string }[]; recipes?: { id: string; name: string }[]; mix?: RessourcenMix }[];
+    total: RessourcenMix;
+  };
+  /** Looting, Gathering, Harvesting (REQ-437): je Abschnitt die Tabellen und die Regel, die sie erklärt. */
+  craftTables?: { sections: { key: 'looting' | 'gathering' | 'harvesting' | 'other'; rule?: { id: string; name: string; text: string }; tables: CraftingTabelle[] }[] };
   /** Das Konzept zuerst (Handwerk 3b): je Ebene, die Crafting bringt, ihre Einleitung und ihre Regeln. */
   concept?: { layer: { id: string; name: string }; text: string; intro?: { id: string; name: string }; rules: { id: string; name: string }[] }[];
   leitet: boolean;
@@ -1963,6 +1988,15 @@ export class Api {
   /** Das Handwerks-Dashboard (REQ-401): Berufe, Rezepte, Aufträge, Werkstätten, Material für die Leitung — ein Abruf. */
   craftingOverview(): Promise<HandwerkDashboard> {
     return this.call('/api/crafting/overview');
+  }
+  /** Eine Crafting-Tabelle speichern (REQ-437, nur die Leitung): ohne `id` als neue, mit `id` eine der Kampagne ändern. */
+  saveCraftingTable(
+    body: { name: string; section: string; die: string; columns: string[]; rows: { cells: string[] }[]; from?: string },
+    id?: string,
+  ): Promise<{ id: string; name: string; section: string }> {
+    return id
+      ? this.call(`/api/crafting/tables/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) })
+      : this.call('/api/crafting/tables', { method: 'POST', body: JSON.stringify(body) });
   }
   /** Ein Rezept einer Figur beibringen oder wieder nehmen (Handwerk 2, nur die Leitung). */
   teachRecipe(recipe: string, actor: string, learned = true): Promise<{ recipe: string; actor: string; learned: boolean }> {

@@ -22,6 +22,8 @@ import { KurzLink } from '../kern/kurzansicht';
 import { Wahl } from '../artikel/wahl';
 import { Text } from '../artikel/text';
 import { PlayLeiste } from '../karten/play-leiste';
+import { HandwerkGruppe } from './gruppe';
+import { HandwerkTabellen } from './tabellen';
 
 type Rezept = HandwerkDashboard['recipes'][number];
 
@@ -48,7 +50,7 @@ const MATERIAL_FORM: PlainQueryForm<keyof MaterialQuery> = { keys: ['text', 'rar
 
 @Component({
   selector: 'nw-handwerk',
-  imports: [Filterleiste, PlayLeiste, RouterLink, KurzLink, Wahl, Text],
+  imports: [Filterleiste, PlayLeiste, RouterLink, KurzLink, Wahl, Text, HandwerkGruppe, HandwerkTabellen],
   template: `
     <div class="wrap">
       <!-- Play als Sammlung der Dashboards der aufgeschalteten Ebenen (D106). -->
@@ -71,6 +73,9 @@ const MATERIAL_FORM: PlainQueryForm<keyof MaterialQuery> = { keys: ['text', 'rar
           <a routerLink="/crafting" [queryParams]="{ tab: 'materials' }" queryParamsHandling="merge" [class.an]="reiter() === 'materials'" [attr.aria-current]="reiter() === 'materials' ? 'page' : null">Materials ({{ d.catalog.length }})</a>
         </nav>
         @if (reiter() === 'overview') {
+        <!-- Zuerst die Gruppe, darunter die Tabellen (REQ-437, Wunsch der Leitung 4.12.2026). -->
+        <nw-handwerk-gruppe [p]="d.party" [hilfeAnker]="hilfe('page-crafting', 'Party crafting')" />
+        <nw-handwerk-tabellen [abschnitte]="d.craftTables?.sections ?? []" [leitet]="d.leitet" [hilfeAnker]="hilfe('page-crafting', 'Looting, gathering and harvesting')" (gespeichert)="laden()" />
         <!-- Das Konzept zuerst, dann die Berufe (Handwerk 3b, Aufbau wie im KCC). Der Text kommt aus der Ebene, nie aus dem Code. -->
         @for (k of d.concept ?? []; track k.layer.id) {
           <section class="konzept" [attr.aria-label]="'How crafting works: ' + k.layer.name">
@@ -521,7 +526,7 @@ export class HandwerkSeite {
     });
   }
 
-  private async laden(): Promise<void> {
+  protected async laden(): Promise<void> {
     try {
       this.d.set(await this.api.craftingOverview());
       this.fehler.set('');
