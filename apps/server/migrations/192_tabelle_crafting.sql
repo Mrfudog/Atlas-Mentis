@@ -1,4 +1,4 @@
--- Crafting-Tabellen auf Play › Crafting (REQ-437; Wunsch der Leitung 4.12.2026):
+-- Crafting-Tabellen auf Play › Crafting (REQ-419; Wunsch der Leitung 4.12.2026):
 -- `Table.kind` kennt den Wert `crafting`, und das Feld sagt, was er tut.
 --
 -- Dieselbe Zeile wie in `packages/registry`, nur wo sie fehlt. Kein

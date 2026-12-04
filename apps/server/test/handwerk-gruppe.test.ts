@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Entity } from '@nw/model';
 import { tisch } from './hilfen/tisch.js';
 
-/* Die Gruppe im Handwerk (REQ-437): `GET /api/crafting/overview` liefert je
+/* Die Gruppe im Handwerk (REQ-419): `GET /api/crafting/overview` liefert je
    Figur Berufe, gelernte Rezepte und die Verteilung ihrer Bestandteile,
    dazu die Crafting-Tabellen je Abschnitt mit der Regel, die sie erklärt;
    `POST`/`PUT /api/crafting/tables` speichern eine Tabelle in der Ebene der
@@ -83,7 +83,7 @@ type Uebersicht = {
   craftTables: { sections: { key: string; rule?: { id: string; text: string }; tables: { id: string; name: string; rows: { cells: string[] }[]; campaign: boolean }[] }[] };
 };
 
-describe('Gruppe im Handwerk (REQ-437)', () => {
+describe('Gruppe im Handwerk (REQ-419)', () => {
   it('die Leitung: jede Figur mit Berufen, gelernten Rezepten und Verteilung', async () => {
     const t = await tisch({ kampagne: 'k', artikel: bestand(), konten });
     const s = await t.json<Uebersicht>('Mira', 'GET', '/api/crafting/overview');

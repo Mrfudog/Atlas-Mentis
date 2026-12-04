@@ -1,5 +1,5 @@
 /**
- * **Die Gruppe im Handwerk** (REQ-437, F-047): was Play › Crafting über
+ * **Die Gruppe im Handwerk** (REQ-419, F-047): was Play › Crafting über
  * den Berufen zeigt — je Figur, woraus ihre gelernten Rezepte bestehen,
  * und darunter die Tabellen für Looting, Gathering und Harvesting.
  *

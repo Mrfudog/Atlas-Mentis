@@ -1,5 +1,5 @@
 /**
- * **Die Gruppe im Handwerk** (REQ-437): die Leitung bringt der Figur der
+ * **Die Gruppe im Handwerk** (REQ-419): die Leitung bringt der Figur der
  * Spielerin ein Rezept bei (Essenz, Tinte, Pergament) und legt eine
  * Crafting-Tabelle für Harvesting an. Auf `/crafting` sieht sie oben die
  * Figur mit Beruf und der Verteilung ihrer Rezepte, darunter die Tabelle

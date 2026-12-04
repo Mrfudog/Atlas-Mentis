@@ -782,7 +782,7 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
   }
 
   /**
-   * **Die Gruppe im Handwerk** (REQ-437): je Figur am Tisch ihre Berufe
+   * **Die Gruppe im Handwerk** (REQ-419): je Figur am Tisch ihre Berufe
    * (aus den Werkzeugen, in denen sie geübt ist, und den Berufen ihrer
    * gelernten Rezepte), die gelernten Rezepte und woraus sie bestehen
    * (`resourceMix`: Anteil je Materialart und Unterart). Dazu die Summe
@@ -897,7 +897,7 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
   }
 
   /**
-   * **Die Crafting-Tabellen** (REQ-437): jede Tabelle im Stapel mit
+   * **Die Crafting-Tabellen** (REQ-419): jede Tabelle im Stapel mit
    * `Table.kind: crafting` oder der Marke `crafting`, gesiebt, je
    * Abschnitt (Looting, Gathering, Harvesting, sonst Other —
    * `craftTableSection`), dazu je Abschnitt die Regel, die ihn erklärt
@@ -954,7 +954,7 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
   }
 
   /**
-   * **Eine Crafting-Tabelle speichern** (REQ-437): `POST /api/crafting/tables`
+   * **Eine Crafting-Tabelle speichern** (REQ-419): `POST /api/crafting/tables`
    * legt eine neue an („Save as new crafting table"), `PUT
    * /api/crafting/tables/:id` ändert eine, die schon in der Ebene der
    * Kampagne liegt. Body `{ name, section, die, columns, rows, from? }`.
@@ -1280,7 +1280,7 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
       );
       const regeln = (await sieve(request, regelnRoh, stand.map)).sort((a, b) => entityName(a).localeCompare(entityName(b)));
       const intro = regeln.find((r) => /introduction|overview/i.test(entityName(r)));
-      /* Die Regeln zu Looting, Gathering und Harvesting (REQ-437): ihr Text erklärt die Tabellen. */
+      /* Die Regeln zu Looting, Gathering und Harvesting (REQ-419): ihr Text erklärt die Tabellen. */
       for (const r of regeln) {
         const abschnitt = craftTableSection(entityName(r).replace(/^.*:\s*/, ''));
         if (abschnitt !== 'other' && !tabellenRegeln.has(abschnitt)) tabellenRegeln.set(abschnitt, r);

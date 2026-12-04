@@ -73,7 +73,7 @@ const MATERIAL_FORM: PlainQueryForm<keyof MaterialQuery> = { keys: ['text', 'rar
           <a routerLink="/crafting" [queryParams]="{ tab: 'materials' }" queryParamsHandling="merge" [class.an]="reiter() === 'materials'" [attr.aria-current]="reiter() === 'materials' ? 'page' : null">Materials ({{ d.catalog.length }})</a>
         </nav>
         @if (reiter() === 'overview') {
-        <!-- Zuerst die Gruppe, darunter die Tabellen (REQ-437, Wunsch der Leitung 4.12.2026). -->
+        <!-- Zuerst die Gruppe, darunter die Tabellen (REQ-419, Wunsch der Leitung 4.12.2026). -->
         <nw-handwerk-gruppe [p]="d.party" [hilfeAnker]="hilfe('page-crafting', 'Party crafting')" />
         <nw-handwerk-tabellen [abschnitte]="d.craftTables?.sections ?? []" [leitet]="d.leitet" [hilfeAnker]="hilfe('page-crafting', 'Looting, gathering and harvesting')" (gespeichert)="laden()" />
         <!-- Das Konzept zuerst, dann die Berufe (Handwerk 3b, Aufbau wie im KCC). Der Text kommt aus der Ebene, nie aus dem Code. -->

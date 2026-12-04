@@ -622,7 +622,7 @@ Bereich Rules und Kompendium, Bücher und Leseansicht, Klassen, Zauber, Zuständ
 
 **Erklärt in:** [Regelsysteme.md](../docs/Regelsysteme.md), [Datenmodell.md](../docs/Datenmodell.md)
 
-**Offen mit Prio 1–3:** REQ-018 Wirkungen von Regeln beschreiben (offen) · REQ-092 Zauber als Artikel (offen) · REQ-227 Masse im Fliesstext umrechnen (offen) · REQ-287 Regelsysteme und Module als Ebenen (teils) · REQ-289 Homebrew-Regeln erfassen (offen) · REQ-313 Zustände als Artikel (teils) · REQ-319 Inventarregeln als wählbares Modul (offen) · REQ-357 Regelgraphen wirken am Tisch (teils) · REQ-369 Module als Baum mit selbst gesetzten Transformationen (offen) · REQ-375 Register als Module (offen) · REQ-407 Inspiration nach Arcadia: Punkte und Potenz je Figur, Einsatz, Weitergabe und Sitzungsbeginn (teils) · REQ-437 Gruppe und Crafting-Tabellen auf Play › Crafting (teils)
+**Offen mit Prio 1–3:** REQ-018 Wirkungen von Regeln beschreiben (offen) · REQ-092 Zauber als Artikel (offen) · REQ-227 Masse im Fliesstext umrechnen (offen) · REQ-287 Regelsysteme und Module als Ebenen (teils) · REQ-289 Homebrew-Regeln erfassen (offen) · REQ-313 Zustände als Artikel (teils) · REQ-319 Inventarregeln als wählbares Modul (offen) · REQ-357 Regelgraphen wirken am Tisch (teils) · REQ-369 Module als Baum mit selbst gesetzten Transformationen (offen) · REQ-375 Register als Module (offen) · REQ-407 Inspiration nach Arcadia: Punkte und Potenz je Figur, Einsatz, Weitergabe und Sitzungsbeginn (teils) · REQ-419 Gruppe und Crafting-Tabellen auf Play › Crafting (teils)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 
@@ -677,7 +677,7 @@ Bereich Rules und Kompendium, Bücher und Leseansicht, Klassen, Zauber, Zuständ
 | [[REQ-219]] | Material beim Start binden | 3 | **steht** | beim Start gebunden in `crafting.props.put` (D55); was ein Misserfolg kostet, sagt `Campaign.craftFailure` (T-165) |
 | [[REQ-347]] | Handwerk an der Figur | 2 | **steht** | Reiter Crafting an der Figur auf der Werkbank (T-247, T-128, T-197) |
 | [[REQ-349]] | Wie Blaupausen gelernt werden, ist eine Regeloption | 1 | **steht** | T-280: Campaign.craftLearning (all · taught · rarity) mit craftLearnRarity; gerechnet in blueprintKnown |
-| [[REQ-437]] | Gruppe und Crafting-Tabellen auf Play › Crafting | 2 | **teils** | Gruppe mit Berufen, gelernten Rezepten und Verteilung; Tabellen je Abschnitt mit Regeltext, Reiter, Anpassen und „Save as new crafting table“ (D120, Migration 192). Offen: die Kibbles-Tabellen als Table-Artikel (Rückfrage im PR). |
+| [[REQ-419]] | Gruppe und Crafting-Tabellen auf Play › Crafting | 2 | **teils** | Gruppe mit Berufen, gelernten Rezepten und Verteilung; Tabellen je Abschnitt mit Regeltext, Reiter, Anpassen und „Save as new crafting table“ (D120, Migration 192). Offen: die Kibbles-Tabellen als Table-Artikel (Rückfrage im PR). |
 
 ### F-048 Regelsysteme & Module
 
@@ -1159,7 +1159,7 @@ Offene und teilweise Stories mit Priorität 1 bis 3, nach Priorität:
 - **[[REQ-414]]** (2, offen, Karten) — Gitter je Stockwerk: Ursprung, Farbe, Ausrichtung gegenüber dem Grundstock — *Angelegt 2.12.2026 (Teil B des Auftrags), nicht umgesetzt — nach Session 10.*
 - **[[REQ-415]]** (2, offen, Karten) — Zwei Bilder für denselben Stock: Varianten wie sauber und verwahrlost — *Angelegt 2.12.2026 (Teil B des Auftrags), nicht umgesetzt — nach Session 10.*
 - **[[REQ-416]]** (2, offen, Welt & Lore) — Assets für Plätze und weitere Erweiterungen der Allee — *Angelegt 2.12.2026 (Teil B des Auftrags), nicht umgesetzt — nach Session 10.*
-- **[[REQ-437]]** (2, teils, Regeln & Nachschlagen) — Gruppe und Crafting-Tabellen auf Play › Crafting — *Gruppe mit Berufen, gelernten Rezepten und Verteilung; Tabellen je Abschnitt mit Regeltext, Reiter, Anpassen und „Save as new crafting table“ (D120, Migration 192). Offen: die Kibbles-Tabellen als Table-Artikel (Rückfrage im PR).*
+- **[[REQ-419]]** (2, teils, Regeln & Nachschlagen) — Gruppe und Crafting-Tabellen auf Play › Crafting — *Gruppe mit Berufen, gelernten Rezepten und Verteilung; Tabellen je Abschnitt mit Regeltext, Reiter, Anpassen und „Save as new crafting table“ (D120, Migration 192). Offen: die Kibbles-Tabellen als Table-Artikel (Rückfrage im PR).*
 - **[[REQ-007]]** (3, offen, Inhaltsgerüst) — Stapel für Fortgeschrittene
 - **[[REQ-022]]** (3, offen, Medien & Assets) — Vorschaubilder und Kacheln
 - **[[REQ-025]]** (3, offen, Welt & Lore) — Kalender der Welt — *nur die Einstellung `calendar`; keine Kalenderzeile*

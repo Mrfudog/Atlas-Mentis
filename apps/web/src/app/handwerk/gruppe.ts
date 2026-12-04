@@ -17,7 +17,7 @@ export function mixSatz(m: RessourcenMix | undefined): string {
 }
 
 /**
- * **Die Gruppe im Handwerk** (REQ-437, F-047): oben auf Play › Crafting
+ * **Die Gruppe im Handwerk** (REQ-419, F-047): oben auf Play › Crafting
  * je Figur ihre Berufe, ihre gelernten Rezepte und woraus diese bestehen —
  * ein Balken je Figur, darunter die Anteile je Materialart und Unterart.
  * Zuerst die Summe über alle gezeigten Figuren (jedes Rezept einmal).

@@ -659,14 +659,14 @@ export interface Spieltisch {
 }
 
 /** `GET /api/crafting/overview` — das Handwerks-Dashboard (REQ-401, vorgeschlagen). */
-/** Die Verteilung der Bestandteile (REQ-437, `resourceMix`). */
+/** Die Verteilung der Bestandteile (REQ-419, `resourceMix`). */
 export interface RessourcenMix {
   total: number;
   recipes: number;
   categories: { name: string; qty: number; share: number; subs: { name: string; qty: number; share: number }[] }[];
 }
 
-/** Eine Crafting-Tabelle, wie Play › Crafting sie zeigt und speichert (REQ-437). */
+/** Eine Crafting-Tabelle, wie Play › Crafting sie zeigt und speichert (REQ-419). */
 export interface CraftingTabelle {
   id: string;
   name: string;
@@ -679,12 +679,12 @@ export interface CraftingTabelle {
 
 export interface HandwerkDashboard {
   campaign: { id: string; name: string } | null;
-  /** Die Gruppe im Handwerk (REQ-437): je Figur Berufe, gelernte Rezepte, Verteilung; fremde Figuren für Spielende nur mit Berufen. */
+  /** Die Gruppe im Handwerk (REQ-419): je Figur Berufe, gelernte Rezepte, Verteilung; fremde Figuren für Spielende nur mit Berufen. */
   party?: {
     characters: { id: string; name: string; own: boolean; trades: { id: string; name: string }[]; recipes?: { id: string; name: string }[]; mix?: RessourcenMix }[];
     total: RessourcenMix;
   };
-  /** Looting, Gathering, Harvesting (REQ-437): je Abschnitt die Tabellen und die Regel, die sie erklärt. */
+  /** Looting, Gathering, Harvesting (REQ-419): je Abschnitt die Tabellen und die Regel, die sie erklärt. */
   craftTables?: { sections: { key: 'looting' | 'gathering' | 'harvesting' | 'other'; rule?: { id: string; name: string; text: string }; tables: CraftingTabelle[] }[] };
   /** Das Konzept zuerst (Handwerk 3b): je Ebene, die Crafting bringt, ihre Einleitung und ihre Regeln. */
   concept?: { layer: { id: string; name: string }; text: string; intro?: { id: string; name: string }; rules: { id: string; name: string }[] }[];
@@ -1989,7 +1989,7 @@ export class Api {
   craftingOverview(): Promise<HandwerkDashboard> {
     return this.call('/api/crafting/overview');
   }
-  /** Eine Crafting-Tabelle speichern (REQ-437, nur die Leitung): ohne `id` als neue, mit `id` eine der Kampagne ändern. */
+  /** Eine Crafting-Tabelle speichern (REQ-419, nur die Leitung): ohne `id` als neue, mit `id` eine der Kampagne ändern. */
   saveCraftingTable(
     body: { name: string; section: string; die: string; columns: string[]; rows: { cells: string[] }[]; from?: string },
     id?: string,

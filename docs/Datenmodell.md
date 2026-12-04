@@ -450,7 +450,7 @@ Dazu aus M7 und M8: `Hazard` (Falle oder Gefahr, auf der Karte über
 `marker`), `Deity` (Anhänger über `worships` von Kreatur und Fraktion),
 `Faction.goal`, und `Table.columns` — mit Spalten ist eine Zeile in
 `rows` eine Liste von Zellen; die gewichteten Einträge bleiben
-`entry`-Kanten. **Eine Crafting-Tabelle** (REQ-437, D120) ist eine
+`entry`-Kanten. **Eine Crafting-Tabelle** (REQ-419, D120) ist eine
 `Table` mit `kind: 'crafting'` (oder der Marke `crafting`); ihr Abschnitt
 auf Play › Crafting — Looting, Gathering, Harvesting — kommt aus ihrer
 Marke, sonst aus ihrem Namen (`craftTableSection`). Ein Feld dafür gibt es

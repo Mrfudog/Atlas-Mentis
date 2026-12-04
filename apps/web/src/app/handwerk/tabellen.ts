@@ -33,7 +33,7 @@ const OHNE_REGEL: Record<Schluessel, string> = {
 };
 
 /**
- * **Die Tabellen für Looting, Gathering und Harvesting** (REQ-437, F-047)
+ * **Die Tabellen für Looting, Gathering und Harvesting** (REQ-419, F-047)
  * unter der Gruppe auf Play › Crafting: je Abschnitt die Regel, die ihn
  * erklärt (Auszug, aus der Ebene — nie aus dem Code), und darüber je
  * Crafting-Tabelle ein Reiter. Die Leitung passt eine an und speichert sie

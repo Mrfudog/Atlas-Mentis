@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { craftTableSection, isCraftingTable, materialSubkind, resourceMix, tidyTableRows } from '../src/craftmix.js';
 
-/* Die Gruppe im Handwerk (REQ-437): Unterart, Verteilung, Abschnitt. Erfundene Namen. */
+/* Die Gruppe im Handwerk (REQ-419): Unterart, Verteilung, Abschnitt. Erfundene Namen. */
 
 describe('materialSubkind', () => {
   it('Seltenheit vorn und Art hinten fallen weg', () => {

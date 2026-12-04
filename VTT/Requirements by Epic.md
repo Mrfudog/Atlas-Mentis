@@ -666,7 +666,7 @@ Rezepte, Material, Fortschritt, Blaupausen lernen. — [[F-047 Handwerk]]
 |---|---|---|---|---|---|
 | [[REQ-349]] | Wie Blaupausen gelernt werden, ist eine Regeloption | Spielleitung | 1 | 2 | steht |
 | [[REQ-347]] | Handwerk an der Figur | Spieler | 2 | 3 | steht |
-| [[REQ-437]] | Gruppe und Crafting-Tabellen auf Play › Crafting | Spielleitung | 2 | 3 | teils |
+| [[REQ-419]] | Gruppe und Crafting-Tabellen auf Play › Crafting | Spielleitung | 2 | 3 | teils |
 | [[REQ-218]] | Blaupausen lernen | Spieler | 3 | 2 | steht |
 | [[REQ-219]] | Material beim Start binden | Spieler | 3 | 2 | steht |
 | [[REQ-184]] | Handwerk mit Rezepten | Spieler | 4 | 5 | steht |
