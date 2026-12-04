@@ -98,6 +98,19 @@ import {
   KNOWN_BY_RELATION,
   LAYER_RELATION,
   materialBalance,
+  materialSubkind,
+  resourceMix,
+  craftTableSection,
+  isCraftingTable,
+  tidyTableRows,
+  rollTableOf,
+  rangeText,
+  CRAFT_TABLE_SECTIONS,
+  CRAFTING_TABLE_KIND,
+  CRAFTING_TAG,
+  ITEMS_CATEGORY,
+  type CraftTableSection,
+  type MixNeed,
   isRawMaterial,
   recipeHours,
   resolvedStack,
@@ -769,6 +782,271 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
   }
 
   /**
+   * **Die Gruppe im Handwerk** (REQ-419): je Figur am Tisch ihre Berufe
+   * (aus den Werkzeugen, in denen sie geübt ist, und den Berufen ihrer
+   * gelernten Rezepte), die gelernten Rezepte und woraus sie bestehen
+   * (`resourceMix`: Anteil je Materialart und Unterart). Dazu die Summe
+   * über alle gezeigten Figuren, jedes Rezept einmal.
+   *
+   * **Wer was sieht:** die Leitung jede Figur der Gruppen ihrer Kampagne;
+   * Spielende ihre Figuren ganz und die Mitglieder ihrer Gruppe mit den
+   * Berufen — welche Rezepte eine fremde Figur gelernt hat, zeigt sich nur
+   * der Leitung und dem, der sie führt (wie der Reiter Crafting, T-247).
+   * Jede Figur und jeder Statblock geht durch `sieve`. Ein Durchlauf über
+   * den Bestand für Mitglieder und Statblöcke zusammen (P1).
+   */
+  async function gruppeImHandwerk(
+    request: FastifyRequest,
+    x: {
+      stand: Stand;
+      registry: Registry;
+      kampagne: Entity | null;
+      leitung: boolean;
+      rules: ReturnType<typeof craftRulesFor>;
+      berufe: Entity[];
+      sichtbareBerufe: Entity[];
+      figuren: Set<string>;
+      eigene: Set<string>;
+      rezepte: { id: string; name: string; tradeIds: string[]; tools: string[]; needs: { item: string; qty: number }[] }[];
+    },
+  ) {
+    const { stand, registry, kampagne, leitung, rules } = x;
+    const mitglieder = new Set(x.figuren);
+    const eigeneGruppen = new Set([...x.eigene].flatMap((id) => partiesOf(stand.map.get(id)!)));
+    const bloecke = new Map<string, Entity>();
+    for (const e of stand.alle) {
+      if (!leitung && eigeneGruppen.size && partiesOf(e).some((p) => eigeneGruppen.has(p))) mitglieder.add(e.id);
+      for (const r of e.relations ?? []) if (r.type === 'belongsTo') bloecke.set(r.to, e);
+    }
+    const sichtbar = await sieve(request, [...mitglieder].map((i) => stand.map.get(i)).filter((f): f is Entity => !!f), stand.map);
+    const berufNamen = new Map(x.sichtbareBerufe.map((b) => [b.id, entityName(b)]));
+
+    /* Ein Bestandteil eingeordnet: einmal je Gegenstand gerechnet. Werkzeuge (`consumed: false`) sind keine Ressource. */
+    const arten = new Map<string, { category: string; sub?: string }>();
+    const einordnen = (item: string) => {
+      let c = arten.get(item);
+      if (!c) {
+        const e = stand.map.get(item);
+        if (echtesMaterial(registry, e)) {
+          const t = String(e!.components?.['Material']?.['materialType'] ?? '').trim().toLowerCase();
+          const sub = materialSubkind(entityName(e), t);
+          c = { category: t || 'material', ...(sub ? { sub } : {}) };
+        } else c = { category: ITEMS_CATEGORY };
+        arten.set(item, c);
+      }
+      return c;
+    };
+    const verbraucht = (rezeptId: string) => {
+      const werkzeug = new Set(
+        (stand.map.get(rezeptId)?.relations ?? []).filter((k) => k.type === 'needs' && k.props?.['consumed'] === false).map((k) => k.to),
+      );
+      return werkzeug;
+    };
+    const bestandteile = new Map<string, MixNeed[]>();
+    const mixVon = (ids: string[]) =>
+      resourceMix(
+        ids.map((id) => {
+          let n = bestandteile.get(id);
+          if (!n) {
+            const z = x.rezepte.find((r) => r.id === id);
+            const werkzeug = verbraucht(id);
+            n = (z?.needs ?? []).filter((b) => !werkzeug.has(b.item)).map((b) => ({ ...einordnen(b.item), qty: b.qty }));
+            bestandteile.set(id, n);
+          }
+          return n;
+        }),
+      );
+
+    const characters = [];
+    const alleGelernt = new Set<string>();
+    for (const fig of sichtbar.sort((a, b) => entityName(a).localeCompare(entityName(b)))) {
+      const block = bloecke.get(fig.id);
+      const [sb] = block ? await sieve(request, [block], stand.map) : [];
+      const geuebt = proficiencyNames(proficienciesOf(fig, sb ? resolveInstance(stand.map, sb) : undefined, stand.map));
+      const geuebtKlein = new Set(geuebt.map((w) => w.toLowerCase()));
+      const tradeIds = new Set(geuebt.flatMap((w) => tradesOfTool(x.sichtbareBerufe, w).map((b) => b.id)));
+      const darf = leitung || x.eigene.has(fig.id);
+      let gelernt: typeof x.rezepte | null = null;
+      if (darf) {
+        if (rules.learning === 'all') {
+          /* Jeder kennt jedes Rezept: gezählt wird, was zu ihren Werkzeugen und Berufen passt. */
+          gelernt = x.rezepte.filter((r) => r.tools.some((w) => geuebtKlein.has(w.toLowerCase())) || r.tradeIds.some((t) => tradeIds.has(t)));
+        } else {
+          const k = kenntnis(stand.map.get(fig.id) ?? fig, stand, registry, kampagne, x.berufe);
+          gelernt = x.rezepte.filter((r) => {
+            const roh_ = stand.map.get(r.id);
+            return !!roh_ && k(roh_);
+          });
+        }
+        for (const r of gelernt) {
+          alleGelernt.add(r.id);
+          for (const t of r.tradeIds) if (berufNamen.has(t)) tradeIds.add(t);
+        }
+      }
+      characters.push({
+        id: fig.id,
+        name: entityName(fig),
+        own: x.eigene.has(fig.id),
+        trades: [...tradeIds].filter((t) => berufNamen.has(t)).map((t) => ({ id: t, name: berufNamen.get(t)! })).sort((a, b) => a.name.localeCompare(b.name)),
+        ...(gelernt
+          ? { recipes: gelernt.map((r) => ({ id: r.id, name: r.name })), mix: mixVon(gelernt.map((r) => r.id)) }
+          : {}),
+      });
+    }
+    return { characters, total: mixVon([...alleGelernt]) };
+  }
+
+  /**
+   * **Die Crafting-Tabellen** (REQ-419): jede Tabelle im Stapel mit
+   * `Table.kind: crafting` oder der Marke `crafting`, gesiebt, je
+   * Abschnitt (Looting, Gathering, Harvesting, sonst Other —
+   * `craftTableSection`), dazu je Abschnitt die Regel, die ihn erklärt
+   * (aus einer Ebene, die Crafting nach Play bringt). Ein Durchlauf.
+   */
+  async function craftingTabellen(request: FastifyRequest, stand: Stand, registry: Registry, regeln: Map<CraftTableSection, Entity>) {
+    const roh_ = stand.alle.filter((e) => {
+      if (!typeChain(registry, primaryInterface(e)).includes('Table')) return false;
+      return isCraftingTable(e.components?.['Table']?.['kind'], tagsOf(e));
+    });
+    const tabellen = await sieve(request, roh_, stand.map);
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
+    const ebene = kampagne ? await kampagnenEbene(stand.map, kampagne) : null;
+    const text = (e: Entity) => {
+      const d = e.components?.['Description']?.['description'];
+      return typeof d === 'string' ? d.trim() : '';
+    };
+    const sections = [];
+    for (const key of CRAFT_TABLE_SECTIONS) {
+      const regel = regeln.get(key as CraftTableSection);
+      const [gesiebteRegel] = regel ? await sieve(request, [regel], stand.map) : [];
+      const hier = tabellen
+        .filter((t) => craftTableSection(entityName(t), tagsOf(t)) === key)
+        .sort((a, b) => entityName(a).localeCompare(entityName(b)))
+        .map((t) => {
+          const k = (t.components?.['Table'] ?? {}) as Record<string, unknown>;
+          const rt = rollTableOf(t);
+          return {
+            id: t.id,
+            name: entityName(t),
+            die: typeof k['die'] === 'string' && k['die'] ? k['die'] : '1d100',
+            columns: Array.isArray(k['columns']) ? k['columns'].map(String) : [],
+            rows: rt ? rt.rows.map((z) => ({ cells: rt.counted ? [rangeText(z.lo, z.hi), ...z.cells] : z.cells })) : [],
+            /* Gespeichert in der Ebene der Kampagne: dort ändert die Leitung sie direkt. */
+            campaign: !!ebene && (t.relations ?? []).some((r) => r.type === LAYER_RELATION && r.to === ebene.id),
+          };
+        });
+      if (key === 'other' && !hier.length) continue;
+      sections.push({
+        key,
+        tables: hier,
+        ...(gesiebteRegel
+          ? { rule: { id: gesiebteRegel.id, name: entityName(gesiebteRegel), text: introExcerpt(text(gesiebteRegel), '', 700) } }
+          : {}),
+      });
+    }
+    return { sections };
+  }
+
+  /** Die Marken eines Artikels. */
+  function tagsOf(e: Entity): string[] {
+    const t = e.components?.['Tags']?.['tags'];
+    return Array.isArray(t) ? t.map(String) : [];
+  }
+
+  /**
+   * **Eine Crafting-Tabelle speichern** (REQ-419): `POST /api/crafting/tables`
+   * legt eine neue an („Save as new crafting table"), `PUT
+   * /api/crafting/tables/:id` ändert eine, die schon in der Ebene der
+   * Kampagne liegt. Body `{ name, section, die, columns, rows, from? }`.
+   * Die neue Tabelle ist ein Artikel `Table` mit `kind: crafting`, den
+   * Marken `crafting` und dem Abschnitt, in der Ebene der Kampagne, mit
+   * `variantOf` auf die Vorlage, wenn es eine gab. Nur die Leitung (sie
+   * schreibt die Kampagnenebene); geschrieben wird über `validateEntity`.
+   */
+  type TabellenBody = { name?: unknown; section?: unknown; die?: unknown; columns?: unknown; rows?: unknown; from?: unknown } | null;
+  function tabellenEingabe(body: TabellenBody): { name: string; section: CraftTableSection; die: string; columns: string[]; rows: { cells: string[] }[] } | string {
+    const name = typeof body?.name === 'string' ? body.name.trim() : '';
+    if (!name) return 'Give the table a name.';
+    const section = CRAFT_TABLE_SECTIONS.includes(body?.section as CraftTableSection) ? (body!.section as CraftTableSection) : 'other';
+    const die = typeof body?.die === 'string' && body.die.trim() ? body.die.trim() : '1d100';
+    const columns = Array.isArray(body?.columns) ? body.columns.map((c) => String(c ?? '').trim()) : [];
+    const rohZeilen = Array.isArray(body?.rows) ? (body.rows as { cells?: unknown }[]) : [];
+    const rows = tidyTableRows(
+      columns,
+      rohZeilen.map((r) => ({ cells: Array.isArray(r?.cells) ? r.cells.map((c) => String(c ?? '')) : [] })),
+    );
+    if (!rows.length) return 'The table has no rows — add at least one row with a range and a result.';
+    return { name, section, die, columns, rows };
+  }
+
+  app.post<{ Body: TabellenBody }>('/api/crafting/tables', async (request, reply) => {
+    const user = await viewerOf(request);
+    if (!user) return reply.code(401).send({ error: 'Nicht angemeldet' });
+    const stand = await roh();
+    const registry = await repo.getRegistry();
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
+    if (!leitet(user, kampagne)) return reply.code(403).send({ error: 'Crafting tables are saved by the GM. Ask your GM to save this table for the campaign.' });
+    const ebene = await kampagnenEbene(stand.map, kampagne);
+    if (!ebene) return reply.code(409).send({ error: 'This campaign has no layer to save into. Choose a campaign in the header first.' });
+    const ein = tabellenEingabe(request.body);
+    if (typeof ein === 'string') return reply.code(400).send({ error: ein });
+    const vorlageRoh = typeof request.body?.from === 'string' ? stand.map.get(request.body.from) : undefined;
+    const [vorlage] = vorlageRoh ? await sieve(request, [vorlageRoh], stand.map) : [];
+    const id = `e_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
+    const neu: Entity = {
+      id,
+      interfaces: ['Table'],
+      name: ein.name,
+      components: {
+        Identity: { name: ein.name, id: nextId(stand.alle, 'Table') },
+        Table: { kind: CRAFTING_TABLE_KIND, die: ein.die, columns: ein.columns, rows: ein.rows },
+        Tags: { tags: [CRAFTING_TAG, ...(ein.section === 'other' ? [] : [ein.section])] },
+        Status: { status: 'ready' },
+      },
+      relations: [
+        { id: `${id}~inLayer`, type: LAYER_RELATION, to: ebene.id, props: {} },
+        ...(vorlage && vorlage.id !== id ? [{ id: `${id}~variantOf`, type: 'variantOf', to: vorlage.id, props: {} }] : []),
+      ],
+    };
+    const f = await schreib(neu);
+    if (f) return reply.code(422).send({ error: f });
+    return reply.code(201).send({ id, name: ein.name, section: ein.section });
+  });
+
+  app.put<{ Params: { id: string }; Body: TabellenBody }>('/api/crafting/tables/:id', async (request, reply) => {
+    const user = await viewerOf(request);
+    if (!user) return reply.code(401).send({ error: 'Nicht angemeldet' });
+    const stand = await roh();
+    const registry = await repo.getRegistry();
+    const kampagne = kontoKampagne(stand.map, registry.settings ?? null);
+    if (!leitet(user, kampagne)) return reply.code(403).send({ error: 'Crafting tables are changed by the GM. Save your version as a suggestion to your GM instead.' });
+    const ebene = await kampagnenEbene(stand.map, kampagne);
+    const alt = stand.map.get(request.params.id);
+    const [sichtbar] = alt ? await sieve(request, [alt], stand.map) : [];
+    if (!alt || !sichtbar || !typeChain(registry, primaryInterface(alt)).includes('Table')) {
+      return reply.code(404).send({ error: 'No such table — reload the page.' });
+    }
+    if (!ebene || !(alt.relations ?? []).some((r) => r.type === LAYER_RELATION && r.to === ebene.id)) {
+      return reply.code(409).send({ error: 'This table belongs to a rulebook. Use “Save as new crafting table” to keep your changes in the campaign.' });
+    }
+    const ein = tabellenEingabe(request.body);
+    if (typeof ein === 'string') return reply.code(400).send({ error: ein });
+    const andereMarken = tagsOf(alt).filter((t) => !(CRAFT_TABLE_SECTIONS as readonly string[]).includes(t.toLowerCase()) && t.toLowerCase() !== CRAFTING_TAG);
+    const f = await schreib({
+      ...alt,
+      name: ein.name,
+      components: {
+        ...alt.components,
+        Identity: { ...(alt.components?.['Identity'] ?? {}), name: ein.name },
+        Table: { ...(alt.components?.['Table'] ?? {}), kind: CRAFTING_TABLE_KIND, die: ein.die, columns: ein.columns, rows: ein.rows },
+        Tags: { ...(alt.components?.['Tags'] ?? {}), tags: [CRAFTING_TAG, ...(ein.section === 'other' ? [] : [ein.section]), ...andereMarken] },
+      },
+    });
+    if (f) return reply.code(422).send({ error: f });
+    return { id: alt.id, name: ein.name, section: ein.section };
+  });
+
+  /**
    * **Das Handwerks-Dashboard** (REQ-401, vorgeschlagen; F-047):
    * `GET /api/crafting/overview` — ein Abruf für die ganze Seite „Crafting"
    * (P1). Berufe als Kacheln, die Rezepte zur Suche, die laufenden
@@ -993,6 +1271,7 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
        Regeln als Verweise. Der Text kommt aus der Ebene (auf dev das
        Regelwerk), nie aus dem Repository. */
     const konzept = [];
+    const tabellenRegeln = new Map<CraftTableSection, Entity>();
     for (const ebene of kampagne ? resolvedStack(stand.map, kampagne) : []) {
       const play = ebene.components?.['Layer']?.['play'];
       if (!Array.isArray(play) || !play.includes('crafting')) continue;
@@ -1001,6 +1280,11 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
       );
       const regeln = (await sieve(request, regelnRoh, stand.map)).sort((a, b) => entityName(a).localeCompare(entityName(b)));
       const intro = regeln.find((r) => /introduction|overview/i.test(entityName(r)));
+      /* Die Regeln zu Looting, Gathering und Harvesting (REQ-419): ihr Text erklärt die Tabellen. */
+      for (const r of regeln) {
+        const abschnitt = craftTableSection(entityName(r).replace(/^.*:\s*/, ''));
+        if (abschnitt !== 'other' && !tabellenRegeln.has(abschnitt)) tabellenRegeln.set(abschnitt, r);
+      }
       const text = (e: Entity | undefined) => {
         const d = e?.components?.['Description']?.['description'];
         return typeof d === 'string' ? d.trim() : '';
@@ -1015,8 +1299,16 @@ export function registerHandwerk(app: FastifyInstance, deps: HandwerkDeps): void
       });
     }
 
+    const party = await gruppeImHandwerk(request, {
+      stand, registry, kampagne, leitung, rules, berufe, sichtbareBerufe, figuren, eigene,
+      rezepte: recipes.filter((r) => nachId.has(r.id)),
+    });
+    const craftTables = await craftingTabellen(request, stand, registry, tabellenRegeln);
+
     return {
       campaign: kampagne ? { id: kampagne.id, name: entityName(kampagne) } : null,
+      party,
+      craftTables,
       concept: konzept,
       leitet: leitung,
       learning: rules.learning,
