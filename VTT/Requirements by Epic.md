@@ -1,7 +1,7 @@
 ---
 tags: [vtt, requirements, view]
 status: derived
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Requirements by Epic
@@ -604,7 +604,7 @@ Namen für Figuren und Orte erzeugen. — [[F-041 Namensgenerator]]
 
 ## EP-07 Regeln & Nachschlagen
 
-30 Stories · 149 Punkte · 13 steht · 4 teils · 13 offen — [[EP-07 Regeln & Nachschlagen]]
+31 Stories · 152 Punkte · 13 steht · 5 teils · 13 offen — [[EP-07 Regeln & Nachschlagen]]
 
 ### F-042 Bereich Rules & Kompendium
 
@@ -666,6 +666,7 @@ Rezepte, Material, Fortschritt, Blaupausen lernen. — [[F-047 Handwerk]]
 |---|---|---|---|---|---|
 | [[REQ-349]] | Wie Blaupausen gelernt werden, ist eine Regeloption | Spielleitung | 1 | 2 | steht |
 | [[REQ-347]] | Handwerk an der Figur | Spieler | 2 | 3 | steht |
+| [[REQ-437]] | Gruppe und Crafting-Tabellen auf Play › Crafting | Spielleitung | 2 | 3 | teils |
 | [[REQ-218]] | Blaupausen lernen | Spieler | 3 | 2 | steht |
 | [[REQ-219]] | Material beim Start binden | Spieler | 3 | 2 | steht |
 | [[REQ-184]] | Handwerk mit Rezepten | Spieler | 4 | 5 | steht |
