@@ -1,7 +1,7 @@
 ---
 tags: [vtt, requirements, view]
 status: derived
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Requirements by Epic
@@ -14,7 +14,7 @@ Sprung: [[#EP-01 Inhaltsgerüst]] · [[#EP-02 Zugang & Betrieb]] · [[#EP-03 Kre
 
 ## EP-01 Inhaltsgerüst
 
-57 Stories · 195 Punkte · 33 steht · 10 teils · 8 offen · 4 ersetzt · 2 verworfen — [[EP-01 Inhaltsgerüst]]
+62 Stories · 209 Punkte · 33 steht · 10 teils · 13 offen · 4 ersetzt · 2 verworfen — [[EP-01 Inhaltsgerüst]]
 
 ### F-001 Artikelmodell
 
@@ -75,6 +75,11 @@ Ebenen, Gruppen von Ebenen, Herausgeber, Aufschalten (auch teilweise) und was im
 | [[REQ-249]] | Ebenen nach Herausgeber | Spielleitung | 2 | 3 | teils |
 | [[REQ-255]] | Ebenen teilweise aufschalten | Spielleitung | 2 | 3 | steht |
 | [[REQ-370]] | Neuere Fassung zum Vergleich anfragen | Spieler | 2 | 3 | offen |
+| [[REQ-431]] | Ebene aufklappen und Typen aufnehmen, auch ausserhalb der Kampagne | Spielleitung | 2 | 2 | offen |
+| [[REQ-432]] | Typ aufklappen und einzelne Artikel aufschalten | Spielleitung | 2 | 3 | offen |
+| [[REQ-433]] | Abhängigkeiten beim Aufschalten mitnehmen | Spielleitung | 2 | 5 | offen |
+| [[REQ-434]] | Abschalten mit Warnung, Mitgenommenes aufräumen | Spielleitung | 2 | 2 | offen |
+| [[REQ-435]] | Baum und Vorschau bei 47 000 Artikeln schnell | Spielleitung | 2 | 2 | offen |
 | [[REQ-007]] | Stapel für Fortgeschrittene | Spielleitung | 3 | 5 | offen |
 | [[REQ-045]] | Ebenen-Aktionen am Artikel | Spielleitung | 3 | 8 | offen |
 | [[REQ-253]] | Ebenen und Artikel kopieren | Spielleitung | 3 | 5 | offen |
@@ -138,7 +143,7 @@ Was eine Kante bedeutet und bewirkt; Typdiagramm und Graph. — [[F-008 Kanten v
 
 ## EP-02 Zugang & Betrieb
 
-53 Stories · 172 Punkte · 29 steht · 10 teils · 11 offen · 1 ersetzt · 2 verworfen — [[EP-02 Zugang & Betrieb]]
+54 Stories · 174 Punkte · 29 steht · 10 teils · 12 offen · 1 ersetzt · 2 verworfen — [[EP-02 Zugang & Betrieb]]
 
 ### F-010 Anmeldung & Konten
 
@@ -249,6 +254,7 @@ Artikel auf dev vorbereiten und nach prod übernehmen, Konflikte lösen. — [[F
 |---|---|---|---|---|---|
 | [[REQ-418]] | Übernahme in der Seite einrichten | Verwaltung | 1 | 2 | teils |
 | [[REQ-270]] | Artikel von dev nach prod übernehmen | Spielleitung | 2 | 5 | teils |
+| [[REQ-436]] | Teilaufschaltung bei der Übernahme dev → prod | Verwaltung | 2 | 2 | offen |
 | [[REQ-271]] | Konflikte bei der Übernahme nebeneinander lösen | Spielleitung | 3 | 5 | offen |
 
 ### F-019 Leistung & Laden
