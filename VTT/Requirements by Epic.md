@@ -1,7 +1,7 @@
 ---
 tags: [vtt, requirements, view]
 status: derived
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Requirements by Epic
@@ -279,7 +279,7 @@ Was die Seite kann, geplant hat und offen lässt, für die Leitung sichtbar mach
 
 ## EP-03 Kreaturen & Figuren
 
-34 Stories · 136 Punkte · 19 steht · 2 teils · 12 offen · 1 ersetzt — [[EP-03 Kreaturen & Figuren]]
+38 Stories · 148 Punkte · 19 steht · 2 teils · 16 offen · 1 ersetzt — [[EP-03 Kreaturen & Figuren]]
 
 ### F-020 Kreatur
 
@@ -327,6 +327,7 @@ Der Bogen einer Figur: Allgemein, Kampf, Zauber, Freispiel, schnelle Änderungen
 | [[REQ-063]] | Charakterbogen: Allgemein | Spieler | 2 | 5 | steht |
 | [[REQ-390]] | Kurze und lange Rast | Spieler | 2 | 3 | steht |
 | [[REQ-427]] | Begrenzte Nutzungen an Merkmalen und Talenten: Zähler je Rast, mit Wahl des Effekts | Spieler | 2 | 3 | offen |
+| [[REQ-440]] | Attribut einer Fertigkeit oder eines Werkzeugwurfs je Figur übersteuern | Spielleitung | 2 | 2 | offen |
 | [[REQ-066]] | Charakterbogen: Kampf | Spieler | 3 | 5 | steht |
 | [[REQ-067]] | Charakterbogen: Zauber | Spieler | 3 | 5 | steht |
 | [[REQ-068]] | Charakterbogen: Freispiel | Spieler | 4 | 3 | offen |
@@ -345,6 +346,9 @@ Figur geführt erstellen und steigern: Klasse, Herkunft, Hintergrund, Wahlen, At
 | [[REQ-273]] | Eigene Verfahren für Attributswerte | Spielleitung | 2 | 2 | steht |
 | [[REQ-422]] | Eigener Hintergrund im Charakter-Assistenten | Spieler | 2 | 3 | offen |
 | [[REQ-423]] | Getroffene Entscheidungen oben im Charakter-Assistenten | Spieler | 2 | 2 | offen |
+| [[REQ-437]] | Wissens-System als Hintergrund: Wissenspunkte verteilen, Wissensgebiete verfeinern, Wissenswurf | Spieler | 2 | 5 | offen |
+| [[REQ-438]] | Abweichungen, von der Leitung erteilt: ein Muster für Herkunft, Attribut und Werkzeug | Spielleitung | 2 | 3 | offen |
+| [[REQ-439]] | Herkunft mit abweichenden Boni, sichtbar eingebaut, mit Folgen für die Erscheinung | Spielleitung | 2 | 2 | offen |
 | [[REQ-274]] | Charakter- und Kampagnenmanager jederzeit aufrufen | Spieler | 3 | 5 | offen |
 | [[REQ-056]] | Kreaturen-Baukasten | Spielleitung | 4 | 13 | offen |
 | [[REQ-057]] | Punktekauf für Attribute | Spieler | 4 | 2 | offen |
@@ -670,7 +674,7 @@ Rezepte, Material, Fortschritt, Blaupausen lernen. — [[F-047 Handwerk]]
 |---|---|---|---|---|---|
 | [[REQ-349]] | Wie Blaupausen gelernt werden, ist eine Regeloption | Spielleitung | 1 | 2 | steht |
 | [[REQ-347]] | Handwerk an der Figur | Spieler | 2 | 3 | steht |
-| [[REQ-425]] | Spielende überschreiben die Werkzeuganforderung eines Rezepts, sichtbar markiert | Spieler | 2 | 2 | offen |
+| [[REQ-425]] | Werkzeug eines Rezepts oder Berufs je Figur abweichend, von der Leitung erteilt | Spieler | 2 | 2 | offen |
 | [[REQ-426]] | Gleichwertige Alternativ-Werkzeuge an Rezept oder Beruf | Spielleitung | 2 | 2 | offen |
 | [[REQ-218]] | Blaupausen lernen | Spieler | 3 | 2 | steht |
 | [[REQ-219]] | Material beim Start binden | Spieler | 3 | 2 | steht |

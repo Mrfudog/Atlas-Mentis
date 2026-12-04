@@ -1,7 +1,7 @@
 ---
 tags: [vtt, requirements, registry]
 status: derived
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Requirements Registry
@@ -29,11 +29,11 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | Prio | Stories | Punkte | Stand |
 |---|---|---|---|
 | 1 | 72 | 244 | 49 steht · 17 teils · 2 offen · 2 ersetzt · 2 verworfen |
-| 2 | 159 | 577 | 75 steht · 28 teils · 48 offen · 5 ersetzt · 3 verworfen |
+| 2 | 163 | 589 | 75 steht · 28 teils · 52 offen · 5 ersetzt · 3 verworfen |
 | 3 | 128 | 394 | 63 steht · 27 teils · 37 offen · 1 ersetzt |
 | 4 | 49 | 225 | 13 steht · 3 teils · 30 offen · 2 ersetzt · 1 verworfen |
 | 5 | 19 | 154 | 2 steht · 17 offen |
-| **Zusammen** | **427** | **1594** | 202 steht · 75 teils · 134 offen · 10 ersetzt · 6 verworfen |
+| **Zusammen** | **431** | **1606** | 202 steht · 75 teils · 138 offen · 10 ersetzt · 6 verworfen |
 
 ## Register
 
@@ -460,12 +460,16 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | [[REQ-422]] | Eigener Hintergrund im Charakter-Assistenten | Spieler | [[F-024 Charaktermanager\|Charaktermanager]] | 2 | 3 | defined | offen |
 | [[REQ-423]] | Getroffene Entscheidungen oben im Charakter-Assistenten | Spieler | [[F-024 Charaktermanager\|Charaktermanager]] | 2 | 2 | defined | offen |
 | [[REQ-424]] | Wahlen im Charakter-Assistenten sofort und einheitlich speichern | Spieler | [[F-024 Charaktermanager\|Charaktermanager]] | 1 | 3 | defined | offen |
-| [[REQ-425]] | Spielende überschreiben die Werkzeuganforderung eines Rezepts, sichtbar markiert | Spieler | [[F-047 Handwerk\|Handwerk]] | 2 | 2 | defined | offen |
+| [[REQ-425]] | Werkzeug eines Rezepts oder Berufs je Figur abweichend, von der Leitung erteilt | Spieler | [[F-047 Handwerk\|Handwerk]] | 2 | 2 | defined | offen |
 | [[REQ-426]] | Gleichwertige Alternativ-Werkzeuge an Rezept oder Beruf | Spielleitung | [[F-047 Handwerk\|Handwerk]] | 2 | 2 | defined | offen |
 | [[REQ-427]] | Begrenzte Nutzungen an Merkmalen und Talenten: Zähler je Rast, mit Wahl des Effekts | Spieler | [[F-023 Charakterbogen\|Charakterbogen]] | 2 | 3 | defined | offen |
 | [[REQ-428]] | Regelmodul Ressourcenwürfel: Pool je Figur nach Stufe, volle und halbe Kampfklassen, Erholung | Spielleitung | [[F-048 Regelsysteme & Module\|Regelsysteme & Module]] | 2 | 5 | defined | offen |
 | [[REQ-429]] | Manöver als Artikel: Kampfstil mit Manöverliste, bekannte Manöver nach Stufe, Einsatz in Play | Spieler | [[F-048 Regelsysteme & Module\|Regelsysteme & Module]] | 2 | 5 | defined | offen |
 | [[REQ-430]] | Wände als Linienzug bearbeiten: Punkt einfügen, entfernen, verschieben | Spielleitung | [[F-061 Karteneditor\|Karteneditor]] | 2 | 2 | defined | offen |
+| [[REQ-437]] | Wissens-System als Hintergrund: Wissenspunkte verteilen, Wissensgebiete verfeinern, Wissenswurf | Spieler | [[F-024 Charaktermanager\|Charaktermanager]] | 2 | 5 | defined | offen |
+| [[REQ-438]] | Abweichungen, von der Leitung erteilt: ein Muster für Herkunft, Attribut und Werkzeug | Spielleitung | [[F-024 Charaktermanager\|Charaktermanager]] | 2 | 3 | defined | offen |
+| [[REQ-439]] | Herkunft mit abweichenden Boni, sichtbar eingebaut, mit Folgen für die Erscheinung | Spielleitung | [[F-024 Charaktermanager\|Charaktermanager]] | 2 | 2 | defined | offen |
+| [[REQ-440]] | Attribut einer Fertigkeit oder eines Werkzeugwurfs je Figur übersteuern | Spielleitung | [[F-023 Charakterbogen\|Charakterbogen]] | 2 | 2 | defined | offen |
 
 ## Verlauf
 - **0.9** (2026-10-14): Umstellung auf User Stories (T-154): 12 Epics, Features, je Story eine Notiz; REQ-236 … REQ-257 aus dem Projektbrett nachgetragen, REQ-258 ff. aus der Ernte aller Gespräche. Die Tabelle wird seither erzeugt.

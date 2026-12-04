@@ -15,7 +15,7 @@ Epic: [[EP-03 Kreaturen & Figuren]]
 ## Stories
 
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
-11 Stories · 55 Punkte · 4 steht · 7 offen
+14 Stories · 65 Punkte · 4 steht · 10 offen
 
 | Story | Rolle | Prio | Stand |
 |---|---|---|---|
@@ -30,4 +30,7 @@ Epic: [[EP-03 Kreaturen & Figuren]]
 | [[REQ-422]] Eigener Hintergrund im Charakter-Assistenten | Spieler | 2 | offen |
 | [[REQ-423]] Getroffene Entscheidungen oben im Charakter-Assistenten | Spieler | 2 | offen |
 | [[REQ-424]] Wahlen im Charakter-Assistenten sofort und einheitlich speichern | Spieler | 1 | offen |
+| [[REQ-437]] Wissens-System als Hintergrund: Wissenspunkte verteilen, Wissensgebiete verfeinern, Wissenswurf | Spieler | 2 | offen |
+| [[REQ-438]] Abweichungen, von der Leitung erteilt: ein Muster für Herkunft, Attribut und Werkzeug | Spielleitung | 2 | offen |
+| [[REQ-439]] Herkunft mit abweichenden Boni, sichtbar eingebaut, mit Folgen für die Erscheinung | Spielleitung | 2 | offen |
 <!-- stories:ende -->

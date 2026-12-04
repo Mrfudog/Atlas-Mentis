@@ -23,7 +23,7 @@ mit 🔒 und Grund, der Angriff nennt den Nachteil, der Kopf zeigt den Status
 ## Stories
 
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
-10 Stories · 38 Punkte · 6 steht · 1 teils · 2 offen · 1 ersetzt
+11 Stories · 40 Punkte · 6 steht · 1 teils · 3 offen · 1 ersetzt
 
 | Story | Rolle | Prio | Stand |
 |---|---|---|---|
@@ -37,4 +37,5 @@ mit 🔒 und Grund, der Angriff nennt den Nachteil, der Kopf zeigt den Status
 | [[REQ-344]] Gesperrte Aktionen bleiben sichtbar, mit Grund | Spieler | 1 | teils |
 | [[REQ-390]] Kurze und lange Rast | Spieler | 2 | steht |
 | [[REQ-427]] Begrenzte Nutzungen an Merkmalen und Talenten: Zähler je Rast, mit Wahl des Effekts | Spieler | 2 | offen |
+| [[REQ-440]] Attribut einer Fertigkeit oder eines Werkzeugwurfs je Figur übersteuern | Spielleitung | 2 | offen |
 <!-- stories:ende -->
