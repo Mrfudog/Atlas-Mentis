@@ -50,7 +50,7 @@ test('party crafting: GM sees the character’s resource mix and saves an adapte
   const karte = gruppe.getByRole('article', { name: `Crafting of ${lauf.figur.name}`, exact: true });
   await expect(karte).toBeVisible();
   await expect(karte.getByRole('img', { name: /Resources of/ })).toHaveAttribute('aria-label', /Essence \d+ %/);
-  await karte.getByText(/learned recipes?/).click();
+  await karte.getByText(/^\d+ learned recipes?$/).click();
   await expect(karte.getByRole('link', { name: rezept.name })).toBeVisible();
 
   /* Die Tabelle als Reiter; anpassen und als neue Crafting-Tabelle speichern. */

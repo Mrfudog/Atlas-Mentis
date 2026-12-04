@@ -108,9 +108,9 @@ export function mixSatz(m: RessourcenMix | undefined): string {
     /* Sechs Flächen aus den Tokens der Seite — keine Farbcodes am Element. */
     .f0 { background: var(--accent); }
     .f1 { background: var(--good); }
-    .f2 { background: var(--link); }
-    .f3 { background: var(--warn); }
-    .f4 { background: var(--heading); }
+    .f2 { background: var(--blue); }
+    .f3 { background: var(--gold); }
+    .f4 { background: var(--magic); }
     .f5 { background: var(--dim); }
   `,
 })
