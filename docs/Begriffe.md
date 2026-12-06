@@ -149,6 +149,18 @@ Untertyp ohne eigene Felder ist ein Wort** — und wird eine Zeile, sobald
 eine Initiative mit Fahrzeugzügen rechnet oder eine Bastion ihre Runden
 zählt.
 
+Eine **Crafting-Tabelle** ist eine Tabelle mit dem Wort `crafting` an
+`Table.kind` — keine eigene Art, denn sie hat keine eigenen Felder. Was
+eine Plünderung, eine Suche in der Wildnis oder das Zerlegen einer
+Kreatur findet, steht in ihren Zeilen; in welchem Abschnitt sie auf Play ›
+Crafting steht, sagt ihre Marke. Angepasst wird sie nicht im Buch, sondern
+als **neue** Tabelle in der Ebene der Kampagne mit `variantOf` auf die
+Vorlage: das Buch bleibt, wie es gedruckt ist, und die Runde hat ihre
+Fassung daneben (D120). Die **Ressourcen-Verteilung** einer Figur ist
+gerechnet (D8): welche Materialarten ihre gelernten Rezepte verbrauchen,
+nach Menge, und darin die Unterart aus dem Namen — „Rare Arcane Essence"
+ist arkane Essenz, ohne dass ein Feld es sagt.
+
 ---
 
 ## Bestandteil

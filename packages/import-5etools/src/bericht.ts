@@ -144,6 +144,14 @@ export function berichtMarkdown(b: Bericht, kopf: BerichtKopf): string {
   }
   z.push('');
 
+  if (b.begegnungAusserhalb.size) {
+    z.push('## Begegnungen mit Kreaturen ausserhalb des Laufs');
+    z.push('');
+    z.push(`Der Abenteuertext nennt Kreaturen mit Anzahl, deren Quelle nicht in \`--sources\` steht. Ohne ihren Statblock entsteht keine Begegnung: **${zahl(b.begegnungenFehlen)} Begegnungen fehlen ganz**, andere haben weniger Teilnehmer. Die Quellen mit in den Lauf nehmen (mit \`--types Encounter\` nur die Begegnungen).`);
+    z.push('');
+    z.push(`- ${kurz(b.begegnungAusserhalb, 40)}`);
+    z.push('');
+  }
   z.push('## Unbekannte Eintragsarten und Marken');
   z.push('');
   if (b.unbekannt.size) z.push(`- ${kurz(b.unbekannt, 40)}`);
