@@ -3,7 +3,7 @@
 <!-- Erzeugt aus `packages/registry`. Nicht von Hand ändern:
      `pnpm --filter @nw/registry catalogue` schreibt die Datei neu. -->
 
-Stand 2026-12-03. 97 Schnittstellen, 84 Kantenarten.
+Stand 2026-12-04. 97 Schnittstellen, 84 Kantenarten.
 
 Je Art vier Fragen: **welche Felder sie selbst trägt**, **welche sie
 erbt**, **welche Kanten** sie trägt und **wie sie gezeichnet wird**. Geerbtes
@@ -3073,7 +3073,7 @@ und übersieht, dass sie über `Item` die halbe Kampagne trägt.
 
 **Eigene Felder**
 
-- `kind` *loot | encounter | name | shop | event | generic | deck*, `die` *string*, `columns` *array*, `rows` *array*
+- `kind` *loot | encounter | name | shop | event | generic | deck | crafting*, `die` *string*, `columns` *array*, `rows` *array*
 
 **Geerbte Felder**
 

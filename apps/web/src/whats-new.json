@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-04-crafting-party-tables",
+      "date": "2026-12-04",
+      "title": "The party’s trades, recipes and resources on Play › Crafting, with crafting loot tables below",
+      "text": "Crafting now starts with the party: each character’s trades and learned recipes, and a bar of what those recipes are made of — essence (arcane, divine …), ink, parchment, items — per character and for everyone. Below stand the tables for looting, gathering and harvesting with how they work; GMs adapt a table and save it as a new crafting table, which then appears as a tab.",
+      "area": "Play",
+      "link": "/crafting"
+    },
+    {
       "id": "2026-12-04-inventory-saving",
       "date": "2026-12-04",
       "title": "The inventory says when it is still saving",
