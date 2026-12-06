@@ -568,12 +568,16 @@ interface Ziel {
         }
       }
       </div>
-      @if (zuletzt(); as z) {
-        <p class="zuletzt" role="status">{{ z.text }}
-          @if (z.undo) { <button type="button" class="klein" (click)="zuruecklegen()">Undo</button> }
+      <!-- Eine Statuszeile (#540): die letzte Aktion und „Saving…“ stehen zusammen, nicht als zwei gleiche Zeilen. -->
+      @if (zuletzt() || speichert()) {
+        <p class="zuletzt" role="status" [attr.aria-busy]="speichert() || null">
+          @if (zuletzt(); as z) {
+            {{ z.text }}
+            @if (z.undo) { <button type="button" class="klein" (click)="zuruecklegen()">Undo</button> }
+          }
+          @if (speichert()) { <span>Saving…</span> }
         </p>
       }
-      @if (speichert()) { <p class="zuletzt speichert" role="status" aria-busy="true">Saving…</p> }
       @if (hinweis(); as h) { <p class="fehler" role="alert">{{ h }}</p> }
     </div>
 
