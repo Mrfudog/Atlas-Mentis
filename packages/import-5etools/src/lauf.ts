@@ -361,6 +361,7 @@ function bauen(
         const m = b.ausgeschlossen.get(grund) ?? new Map<string, number>();
         zaehle(m, quelleVon(e) || '(ohne)');
         b.ausgeschlossen.set(grund, m);
+        if (z.art === 'monster' && grund === 'nicht ausgewählt') wb.kreaturNichtImLauf.add(`${kl(e['name'])}|${kl(quelleVon(e))}`);
         continue;
       }
       const q = quelleVon(e);
