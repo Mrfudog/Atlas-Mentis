@@ -793,6 +793,8 @@ export const EDGE_READERS: readonly EdgeReader[] = [
  */
 export const NOT_EDGE_WORDS: Readonly<Record<string, readonly string[]>> = {
   [M + 'types.ts']: ['crafting', 'knowledge'],
+  /* `Table.kind: 'crafting'` und die Marke `crafting` (REQ-419) — ein Wert und ein Wort, nicht die Kante. */
+  [M + 'craftmix.ts']: ['crafting'],
   /* Suchwörter des Icon-Katalogs (T-461): „knowledge" am Hirn, „marker" am Pin — Tags, keine Kanten. */
   [M + 'icons.ts']: ['knowledge', 'marker'],
   /* `extendsMechanic.props.mode: 'overrides'` — ein Modus, nicht die Kante `overrides` (E-100). */

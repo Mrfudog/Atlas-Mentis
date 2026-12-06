@@ -3818,6 +3818,7 @@ export function buildApp({
     sieve,
     schreibeGeprueft: (e) => schreibeGeprueft(e),
     kampagnenEbene,
+    vorgabeEbene,
     wurf: async (subject, payload) =>
       wurfEintragen({ repo, feed: live }, subject, { ...payload, session: tischSitzung((await roh()).alle)?.id ?? null }),
   });
