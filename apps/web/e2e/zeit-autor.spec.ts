@@ -27,8 +27,14 @@ test('filter by added today and by who added it, newest first', async ({ leitung
   await filterKnopf();
   const filter = seite.getByRole('complementary', { name: 'Filters' });
   await filter.getByRole('searchbox').fill(wort);
-  await filter.getByText('When & who', { exact: true }).click();
-  await filter.getByRole('combobox', { name: 'Added', exact: true }).selectOption('today');
+  /* Der Klappstand gilt je Konto (T-441, REQ-361): hat ein
+     früherer Lauf „When & who" offen gelassen, schlösse ein blinder Klick
+     die Gruppe wieder. Also nur öffnen, wenn sie zu ist. */
+  const wannWer = filter.getByText('When & who', { exact: true });
+  await expect(wannWer).toBeVisible();
+  const hinzugefuegt = filter.getByRole('combobox', { name: 'Added', exact: true });
+  if (!(await hinzugefuegt.isVisible())) await wannWer.click();
+  await hinzugefuegt.selectOption('today');
   await expect(seite).toHaveURL(/f=%40added%3Atoday|f=@added:today/);
   await filter.getByRole('combobox', { name: 'Sort by' }).selectOption('-created');
   await zu();

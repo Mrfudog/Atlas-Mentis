@@ -8,6 +8,11 @@
   flex-direction: column;
   gap: 1rem;
 }
+/* Gelöscht (T-381): `display: flex` schlug `[hidden]`, und der Artikel
+   stand unter „Deleted …" weiter da (loeschen.spec, #547). */
+.buch[hidden] {
+  display: none;
+}
 .brot {
   display: flex;
   flex-wrap: wrap;

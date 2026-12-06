@@ -172,3 +172,22 @@ describe('list index after a write at the table (#539)', () => {
     }
   });
 });
+
+describe('delete and undo with a shared stock (#539)', () => {
+  for (const wer of ['Mira', 'Sela'] as const) {
+    it(`an article deleted and brought back is there again — ${wer}`, async () => {
+      const t = await aufbau();
+      const neu = (await t.json<{ id: string }>(wer, 'POST', '/api/entities', { type: 'Place', name: 'Ort zum Löschen' })).id;
+      expect((await t.als(wer, 'GET', `/api/entities/${neu}`)).statusCode).toBe(200);
+      await suche(t, wer, 'Löschen');
+      const weg = await t.json<{ undo?: string; run?: string; id?: string }>(wer, 'POST', '/api/entities/delete', { ids: [neu] });
+      const lauf = weg.undo ?? weg.run ?? weg.id;
+      expect(lauf, JSON.stringify(weg)).toBeTruthy();
+      expect((await t.als(wer, 'GET', `/api/entities/${neu}`)).statusCode).toBe(404);
+      const zurueck = await t.als(wer, 'POST', `/api/bulk/${lauf}/undo`, { payload: {} });
+      expect(zurueck.statusCode, zurueck.body.slice(0, 300)).toBeLessThan(300);
+      expect((await t.als(wer, 'GET', `/api/entities/${neu}`)).statusCode).toBe(200);
+      expect((await suche(t, wer, 'Löschen')).namen).toEqual(['Ort zum Löschen']);
+    });
+  }
+});

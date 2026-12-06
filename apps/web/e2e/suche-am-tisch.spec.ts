@@ -10,8 +10,8 @@ import type { Page } from '@playwright/test';
 
 /** Sucht über die Kopfleiste und sagt, ob `name` unter den Treffern steht. */
 async function findet(page: Page, text: string, name: string): Promise<boolean> {
-  await page.getByRole('banner').getByRole('button', { name: 'Search', exact: true }).click();
   const feld = page.getByRole('combobox', { name: 'Search articles' });
+  await page.getByRole('banner').getByRole('button', { name: 'Search', exact: true }).click();
   await expect(feld).toBeVisible();
   /* Erst auf die Antwort warten, dann tippen — sonst ist sie schon vorbei. */
   const antwort = page.waitForResponse((r) => {
@@ -33,7 +33,10 @@ test('search keeps finding the right articles while hit points change at the tab
   await api.setzen('leitung', offen.id, { Status: { status: 'ready' } });
   await api.setzen('leitung', verborgen.id, { Status: { status: 'ready' }, Visibility: { audience: 'gm' } });
 
-  for (const page of [leitung, spielerin]) await page.goto('/');
+  /* Nicht „/": das leitet seit preprod auf das Board der Kampagne um, und
+     das Board fängt Klicks und Tasten für sich ab. Die Suche ist auf jeder
+     Seite dieselbe. */
+  for (const page of [leitung, spielerin]) await page.goto('/compendium');
   expect(await findet(spielerin, offen.name, offen.name)).toBe(true);
   expect(await findet(spielerin, verborgen.name, verborgen.name)).toBe(false);
 
