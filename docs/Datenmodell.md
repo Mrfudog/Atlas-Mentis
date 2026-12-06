@@ -450,7 +450,12 @@ Dazu aus M7 und M8: `Hazard` (Falle oder Gefahr, auf der Karte über
 `marker`), `Deity` (Anhänger über `worships` von Kreatur und Fraktion),
 `Faction.goal`, und `Table.columns` — mit Spalten ist eine Zeile in
 `rows` eine Liste von Zellen; die gewichteten Einträge bleiben
-`entry`-Kanten. Wer ein Merkmal gewährt, sagt seit P4 `grants` (§5.7) —
+`entry`-Kanten. **Eine Crafting-Tabelle** (REQ-419, D120) ist eine
+`Table` mit `kind: 'crafting'` (oder der Marke `crafting`); ihr Abschnitt
+auf Play › Crafting — Looting, Gathering, Harvesting — kommt aus ihrer
+Marke, sonst aus ihrem Namen (`craftTableSection`). Ein Feld dafür gibt es
+nicht: drei Wörter, und eine Tabelle darf in zwei Abschnitten gebraucht
+werden, ohne dass jemand ein zweites Feld pflegt. Wer ein Merkmal gewährt, sagt seit P4 `grants` (§5.7) —
 das, was der Arbeitsplan `featureOf` nannte, vorwärts vom Gebenden aus.
 
 ### 5.6 Zauber und Gegenstände (M2, M4)
@@ -3083,7 +3088,7 @@ Erzeugt aus `packages/registry` — nicht von Hand ändern:
 [Artikeltypen.md](Artikeltypen.md) neu.
 
 <!-- register:anfang -->
-Stand 2026-12-03: 68 Artikelarten, 29 Grundtypen, 84 Kantenarten, 9 Aufzählungszeilen, 14 Einheiten, 6 Variablen.
+Stand 2026-12-04: 68 Artikelarten, 29 Grundtypen, 84 Kantenarten, 9 Aufzählungszeilen, 14 Einheiten, 6 Variablen.
 
 ### Grundtypen
 
