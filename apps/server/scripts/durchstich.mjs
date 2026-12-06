@@ -352,9 +352,60 @@ try {
   }
 
   {
+    /* **Der Stempel sieht jedes Schreiben** (#539, Migration 193). Mit
+       `count(*)`/`max(updated_at)` liess ein Löschen zusammen mit einem
+       Einfügen, dessen Transaktion früher begann, beides gleich — der
+       Server las den alten Bestand weiter, und ein zurückgeholter Artikel
+       war 404 (loeschen.spec im CI). Nachgestellt mit zwei Verbindungen
+       an der Datenbank vorbei, wie die Einfuhr schreibt. */
+    const { default: pg } = await import('pg');
+    const frueh = new pg.Client({ connectionString: process.env['DATABASE_URL'] });
+    const daneben = new pg.Client({ connectionString: process.env['DATABASE_URL'] });
+    await frueh.connect();
+    await daneben.connect();
+    try {
+      await daneben.query(`insert into entity(id) values ('stempel_weg') on conflict do nothing`);
+      await daneben.query(
+        `insert into component(entity_id,type,payload) values
+           ('stempel_weg','__meta','{"interfaces":["Place"],"adhoc":[]}'),
+           ('stempel_weg','Identity','{"name":"Stempelprobe weg"}'),
+           ('stempel_weg','Status','{"status":"ready"}') on conflict do nothing`,
+      );
+      await frueh.query('begin');
+      await frueh.query('select now()');
+      const spaet = await fetch(`${BASE}/api/entities`, {
+        method: 'POST',
+        headers: { ...json, cookie: admin },
+        body: JSON.stringify({ type: 'Creature', name: 'Stempelprobe später' }),
+      });
+      pruefe('Stempel: ein späteres Schreiben', spaet.ok, String(spaet.status));
+      /* Der Server liest den Stand jetzt. */
+      await get(admin, '/api/entities/stempel_weg');
+      await daneben.query(`delete from entity where id = 'stempel_weg'`);
+      await frueh.query(`insert into entity(id) values ('stempel_frueh')`);
+      await frueh.query(
+        `insert into component(entity_id,type,payload) values
+           ('stempel_frueh','__meta','{"interfaces":["Place"],"adhoc":[]}'),
+           ('stempel_frueh','Identity','{"name":"Stempelprobe früh"}'),
+           ('stempel_frueh','Status','{"status":"ready"}')`,
+      );
+      await frueh.query('commit');
+      const r = await get(admin, '/api/entities/stempel_frueh');
+      pruefe('Stempel: gleichzeitig gelöscht und eingefügt — der Server sieht den neuen Artikel', r.status === 200, String(r.status));
+      const w = await get(admin, '/api/entities/stempel_weg');
+      pruefe('Stempel: … und nicht mehr den gelöschten', w.status === 404, String(w.status));
+    } finally {
+      await frueh.query('rollback').catch(() => undefined);
+      await daneben.query(`delete from entity where id in ('stempel_frueh','stempel_weg')`).catch(() => undefined);
+      await frueh.end();
+      await daneben.end();
+    }
+  }
+
+  {
     /* Die Liste am Server (W7): gerechnet über den Zwischenspeicher je
        Stempel — ein Schreiben muss ihn ungültig machen, auch in Postgres,
-       wo der Stempel aus `count`/`max(updated_at)` kommt. */
+       wo der Stempel ein Zähler ist (Migration 193, #539). */
     const liste = async (keks, frage) => (await get(keks, `/api/list?${frage}`)).json();
     const l1 = await liste(admin, 'q=probe&limit=50');
     pruefe(

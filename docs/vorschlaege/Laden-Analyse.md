@@ -162,6 +162,8 @@ flowchart LR
   Indexabfrage statt zwei Tabellenscans und bleibt richtig, wenn die
   Einfuhr als eigener Prozess schreibt. Dazu den Stempel **je Anfrage
   einmal** fragen.
+  *Stand 6.12.2026 (#547, Migration 193): der Zähler steht, als Auslöser
+  auf `entity`; je Anfrage einmal fragen steht noch aus.*
 - **Keine Kopie und keine eigene `Map` je Route:** `listEntities()` gibt
   `[...liste]` zurück (211 249 Einträge kopiert), und rund 30 Stellen im Server bauen
   daraus `new Map(...)`. `roh().map` liegt schon bereit; nur lesend

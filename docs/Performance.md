@@ -105,6 +105,13 @@ eine Suche und ein Artikel gleichzeitig nach einem TP-Schreiben):
 | längste Blockade des Servers | 0,67–1,1 s | 0,09–0,17 s |
 | Suche warm, ohne Schreiben | 22–27 ms | unverändert |
 
+**Der Stempel ist ein Zähler** (Migration 193): ein Auslöser zählt jede
+Anweisung auf `entity` (`bestand_stand.n`). Bis dahin war er `count(*)`
+und `max(updated_at)` — zwei Durchläufe über die Tabelle je Frage, und
+blind für ein gleichzeitiges Löschen und Einfügen: dann las der Server den
+alten Bestand weiter (der Durchstich stellt das nach). Die warme Suche sinkt
+damit lokal von 22–27 ms auf 12–17 ms.
+
 Offen bleibt: ein Schreiben, das mehr als Spielstand ändert (Name,
 Sichtbarkeit, Stand, eine neue Kante, ein neuer Artikel), baut weiter neu,
 ebenso ein Schreiben aus einem anderen Prozess (Einfuhr).
