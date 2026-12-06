@@ -36,7 +36,7 @@ import {
   isLayer,
 } from '@nw/model';
 import type { CreateStep, ElementStyle, Entity, IncomingEdge, LayoutElement, MergeSide, PropertySchema, Registry, VarScopes, ViewDef } from '@nw/model';
-import { bringsIntoLayer, homeLayers, pickView, spellcastingOf, withCastRelations, withHomeLayer } from '@nw/model';
+import { bringsIntoLayer, homeLayers, isPlayInstance, pickView, spellcastingOf, withCastRelations, withHomeLayer } from '@nw/model';
 import { Api, ApiError, type EbenenWechsel, type KopierErgebnis, type Fassungen, type Fertigungswert, type LeseZiel } from '../kern/api';
 import { Mitlaeufer } from '../verwaltung/mitlaeufer';
 import { Kopieren } from './kopieren';
@@ -1309,7 +1309,7 @@ const FALT_PREF = 'fold';
               <nw-bildpanel [artikel]="e" (gewechselt)="gewechselt($event)" />
             }
             @if (istKarte(e)) {
-              <nw-kartenpanel [karte]="e.id" />
+              <nw-kartenpanel [karte]="e.id" [vorlage]="!istSpielinstanz(e)" />
             }
             @if (rueckbezuege().length) {
               <ul class="kanten">
@@ -2110,6 +2110,11 @@ export class Artikel implements SchnellKontext {
 
   protected istKarte(e: Entity): boolean {
     return isMap(e);
+  }
+
+  /** Eine Karte im Spiel: sie wird nicht noch einmal ins Spiel genommen (#542). */
+  protected istSpielinstanz(e: Entity): boolean {
+    return isPlayInstance(e);
   }
 
   protected istBild(e: Entity): boolean {

@@ -10,7 +10,6 @@
 import { test, expect } from './hilfen';
 
 test('take into play from the map page and choose a map on the session page', async ({ leitung, spielerin, api, eindeutig }, info) => {
-  const telefon = info.project.name === 'phone';
   const bild = await api.bild('leitung', eindeutig('crypt'));
   const gruft = await api.anlegen('leitung', 'Map', eindeutig('Crypt'), { fields: { 'Status.status': 'ready', 'Image.image': bild } });
   const turm = await api.anlegen('leitung', 'Map', eindeutig('Tower'), { fields: { 'Status.status': 'ready', 'Image.image': bild } });
@@ -18,9 +17,9 @@ test('take into play from the map page and choose a map on the session page', as
 
   /* Die Artikelseite der Vorlage: „Take into play" mit Wahl der Sitzung. */
   await leitung.goto(`/artikel/${gruft.id}`);
-  const menue = leitung.getByRole('button', { name: 'View', exact: true });
-  /* Am Telefon steht die Freigabeleiste im Menü „View" (T-320), wie in karte.spec.ts. */
-  if (telefon) await menue.click();
+  /* Unter „Used in" neben der Karte, nicht in ihrer Werkzeugleiste; am
+     Telefon im Reiter „Linked here" (Kapitel, T-277). */
+  if (info.project.name === 'phone') await leitung.getByRole('tab', { name: /^Linked here/ }).click();
   const gruppe = leitung.getByRole('group', { name: 'Take into play' });
   await expect(gruppe).toBeVisible();
   await gruppe.getByLabel('Session to put the map on').selectOption(sitzung.id);

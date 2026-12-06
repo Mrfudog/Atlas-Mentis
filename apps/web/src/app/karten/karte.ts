@@ -195,7 +195,6 @@ import { Vorschau } from '../artikel/vorschau';
 import { Kurzansicht } from '../kern/kurzansicht';
 import { Live } from '../kern/live';
 import { Session } from '../kern/session';
-import { InsSpiel } from './ins-spiel';
 import { bildAdresse } from '../artikel/bild';
 import { Brett, type Mangel } from '../boards/brett';
 import { BoardSuche } from '../boards/suche';
@@ -428,7 +427,7 @@ interface Zeiger {
  */
 @Component({
   selector: 'nw-karte',
-  imports: [RouterLink, BoardSuche, BildWahl, Ladeanzeige, KartenSeitenleiste, Vorschau, InsSpiel],
+  imports: [RouterLink, BoardSuche, BildWahl, Ladeanzeige, KartenSeitenleiste, Vorschau],
   template: `
     <div class="karte" [class.gross]="gross()" [class.voll]="vollbild()" [class.ersatz]="ersatzVollbild()" [class.mit-plan]="aktiv() === 'zug' && zugplan()" [class.mit-panel]="(initiative() && initiativeOffen()) || seiteOffen()">
       <div class="leiste">
@@ -502,9 +501,6 @@ interface Zeiger {
             <button type="button" class="freigabe" (click)="insSpielNehmen()" title="Put this map on the table of the session as a map in play: tokens and fog live there, the map itself stays as it is">
               Take into play
             </button>
-          } @else if (ort() === 'artikel' && leitung() && karte() && !istInstanz()) {
-            <!-- Auf der Artikelseite (#542): mit Wahl der Sitzung, vorgewählt die aktuelle. -->
-            <nw-ins-spiel [karte]="id()" (genommenAus)="gespieltHolen(id())" />
           }
           </span>
           }
@@ -2786,8 +2782,6 @@ export class Karte {
     return e ? mapSettings(d ? setGrid(e, d) : e) : null;
   });
   protected readonly darfSchreiben = computed(() => this.session.darfSchreiben()(this.id()));
-  /** Leitung irgendwo (Anzeige): „Take into play“ auf der Artikelseite (#542); der Server prüft die Kampagne. */
-  protected readonly leitung = computed(() => this.session.leitung());
 
   // ------------------------------------------------------------ Im Spiel
 
@@ -2815,7 +2809,7 @@ export class Karte {
   /** „Played" an der Vorlage: die gespielten Stände (`GET /api/maps/:id/played`). */
   protected readonly gespieltListe = signal<GespieltZeile[]>([]);
   private gespieltLauf = 0;
-  protected async gespieltHolen(id: string): Promise<void> {
+  private async gespieltHolen(id: string): Promise<void> {
     const lauf = ++this.gespieltLauf;
     try {
       const r = await this.api.played(id);

@@ -18,19 +18,23 @@ import { Session } from '../kern/session';
   selector: 'nw-ins-spiel',
   imports: [RouterLink],
   template: `
-    @if (tisch(); as t) {
+    <!-- Steht sofort in voller Breite (#542): kämen Wahl und Knopf erst mit der
+         Antwort von /api/play, verrutschte die Karte darunter, während man
+         schon auf sie zeigt (karte-rahmen.spec). -->
+    @if (leitung()) {
       <span class="ins-spiel" role="group" aria-label="Take into play">
-        @if (t.sessions.length) {
+        @if (!tisch() || tisch()!.sessions.length) {
           <label>
             for
-            <select [disabled]="laeuft()" (change)="gewaehlt.set($any($event.target).value)" aria-label="Session to put the map on">
-              @for (s of t.sessions; track s.id) {
+            <select [disabled]="laeuft() || !tisch()" (change)="gewaehlt.set($any($event.target).value)" aria-label="Session to put the map on">
+              @if (!tisch()) { <option value="">…</option> }
+              @for (s of tisch()?.sessions ?? []; track s.id) {
                 <option [value]="s.id" [selected]="s.id === ziel()">{{ s.name }}{{ s.mapName ? ' · ' + s.mapName : '' }}</option>
               }
             </select>
           </label>
         }
-        <button type="button" class="freigabe" [disabled]="laeuft()" (click)="nehmen()" [title]="ziel() ? 'Put this map on the table of the chosen session as a map in play: tokens and fog live there, the map itself stays as it is' : 'There is no session yet: the map goes into play without a table. Create a session to put it on one.'">
+        <button type="button" class="freigabe" [disabled]="laeuft() || !tisch()" (click)="nehmen()" [title]="ziel() ? 'Put this map on the table of the chosen session as a map in play: tokens and fog live there, the map itself stays as it is' : 'There is no session yet: the map goes into play without a table. Create a session to put it on one.'">
           Take into play
         </button>
         @if (genommen(); as g) {
@@ -42,7 +46,7 @@ import { Session } from '../kern/session';
   `,
   styles: `
     .ins-spiel { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.5rem; }
-    select { min-height: 32px; max-width: 14rem; }
+    select { min-height: 32px; width: 12rem; }
     .fehler { color: var(--warn); }
   `,
 })
@@ -55,6 +59,7 @@ export class InsSpiel {
   private readonly api = inject(Api);
   private readonly session = inject(Session);
 
+  protected readonly leitung = computed(() => this.session.leitung());
   protected readonly tisch = signal<Tisch | null>(null);
   protected readonly gewaehlt = signal<string | null>(null);
   protected readonly laeuft = signal(false);
