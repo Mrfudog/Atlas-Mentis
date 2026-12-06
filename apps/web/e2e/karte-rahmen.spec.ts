@@ -25,6 +25,11 @@ test('unlink and link shape do not enter the sub-map', async ({ leitung, api, ei
 
   /* Link shape: ein Punkt im Rahmen bleibt auf dieser Karte. */
   await leitung.getByRole('button', { name: 'Link shape' }).click();
+  /* Geklickt wird auf Koordinaten: der Rahmen muss ganz im Fenster stehen.
+     Er liegt am unteren Rand der 900 px — ein paar Pixel mehr Kopf (eine
+     Zeile mehr in der Leiste, andere Schriften im CI) schoben seine Mitte
+     hinaus, und der Klick ging ins Leere. */
+  await rahmen.scrollIntoViewIfNeeded();
   const box = await rahmen.boundingBox();
   if (!box) throw new Error('Der Rahmen hat keine Lage.');
   await leitung.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
