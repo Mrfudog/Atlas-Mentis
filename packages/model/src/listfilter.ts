@@ -293,6 +293,8 @@ export function groupKeyLink(parts: readonly (readonly [string, string])[]): Lis
     if ((dim === 'article' || dim === 'collection') && parts.length === 1) return { path: `/artikel/${value}`, queryParams: {} };
     /* Eine Ebenengruppe ist eine Ebene, die Ebenen enthält (E-022 b): der
        Server nimmt `@layer:<gruppe>` als ihre Mitglieder. */
+    /* Eine gerechnete Gruppe (`@campaign`, `layerHome`) ist keine Ebene: die Liste kennt sie nicht, also kein Link. */
+    if (dim === 'layerGroup' && value.startsWith('@')) return null;
     if (dim === 'layer' || dim === 'layerGroup') dazu(LAYER_REF, value);
     else if (dim === 'tag') dazu(TAG_REF, value);
     else if (dim === 'status') facets = withFacet(facets, STATUS_REF, { values: [value] });

@@ -10,7 +10,7 @@
 
 import { entityName, primaryInterface, typeChain } from './entity.js';
 import { collectionsOf } from './collection.js';
-import { GROUP_RELATION } from './stack.js';
+import { GROUP_RELATION, layerHome, layerHomeLabel } from './stack.js';
 import { articleDimensions } from './transform.js';
 import type { Dimension } from './transformkeys.js';
 import type { Entity, EntityId, Registry } from './types.js';
@@ -39,11 +39,15 @@ export function visibilityDimensions(
   const gruppen = new Map<EntityId, EntityId[]>();
   const merkmale = articleDimensions(registry, {
     layerName: (id) => entityName(entities.get(id)),
-    groupName: (id) => entityName(entities.get(id)),
+    groupName: (id) => layerHomeLabel(id) ?? entityName(entities.get(id)),
     layerGroups: (l) => {
       let g = gruppen.get(l);
       if (!g) {
-        g = (entities.get(l)?.relations ?? []).filter((r) => r.type === GROUP_RELATION).map((r) => r.to);
+        const ebene = entities.get(l);
+        g = (ebene?.relations ?? []).filter((r) => r.type === GROUP_RELATION).map((r) => r.to);
+        /* Ohne Gruppe steht sie in ihrer gerechneten (LAYER_HOME) — nie unter einem Buch. */
+        const heim = g.length ? undefined : layerHome(ebene);
+        if (heim) g = [heim.id];
         gruppen.set(l, g);
       }
       return g;

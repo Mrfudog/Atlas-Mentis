@@ -25,6 +25,14 @@
       "link": "/play"
     },
     {
+      "id": "2026-12-03-layers-own-group",
+      "date": "2026-12-03",
+      "title": "Campaign layers have their own group, player layers no e-mail",
+      "text": "Under Campaign › Visibility, grouped by layer group, your campaign’s and your players’ layers now stand under “Campaign & player layers” and other layers without a group under “Homebrew” — no longer next to or under a book. A player layer is named after the account, or after the character when the account name is an e-mail address.",
+      "area": "Campaign",
+      "link": "/campaign?tab=visibility&steps=group:layerGroup,group:layer"
+    },
+    {
       "id": "2026-12-03-book-layout",
       "date": "2026-12-03",
       "title": "Read a layer like a printed rule book",
