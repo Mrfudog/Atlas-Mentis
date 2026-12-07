@@ -201,7 +201,7 @@ import { BoardSuche } from '../boards/suche';
 import { BildWahl } from '../artikel/bild';
 import { Ladeanzeige } from '../kern/ladeanzeige';
 import { tipptGerade } from '../kern/suche';
-import { DUNKEL_FARBE, grauMalen, NEBEL_FARBE, nebelBreite, nebelMalen, schichtMalen, type NebelForm, type Schnitt } from './nebel';
+import { DUNKEL_FARBE, gleichesKartenbild, grauMalen, NEBEL_FARBE, nebelBreite, nebelMalen, schichtMalen, type NebelForm, type Schnitt } from './nebel';
 import { KartenSeitenleiste, ZIEH_TYP } from './seitenleiste';
 import { EditorStand, FINGER_FAKTOR, STAERKE_MAX, STAERKE_MIN } from './editor';
 
@@ -2130,7 +2130,9 @@ export class Karte {
     effect(() => {
       const b = this.grundbild();
       untracked(() => {
-        if (bildVorher !== null && b !== bildVorher) {
+        /* Ein neuer Nebelstand (`fog=`) ist kein neues Bild (#541): die
+           Nebelfläche bleibt stehen, das Bild tauscht, sobald es geladen ist. */
+        if (bildVorher !== null && !gleichesKartenbild(b, bildVorher)) {
           this.nat.set(null);
           this.bildFehlt.set(false);
           this.messA.set(null);
