@@ -37,7 +37,7 @@ Karte und Kartenebenen, Tokens und Marker, Nebel, Licht und Sicht, Bewegung und 
 
 **Erklärt in:** [Karten.md](../../docs/Karten.md)
 
-**Offen mit Prio 1–3:** [[REQ-135]] Tokens im Spiel (teils) · [[REQ-208]] Zonen mit eigenen Regeln (teils) · [[REQ-210]] Karte und Initiative im Vollbild (teils) · [[REQ-294]] Token ohne Bild zeigt den Anfangsbuchstaben (teils) · [[REQ-312]] Eigenes Token bewegen (teils) · [[REQ-385]] Karten-Widget mit Werkzeugen, Ebenen und Grössen (offen) · [[REQ-414]] Gitter je Stockwerk: Ursprung, Farbe, Ausrichtung gegenüber dem Grundstock (offen) · [[REQ-415]] Zwei Bilder für denselben Stock: Varianten wie sauber und verwahrlost (offen) · [[REQ-430]] Wände als Linienzug bearbeiten: Punkt einfügen, entfernen, verschieben (offen)
+**Offen mit Prio 1–3:** [[REQ-135]] Tokens im Spiel (teils) · [[REQ-208]] Zonen mit eigenen Regeln (teils) · [[REQ-210]] Karte und Initiative im Vollbild (teils) · [[REQ-294]] Token ohne Bild zeigt den Anfangsbuchstaben (teils) · [[REQ-312]] Eigenes Token bewegen (teils) · [[REQ-385]] Karten-Widget mit Werkzeugen, Ebenen und Grössen (offen) · [[REQ-414]] Gitter je Stockwerk: Ursprung, Farbe, Ausrichtung gegenüber dem Grundstock (offen) · [[REQ-415]] Zwei Bilder für denselben Stock: Varianten wie sauber und verwahrlost (offen) · [[REQ-436]] Wände als Linienzug bearbeiten: Punkt einfügen, entfernen, verschieben (offen)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 <!-- stories:ende -->

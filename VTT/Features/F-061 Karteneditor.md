@@ -22,7 +22,7 @@ Epic: [[EP-09 Karten]]
 | [[REQ-141]] Effekte auf der Karte | Spielleitung | 5 | offen |
 | [[REQ-142]] Auf Karten zeichnen | Spielleitung | 5 | steht |
 | [[REQ-143]] Karteneditor | Spielleitung | 5 | offen |
-| [[REQ-430]] Wände als Linienzug bearbeiten: Punkt einfügen, entfernen, verschieben | Spielleitung | 2 | offen |
+| [[REQ-436]] Wände als Linienzug bearbeiten: Punkt einfügen, entfernen, verschieben | Spielleitung | 2 | offen |
 <!-- stories:ende -->
 
 ## Zeichnen auf der Karte (T-219, REQ-142)

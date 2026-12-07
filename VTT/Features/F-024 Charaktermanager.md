@@ -27,8 +27,8 @@ Epic: [[EP-03 Kreaturen & Figuren]]
 | [[REQ-251]] Sprachen der Kampagne | Spielleitung | 1 | steht |
 | [[REQ-273]] Eigene Verfahren für Attributswerte | Spielleitung | 2 | steht |
 | [[REQ-274]] Charakter- und Kampagnenmanager jederzeit aufrufen | Spieler | 3 | offen |
-| [[REQ-423]] Getroffene Entscheidungen oben im Charakter-Assistenten | Spieler | 2 | offen |
-| [[REQ-424]] Wahlen im Charakter-Assistenten sofort und einheitlich speichern | Spieler | 1 | offen |
+| [[REQ-429]] Getroffene Entscheidungen oben im Charakter-Assistenten | Spieler | 2 | offen |
+| [[REQ-430]] Wahlen im Charakter-Assistenten sofort und einheitlich speichern | Spieler | 1 | offen |
 | [[REQ-437]] Wissens-System als Hintergrund: Wissenspunkte verteilen, Wissensgebiete verfeinern, Wissenswurf | Spieler | 2 | offen |
 | [[REQ-438]] Abweichungen, von der Leitung erteilt: ein Muster für Herkunft, Attribut und Werkzeug | Spielleitung | 2 | offen |
 | [[REQ-439]] Herkunft mit abweichenden Boni, sichtbar eingebaut, mit Folgen für die Erscheinung | Spielleitung | 2 | offen |

@@ -36,6 +36,6 @@ mit 🔒 und Grund, der Angriff nennt den Nachteil, der Kopf zeigt den Status
 | [[REQ-343]] Konzentration und Zustandsdauer in der Statuszeile | Spieler | 1 | steht |
 | [[REQ-344]] Gesperrte Aktionen bleiben sichtbar, mit Grund | Spieler | 1 | teils |
 | [[REQ-390]] Kurze und lange Rast | Spieler | 2 | steht |
-| [[REQ-427]] Begrenzte Nutzungen an Merkmalen und Talenten: Zähler je Rast, mit Wahl des Effekts | Spieler | 2 | offen |
+| [[REQ-433]] Begrenzte Nutzungen an Merkmalen und Talenten: Zähler je Rast, mit Wahl des Effekts | Spieler | 2 | offen |
 | [[REQ-440]] Attribut einer Fertigkeit oder eines Werkzeugwurfs je Figur übersteuern | Spielleitung | 2 | offen |
 <!-- stories:ende -->

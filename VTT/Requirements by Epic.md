@@ -326,7 +326,7 @@ Der Bogen einer Figur: Allgemein, Kampf, Zauber, Freispiel, schnelle Änderungen
 | [[REQ-051]] | Schnelle Änderungen am Bogen | Spieler | 2 | 3 | steht |
 | [[REQ-063]] | Charakterbogen: Allgemein | Spieler | 2 | 5 | steht |
 | [[REQ-390]] | Kurze und lange Rast | Spieler | 2 | 3 | steht |
-| [[REQ-427]] | Begrenzte Nutzungen an Merkmalen und Talenten: Zähler je Rast, mit Wahl des Effekts | Spieler | 2 | 3 | offen |
+| [[REQ-433]] | Begrenzte Nutzungen an Merkmalen und Talenten: Zähler je Rast, mit Wahl des Effekts | Spieler | 2 | 3 | offen |
 | [[REQ-440]] | Attribut einer Fertigkeit oder eines Werkzeugwurfs je Figur übersteuern | Spielleitung | 2 | 2 | offen |
 | [[REQ-066]] | Charakterbogen: Kampf | Spieler | 3 | 5 | steht |
 | [[REQ-067]] | Charakterbogen: Zauber | Spieler | 3 | 5 | steht |
@@ -341,10 +341,10 @@ Figur geführt erstellen und steigern: Klasse, Herkunft, Hintergrund, Wahlen, At
 |---|---|---|---|---|---|
 | [[REQ-238]] | Figur aus den Artikeln erstellen | Spieler | 1 | 13 | steht |
 | [[REQ-251]] | Sprachen der Kampagne | Spielleitung | 1 | 2 | steht |
-| [[REQ-424]] | Wahlen im Charakter-Assistenten sofort und einheitlich speichern | Spieler | 1 | 3 | offen |
+| [[REQ-430]] | Wahlen im Charakter-Assistenten sofort und einheitlich speichern | Spieler | 1 | 3 | offen |
 | [[REQ-250]] | Startausrüstung je Kampagne | Spielleitung | 2 | 5 | steht |
 | [[REQ-273]] | Eigene Verfahren für Attributswerte | Spielleitung | 2 | 2 | steht |
-| [[REQ-423]] | Getroffene Entscheidungen oben im Charakter-Assistenten | Spieler | 2 | 2 | offen |
+| [[REQ-429]] | Getroffene Entscheidungen oben im Charakter-Assistenten | Spieler | 2 | 2 | offen |
 | [[REQ-437]] | Wissens-System als Hintergrund: Wissenspunkte verteilen, Wissensgebiete verfeinern, Wissenswurf | Spieler | 2 | 5 | offen |
 | [[REQ-438]] | Abweichungen, von der Leitung erteilt: ein Muster für Herkunft, Attribut und Werkzeug | Spielleitung | 2 | 3 | offen |
 | [[REQ-439]] | Herkunft mit abweichenden Boni, sichtbar eingebaut, mit Folgen für die Erscheinung | Spielleitung | 2 | 2 | offen |
@@ -677,8 +677,8 @@ Rezepte, Material, Fortschritt, Blaupausen lernen. — [[F-047 Handwerk]]
 | [[REQ-349]] | Wie Blaupausen gelernt werden, ist eine Regeloption | Spielleitung | 1 | 2 | steht |
 | [[REQ-347]] | Handwerk an der Figur | Spieler | 2 | 3 | steht |
 | [[REQ-419]] | Gruppe und Crafting-Tabellen auf Play › Crafting | Spielleitung | 2 | 3 | teils |
-| [[REQ-425]] | Werkzeug eines Rezepts oder Berufs je Figur abweichend, von der Leitung erteilt | Spieler | 2 | 2 | offen |
-| [[REQ-426]] | Gleichwertige Alternativ-Werkzeuge an Rezept oder Beruf | Spielleitung | 2 | 2 | offen |
+| [[REQ-431]] | Werkzeug eines Rezepts oder Berufs je Figur abweichend, von der Leitung erteilt | Spieler | 2 | 2 | offen |
+| [[REQ-432]] | Gleichwertige Alternativ-Werkzeuge an Rezept oder Beruf | Spielleitung | 2 | 2 | offen |
 | [[REQ-218]] | Blaupausen lernen | Spieler | 3 | 2 | steht |
 | [[REQ-219]] | Material beim Start binden | Spieler | 3 | 2 | steht |
 | [[REQ-184]] | Handwerk mit Rezepten | Spieler | 4 | 5 | steht |
@@ -694,8 +694,8 @@ Regelsysteme und Module als Ebenen, je Sorte ein Modul, gewählt an der Kampagne
 | [[REQ-319]] | Inventarregeln als wählbares Modul | Spielleitung | 2 | 5 | offen |
 | [[REQ-369]] | Module als Baum mit selbst gesetzten Transformationen | Spielleitung | 2 | 5 | offen |
 | [[REQ-375]] | Register als Module | Verwaltung | 2 | 13 | offen |
-| [[REQ-428]] | Regelmodul Ressourcenwürfel: Pool je Figur nach Stufe, volle und halbe Kampfklassen, Erholung | Spielleitung | 2 | 5 | offen |
-| [[REQ-429]] | Manöver als Artikel: Kampfstil mit Manöverliste, bekannte Manöver nach Stufe, Einsatz in Play | Spieler | 2 | 5 | offen |
+| [[REQ-434]] | Regelmodul Ressourcenwürfel: Pool je Figur nach Stufe, volle und halbe Kampfklassen, Erholung | Spielleitung | 2 | 5 | offen |
+| [[REQ-435]] | Manöver als Artikel: Kampfstil mit Manöverliste, bekannte Manöver nach Stufe, Einsatz in Play | Spieler | 2 | 5 | offen |
 | [[REQ-289]] | Homebrew-Regeln erfassen | Spielleitung | 3 | 3 | offen |
 | [[REQ-223]] | Rahmen für Regelsysteme wie Taverne | Spielleitung | 4 | 5 | offen |
 
@@ -862,7 +862,7 @@ Zeichnen, Assets platzieren, Effekte. — [[F-061 Karteneditor]]
 
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
-| [[REQ-430]] | Wände als Linienzug bearbeiten: Punkt einfügen, entfernen, verschieben | Spielleitung | 2 | 2 | offen |
+| [[REQ-436]] | Wände als Linienzug bearbeiten: Punkt einfügen, entfernen, verschieben | Spielleitung | 2 | 2 | offen |
 | [[REQ-141]] | Effekte auf der Karte | Spielleitung | 5 | 8 | offen |
 | [[REQ-142]] | Auf Karten zeichnen | Spielleitung | 5 | 8 | steht |
 | [[REQ-143]] | Karteneditor | Spielleitung | 5 | 13 | offen |

@@ -461,14 +461,14 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | [[REQ-420]] | Eine Ebene als Buch gestalten | Spielleitung | [[F-043 Bücher & Leseansicht\|Bücher & Leseansicht]] | 2 | 5 | defined | offen |
 | [[REQ-421]] | Buch und Artikel als PDF | Spielleitung | [[F-065 Druck & Ausfuhr\|Druck & Ausfuhr]] | 2 | 5 | defined | offen |
 | [[REQ-422]] | Leseansicht wie ein Buch | Spieler | [[F-043 Bücher & Leseansicht\|Bücher & Leseansicht]] | 2 | 3 | done | steht |
-| [[REQ-423]] | Getroffene Entscheidungen oben im Charakter-Assistenten | Spieler | [[F-024 Charaktermanager\|Charaktermanager]] | 2 | 2 | defined | offen |
-| [[REQ-424]] | Wahlen im Charakter-Assistenten sofort und einheitlich speichern | Spieler | [[F-024 Charaktermanager\|Charaktermanager]] | 1 | 3 | defined | offen |
-| [[REQ-425]] | Werkzeug eines Rezepts oder Berufs je Figur abweichend, von der Leitung erteilt | Spieler | [[F-047 Handwerk\|Handwerk]] | 2 | 2 | defined | offen |
-| [[REQ-426]] | Gleichwertige Alternativ-Werkzeuge an Rezept oder Beruf | Spielleitung | [[F-047 Handwerk\|Handwerk]] | 2 | 2 | defined | offen |
-| [[REQ-427]] | Begrenzte Nutzungen an Merkmalen und Talenten: Zähler je Rast, mit Wahl des Effekts | Spieler | [[F-023 Charakterbogen\|Charakterbogen]] | 2 | 3 | defined | offen |
-| [[REQ-428]] | Regelmodul Ressourcenwürfel: Pool je Figur nach Stufe, volle und halbe Kampfklassen, Erholung | Spielleitung | [[F-048 Regelsysteme & Module\|Regelsysteme & Module]] | 2 | 5 | defined | offen |
-| [[REQ-429]] | Manöver als Artikel: Kampfstil mit Manöverliste, bekannte Manöver nach Stufe, Einsatz in Play | Spieler | [[F-048 Regelsysteme & Module\|Regelsysteme & Module]] | 2 | 5 | defined | offen |
-| [[REQ-430]] | Wände als Linienzug bearbeiten: Punkt einfügen, entfernen, verschieben | Spielleitung | [[F-061 Karteneditor\|Karteneditor]] | 2 | 2 | defined | offen |
+| [[REQ-429]] | Getroffene Entscheidungen oben im Charakter-Assistenten | Spieler | [[F-024 Charaktermanager\|Charaktermanager]] | 2 | 2 | defined | offen |
+| [[REQ-430]] | Wahlen im Charakter-Assistenten sofort und einheitlich speichern | Spieler | [[F-024 Charaktermanager\|Charaktermanager]] | 1 | 3 | defined | offen |
+| [[REQ-431]] | Werkzeug eines Rezepts oder Berufs je Figur abweichend, von der Leitung erteilt | Spieler | [[F-047 Handwerk\|Handwerk]] | 2 | 2 | defined | offen |
+| [[REQ-432]] | Gleichwertige Alternativ-Werkzeuge an Rezept oder Beruf | Spielleitung | [[F-047 Handwerk\|Handwerk]] | 2 | 2 | defined | offen |
+| [[REQ-433]] | Begrenzte Nutzungen an Merkmalen und Talenten: Zähler je Rast, mit Wahl des Effekts | Spieler | [[F-023 Charakterbogen\|Charakterbogen]] | 2 | 3 | defined | offen |
+| [[REQ-434]] | Regelmodul Ressourcenwürfel: Pool je Figur nach Stufe, volle und halbe Kampfklassen, Erholung | Spielleitung | [[F-048 Regelsysteme & Module\|Regelsysteme & Module]] | 2 | 5 | defined | offen |
+| [[REQ-435]] | Manöver als Artikel: Kampfstil mit Manöverliste, bekannte Manöver nach Stufe, Einsatz in Play | Spieler | [[F-048 Regelsysteme & Module\|Regelsysteme & Module]] | 2 | 5 | defined | offen |
+| [[REQ-436]] | Wände als Linienzug bearbeiten: Punkt einfügen, entfernen, verschieben | Spielleitung | [[F-061 Karteneditor\|Karteneditor]] | 2 | 2 | defined | offen |
 | [[REQ-437]] | Wissens-System als Hintergrund: Wissenspunkte verteilen, Wissensgebiete verfeinern, Wissenswurf | Spieler | [[F-024 Charaktermanager\|Charaktermanager]] | 2 | 5 | defined | offen |
 | [[REQ-438]] | Abweichungen, von der Leitung erteilt: ein Muster für Herkunft, Attribut und Werkzeug | Spielleitung | [[F-024 Charaktermanager\|Charaktermanager]] | 2 | 3 | defined | offen |
 | [[REQ-439]] | Herkunft mit abweichenden Boni, sichtbar eingebaut, mit Folgen für die Erscheinung | Spielleitung | [[F-024 Charaktermanager\|Charaktermanager]] | 2 | 2 | defined | offen |

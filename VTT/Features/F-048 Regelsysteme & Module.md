@@ -26,8 +26,8 @@ Epic: [[EP-07 Regeln & Nachschlagen]]
 | [[REQ-369]] Module als Baum mit selbst gesetzten Transformationen | Spielleitung | 2 | offen |
 | [[REQ-375]] Register als Module | Verwaltung | 2 | offen |
 | [[REQ-407]] Inspiration nach Arcadia: Punkte und Potenz je Figur, Einsatz, Weitergabe und Sitzungsbeginn | Spielleitung | 1 | teils |
-| [[REQ-428]] Regelmodul Ressourcenwürfel: Pool je Figur nach Stufe, volle und halbe Kampfklassen, Erholung | Spielleitung | 2 | offen |
-| [[REQ-429]] Manöver als Artikel: Kampfstil mit Manöverliste, bekannte Manöver nach Stufe, Einsatz in Play | Spieler | 2 | offen |
+| [[REQ-434]] Regelmodul Ressourcenwürfel: Pool je Figur nach Stufe, volle und halbe Kampfklassen, Erholung | Spielleitung | 2 | offen |
+| [[REQ-435]] Manöver als Artikel: Kampfstil mit Manöverliste, bekannte Manöver nach Stufe, Einsatz in Play | Spieler | 2 | offen |
 <!-- stories:ende -->
 
 ## Regelsystem und Mechaniken als Ebenen (E-166, T-394)
