@@ -47,6 +47,15 @@ export interface Bericht {
   typen: Map<string, number>;
   /** Gleichlautende Merkmale, die einmal angelegt und mehrfach verwendet werden. */
   geteilt: { merkmale: number; verwendungen: number };
+  /**
+   * Kreaturen, die eine Begegnung im Abenteuertext nennt, deren Quelle aber
+   * nicht im Lauf ist (`--sources`): Quelle → Nennungen. Ohne sie findet die
+   * Begegnung ihren Statblock nicht und entsteht nicht — ein Lauf
+   * `--sources CoS` gibt 27 Begegnungen statt 118 (Rückmeldung 3.12.).
+   */
+  begegnungAusserhalb: Map<string, number>;
+  /** Begegnungen, die deshalb ganz wegfielen (kein Teilnehmer im Lauf). */
+  begegnungenFehlen: number;
   /** Art → Artikel, die mit einem gleichen vereint wurden (`doppel.ts`). */
   vereint: Map<string, number>;
   /** Art → Fassungen, die Variante einer geltenden wurden (`doppel.ts`). */
@@ -67,6 +76,8 @@ export function neuerBericht(): Bericht {
     fremdeQuellen: new Map(),
     typen: new Map(),
     geteilt: { merkmale: 0, verwendungen: 0 },
+    begegnungAusserhalb: new Map(),
+    begegnungenFehlen: 0,
     vereint: new Map(),
     fassungen: new Map(),
     herkunft: 0,
@@ -177,6 +188,12 @@ export class Werkbank {
   grund = true;
   /** Ob gerade ein Nachtrag aus T-084 angelegt oder gefüllt wird (`istNachtrag`). */
   nachtrag = false;
+  /**
+   * Kreaturen (`name|quelle`, klein), die es in 5e.tools gibt, die dieser
+   * Lauf aber nur wegen `--sources` nicht anlegt — damit die Begegnungen
+   * sagen können, warum ihnen ein Teilnehmer fehlt.
+   */
+  readonly kreaturNichtImLauf = new Set<string>();
   /**
    * Ob der Grundstand gerade auch den Rest sieht: beim Buch- und
    * Abenteuertext ja (T-087) — dessen Peg-Ids hängen an der Stelle im

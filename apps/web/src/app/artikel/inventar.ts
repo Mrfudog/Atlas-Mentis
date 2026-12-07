@@ -86,6 +86,7 @@ import { bildAdresse } from './bild';
 import { formBildStil, maskenStil } from '../kern/formbild';
 import { Koerper, type PlatzSicht } from './koerper';
 import { Klappstand } from '../kern/klappstand';
+import { Schreibwache } from './schreibwache';
 
 /** Warum der Server Wegwerfen, Verkaufen oder Zurücklegen ablehnt (T-407) — englisch, der Code steht in der Antwort. */
 const ABGELEHNT: Record<string, string> = {
@@ -567,9 +568,14 @@ interface Ziel {
         }
       }
       </div>
-      @if (zuletzt(); as z) {
-        <p class="zuletzt" role="status">{{ z.text }}
-          @if (z.undo) { <button type="button" class="klein" (click)="zuruecklegen()">Undo</button> }
+      <!-- Eine Statuszeile (#540): die letzte Aktion und „Saving…“ stehen zusammen, nicht als zwei gleiche Zeilen. -->
+      @if (zuletzt() || speichert()) {
+        <p class="zuletzt" role="status" [attr.aria-busy]="speichert() || null">
+          @if (zuletzt(); as z) {
+            {{ z.text }}
+            @if (z.undo) { <button type="button" class="klein" (click)="zuruecklegen()">Undo</button> }
+          }
+          @if (speichert()) { <span>Saving…</span> }
         </p>
       }
       @if (hinweis(); as h) { <p class="fehler" role="alert">{{ h }}</p> }
@@ -907,7 +913,10 @@ export class Inventar {
   protected readonly weg = signal<{ art: 'discard' | 'sell'; p: Stueck; qty: number; laden: string | null; angebote: VerkaufsAngebote | null } | null>(null);
   /** Was eben geschah, mit der Id zum Zurücklegen (nur beim Wegwerfen). */
   protected readonly zuletzt = signal<{ text: string; undo: string | null; inv: string } | null>(null);
-  private schreibt = false;
+  /** Ein Schreiben nach dem anderen; ein Klick dazwischen wird gesagt, nicht verworfen (#540). */
+  private readonly wache = new Schreibwache();
+  /** „Saving…“ am Inventar, solange geschrieben und neu geladen wird (#540). */
+  protected readonly speichert = this.wache.laeuft;
 
   protected readonly darf = computed(() => this.session.darfSchreiben()(this.inventar().id));
   protected readonly name = computed(() => entityName(this.inventar()));
@@ -1953,7 +1962,7 @@ export class Inventar {
 
   protected async wegwerfen(): Promise<void> {
     const w = this.weg();
-    if (!w || this.schreibt) return;
+    if (!w) return;
     const inv = this.inventar().id;
     await this.amServer(async () => {
       const r = await this.api.discard(inv, w.p.key, w.qty);
@@ -1963,7 +1972,7 @@ export class Inventar {
 
   protected async verkaufen(): Promise<void> {
     const w = this.weg();
-    if (!w?.laden || !w.angebote || this.schreibt) return;
+    if (!w?.laden || !w.angebote) return;
     const inv = this.inventar().id;
     const laden = w.angebote.offers.find((o) => o.shop === w.laden);
     await this.amServer(async () => {
@@ -1975,7 +1984,7 @@ export class Inventar {
   /** Das eben Weggeworfene zurück — der Server sagt nein, wenn sich das Inventar seither geändert hat. */
   protected async zuruecklegen(): Promise<void> {
     const z = this.zuletzt();
-    if (!z?.undo || this.schreibt) return;
+    if (!z?.undo) return;
     await this.amServer(async () => {
       await this.api.undoDiscard(z.inv, z.undo!);
       this.zuletzt.set(null);
@@ -1983,19 +1992,19 @@ export class Inventar {
   }
 
   private async amServer(tun: () => Promise<void>): Promise<void> {
-    this.schreibt = true;
-    this.hinweis.set(null);
-    try {
-      await tun();
-      this.weg.set(null);
-      this.wahl.set(null);
-    } catch (error) {
-      const body = error instanceof ApiError ? (error.body as { refused?: string } | undefined) : undefined;
-      this.hinweis.set((body?.refused && ABGELEHNT[body.refused]) || (error instanceof Error ? error.message : String(error)));
-    } finally {
-      this.schreibt = false;
-      await this.bestand.oeffnen(this.inventar().id, true, false);
-    }
+    await this.wache.fuehre(async () => {
+      this.hinweis.set(null);
+      try {
+        await tun();
+        this.weg.set(null);
+        this.wahl.set(null);
+      } catch (error) {
+        const body = error instanceof ApiError ? (error.body as { refused?: string } | undefined) : undefined;
+        this.hinweis.set((body?.refused && ABGELEHNT[body.refused]) || (error instanceof Error ? error.message : String(error)));
+      } finally {
+        await this.bestand.oeffnen(this.inventar().id, true, false);
+      }
+    }, (m) => this.hinweis.set(m));
   }
 
   /** **Die Leitung gibt frei** (T-134): das Stück verliert die Reservierung; der Server prüft, ob sie darf. */
@@ -2006,18 +2015,17 @@ export class Inventar {
 
   /** Ein Stück dazu: der Server legt es als Instanz des Gegenstands an (T-150) oder legt es auf einen losen Stapel. */
   protected async hinzu(item: string): Promise<void> {
-    if (!item || this.schreibt) return;
+    if (!item) return;
     const inv = this.inventar();
-    this.schreibt = true;
-    this.hinweis.set(null);
-    try {
-      await this.api.give(inv.id, item, 1);
-      await this.bestand.oeffnen(inv.id, true, false);
-    } catch (error) {
-      this.hinweis.set(error instanceof Error ? error.message : String(error));
-    } finally {
-      this.schreibt = false;
-    }
+    await this.wache.fuehre(async () => {
+      this.hinweis.set(null);
+      try {
+        await this.api.give(inv.id, item, 1);
+        await this.bestand.oeffnen(inv.id, true, false);
+      } catch (error) {
+        this.hinweis.set(error instanceof Error ? error.message : String(error));
+      }
+    }, (m) => this.hinweis.set(m));
   }
 
   /** Zur Gruppe, zu einer Figur, in einen Behälter: erst das Ziel schreiben, dann die Quelle. */
@@ -2132,25 +2140,27 @@ export class Inventar {
     await this.schreiben([{ ...inv, components: { ...(inv.components ?? {}), Inventory: karte } }]);
   }
 
+  /* Bis #540 kehrte ein Klick während des Schreibens still zurück — die
+     Wache sagt es jetzt. Neu geladen wird weiter über `GET`: die Antwort des
+     `PUT` trägt keine `refs` (Namen der Ziele), und die Revision allein
+     hülfe dem nächsten Klick nicht, der auf dem geladenen Stand rechnet. */
   private async schreiben(liste: Entity[]): Promise<void> {
-    if (this.schreibt) return;
-    this.schreibt = true;
-    this.hinweis.set(null);
-    try {
-      for (const e of liste) {
-        const { refs: _r, fromTemplate: _ft, ...rein } = e as Entity & { refs?: unknown };
-        await this.api.putEntity(rein as Entity);
+    await this.wache.fuehre(async () => {
+      this.hinweis.set(null);
+      try {
+        for (const e of liste) {
+          const { refs: _r, fromTemplate: _ft, ...rein } = e as Entity & { refs?: unknown };
+          await this.api.putEntity(rein as Entity);
+        }
+        await Promise.all(liste.map((e) => this.bestand.oeffnen(e.id, true, false)));
+      } catch (error) {
+        this.hinweis.set(
+          error instanceof ApiError && error.status === 409
+            ? 'Someone changed it in the meantime — reloaded, try again.'
+            : error instanceof Error ? error.message : String(error),
+        );
+        await Promise.all(liste.map((e) => this.bestand.oeffnen(e.id, true, false)));
       }
-      await Promise.all(liste.map((e) => this.bestand.oeffnen(e.id, true, false)));
-    } catch (error) {
-      this.hinweis.set(
-        error instanceof ApiError && error.status === 409
-          ? 'Someone changed it in the meantime — reloaded, try again.'
-          : error instanceof Error ? error.message : String(error),
-      );
-      await Promise.all(liste.map((e) => this.bestand.oeffnen(e.id, true, false)));
-    } finally {
-      this.schreibt = false;
-    }
+    }, (m) => this.hinweis.set(m));
   }
 }

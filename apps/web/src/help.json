@@ -327,7 +327,9 @@
             "A layer's page shows its book below the header, chapter after chapter. The table of contents opens at the side; its chapters fold out.",
             "Search finds a passage in this book. Where you stopped is remembered for your account, on every device. A group of layers shows as a shelf.",
             "‹ and › above the text go to the previous or next section, and on to the next chapter at the end (Alt+↑ and Alt+↓). On a phone they sit at the bottom of the screen.",
-            "Pictures stand where the book has them, with their caption. Until the picture itself is uploaded, a frame with the caption holds its place."
+            "Pictures stand where the book has them, with their caption. Until the picture itself is uploaded, a frame with the caption holds its place.",
+          "The text is set like a rule book: on a wide screen each section runs in two columns, chapter titles, maps and wide tables span both. One column (above the text) sets it in one; your browser remembers the choice. The first paragraph of a chapter starts with a large initial.",
+          "Boxes (sidebars) stand with their title, quotes with who said them, read-aloud text in a gold-edged box. A statblock, spell or item the book embeds stands in full, as on its own page — click its name for the quick view. Your own chapters use the same pieces: a Paragraph of kind sidebar or quote, and an Embed of any article."
           ]
         },
         {
@@ -835,9 +837,26 @@
       "title": "Crafting",
       "sections": [
         {
+          "heading": "Party crafting",
+          "text": [
+            "The Overview starts with the party: each character’s trades (from the tools they are proficient with and the trades of their learned recipes) and their learned recipes.",
+            "A bar shows what those recipes are made of: the share of each material type such as essence, ink, parchment or items, and within it each kind, such as arcane or divine essence. All shown characters adds them up, each recipe once.",
+            "The GM sees every character of the campaign’s party. Players see their own character in full and the other members with their trades; which recipes another character knows is shown to its player and the GM."
+          ]
+        },
+        {
+          "heading": "Looting, gathering and harvesting",
+          "text": [
+            "Below the party stand the tables for looting, gathering and harvesting. How it works opens the rule of the crafting book that explains the section, with a link to the full rule.",
+            "Every table of kind crafting stands as a tab above the table; tag a table looting, gathering or harvesting to choose its section.",
+            "As GM, Adapt a table, change name, die, columns and rows, and Save as new crafting table: it is saved in the campaign layer as a Table of kind crafting and appears as a new tab. A table of the campaign has Edit and Save.",
+            "Start from a table takes any table of the stack as a starting point; New empty table starts from scratch."
+          ]
+        },
+        {
           "heading": "Trades",
           "text": [
-            "The page starts with how crafting works: a short introduction from the layer that brings crafting to Play, Open the book for the whole rulebook in the reader, and its chapters. Below it the trades.",
+            "After the party and the tables comes how crafting works: a short introduction from the layer that brings crafting to Play, Open the book for the whole rulebook in the reader, and its chapters. Below it the trades.",
             "Crafting stands in the bar of Play when a layer of the campaign brings it (In Play on the layer, such as a crafting book).",
             "Everything about crafting in the running campaign on one page, in two tabs: Overview and Materials. Trades are tiles, drawn from the Trade articles — open one for its page with tools, recipes and materials. + New trade creates a Trade article; a new trade needs no code.",
             "A recipe belongs to the trade it names and to every trade practised with the tool it asks for, so one recipe can count for two trades. A tile shows a workshop of the party’s holdings when its name or bonus names the trade or one of its tools.",
