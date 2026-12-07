@@ -87,19 +87,29 @@ const SCHMAL = '(max-width: 640px)';
       background: var(--paper);
       color: var(--ink);
       overscroll-behavior: contain;
+      /* **Der Rahmen gehört zum Papier** (Leitung 03.12.2026): er sass an
+         der Karte darin, die nachgibt, und war bei langem Text kürzer als
+         das Papier — der Text lief unten aus ihm hinaus. Jetzt trägt der
+         Kasten beides, und die Karte darin ist rahmenlos. */
+      border: 1px solid var(--line);
       border-radius: 8px;
       box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
       outline: none;
+    }
+    .kurz ::ng-deep .vorschau {
+      border: 0;
+      border-radius: 0;
+      background: none;
     }
     .kurz:focus-visible {
       outline: 2px solid var(--gold);
     }
     .blatt {
       right: 0;
+      border-bottom: 0;
       border-radius: 12px 12px 0 0;
     }
     .blatt ::ng-deep .vorschau {
-      border-radius: 12px 12px 0 0;
       padding-bottom: calc(1rem + env(safe-area-inset-bottom));
     }
     .laedt {
