@@ -461,12 +461,12 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | [[REQ-420]] | Eine Ebene als Buch gestalten | Spielleitung | [[F-043 Bücher & Leseansicht\|Bücher & Leseansicht]] | 2 | 5 | defined | offen |
 | [[REQ-421]] | Buch und Artikel als PDF | Spielleitung | [[F-065 Druck & Ausfuhr\|Druck & Ausfuhr]] | 2 | 5 | defined | offen |
 | [[REQ-422]] | Leseansicht wie ein Buch | Spieler | [[F-043 Bücher & Leseansicht\|Bücher & Leseansicht]] | 2 | 3 | done | steht |
-| [[REQ-431]] | Ebene aufklappen und Typen aufnehmen, auch ausserhalb der Kampagne | Spielleitung | [[F-004 Ebenen & Stapel\|Ebenen & Stapel]] | 2 | 2 | defined | offen |
-| [[REQ-432]] | Typ aufklappen und einzelne Artikel aufschalten | Spielleitung | [[F-004 Ebenen & Stapel\|Ebenen & Stapel]] | 2 | 3 | defined | offen |
-| [[REQ-433]] | Abhängigkeiten beim Aufschalten mitnehmen | Spielleitung | [[F-004 Ebenen & Stapel\|Ebenen & Stapel]] | 2 | 5 | defined | offen |
-| [[REQ-434]] | Abschalten mit Warnung, Mitgenommenes aufräumen | Spielleitung | [[F-004 Ebenen & Stapel\|Ebenen & Stapel]] | 2 | 2 | defined | offen |
-| [[REQ-435]] | Baum und Vorschau bei 47 000 Artikeln schnell | Spielleitung | [[F-004 Ebenen & Stapel\|Ebenen & Stapel]] | 2 | 2 | defined | offen |
-| [[REQ-436]] | Teilaufschaltung bei der Übernahme dev → prod | Verwaltung | [[F-018 Übernahme dev - prod\|Übernahme dev ↔ prod]] | 2 | 2 | defined | offen |
+| [[REQ-423]] | Ebene aufklappen und Typen aufnehmen, auch ausserhalb der Kampagne | Spielleitung | [[F-004 Ebenen & Stapel\|Ebenen & Stapel]] | 2 | 2 | defined | offen |
+| [[REQ-424]] | Typ aufklappen und einzelne Artikel aufschalten | Spielleitung | [[F-004 Ebenen & Stapel\|Ebenen & Stapel]] | 2 | 3 | defined | offen |
+| [[REQ-425]] | Abhängigkeiten beim Aufschalten mitnehmen | Spielleitung | [[F-004 Ebenen & Stapel\|Ebenen & Stapel]] | 2 | 5 | defined | offen |
+| [[REQ-426]] | Abschalten mit Warnung, Mitgenommenes aufräumen | Spielleitung | [[F-004 Ebenen & Stapel\|Ebenen & Stapel]] | 2 | 2 | defined | offen |
+| [[REQ-427]] | Baum und Vorschau bei 47 000 Artikeln schnell | Spielleitung | [[F-004 Ebenen & Stapel\|Ebenen & Stapel]] | 2 | 2 | defined | offen |
+| [[REQ-428]] | Teilaufschaltung bei der Übernahme dev → prod | Verwaltung | [[F-018 Übernahme dev - prod\|Übernahme dev ↔ prod]] | 2 | 2 | defined | offen |
 
 ## Verlauf
 - **0.9** (2026-10-14): Umstellung auf User Stories (T-154): 12 Epics, Features, je Story eine Notiz; REQ-236 … REQ-257 aus dem Projektbrett nachgetragen, REQ-258 ff. aus der Ernte aller Gespräche. Die Tabelle wird seither erzeugt.

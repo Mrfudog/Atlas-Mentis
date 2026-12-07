@@ -34,11 +34,11 @@ Epic: [[EP-01 Inhaltsgerüst]]
 | [[REQ-255]] Ebenen teilweise aufschalten | Spielleitung | 2 | steht |
 | [[REQ-348]] Ebene am Artikel immer sichtbar | Spielleitung | 1 | steht |
 | [[REQ-370]] Neuere Fassung zum Vergleich anfragen | Spieler | 2 | offen |
-| [[REQ-431]] Ebene aufklappen und Typen aufnehmen, auch ausserhalb der Kampagne | Spielleitung | 2 | offen |
-| [[REQ-432]] Typ aufklappen und einzelne Artikel aufschalten | Spielleitung | 2 | offen |
-| [[REQ-433]] Abhängigkeiten beim Aufschalten mitnehmen | Spielleitung | 2 | offen |
-| [[REQ-434]] Abschalten mit Warnung, Mitgenommenes aufräumen | Spielleitung | 2 | offen |
-| [[REQ-435]] Baum und Vorschau bei 47 000 Artikeln schnell | Spielleitung | 2 | offen |
+| [[REQ-423]] Ebene aufklappen und Typen aufnehmen, auch ausserhalb der Kampagne | Spielleitung | 2 | offen |
+| [[REQ-424]] Typ aufklappen und einzelne Artikel aufschalten | Spielleitung | 2 | offen |
+| [[REQ-425]] Abhängigkeiten beim Aufschalten mitnehmen | Spielleitung | 2 | offen |
+| [[REQ-426]] Abschalten mit Warnung, Mitgenommenes aufräumen | Spielleitung | 2 | offen |
+| [[REQ-427]] Baum und Vorschau bei 47 000 Artikeln schnell | Spielleitung | 2 | offen |
 <!-- stories:ende -->
 
 ## Stand: jeder Artikel hat eine Ebene (T-425, E-182, E-183, E-186)
@@ -85,7 +85,7 @@ flowchart LR
   P -. gesiebt .- V[Betrachter]
 ```
 
-## Vorschlag: Teilaufschaltung mit Abhängigkeiten (4.12.2026, REQ-431–436)
+## Vorschlag: Teilaufschaltung mit Abhängigkeiten (4.12.2026, REQ-423–428)
 
 Wunsch der Leitung vom 3.12.: Ebenen auch ausserhalb der Kampagne aufklappen
 und nach Typen aufnehmen, Typen aufklappen und einzelne Artikel aufschalten,

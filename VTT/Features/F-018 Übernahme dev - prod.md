@@ -22,5 +22,5 @@ Epic: [[EP-02 Zugang & Betrieb]]
 | [[REQ-270]] Artikel von dev nach prod übernehmen | Spielleitung | 2 | teils |
 | [[REQ-271]] Konflikte bei der Übernahme nebeneinander lösen | Spielleitung | 3 | offen |
 | [[REQ-418]] Übernahme in der Seite einrichten | Verwaltung | 1 | teils |
-| [[REQ-436]] Teilaufschaltung bei der Übernahme dev → prod | Verwaltung | 2 | offen |
+| [[REQ-428]] Teilaufschaltung bei der Übernahme dev → prod | Verwaltung | 2 | offen |
 <!-- stories:ende -->

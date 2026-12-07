@@ -1,6 +1,6 @@
 # Teilaufschaltung: Ebene → Typ → Artikel, mit Abhängigkeiten
 
-Vorschlag vom 4.12.2026, **nichts umgesetzt**. Stories: REQ-431 bis REQ-436
+Vorschlag vom 4.12.2026, **nichts umgesetzt**. Stories: REQ-423 bis REQ-428
 (Feature [F-004 Ebenen & Stapel](../../VTT/Features/F-004%20Ebenen%20%26%20Stapel.md)). Abgestimmt mit dem Konzept
 „Sichtbarkeit in Stufen im selben Layer“ (T-509, Variante A „Kaskade im
 Layer“), das parallel zur Entscheidung steht.
@@ -91,7 +91,7 @@ Stapel bleibt eine Abfrage (E2).
 
 `via` statt eines eigenen Zustands: eine von Hand gewählte Freigabe und eine
 mitgenommene unterscheiden sich nur darin, **warum** sie da sind — und genau
-das braucht das Entfernen (REQ-434). Ein zweites Feld „mitgenommen: ja“
+das braucht das Entfernen (REQ-426). Ein zweites Feld „mitgenommen: ja“
 wüsste nicht, für wen.
 
 ### Vorschlag für `dependency` (Startzeilen)
@@ -117,7 +117,7 @@ wüsste nicht, für wen.
 `with` geht **weiter** (Statblock → Action → …, nicht im Kreis); `warn`
 geht **einen Schritt** und schreibt nichts von selbst — wie
 `withDependencies` heute, nur aus dem Register statt aus dem Code. Die
-Übernahme liest danach dieselbe Zeile (REQ-436); ihr fester Satz
+Übernahme liest danach dieselbe Zeile (REQ-428); ihr fester Satz
 (`MIT_DEM_GANZEN`, `TIEF`) fällt weg.
 
 ### Typen mitnehmen
