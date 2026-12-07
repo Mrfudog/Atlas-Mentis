@@ -9,6 +9,14 @@
       "link": "/crafting"
     },
     {
+      "id": "2026-12-04-fog-live",
+      "date": "2026-12-04",
+      "title": "Players keep seeing the map while the GM reveals fog",
+      "text": "When the GM uncovers an area, players’ maps no longer go fully dark while the updated image loads — the newly revealed area shows at once. A phone that reconnects also catches up on every reveal it missed.",
+      "area": "Play",
+      "link": "/play"
+    },
+    {
       "id": "2026-12-03-admin-transfer",
       "date": "2026-12-03",
       "title": "Set up transfers between dev and prod on the Admin page",
