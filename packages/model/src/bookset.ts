@@ -1,5 +1,5 @@
 /**
- * **Der Buchsatz** (REQ-419): wie ein Stück Buchtext in der Leseansicht
+ * **Der Buchsatz** (REQ-422): wie ein Stück Buchtext in der Leseansicht
  * gesetzt wird — dieselben Bausteine für ein eingelesenes Regelbuch und
  * für eigene Artikel.
  *

@@ -22,9 +22,9 @@ export interface Abschnitt {
    * Überschriften sind Abschnitte mit Kopf (`undefined`).
    */
   teil?: 'text' | 'verweis';
-  /** Am Verweis-Teil: worauf er zeigt — im Buchsatz als Statblock, Zauber, Gegenstand oder Verweis (REQ-419). */
+  /** Am Verweis-Teil: worauf er zeigt — im Buchsatz als Statblock, Zauber, Gegenstand oder Verweis (REQ-422). */
   ziel?: { artikel: Entity; art: string };
-  /** Der Block, der die Initiale bekommt: der erste Fliesstext nach einem Kapitelkopf (REQ-419). */
+  /** Der Block, der die Initiale bekommt: der erste Fliesstext nach einem Kapitelkopf (REQ-422). */
   initiale?: string;
   /**
    * Am Bild-Teil (`Illustration`, T-210): die Adresse, wenn das Bild schon
@@ -73,7 +73,7 @@ function leseSpalten(): boolean {
 }
 
 /**
- * **Die Initiale** (REQ-419): der erste Fliesstext nach einem Kapitelkopf
+ * **Die Initiale** (REQ-422): der erste Fliesstext nach einem Kapitelkopf
  * (Stufe 1) bekommt sie, wie im Buch — wenn er mit einem Buchstaben
  * beginnt (`dropCapFits`). Danach keiner mehr bis zum nächsten Kapitel.
  */
@@ -133,7 +133,7 @@ export function mitInitiale(liste: Abschnitt[]): Abschnitt[] {
         </nav>
         }
         @if (stueck()) {
-          <!-- Eine oder zwei Spalten (REQ-419); wirkt nur, wo der Platz für zwei reicht. -->
+          <!-- Eine oder zwei Spalten (REQ-422); wirkt nur, wo der Platz für zwei reicht. -->
           <button type="button" class="spalten-knopf" [attr.aria-pressed]="spaltig()" (click)="spaltenUmschalten()"
                   title="Set the text in two columns on wide screens, like a printed book">
             {{ spaltig() ? 'One column' : 'Two columns' }}
@@ -244,7 +244,7 @@ export function mitInitiale(liste: Abschnitt[]): Abschnitt[] {
                 </p>
               }
             }
-            <!-- Der Buchsatz (REQ-419): je Abschnitt mit Kopf ein Satz, auf breiten
+            <!-- Der Buchsatz (REQ-422): je Abschnitt mit Kopf ein Satz, auf breiten
                  Schirmen in zwei Spalten; der Kopf, Karten und breite Tabellen über beide. -->
             @for (g of gruppen(); track g.id) {
             <div class="satz" [class.spaltig]="spaltig()">
@@ -292,7 +292,7 @@ export function mitInitiale(liste: Abschnitt[]): Abschnitt[] {
               </section>
               <!-- Der Rumpf läuft in den Spalten; der Abschnitt (Kopf) geht über beide.
                    Stünde der Rumpf im Abschnitt, hätte ein Abschnitt aus nur einem Kopf
-                   im Spaltensatz keine Höhe (REQ-419). -->
+                   im Spaltensatz keine Höhe (REQ-422). -->
               <div class="rumpf">
                 @for (bl of a.bloecke; track bl.key) {
                   <nw-buchblock [block]="bl" [scopes]="scopes" [initiale]="a.initiale === bl.key" />
@@ -420,7 +420,7 @@ export class Lesen {
   protected readonly abschnitte = computed<Abschnitt[]>(() => mitInitiale(this.rohAbschnitte()));
 
   /**
-   * **Je Kopf ein Satz** (REQ-419): ein Abschnitt mit Kopf und die Teile
+   * **Je Kopf ein Satz** (REQ-422): ein Abschnitt mit Kopf und die Teile
    * danach bis zum nächsten Kopf. Jeder Satz läuft für sich in Spalten —
    * über ein ganzes Kapitel gesetzt, müsste man am Ende jeder Spalte das
    * Kapitel hinauf zurückscrollen.
@@ -434,7 +434,7 @@ export class Lesen {
     return raus;
   });
 
-  /** Zwei Spalten auf breiten Schirmen (REQ-419) — oder eine, wer lieber so liest; im Browser gemerkt. */
+  /** Zwei Spalten auf breiten Schirmen (REQ-422) — oder eine, wer lieber so liest; im Browser gemerkt. */
   protected readonly spaltig = signal(leseSpalten());
   protected spaltenUmschalten(): void {
     const neu = !this.spaltig();

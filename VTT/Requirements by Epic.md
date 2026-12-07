@@ -1,7 +1,7 @@
 ---
 tags: [vtt, requirements, view]
 status: derived
-updated: 2026-12-03
+updated: 2026-12-07
 ---
 
 # Requirements by Epic
@@ -604,7 +604,7 @@ Namen für Figuren und Orte erzeugen. — [[F-041 Namensgenerator]]
 
 ## EP-07 Regeln & Nachschlagen
 
-32 Stories · 157 Punkte · 14 steht · 4 teils · 14 offen — [[EP-07 Regeln & Nachschlagen]]
+33 Stories · 160 Punkte · 14 steht · 5 teils · 14 offen — [[EP-07 Regeln & Nachschlagen]]
 
 ### F-042 Bereich Rules & Kompendium
 
@@ -626,8 +626,8 @@ Eine Ebene als Buch lesen, Kapitel aus Teilen. — [[F-043 Bücher & Leseansicht
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
 | [[REQ-247]] | Bücher lesen | Spieler | 2 | 8 | steht |
-| [[REQ-419]] | Leseansicht wie ein Buch | Spieler | 2 | 3 | steht |
 | [[REQ-420]] | Eine Ebene als Buch gestalten | Spielleitung | 2 | 5 | offen |
+| [[REQ-422]] | Leseansicht wie ein Buch | Spieler | 2 | 3 | steht |
 
 ### F-044 Klassen
 
@@ -668,6 +668,7 @@ Rezepte, Material, Fortschritt, Blaupausen lernen. — [[F-047 Handwerk]]
 |---|---|---|---|---|---|
 | [[REQ-349]] | Wie Blaupausen gelernt werden, ist eine Regeloption | Spielleitung | 1 | 2 | steht |
 | [[REQ-347]] | Handwerk an der Figur | Spieler | 2 | 3 | steht |
+| [[REQ-419]] | Gruppe und Crafting-Tabellen auf Play › Crafting | Spielleitung | 2 | 3 | teils |
 | [[REQ-218]] | Blaupausen lernen | Spieler | 3 | 2 | steht |
 | [[REQ-219]] | Material beim Start binden | Spieler | 3 | 2 | steht |
 | [[REQ-184]] | Handwerk mit Rezepten | Spieler | 4 | 5 | steht |

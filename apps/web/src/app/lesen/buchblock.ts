@@ -10,7 +10,7 @@ import { KurzLink } from '../kern/kurzansicht';
 import type { Block } from '../kern/buchtext';
 
 /**
- * **Ein Block Buchtext, wie das Regelbuch ihn setzt** (REQ-419): Fliesstext
+ * **Ein Block Buchtext, wie das Regelbuch ihn setzt** (REQ-422): Fliesstext
  * im Fluss, Vorlesetext im Goldkasten, ein Kasten (`inset`) mit seinem
  * Kopf, ein Zitat mit seiner Herkunft, was nur die Leitung liest zwischen
  * zwei Linien. Dieselben Bausteine in der Leseansicht und im Element
@@ -63,7 +63,7 @@ export class BuchBlock {
 }
 
 /**
- * **Ein eingebetteter Artikel im Buch** (REQ-419, `Embed`, T-108): ein
+ * **Ein eingebetteter Artikel im Buch** (REQ-422, `Embed`, T-108): ein
  * Statblock steht als Statblock da, ein Zauber als Zauber, ein Gegenstand
  * als Gegenstand — mit denselben Elementen wie auf seiner Seite, im Rahmen
  * eines Buchkastens. Was keines davon ist, bleibt ein Verweis mit

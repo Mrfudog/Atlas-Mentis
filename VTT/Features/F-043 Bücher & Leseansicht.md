@@ -20,6 +20,6 @@ Epic: [[EP-07 Regeln & Nachschlagen]]
 | Story | Rolle | Prio | Stand |
 |---|---|---|---|
 | [[REQ-247]] Bücher lesen | Spieler | 2 | steht |
-| [[REQ-419]] Leseansicht wie ein Buch | Spieler | 2 | steht |
 | [[REQ-420]] Eine Ebene als Buch gestalten | Spielleitung | 2 | offen |
+| [[REQ-422]] Leseansicht wie ein Buch | Spieler | 2 | steht |
 <!-- stories:ende -->

@@ -175,7 +175,7 @@
 
 /* ------------------------------------------------------------------ Text */
 .lesetext {
-  /* Der Buchsatz (REQ-419): so breit wie eine Doppelspalte eines Regelbuchs;
+  /* Der Buchsatz (REQ-422): so breit wie eine Doppelspalte eines Regelbuchs;
      ob zwei Spalten passen, fragt der Satz am Behälter (container query). */
   container-type: inline-size;
   max-width: 68rem;

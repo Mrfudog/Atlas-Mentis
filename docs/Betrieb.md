@@ -737,6 +737,19 @@ Supplements legte, die aber ein Setting ist, wechselt dabei. Kein Artikel,
 keine Registerzeile, keine Kampagne wird angefasst; was die Leitung an
 einer Ebene geändert hat, bleibt.
 
+**Ebenen, die nach ihrem Kürzel heissen** („DoD", „AL", „AitFR-AVT"):
+026 kannte nur die Titel einer festen Tabelle und nannte jede andere
+Quelle nach dem Kürzel, 034 schrieb das Kürzel gross, und ein Abenteuer
+blieb `kind: 'book'`. `only-new` überspringt bestehende Ebenen, also blieb
+es dabei — am 3.12. auf dev 65 Ebenen, auf prod (aus 026 gerechnet) 64.
+Ein Lauf mit `mode` = `layers` holt seither **Name, Art und Schreibweise
+des Kürzels** aus der Datei, wo die Ebene noch den Platzhalter trägt
+(`ebenePlatzhalter` in `import.ts`): ein Name, der das Kürzel ist, wird
+der Titel aus `books.json`/`adventures.json` (sonst `js/parser.js`,
+T-420), `book` wird `adventure`, „DOD" wird „DoD". Einen Namen, den
+jemand gegeben hat, lässt er stehen; der Probelauf (`--dry-run`) zählt
+jede Umbenennung mit „alt → neu".
+
 **Herausgeber und Blocklist-Kategorien** (T-094, Migration
 `037_ebenen_herausgeber.sql`): beim Start legt der Server die
 Herausgeber-Gruppen „Official" und „Partnered" (`e5_publisher_*`,
@@ -801,7 +814,7 @@ nennt sie ausdrücklich.
 | --- | --- |
 | *Use workflow from* | `preprod` für dev, `main` für prod — die Zweigregel der Environments verlangt es, ein Lauf vom falschen Zweig bricht gleich ab |
 | `environment` | `dev` oder `prod` |
-| `mode` | `only-new` (Vorgabe): nur anlegen, was es noch nicht gibt · `additions`: wie `only-new`, nur die Neuzugänge seit T-087 · `dry-run`: nur sagen, was `only-new` täte (mit `confirm` = `ersetzen`: was `replace-layer` täte, mit `neues`: was `additions` täte) · `replace-layer`: Ebene neu laden, nur mit `confirm` = `ersetzen` · `add`: dazulegen und Bestehendes überschreiben · `layers`: nur die Ebenen — Gruppen und Herausgeber anlegen, Beschreibung nachtragen, kein Artikel (T-088, T-094) |
+| `mode` | `only-new` (Vorgabe): nur anlegen, was es noch nicht gibt · `additions`: wie `only-new`, nur die Neuzugänge seit T-087 · `dry-run`: nur sagen, was `only-new` täte (mit `confirm` = `ersetzen`: was `replace-layer` täte, mit `neues`: was `additions` täte) · `replace-layer`: Ebene neu laden, nur mit `confirm` = `ersetzen` · `add`: dazulegen und Bestehendes überschreiben · `layers`: nur die Ebenen — Gruppen und Herausgeber anlegen, Beschreibung nachtragen, Platzhalter-Namen („DoD“) und die Art `adventure` nachziehen, kein Artikel (T-088, T-094) |
 | `sources` | nur diese Quellen, z. B. `PHB,MM` oder ein Modulkürzel; leer heisst alles |
 | `types` | nur diese Arten (und die Ebenen) in die Datei, z. B. `Place`; leer heisst alle — zum Nachtragen einer neuen Art (T-175) |
 | `confirm` | `ersetzen` für `replace-layer`, sonst leer |
@@ -845,6 +858,12 @@ Weg, wie er am 02.12.2026 für Enhancements und Encounters auf dev lief:
    `node packages/import-5etools/dist/cli.js <data> --sources … --types
    Enhancement,Encounter --out <datei>` — ohne dieselben Quellen teilt
    der Lauf anders und alles sieht neu aus.
+   **Begegnungen brauchen die Bestiarien im Lauf:** eine Begegnung
+   entsteht nur, wenn der Statblock ihrer Kreaturen im Lauf ist — ein
+   Abenteuer allein (`--sources CoS`) gibt 27 statt 118. Der Lauf sagt es
+   seit dem 3.12. („Achtung: … Begegnungen fehlen …", Abschnitt
+   „Begegnungen mit Kreaturen ausserhalb des Laufs" im Bericht); die
+   genannten Quellen kommen mit in `sources`.
 2. **Abgleichen über die API**, als Leitung mit `allLayers=1`
    (`GET /api/list?type=…&allLayers=1`, Ziele über
    `GET /api/entities/batch`, höchstens 100 Ids je Anfrage und nicht
@@ -1226,6 +1245,33 @@ zusammengeführtes Doppel — ist nach dem nächsten Lauf wieder weg (das
 gelöschte Doppel steht wieder da). Was bleiben soll, gehört in den
 Importer (Doppel: `packages/import-5etools/src/doppel.ts`) oder als
 überschreibende Fassung in eine eigene Ebene.
+
+## Ausbaustufen generisch machen und Gebäude umhängen
+
+Für REQ-417: aus Stufen je Laden („<Ladenname>: Stufe 2“) werden Stufen je
+Gebäudetyp („Schmiede: Stufe 2“) mit Grundwerten für das Kostenmodell, und
+die Gebäude hängen an den neuen. `scripts/stufen-umhaengen.mjs` liest einen
+Plan, der **ausserhalb des Repositorys** liegt (er nennt Läden einer
+Kampagne), und schreibt über die API — nur nach dev oder lokal.
+
+```bash
+node scripts/stufen-umhaengen.mjs <plan.json>                        # Probelauf, schreibt nichts
+node scripts/stufen-umhaengen.mjs <plan.json> --apply --detach-old   # schreibt
+node scripts/stufen-umhaengen.mjs <plan.json> --revert               # hängt zurück
+```
+
+- Angelegt wird je Typ und Stufe ein `BuildingStage` in der Ebene des Plans;
+  `copyFrom` übernimmt von der alten Stufe Material (`needs`),
+  Voraussetzungen (`requires`), den Beruf (`partOf`), Stand und Sichtbarkeit.
+- Umgehängt werden nur die `hasStage`-Kanten der genannten Gebäude. Was nur
+  ein Gebäude bringt, steht als `yield` an seiner Kante.
+- **Gelöscht wird nichts.** Die alten Stufen bleiben stehen; `--detach-old`
+  löst sie vom Beruf, damit die Rezeptliste jede Stufe einmal zeigt.
+- Neben dem Plan liegt `<plan>.state.json`: was angelegt wurde und was die
+  Gebäude vorher trugen. `--revert` liest es. Ein zweiter Lauf legt nichts
+  doppelt an.
+
+Die Form des Plans steht im Kopf des Skripts.
 
 ## Ein Regelwerk eines Drittverlags laden
 

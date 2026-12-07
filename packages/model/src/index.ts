@@ -78,6 +78,7 @@ export * from './weapons.js';
 export * from './kartenseite.js';
 export * from './crafting.js';
 export * from './craftboard.js';
+export * from './craftmix.js';
 export * from './substitutes.js';
 export * from './shop.js';
 export * from './discard.js';

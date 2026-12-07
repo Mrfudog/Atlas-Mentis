@@ -1,7 +1,7 @@
 ---
 tags: [vtt, requirements, registry]
 status: derived
-updated: 2026-12-03
+updated: 2026-12-07
 ---
 
 # Requirements Registry
@@ -29,11 +29,11 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | Prio | Stories | Punkte | Stand |
 |---|---|---|---|
 | 1 | 71 | 241 | 49 steht · 17 teils · 1 offen · 2 ersetzt · 2 verworfen |
-| 2 | 154 | 566 | 76 steht · 28 teils · 42 offen · 5 ersetzt · 3 verworfen |
+| 2 | 155 | 569 | 76 steht · 29 teils · 42 offen · 5 ersetzt · 3 verworfen |
 | 3 | 128 | 394 | 63 steht · 27 teils · 37 offen · 1 ersetzt |
 | 4 | 49 | 225 | 13 steht · 3 teils · 30 offen · 2 ersetzt · 1 verworfen |
 | 5 | 19 | 154 | 2 steht · 17 offen |
-| **Zusammen** | **421** | **1580** | 203 steht · 75 teils · 127 offen · 10 ersetzt · 6 verworfen |
+| **Zusammen** | **422** | **1583** | 203 steht · 76 teils · 127 offen · 10 ersetzt · 6 verworfen |
 
 ## Register
 
@@ -457,9 +457,10 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | [[REQ-416]] | Assets für Plätze und weitere Erweiterungen der Allee | Spielleitung | [[F-040 Läden & Wirtschaft\|Läden & Wirtschaft]] | 2 | 3 | defined | offen |
 | [[REQ-417]] | Kostenmodell für Gebäude: ein Geldniveau je Kampagne, Preise aus einer Formel, Hauptbuch für die Leitung | Spielleitung | [[F-040 Läden & Wirtschaft\|Läden & Wirtschaft]] | 1 | 5 | in progress | teils |
 | [[REQ-418]] | Übernahme in der Seite einrichten | Verwaltung | [[F-018 Übernahme dev - prod\|Übernahme dev ↔ prod]] | 1 | 2 | in progress | teils |
-| [[REQ-419]] | Leseansicht wie ein Buch | Spieler | [[F-043 Bücher & Leseansicht\|Bücher & Leseansicht]] | 2 | 3 | done | steht |
+| [[REQ-419]] | Gruppe und Crafting-Tabellen auf Play › Crafting | Spielleitung | [[F-047 Handwerk\|Handwerk]] | 2 | 3 | in progress | teils |
 | [[REQ-420]] | Eine Ebene als Buch gestalten | Spielleitung | [[F-043 Bücher & Leseansicht\|Bücher & Leseansicht]] | 2 | 5 | defined | offen |
 | [[REQ-421]] | Buch und Artikel als PDF | Spielleitung | [[F-065 Druck & Ausfuhr\|Druck & Ausfuhr]] | 2 | 5 | defined | offen |
+| [[REQ-422]] | Leseansicht wie ein Buch | Spieler | [[F-043 Bücher & Leseansicht\|Bücher & Leseansicht]] | 2 | 3 | done | steht |
 
 ## Verlauf
 - **0.9** (2026-10-14): Umstellung auf User Stories (T-154): 12 Epics, Features, je Story eine Notiz; REQ-236 … REQ-257 aus dem Projektbrett nachgetragen, REQ-258 ff. aus der Ernte aller Gespräche. Die Tabelle wird seither erzeugt.

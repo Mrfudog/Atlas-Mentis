@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bookElementOf, dropCapFits, insetOf, quoteOf, spansColumns, unquote } from '../src/bookset.js';
 
-/* REQ-419: der Buchsatz nimmt auseinander, was der Importer als Markdown-Zitat schreibt. */
+/* REQ-422: der Buchsatz nimmt auseinander, was der Importer als Markdown-Zitat schreibt. */
 describe('unquote', () => {
   it('streift das Zitat ab, wenn jede Zeile eines ist', () => {
     expect(unquote('> **Kopf**\n>\n> Rumpf')).toBe('**Kopf**\n\nRumpf');

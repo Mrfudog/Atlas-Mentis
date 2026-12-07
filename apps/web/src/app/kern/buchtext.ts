@@ -22,7 +22,7 @@ export interface Block {
   art: string;
   label: string;
   text: string;
-  /** Am Kasten (`rand`) sein Kopf, wie er im Buch über dem Kasten steht (REQ-419). */
+  /** Am Kasten (`rand`) sein Kopf, wie er im Buch über dem Kasten steht (REQ-422). */
   titel?: string;
   /** Am Zitat (`zitat`): wer es sagt. */
   von?: string;
@@ -56,7 +56,7 @@ export function bloeckeVon(r: Registry, e: Entity): Block[] {
       if (!eintrag.value.trim()) continue;
       const fluss = ref === 'Prose.paragraph' || ref === 'Description.description';
       const art = KASTEN[ref] ?? (fluss ? (eigen ? SORTE[sorte]! : 'text') : 'feld');
-      /* Der Buchsatz (REQ-419): Kasten und Zitat so, wie das Buch sie setzt —
+      /* Der Buchsatz (REQ-422): Kasten und Zitat so, wie das Buch sie setzt —
          der Kopf über dem Kasten, die Herkunft unter dem Zitat. */
       const teile =
         art === 'rand'

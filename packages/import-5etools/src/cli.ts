@@ -73,6 +73,13 @@ try {
   const { bericht } = gelaufen;
   const datei = arten ? nurArten(gelaufen.datei, arten.split(',').map((s) => s.trim()).filter(Boolean)) : gelaufen.datei;
   console.log(`${gelaufen.datei.entities.length} Artikel, alle geprüft${arten ? `; ausgegeben ${datei.entities.length} (${arten} und Ebenen)` : ''}.`);
+  /* Ein Abenteuer allein findet die Kreaturen des Bestiariums nicht (Rückmeldung 3.12.). */
+  if (bericht.begegnungAusserhalb.size) {
+    const quellen_ = [...bericht.begegnungAusserhalb.entries()].sort((a, b) => b[1] - a[1]);
+    console.error(
+      `Achtung: ${bericht.begegnungenFehlen} Begegnungen fehlen, weil ihre Kreaturen aus Quellen ausserhalb von --sources kommen: ${quellen_.slice(0, 12).map(([q, n]) => `${q} ${n}`).join(', ')}. Diese Quellen mit in --sources nehmen.`,
+    );
+  }
 
   const out = wert('--out');
   if (out) {

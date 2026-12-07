@@ -1,5 +1,5 @@
 /**
- * Der Buchsatz (REQ-419): ein Kasten zeigt seinen Kopf, ein Zitat seine
+ * Der Buchsatz (REQ-422): ein Kasten zeigt seinen Kopf, ein Zitat seine
  * Herkunft, eine breite Tabelle geht über beide Spalten, und der erste
  * Fliesstext nach einem Kapitelkopf bekommt die Initiale.
  */

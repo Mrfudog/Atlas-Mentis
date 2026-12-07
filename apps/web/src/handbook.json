@@ -579,6 +579,16 @@
           ]
         },
         {
+          "heading": "Your own crafting loot table",
+          "text": [
+            "1. Open Play › Crafting. Under Looting, gathering & harvesting open How it works for the rule of the section.",
+            "2. Choose the tab of a table and press Adapt — or Start from a table to take any table of the stack, or New empty table.",
+            "3. Change the name, the die, the columns and the rows; the first column is the range on the die. + Row adds a row, × removes one.",
+            "4. Press Save as new crafting table. It is saved in the campaign layer as a Table of kind crafting, tagged with its section, and appears as a new tab beside the original.",
+            "5. Later, Edit on that tab changes it in place; the original from the book stays as it is."
+          ]
+        },
+        {
           "heading": "Teaching a recipe",
           "text": [
             "To let characters learn recipes as they play, open the campaign page and turn on the rule system Crafting. Its mechanic Recipe learning makes every common recipe of a tool a character is proficient with known from the start.",

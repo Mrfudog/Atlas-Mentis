@@ -73,7 +73,7 @@ interface Zeile {
                 }
               }
             }
-            <!-- Derselbe Buchsatz wie in der Leseansicht (REQ-419). -->
+            <!-- Derselbe Buchsatz wie in der Leseansicht (REQ-422). -->
             @for (bl of z.bloecke; track bl.key) {
               <nw-buchblock [block]="bl" [scopes]="scopes" />
             }

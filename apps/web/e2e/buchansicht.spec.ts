@@ -1,5 +1,5 @@
 /**
- * **Die Leseansicht ist die Buchansicht** (REQ-419, Wunsch der Leitung vom
+ * **Die Leseansicht ist die Buchansicht** (REQ-422, Wunsch der Leitung vom
  * 03.12.2026): ein Kapitel liest sich wie ein Regelbuch.
  *
  * - Ein Kasten (`Paragraph.kind: sidebar`, wie der Importer ein 5e.tools-

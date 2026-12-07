@@ -92,9 +92,12 @@ flowchart LR
   R --> L[Hauptbuch der Leitung]
 ```
 
-Offen: Grundwerte an den Stufen auf dev nachtragen und die Stufen der
-Strasse generisch benennen (zusammen mit Handwerk 4); Zykluswürfe, Händler
-und Feste des Siedlungsbaus als Abläufe.
+Die Stufen einer Strasse werden je Gebäudetyp generisch (Entscheid der
+Leitung, 3.12.2026): `scripts/stufen-umhaengen.mjs` legt sie nach einem
+Plan an, trägt die Grundwerte ein und hängt die Gebäude um
+(`docs/Betrieb.md` › Ausbaustufen generisch machen). Offen: der Lauf auf
+dev nach der Übernahme; Zykluswürfe, Händler und Feste des Siedlungsbaus
+als Abläufe.
 
 ## Stand: Play › Alley (REQ-406, D111)
 

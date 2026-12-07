@@ -10,7 +10,7 @@ Drei Stories, drei Teil-PRs, in dieser Reihenfolge:
 
 | Teil | Story | Was | Stand |
 |---|---|---|---|
-| 1 | [REQ-419](../../VTT/Stories/REQ-419.md) | Leseansicht = Buchansicht: Satz wie ein Regelbuch, Formatierung aus 5e.tools 1:1 | **steht** (dieser PR) |
+| 1 | [REQ-422](../../VTT/Stories/REQ-422.md) | Leseansicht = Buchansicht: Satz wie ein Regelbuch, Formatierung aus 5e.tools 1:1 | **steht** (dieser PR) |
 | 2 | [REQ-420](../../VTT/Stories/REQ-420.md) | Eine Ebene als Buch gestalten: Titel, Umschlag, Reihenfolge, Vorwort, Anhang; Editor mit Vorschau | Konzept, offen |
 | 3 | [REQ-421](../../VTT/Stories/REQ-421.md) | „As PDF“ für ein Buch und einen Artikel, mit Seitenzahlen und Inhaltsverzeichnis, gesiebt | Konzept, offen |
 
@@ -25,7 +25,7 @@ flowchart LR
   L -->|"Print-CSS (REQ-421)"| F["PDF"]
 ```
 
-## 1. Der Buchsatz (REQ-419, steht)
+## 1. Der Buchsatz (REQ-422, steht)
 
 **Ein Renderer für beide Wege.** Ein eingelesenes Buch und ein eigener
 Artikel bestehen aus denselben Teil-Artikeln (T-108). Gesetzt wird aus

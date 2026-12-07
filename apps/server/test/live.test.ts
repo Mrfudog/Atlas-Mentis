@@ -276,6 +276,26 @@ describe('live channel (T-116)', () => {
     await fremd.warte((e) => e.some((x) => x.event === 'reset'));
   });
 
+  /* #541: das Gerät nimmt die Id von `hello` sofort als letzte gesehene.
+     Trug `hello` die neueste Nummer, während der Rückstand erst danach
+     gesiebt und geschrieben wird, verlor ein Abbruch dazwischen den
+     Rückstand — der nächste Anlauf begann hinter ihm, ohne `reset`. */
+  it('does not let `hello` count past the backlog when resuming (#541)', async () => {
+    const { geraet, aendere } = await aufbau();
+    const erst = await geraet('Sela');
+    const hallo = erst.ereignisse.find((x) => x.event === 'hello')!;
+    await erst.zu();
+    await aendere('Mira', 'p_markt', umbenannt('Der Fischmarkt'));
+    await new Promise((r) => setTimeout(r, 30));
+
+    const wieder = await geraet('Sela', hallo.id);
+    expect(wieder.ereignisse.find((x) => x.event === 'hello')?.id).toBe(hallo.id);
+    await wieder.warte((e) => e.some((x) => x.event === 'entity' && x.data['id'] === 'p_markt'));
+    /* Nachgeholt: ab hier gilt die Nummer der nachgeholten Meldung. */
+    const nachgeholt = wieder.ereignisse.find((x) => x.event === 'entity' && x.data['id'] === 'p_markt')!;
+    expect(Number(nachgeholt.id!.split('.')[1])).toBeGreaterThan(Number(hallo.id!.split('.')[1]));
+  });
+
   it('sends a heartbeat the browser can see, so a dead connection is noticed (T-399)', async () => {
     const { geraet } = await aufbau();
     const sela = await geraet('Sela');
