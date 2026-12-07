@@ -148,6 +148,10 @@ describe('stowProps, dropProps, stowSpots', () => {
   it('stows without a grid by clearing the hand only', () => {
     expect(stowProps({ slot: 'mainHand', tier: 'held', grip: 'two' }, null, false)).toEqual({ tier: 'pack' });
   });
+  /* #540: ohne Raster (Gewicht, Slots) blieb „Not stowed" stehen — „Where it can go › Stow" tat nichts. */
+  it('stows an unstowed piece without a grid', () => {
+    expect(stowProps({ tier: 'pack', unstowed: true, qty: 1 }, null, false)).toEqual({ tier: 'pack', qty: 1 });
+  });
   it('drops to the ground and forgets the grid', () => {
     expect(dropProps({ slot: 'offHand', gx: 1, gy: 1, unstowed: true, qty: 2 })).toEqual({ qty: 2, tier: 'ground' });
   });
