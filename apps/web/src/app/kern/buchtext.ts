@@ -1,4 +1,4 @@
-import { entriesOf, fieldTitle, primaryInterface, proseFields } from '@nw/model';
+import { entriesOf, fieldTitle, insetOf, primaryInterface, proseFields, quoteOf, spansColumns } from '@nw/model';
 import type { Entity, Registry } from '@nw/model';
 
 /** Was ein Abschnitt als Text zeigt, in dieser Reihenfolge; der Rest der Prosafelder danach. */
@@ -22,6 +22,12 @@ export interface Block {
   art: string;
   label: string;
   text: string;
+  /** Am Kasten (`rand`) sein Kopf, wie er im Buch über dem Kasten steht (REQ-422). */
+  titel?: string;
+  /** Am Zitat (`zitat`): wer es sagt. */
+  von?: string;
+  /** Geht über beide Buchspalten — eine breite Tabelle (`spansColumns`). */
+  breit?: true;
 }
 
 function rang(ref: string): number {
@@ -49,11 +55,21 @@ export function bloeckeVon(r: Registry, e: Entity): Block[] {
     for (const eintrag of entriesOf(karte[f.key])) {
       if (!eintrag.value.trim()) continue;
       const fluss = ref === 'Prose.paragraph' || ref === 'Description.description';
+      const art = KASTEN[ref] ?? (fluss ? (eigen ? SORTE[sorte]! : 'text') : 'feld');
+      /* Der Buchsatz (REQ-422): Kasten und Zitat so, wie das Buch sie setzt —
+         der Kopf über dem Kasten, die Herkunft unter dem Zitat. */
+      const teile =
+        art === 'rand'
+          ? (({ title, text }) => ({ text, ...(title ? { titel: title } : {}) }))(insetOf(eintrag.value))
+          : art === 'zitat'
+            ? (({ text, by }) => ({ text, ...(by ? { von: by } : {}) }))(quoteOf(eintrag.value))
+            : { text: eintrag.value };
       out.push({
         key: `${ref}#${eintrag.id}`,
-        art: KASTEN[ref] ?? (fluss ? (eigen ? SORTE[sorte]! : 'text') : 'feld'),
+        art,
         label: eigen ? SORTE_LABEL[sorte]! : fieldTitle(r, typ, f),
-        text: eintrag.value,
+        ...teile,
+        ...(spansColumns(eintrag.value) ? { breit: true as const } : {}),
       });
     }
   }

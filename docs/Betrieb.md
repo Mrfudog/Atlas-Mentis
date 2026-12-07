@@ -737,6 +737,19 @@ Supplements legte, die aber ein Setting ist, wechselt dabei. Kein Artikel,
 keine Registerzeile, keine Kampagne wird angefasst; was die Leitung an
 einer Ebene geändert hat, bleibt.
 
+**Ebenen, die nach ihrem Kürzel heissen** („DoD", „AL", „AitFR-AVT"):
+026 kannte nur die Titel einer festen Tabelle und nannte jede andere
+Quelle nach dem Kürzel, 034 schrieb das Kürzel gross, und ein Abenteuer
+blieb `kind: 'book'`. `only-new` überspringt bestehende Ebenen, also blieb
+es dabei — am 3.12. auf dev 65 Ebenen, auf prod (aus 026 gerechnet) 64.
+Ein Lauf mit `mode` = `layers` holt seither **Name, Art und Schreibweise
+des Kürzels** aus der Datei, wo die Ebene noch den Platzhalter trägt
+(`ebenePlatzhalter` in `import.ts`): ein Name, der das Kürzel ist, wird
+der Titel aus `books.json`/`adventures.json` (sonst `js/parser.js`,
+T-420), `book` wird `adventure`, „DOD" wird „DoD". Einen Namen, den
+jemand gegeben hat, lässt er stehen; der Probelauf (`--dry-run`) zählt
+jede Umbenennung mit „alt → neu".
+
 **Herausgeber und Blocklist-Kategorien** (T-094, Migration
 `037_ebenen_herausgeber.sql`): beim Start legt der Server die
 Herausgeber-Gruppen „Official" und „Partnered" (`e5_publisher_*`,
@@ -801,7 +814,7 @@ nennt sie ausdrücklich.
 | --- | --- |
 | *Use workflow from* | `preprod` für dev, `main` für prod — die Zweigregel der Environments verlangt es, ein Lauf vom falschen Zweig bricht gleich ab |
 | `environment` | `dev` oder `prod` |
-| `mode` | `only-new` (Vorgabe): nur anlegen, was es noch nicht gibt · `additions`: wie `only-new`, nur die Neuzugänge seit T-087 · `dry-run`: nur sagen, was `only-new` täte (mit `confirm` = `ersetzen`: was `replace-layer` täte, mit `neues`: was `additions` täte) · `replace-layer`: Ebene neu laden, nur mit `confirm` = `ersetzen` · `add`: dazulegen und Bestehendes überschreiben · `layers`: nur die Ebenen — Gruppen und Herausgeber anlegen, Beschreibung nachtragen, kein Artikel (T-088, T-094) |
+| `mode` | `only-new` (Vorgabe): nur anlegen, was es noch nicht gibt · `additions`: wie `only-new`, nur die Neuzugänge seit T-087 · `dry-run`: nur sagen, was `only-new` täte (mit `confirm` = `ersetzen`: was `replace-layer` täte, mit `neues`: was `additions` täte) · `replace-layer`: Ebene neu laden, nur mit `confirm` = `ersetzen` · `add`: dazulegen und Bestehendes überschreiben · `layers`: nur die Ebenen — Gruppen und Herausgeber anlegen, Beschreibung nachtragen, Platzhalter-Namen („DoD“) und die Art `adventure` nachziehen, kein Artikel (T-088, T-094) |
 | `sources` | nur diese Quellen, z. B. `PHB,MM` oder ein Modulkürzel; leer heisst alles |
 | `types` | nur diese Arten (und die Ebenen) in die Datei, z. B. `Place`; leer heisst alle — zum Nachtragen einer neuen Art (T-175) |
 | `confirm` | `ersetzen` für `replace-layer`, sonst leer |
@@ -845,6 +858,12 @@ Weg, wie er am 02.12.2026 für Enhancements und Encounters auf dev lief:
    `node packages/import-5etools/dist/cli.js <data> --sources … --types
    Enhancement,Encounter --out <datei>` — ohne dieselben Quellen teilt
    der Lauf anders und alles sieht neu aus.
+   **Begegnungen brauchen die Bestiarien im Lauf:** eine Begegnung
+   entsteht nur, wenn der Statblock ihrer Kreaturen im Lauf ist — ein
+   Abenteuer allein (`--sources CoS`) gibt 27 statt 118. Der Lauf sagt es
+   seit dem 3.12. („Achtung: … Begegnungen fehlen …", Abschnitt
+   „Begegnungen mit Kreaturen ausserhalb des Laufs" im Bericht); die
+   genannten Quellen kommen mit in `sources`.
 2. **Abgleichen über die API**, als Leitung mit `allLayers=1`
    (`GET /api/list?type=…&allLayers=1`, Ziele über
    `GET /api/entities/batch`, höchstens 100 Ids je Anfrage und nicht

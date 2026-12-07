@@ -29,11 +29,11 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | Prio | Stories | Punkte | Stand |
 |---|---|---|---|
 | 1 | 72 | 244 | 49 steht · 17 teils · 2 offen · 2 ersetzt · 2 verworfen |
-| 2 | 163 | 589 | 75 steht · 28 teils · 52 offen · 5 ersetzt · 3 verworfen |
+| 2 | 167 | 605 | 76 steht · 29 teils · 54 offen · 5 ersetzt · 3 verworfen |
 | 3 | 128 | 394 | 63 steht · 27 teils · 37 offen · 1 ersetzt |
 | 4 | 49 | 225 | 13 steht · 3 teils · 30 offen · 2 ersetzt · 1 verworfen |
 | 5 | 19 | 154 | 2 steht · 17 offen |
-| **Zusammen** | **431** | **1606** | 202 steht · 75 teils · 138 offen · 10 ersetzt · 6 verworfen |
+| **Zusammen** | **435** | **1622** | 203 steht · 76 teils · 140 offen · 10 ersetzt · 6 verworfen |
 
 ## Register
 
@@ -457,6 +457,10 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | [[REQ-416]] | Assets für Plätze und weitere Erweiterungen der Allee | Spielleitung | [[F-040 Läden & Wirtschaft\|Läden & Wirtschaft]] | 2 | 3 | defined | offen |
 | [[REQ-417]] | Kostenmodell für Gebäude: ein Geldniveau je Kampagne, Preise aus einer Formel, Hauptbuch für die Leitung | Spielleitung | [[F-040 Läden & Wirtschaft\|Läden & Wirtschaft]] | 1 | 5 | in progress | teils |
 | [[REQ-418]] | Übernahme in der Seite einrichten | Verwaltung | [[F-018 Übernahme dev - prod\|Übernahme dev ↔ prod]] | 1 | 2 | in progress | teils |
+| [[REQ-419]] | Gruppe und Crafting-Tabellen auf Play › Crafting | Spielleitung | [[F-047 Handwerk\|Handwerk]] | 2 | 3 | in progress | teils |
+| [[REQ-420]] | Eine Ebene als Buch gestalten | Spielleitung | [[F-043 Bücher & Leseansicht\|Bücher & Leseansicht]] | 2 | 5 | defined | offen |
+| [[REQ-421]] | Buch und Artikel als PDF | Spielleitung | [[F-065 Druck & Ausfuhr\|Druck & Ausfuhr]] | 2 | 5 | defined | offen |
+| [[REQ-422]] | Leseansicht wie ein Buch | Spieler | [[F-043 Bücher & Leseansicht\|Bücher & Leseansicht]] | 2 | 3 | done | steht |
 | [[REQ-423]] | Getroffene Entscheidungen oben im Charakter-Assistenten | Spieler | [[F-024 Charaktermanager\|Charaktermanager]] | 2 | 2 | defined | offen |
 | [[REQ-424]] | Wahlen im Charakter-Assistenten sofort und einheitlich speichern | Spieler | [[F-024 Charaktermanager\|Charaktermanager]] | 1 | 3 | defined | offen |
 | [[REQ-425]] | Werkzeug eines Rezepts oder Berufs je Figur abweichend, von der Leitung erteilt | Spieler | [[F-047 Handwerk\|Handwerk]] | 2 | 2 | defined | offen |

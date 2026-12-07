@@ -12,7 +12,7 @@ Erzeugt von `packages/registry/scripts/anforderungen.mjs`; der Stand ist ein Urt
 | **ersetzt** | anders gelöst als gefordert, mit Absicht — die Anmerkung sagt wie |
 | **verworfen** | entschieden gegen die Anforderung |
 
-Zusammen: 202 steht · 75 teils · 138 offen · 10 ersetzt · 6 verworfen — 431 Stories in 84 Features und 12 Epics.
+Zusammen: 203 steht · 76 teils · 140 offen · 10 ersetzt · 6 verworfen — 435 Stories in 84 Features und 12 Epics.
 
 | Epic | Stories | Stand |
 |---|---|---|
@@ -22,10 +22,10 @@ Zusammen: 202 steht · 75 teils · 138 offen · 10 ersetzt · 6 verworfen — 43
 | [EP-04 Spielererlebnis](#ep-04-spielererlebnis) | 45 | 8 steht · 14 teils · 23 offen |
 | [EP-05 Kampagne & Sitzungen](#ep-05-kampagne--sitzungen) | 36 | 20 steht · 6 teils · 10 offen |
 | [EP-06 Welt & Lore](#ep-06-welt--lore) | 23 | 9 steht · 5 teils · 7 offen · 2 ersetzt |
-| [EP-07 Regeln & Nachschlagen](#ep-07-regeln--nachschlagen) | 34 | 13 steht · 4 teils · 17 offen |
+| [EP-07 Regeln & Nachschlagen](#ep-07-regeln--nachschlagen) | 37 | 14 steht · 5 teils · 18 offen |
 | [EP-08 Live-Spiel](#ep-08-live-spiel) | 36 | 17 steht · 6 teils · 12 offen · 1 ersetzt |
 | [EP-09 Karten](#ep-09-karten) | 32 | 20 steht · 6 teils · 6 offen |
-| [EP-10 Medien & Assets](#ep-10-medien--assets) | 23 | 4 steht · 3 teils · 16 offen |
+| [EP-10 Medien & Assets](#ep-10-medien--assets) | 24 | 4 steht · 3 teils · 17 offen |
 | [EP-11 Oberfläche & Navigation](#ep-11-oberfläche--navigation) | 43 | 25 steht · 7 teils · 10 offen · 1 ersetzt |
 | [EP-12 Import & Inhalte](#ep-12-import--inhalte) | 11 | 5 steht · 2 teils · 2 offen · 2 verworfen |
 
@@ -93,7 +93,7 @@ Register, Arten, Felder, Kanten, Ebenen und Fassungen, Ansichten — das Modell,
 | REQ-100 | Welt als Ebene | 1 | **teils** | `Layer.kind: world`; keine Mitglieder je Welt |
 | REQ-102 | Artikel je Stapel und Wissen zeichnen | 2 | **teils** | Prototyp ja; Server ohne Stapel — Abgleich A2 |
 | REQ-244 | Ebenen gruppieren | 2 | **steht** | `kind: group`, `partOf`, `resolvedStack` (T-088, E-022 b); Gruppe ganz schalten und Häkchen aus dem Stand der Bücher: `groupSwitched` (T-185) |
-| REQ-245 | Ebenen beschreiben sich selbst | 2 | **steht** | Titel, Kürzel, Beschreibung an der Ebene (T-088) |
+| REQ-245 | Ebenen beschreiben sich selbst | 2 | **steht** | Titel, Kürzel, Beschreibung an der Ebene (T-088); Platzhalter-Namen aus Migration 026 holt `--layers` nach (3.12.2026), Lauf auf dev/prod offen |
 | REQ-249 | Ebenen nach Herausgeber | 2 | **teils** | `publisherOf` und Herausgeber-Gruppen (T-094, T-109); Kategorien wie die Blocklist von 5e.tools offen |
 | REQ-253 | Ebenen und Artikel kopieren | 3 | **offen** | später; Kopie ohne `overrides` |
 | REQ-255 | Ebenen teilweise aufschalten | 2 | **steht** | `activates` mit Auswahl nach Bereich und Art (T-105) |
@@ -619,7 +619,7 @@ Bereich Rules und Kompendium, Bücher und Leseansicht, Klassen, Zauber, Zuständ
 
 **Erklärt in:** [Regelsysteme.md](../docs/Regelsysteme.md), [Datenmodell.md](../docs/Datenmodell.md)
 
-**Offen mit Prio 1–3:** REQ-018 Wirkungen von Regeln beschreiben (offen) · REQ-092 Zauber als Artikel (offen) · REQ-227 Masse im Fliesstext umrechnen (offen) · REQ-287 Regelsysteme und Module als Ebenen (teils) · REQ-289 Homebrew-Regeln erfassen (offen) · REQ-313 Zustände als Artikel (teils) · REQ-319 Inventarregeln als wählbares Modul (offen) · REQ-357 Regelgraphen wirken am Tisch (teils) · REQ-369 Module als Baum mit selbst gesetzten Transformationen (offen) · REQ-375 Register als Module (offen) · REQ-407 Inspiration nach Arcadia: Punkte und Potenz je Figur, Einsatz, Weitergabe und Sitzungsbeginn (teils) · REQ-425 Werkzeug eines Rezepts oder Berufs je Figur abweichend, von der Leitung erteilt (offen) · REQ-426 Gleichwertige Alternativ-Werkzeuge an Rezept oder Beruf (offen) · REQ-428 Regelmodul Ressourcenwürfel: Pool je Figur nach Stufe, volle und halbe Kampfklassen, Erholung (offen) · REQ-429 Manöver als Artikel: Kampfstil mit Manöverliste, bekannte Manöver nach Stufe, Einsatz in Play (offen)
+**Offen mit Prio 1–3:** REQ-018 Wirkungen von Regeln beschreiben (offen) · REQ-092 Zauber als Artikel (offen) · REQ-227 Masse im Fliesstext umrechnen (offen) · REQ-287 Regelsysteme und Module als Ebenen (teils) · REQ-289 Homebrew-Regeln erfassen (offen) · REQ-313 Zustände als Artikel (teils) · REQ-319 Inventarregeln als wählbares Modul (offen) · REQ-357 Regelgraphen wirken am Tisch (teils) · REQ-369 Module als Baum mit selbst gesetzten Transformationen (offen) · REQ-375 Register als Module (offen) · REQ-407 Inspiration nach Arcadia: Punkte und Potenz je Figur, Einsatz, Weitergabe und Sitzungsbeginn (teils) · REQ-419 Gruppe und Crafting-Tabellen auf Play › Crafting (teils) · REQ-420 Eine Ebene als Buch gestalten (offen) · REQ-425 Werkzeug eines Rezepts oder Berufs je Figur abweichend, von der Leitung erteilt (offen) · REQ-426 Gleichwertige Alternativ-Werkzeuge an Rezept oder Beruf (offen) · REQ-428 Regelmodul Ressourcenwürfel: Pool je Figur nach Stufe, volle und halbe Kampfklassen, Erholung (offen) · REQ-429 Manöver als Artikel: Kampfstil mit Manöverliste, bekannte Manöver nach Stufe, Einsatz in Play (offen)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 
@@ -639,6 +639,8 @@ Bereich Rules und Kompendium, Bücher und Leseansicht, Klassen, Zauber, Zuständ
 | ID | Story | Prio | Stand | Anmerkung |
 |---|---|---|---|---|
 | REQ-247 | Bücher lesen | 2 | **steht** | `/read/:layer` mit Inhaltsverzeichnis, Suche, Lesestand (T-091, T-108); Reiter „Read“ am Ebenen-Artikel, Vorschau vor dem Aufschalten, Regal einer Gruppe, aufklappbares Verzeichnis (T-167) |
+| REQ-420 | Eine Ebene als Buch gestalten | 2 | **offen** | Konzept in docs/vorschlaege/Buchansicht.md; Modellfrage (Obertyp an Layer oder Art Book) offen. |
+| REQ-422 | Leseansicht wie ein Buch | 2 | **steht** | Buchsatz in Leseansicht und Element parts: zwei Spalten je Abschnitt, Initiale, Kasten mit Kopf, Zitat mit Herkunft, eingebettete Statblocks/Zauber/Gegenstände. Konzept: docs/vorschlaege/Buchansicht.md. |
 
 ### F-044 Klassen
 
@@ -674,6 +676,7 @@ Bereich Rules und Kompendium, Bücher und Leseansicht, Klassen, Zauber, Zuständ
 | REQ-219 | Material beim Start binden | 3 | **steht** | beim Start gebunden in `crafting.props.put` (D55); was ein Misserfolg kostet, sagt `Campaign.craftFailure` (T-165) |
 | REQ-347 | Handwerk an der Figur | 2 | **steht** | Reiter Crafting an der Figur auf der Werkbank (T-247, T-128, T-197) |
 | REQ-349 | Wie Blaupausen gelernt werden, ist eine Regeloption | 1 | **steht** | T-280: Campaign.craftLearning (all · taught · rarity) mit craftLearnRarity; gerechnet in blueprintKnown |
+| REQ-419 | Gruppe und Crafting-Tabellen auf Play › Crafting | 2 | **teils** | Gruppe mit Berufen, gelernten Rezepten und Verteilung; Tabellen je Abschnitt mit Regeltext, Reiter, Anpassen und „Save as new crafting table“ (D120, Migration 192). Offen: die Kibbles-Tabellen als Table-Artikel (Rückfrage im PR). |
 | REQ-425 | Werkzeug eines Rezepts oder Berufs je Figur abweichend, von der Leitung erteilt | 2 | **offen** | Konzept (Nachtlauf 3.12.2026). Das Modell kann es schon: die Kante `craftsWith` von einer Figur zum Rezept mit `props.tool` ersetzt das Werkzeug (`craftCheck`, `packages/model/src/crafting.ts`, Quelle `actor`). Es fehlen der Weg in der Oberfläche, die Markierung, Begründung und Erteilung. Seit dem Nachtrag vom 4.12. ein Fall des Musters [[REQ-438]] (Abweichung, von der Leitung erteilt). |
 | REQ-426 | Gleichwertige Alternativ-Werkzeuge an Rezept oder Beruf | 2 | **offen** | Konzept (Nachtlauf 3.12.2026). Heute nennt ein Rezept genau ein Werkzeug (`Recipe.tool`); `craftsWith` ersetzt es, ergänzt aber nicht. `Trade.tools` gilt nur für Rezepte ohne eigenes Werkzeug (`recipeTools`). |
 
@@ -867,7 +870,7 @@ Bilder und Dateien: Ablage, Bildverwaltung und Bildklassen, Token-Werkstatt, Dru
 
 **Erklärt in:** [Betrieb.md](../docs/Betrieb.md), [Datenmodell.md](../docs/Datenmodell.md)
 
-**Offen mit Prio 1–3:** REQ-022 Vorschaubilder und Kacheln (offen) · REQ-145 Ablage in der Seite (teils) · REQ-146 Grosse Dateien auf dem NAS (offen) · REQ-147 Bilder hochladen (teils) · REQ-167 Drucken (offen) · REQ-295 Bild ersetzen als Fassung oder neue Quelle (offen) · REQ-296 Bildklassen (teils) · REQ-297 Bilder aus 5e.tools einlesen und verknüpfen (offen) · REQ-329 Bilder im Inventar (offen) · REQ-330 Inventory image an einen Gegenstand binden (offen) · REQ-378 Regelbuch-PDFs auf dem Server, geteilt nach ihrer Ebene (offen)
+**Offen mit Prio 1–3:** REQ-022 Vorschaubilder und Kacheln (offen) · REQ-145 Ablage in der Seite (teils) · REQ-146 Grosse Dateien auf dem NAS (offen) · REQ-147 Bilder hochladen (teils) · REQ-167 Drucken (offen) · REQ-295 Bild ersetzen als Fassung oder neue Quelle (offen) · REQ-296 Bildklassen (teils) · REQ-297 Bilder aus 5e.tools einlesen und verknüpfen (offen) · REQ-329 Bilder im Inventar (offen) · REQ-330 Inventory image an einen Gegenstand binden (offen) · REQ-378 Regelbuch-PDFs auf dem Server, geteilt nach ihrer Ebene (offen) · REQ-421 Buch und Artikel als PDF (offen)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 
@@ -909,6 +912,7 @@ Bilder und Dateien: Ablage, Bildverwaltung und Bildklassen, Token-Werkstatt, Dru
 | REQ-029 | Ausfuhr und Einfuhr | 3 | **steht** | Ausfuhr/Einfuhr als eine Datei; Register allein (`register-datei.mjs`) |
 | REQ-167 | Drucken | 3 | **offen** |  |
 | REQ-195 | Statblock nach Obsidian ausführen | 4 | **offen** |  |
+| REQ-421 | Buch und Artikel als PDF | 2 | **offen** | Konzept in docs/vorschlaege/Buchansicht.md; Server-Chromium im Abbild ist eine Rückfrage. |
 
 ### F-066 PDF & OCR
 
@@ -1161,6 +1165,9 @@ Offene und teilweise Stories mit Priorität 1 bis 3, nach Priorität:
 - **REQ-414** (2, offen, Karten) — Gitter je Stockwerk: Ursprung, Farbe, Ausrichtung gegenüber dem Grundstock — *Angelegt 2.12.2026 (Teil B des Auftrags), nicht umgesetzt — nach Session 10.*
 - **REQ-415** (2, offen, Karten) — Zwei Bilder für denselben Stock: Varianten wie sauber und verwahrlost — *Angelegt 2.12.2026 (Teil B des Auftrags), nicht umgesetzt — nach Session 10.*
 - **REQ-416** (2, offen, Welt & Lore) — Assets für Plätze und weitere Erweiterungen der Allee — *Angelegt 2.12.2026 (Teil B des Auftrags), nicht umgesetzt — nach Session 10.*
+- **REQ-419** (2, teils, Regeln & Nachschlagen) — Gruppe und Crafting-Tabellen auf Play › Crafting — *Gruppe mit Berufen, gelernten Rezepten und Verteilung; Tabellen je Abschnitt mit Regeltext, Reiter, Anpassen und „Save as new crafting table“ (D120, Migration 192). Offen: die Kibbles-Tabellen als Table-Artikel (Rückfrage im PR).*
+- **REQ-420** (2, offen, Regeln & Nachschlagen) — Eine Ebene als Buch gestalten — *Konzept in docs/vorschlaege/Buchansicht.md; Modellfrage (Obertyp an Layer oder Art Book) offen.*
+- **REQ-421** (2, offen, Medien & Assets) — Buch und Artikel als PDF — *Konzept in docs/vorschlaege/Buchansicht.md; Server-Chromium im Abbild ist eine Rückfrage.*
 - **REQ-423** (2, offen, Kreaturen & Figuren) — Getroffene Entscheidungen oben im Charakter-Assistenten — *Konzept (Nachtlauf 3.12.2026). Die Schrittleiste (`ol.leiste` in `apps/web/src/app/figur/assistent.ts`) zeigt nur Titel und ob ein Schritt erledigt ist, nicht was gewählt wurde.*
 - **REQ-425** (2, offen, Regeln & Nachschlagen) — Werkzeug eines Rezepts oder Berufs je Figur abweichend, von der Leitung erteilt — *Konzept (Nachtlauf 3.12.2026). Das Modell kann es schon: die Kante `craftsWith` von einer Figur zum Rezept mit `props.tool` ersetzt das Werkzeug (`craftCheck`, `packages/model/src/crafting.ts`, Quelle `actor`). Es fehlen der Weg in der Oberfläche, die Markierung, Begründung und Erteilung. Seit dem Nachtrag vom 4.12. ein Fall des Musters [[REQ-438]] (Abweichung, von der Leitung erteilt).*
 - **REQ-426** (2, offen, Regeln & Nachschlagen) — Gleichwertige Alternativ-Werkzeuge an Rezept oder Beruf — *Konzept (Nachtlauf 3.12.2026). Heute nennt ein Rezept genau ein Werkzeug (`Recipe.tool`); `craftsWith` ersetzt es, ergänzt aber nicht. `Trade.tools` gilt nur für Rezepte ohne eigenes Werkzeug (`recipeTools`).*

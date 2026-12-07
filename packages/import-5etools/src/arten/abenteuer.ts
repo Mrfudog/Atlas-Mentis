@@ -437,15 +437,25 @@ export function abenteuer(wb: Werkbank, a: Abenteuer): Entity[] {
   for (const [szene, inhalt] of inhaltVon) {
     const wer = kreaturenMitAnzahl(zeichenketten(ohneVorlesen(inhalt)));
     const teilnehmer: { sb: Entity; anzahl: number }[] = [];
+    let ausserhalb = 0;
     for (const k of wer) {
       const sb = wb.finde('creature', [k.name, k.quelle]);
       if (!sb) {
         wb.ctx.insLeere('creature', `${k.name}|${k.quelle}`);
+        /* Ohne Quelle meint 5e.tools das Monster Manual. */
+        const quelle = k.quelle || 'MM';
+        if (wb.kreaturNichtImLauf.has(`${kl(k.name)}|${kl(quelle)}`)) {
+          zaehle(wb.bericht.begegnungAusserhalb, quelle);
+          ausserhalb += 1;
+        }
         continue;
       }
       teilnehmer.push({ sb, anzahl: k.anzahl });
     }
-    if (!teilnehmer.length) continue;
+    if (!teilnehmer.length) {
+      if (ausserhalb) wb.bericht.begegnungenFehlen += 1;
+      continue;
+    }
     /* Die Peg-Id der Szene ist aus ihrem Pfad gerechnet und bleibt von
        Lauf zu Lauf gleich — die Begegnung damit auch. */
     const kampf = neu('Encounter', szene.name, ['encounter', szene.id]);

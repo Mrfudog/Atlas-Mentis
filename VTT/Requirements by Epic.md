@@ -612,7 +612,7 @@ Namen für Figuren und Orte erzeugen. — [[F-041 Namensgenerator]]
 
 ## EP-07 Regeln & Nachschlagen
 
-34 Stories · 163 Punkte · 13 steht · 4 teils · 17 offen — [[EP-07 Regeln & Nachschlagen]]
+37 Stories · 174 Punkte · 14 steht · 5 teils · 18 offen — [[EP-07 Regeln & Nachschlagen]]
 
 ### F-042 Bereich Rules & Kompendium
 
@@ -634,6 +634,8 @@ Eine Ebene als Buch lesen, Kapitel aus Teilen. — [[F-043 Bücher & Leseansicht
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
 | [[REQ-247]] | Bücher lesen | Spieler | 2 | 8 | steht |
+| [[REQ-420]] | Eine Ebene als Buch gestalten | Spielleitung | 2 | 5 | offen |
+| [[REQ-422]] | Leseansicht wie ein Buch | Spieler | 2 | 3 | steht |
 
 ### F-044 Klassen
 
@@ -674,6 +676,7 @@ Rezepte, Material, Fortschritt, Blaupausen lernen. — [[F-047 Handwerk]]
 |---|---|---|---|---|---|
 | [[REQ-349]] | Wie Blaupausen gelernt werden, ist eine Regeloption | Spielleitung | 1 | 2 | steht |
 | [[REQ-347]] | Handwerk an der Figur | Spieler | 2 | 3 | steht |
+| [[REQ-419]] | Gruppe und Crafting-Tabellen auf Play › Crafting | Spielleitung | 2 | 3 | teils |
 | [[REQ-425]] | Werkzeug eines Rezepts oder Berufs je Figur abweichend, von der Leitung erteilt | Spieler | 2 | 2 | offen |
 | [[REQ-426]] | Gleichwertige Alternativ-Werkzeuge an Rezept oder Beruf | Spielleitung | 2 | 2 | offen |
 | [[REQ-218]] | Blaupausen lernen | Spieler | 3 | 2 | steht |
@@ -866,7 +869,7 @@ Zeichnen, Assets platzieren, Effekte. — [[F-061 Karteneditor]]
 
 ## EP-10 Medien & Assets
 
-23 Stories · 89 Punkte · 4 steht · 3 teils · 16 offen — [[EP-10 Medien & Assets]]
+24 Stories · 94 Punkte · 4 steht · 3 teils · 17 offen — [[EP-10 Medien & Assets]]
 
 ### F-062 Asset-Ablage
 
@@ -911,6 +914,7 @@ Ein Artikel auf einem Blatt, Karten und Bögen drucken, Ausfuhr nach Markdown. �
 
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
+| [[REQ-421]] | Buch und Artikel als PDF | Spielleitung | 2 | 5 | offen |
 | [[REQ-029]] | Ausfuhr und Einfuhr | Verwaltung | 3 | 3 | steht |
 | [[REQ-167]] | Drucken | Spielleitung | 3 | 5 | offen |
 | [[REQ-195]] | Statblock nach Obsidian ausführen | Spielleitung | 4 | 2 | offen |
