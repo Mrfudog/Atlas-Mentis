@@ -27,3 +27,17 @@ Epic: [[EP-09 Karten]]
 ## Unterwegs bemerken in der Seite (T-350)
 
 Stand 29.10.2026. Beim freien Ziehen und im bestätigten Zugplan bemerkt eine Figur der Spielenden Versteckte und versteckte Zonen entlang des Wegs — dieselbe Prüfung wie überall (`notices`), am Server (`bemerkenUnterwegs`). Ablauf und Diagramm: docs/Karten.md › Unterwegs bemerken.
+
+## Aufdecken bei den Spielenden (#541)
+
+Stand 04.12.2026. Für Spielende trägt das Kartenbild den Nebelstand in der
+Adresse (`fog=`, `kartenbild.ts`); er wechselt mit jedem Aufdecken. Die
+Karte misst darum nur neu, wenn sich Blatt oder Karte ändern
+(`gleichesKartenbild`, `apps/web/src/app/karten/nebel.ts`) — vorher stand
+sie nach jedem Aufdecken ganz verdeckt da, bis das neu beschnittene Bild
+geladen war. Prüfung: `apps/web/e2e/nebel-live.spec.ts`.
+
+Offen: ändert jemand ausser `gm` eine fertige Karteninstanz, fällt sie nach
+D74 auf `prepared`, und Spielende sehen den eingefrorenen fertigen Stand mit
+altem Nebel — Entscheidung bei der Verwaltung (PR zu #541, Rückfragen).
+

@@ -394,9 +394,16 @@ export function registerLive(
     /* Erst anmelden, dann nachholen: was dazwischen kommt, steht sonst
        in keinem von beiden. Doppelt ist harmlos, verloren nicht. */
     const ab = feed.subscribe(weiter);
-    schreib(sseNachricht('hello', { boot: feed.boot, seq: feed.last() }, `${feed.boot}.${feed.last()}`));
+    const nach = letzte ? (letzte.boot === feed.boot ? feed.since(letzte.seq) : null) : null;
+    /* **`hello` zählt nicht über den Rückstand hinweg** (#541): das Gerät
+       nimmt die Id sofort als letzte gesehene. Der Rückstand wird danach
+       erst gesiebt — unter Last Sekunden —, und brach die Verbindung
+       dazwischen ab, begann der nächste Anlauf hinter ihm, ohne `reset`.
+       Beim Nachholen trägt `hello` darum die Nummer, ab der nachgeholt
+       wird; die Meldungen des Rückstands schieben sie weiter. */
+    const abHier = nach?.length ? letzte!.seq : feed.last();
+    schreib(sseNachricht('hello', { boot: feed.boot, seq: feed.last() }, `${feed.boot}.${abHier}`));
     if (letzte) {
-      const nach = letzte.boot === feed.boot ? feed.since(letzte.seq) : null;
       if (nach === null) schreib(sseNachricht('reset', {}, `${feed.boot}.${feed.last()}`));
       else if (nach.length) weiter(nach);
     }
