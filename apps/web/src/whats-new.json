@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-04-inventory-saving",
+      "date": "2026-12-04",
+      "title": "The inventory says when it is still saving",
+      "text": "While a change to an inventory is being saved, it shows Saving…, and a click in the meantime tells you to try again in a moment instead of doing nothing. Stow now also clears Not stowed in weight and slot inventories, so the item no longer moves to the party at the end of the session.",
+      "area": "Inventory",
+      "link": "/handbook"
+    },
+    {
       "id": "2026-12-04-crafting-party-tables",
       "date": "2026-12-04",
       "title": "The party’s trades, recipes and resources on Play › Crafting, with crafting loot tables below",
