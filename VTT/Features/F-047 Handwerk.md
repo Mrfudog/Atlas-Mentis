@@ -15,7 +15,7 @@ Epic: [[EP-07 Regeln & Nachschlagen]]
 ## Stories
 
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
-6 Stories · 17 Punkte · 5 steht · 1 teils
+8 Stories · 21 Punkte · 5 steht · 1 teils · 2 offen
 
 | Story | Rolle | Prio | Stand |
 |---|---|---|---|
@@ -25,6 +25,8 @@ Epic: [[EP-07 Regeln & Nachschlagen]]
 | [[REQ-347]] Handwerk an der Figur | Spieler | 2 | steht |
 | [[REQ-349]] Wie Blaupausen gelernt werden, ist eine Regeloption | Spielleitung | 1 | steht |
 | [[REQ-419]] Gruppe und Crafting-Tabellen auf Play › Crafting | Spielleitung | 2 | teils |
+| [[REQ-431]] Werkzeug eines Rezepts oder Berufs je Figur abweichend, von der Leitung erteilt | Spieler | 2 | offen |
+| [[REQ-432]] Gleichwertige Alternativ-Werkzeuge an Rezept oder Beruf | Spielleitung | 2 | offen |
 <!-- stories:ende -->
 
 ## Handwerks-Dashboard (`/crafting`)

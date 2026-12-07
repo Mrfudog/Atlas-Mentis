@@ -25,7 +25,7 @@ Karte und Kartenebenen, Tokens und Marker, Nebel, Licht und Sicht, Bewegung und 
 | [[F-058 Bewegung & Zonen]] — Bewegungsrechner, Pfad, Zonen, Vollbild und eigene Tokens bewegen. | 5 | 16 | 2 steht · 3 teils |
 | [[F-059 Gebiete & Overlays]] — Gebiete und Hervorhebungen auf der Karte. | 2 | 8 | 1 steht · 1 teils |
 | [[F-060 Reisen & Erkundung]] — Point-Crawl, Erkundungsstand, Vorräte und Aktionen je Knoten. | 4 | 13 | 4 steht |
-| [[F-061 Karteneditor]] — Zeichnen, Assets platzieren, Effekte. | 3 | 29 | 1 steht · 2 offen |
+| [[F-061 Karteneditor]] — Zeichnen, Assets platzieren, Effekte. | 4 | 31 | 1 steht · 3 offen |
 
 ### Wo es wohnt
 
@@ -37,7 +37,7 @@ Karte und Kartenebenen, Tokens und Marker, Nebel, Licht und Sicht, Bewegung und 
 
 **Erklärt in:** [Karten.md](../../docs/Karten.md)
 
-**Offen mit Prio 1–3:** [[REQ-135]] Tokens im Spiel (teils) · [[REQ-208]] Zonen mit eigenen Regeln (teils) · [[REQ-210]] Karte und Initiative im Vollbild (teils) · [[REQ-294]] Token ohne Bild zeigt den Anfangsbuchstaben (teils) · [[REQ-312]] Eigenes Token bewegen (teils) · [[REQ-385]] Karten-Widget mit Werkzeugen, Ebenen und Grössen (offen) · [[REQ-414]] Gitter je Stockwerk: Ursprung, Farbe, Ausrichtung gegenüber dem Grundstock (offen) · [[REQ-415]] Zwei Bilder für denselben Stock: Varianten wie sauber und verwahrlost (offen)
+**Offen mit Prio 1–3:** [[REQ-135]] Tokens im Spiel (teils) · [[REQ-208]] Zonen mit eigenen Regeln (teils) · [[REQ-210]] Karte und Initiative im Vollbild (teils) · [[REQ-294]] Token ohne Bild zeigt den Anfangsbuchstaben (teils) · [[REQ-312]] Eigenes Token bewegen (teils) · [[REQ-385]] Karten-Widget mit Werkzeugen, Ebenen und Grössen (offen) · [[REQ-414]] Gitter je Stockwerk: Ursprung, Farbe, Ausrichtung gegenüber dem Grundstock (offen) · [[REQ-415]] Zwei Bilder für denselben Stock: Varianten wie sauber und verwahrlost (offen) · [[REQ-436]] Wände als Linienzug bearbeiten: Punkt einfügen, entfernen, verschieben (offen)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 <!-- stories:ende -->
