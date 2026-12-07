@@ -29,11 +29,11 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | Prio | Stories | Punkte | Stand |
 |---|---|---|---|
 | 1 | 72 | 244 | 49 steht · 17 teils · 2 offen · 2 ersetzt · 2 verworfen |
-| 2 | 167 | 605 | 76 steht · 29 teils · 54 offen · 5 ersetzt · 3 verworfen |
+| 2 | 173 | 621 | 76 steht · 29 teils · 60 offen · 5 ersetzt · 3 verworfen |
 | 3 | 128 | 394 | 63 steht · 27 teils · 37 offen · 1 ersetzt |
 | 4 | 49 | 225 | 13 steht · 3 teils · 30 offen · 2 ersetzt · 1 verworfen |
 | 5 | 19 | 154 | 2 steht · 17 offen |
-| **Zusammen** | **435** | **1622** | 203 steht · 76 teils · 140 offen · 10 ersetzt · 6 verworfen |
+| **Zusammen** | **441** | **1638** | 203 steht · 76 teils · 146 offen · 10 ersetzt · 6 verworfen |
 
 ## Register
 
@@ -461,6 +461,12 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | [[REQ-420]] | Eine Ebene als Buch gestalten | Spielleitung | [[F-043 Bücher & Leseansicht\|Bücher & Leseansicht]] | 2 | 5 | defined | offen |
 | [[REQ-421]] | Buch und Artikel als PDF | Spielleitung | [[F-065 Druck & Ausfuhr\|Druck & Ausfuhr]] | 2 | 5 | defined | offen |
 | [[REQ-422]] | Leseansicht wie ein Buch | Spieler | [[F-043 Bücher & Leseansicht\|Bücher & Leseansicht]] | 2 | 3 | done | steht |
+| [[REQ-423]] | Ebene aufklappen und Typen aufnehmen, auch ausserhalb der Kampagne | Spielleitung | [[F-004 Ebenen & Stapel\|Ebenen & Stapel]] | 2 | 2 | defined | offen |
+| [[REQ-424]] | Typ aufklappen und einzelne Artikel aufschalten | Spielleitung | [[F-004 Ebenen & Stapel\|Ebenen & Stapel]] | 2 | 3 | defined | offen |
+| [[REQ-425]] | Abhängigkeiten beim Aufschalten mitnehmen | Spielleitung | [[F-004 Ebenen & Stapel\|Ebenen & Stapel]] | 2 | 5 | defined | offen |
+| [[REQ-426]] | Abschalten mit Warnung, Mitgenommenes aufräumen | Spielleitung | [[F-004 Ebenen & Stapel\|Ebenen & Stapel]] | 2 | 2 | defined | offen |
+| [[REQ-427]] | Baum und Vorschau bei 47 000 Artikeln schnell | Spielleitung | [[F-004 Ebenen & Stapel\|Ebenen & Stapel]] | 2 | 2 | defined | offen |
+| [[REQ-428]] | Teilaufschaltung bei der Übernahme dev → prod | Verwaltung | [[F-018 Übernahme dev - prod\|Übernahme dev ↔ prod]] | 2 | 2 | defined | offen |
 | [[REQ-429]] | Getroffene Entscheidungen oben im Charakter-Assistenten | Spieler | [[F-024 Charaktermanager\|Charaktermanager]] | 2 | 2 | defined | offen |
 | [[REQ-430]] | Wahlen im Charakter-Assistenten sofort und einheitlich speichern | Spieler | [[F-024 Charaktermanager\|Charaktermanager]] | 1 | 3 | defined | offen |
 | [[REQ-431]] | Werkzeug eines Rezepts oder Berufs je Figur abweichend, von der Leitung erteilt | Spieler | [[F-047 Handwerk\|Handwerk]] | 2 | 2 | defined | offen |

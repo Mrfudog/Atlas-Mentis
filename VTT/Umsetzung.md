@@ -23,12 +23,12 @@ Erzeugt von `packages/registry/scripts/anforderungen.mjs`; der Stand ist ein Urt
 | **ersetzt** | anders gelöst als gefordert, mit Absicht — die Anmerkung sagt wie |
 | **verworfen** | entschieden gegen die Anforderung |
 
-Zusammen: 203 steht · 76 teils · 140 offen · 10 ersetzt · 6 verworfen — 435 Stories in 84 Features und 12 Epics.
+Zusammen: 203 steht · 76 teils · 146 offen · 10 ersetzt · 6 verworfen — 441 Stories in 84 Features und 12 Epics.
 
 | Epic | Stories | Stand |
 |---|---|---|
-| [EP-01 Inhaltsgerüst](#ep-01-inhaltsgerüst) | 57 | 33 steht · 10 teils · 8 offen · 4 ersetzt · 2 verworfen |
-| [EP-02 Zugang & Betrieb](#ep-02-zugang--betrieb) | 53 | 29 steht · 10 teils · 11 offen · 1 ersetzt · 2 verworfen |
+| [EP-01 Inhaltsgerüst](#ep-01-inhaltsgerüst) | 62 | 33 steht · 10 teils · 13 offen · 4 ersetzt · 2 verworfen |
+| [EP-02 Zugang & Betrieb](#ep-02-zugang--betrieb) | 54 | 29 steht · 10 teils · 12 offen · 1 ersetzt · 2 verworfen |
 | [EP-03 Kreaturen & Figuren](#ep-03-kreaturen--figuren) | 38 | 19 steht · 2 teils · 16 offen · 1 ersetzt |
 | [EP-04 Spielererlebnis](#ep-04-spielererlebnis) | 45 | 8 steht · 14 teils · 23 offen |
 | [EP-05 Kampagne & Sitzungen](#ep-05-kampagne--sitzungen) | 36 | 20 steht · 6 teils · 10 offen |
@@ -52,7 +52,7 @@ Register, Arten, Felder, Kanten, Ebenen und Fassungen, Ansichten — das Modell,
 
 **Erklärt in:** [Datenmodell.md](../docs/Datenmodell.md), [Begriffe.md](../docs/Begriffe.md), [Ebenen.md](../docs/Ebenen.md), [Artikeltypen.md](../docs/Artikeltypen.md), [Durchgang.md](../docs/Durchgang.md)
 
-**Offen mit Prio 1–3:** REQ-003 Änderungsverlauf je Artikel (teils) · REQ-006 Stapel: was in der Kampagne gilt (teils) · REQ-007 Stapel für Fortgeschrittene (offen) · REQ-008 Varianten einer Sache (teils) · REQ-013 Verweise nach Nummer, getippt nach Name (teils) · REQ-045 Ebenen-Aktionen am Artikel (offen) · REQ-100 Welt als Ebene (teils) · REQ-102 Artikel je Stapel und Wissen zeichnen (teils) · REQ-176 Ähnliches vor dem Anlegen vorschlagen (teils) · REQ-249 Ebenen nach Herausgeber (teils) · REQ-253 Ebenen und Artikel kopieren (offen) · REQ-258 Verweisfeld nennt, welche Artikel es annimmt (teils) · REQ-264 Vergleichsebenen der Kampagne (teils) · REQ-370 Neuere Fassung zum Vergleich anfragen (offen) · REQ-376 Sammlungsansichten neben Artikelansichten (offen) · REQ-383 Ansicht je Artikeltyp teilen, mit Vorschau als Spieler (offen) · REQ-413 Play als Ansicht: Werkzeuge je Play und Edit, Karte direkt in Play öffnen (offen)
+**Offen mit Prio 1–3:** REQ-003 Änderungsverlauf je Artikel (teils) · REQ-006 Stapel: was in der Kampagne gilt (teils) · REQ-007 Stapel für Fortgeschrittene (offen) · REQ-008 Varianten einer Sache (teils) · REQ-013 Verweise nach Nummer, getippt nach Name (teils) · REQ-045 Ebenen-Aktionen am Artikel (offen) · REQ-100 Welt als Ebene (teils) · REQ-102 Artikel je Stapel und Wissen zeichnen (teils) · REQ-176 Ähnliches vor dem Anlegen vorschlagen (teils) · REQ-249 Ebenen nach Herausgeber (teils) · REQ-253 Ebenen und Artikel kopieren (offen) · REQ-258 Verweisfeld nennt, welche Artikel es annimmt (teils) · REQ-264 Vergleichsebenen der Kampagne (teils) · REQ-370 Neuere Fassung zum Vergleich anfragen (offen) · REQ-376 Sammlungsansichten neben Artikelansichten (offen) · REQ-383 Ansicht je Artikeltyp teilen, mit Vorschau als Spieler (offen) · REQ-413 Play als Ansicht: Werkzeuge je Play und Edit, Karte direkt in Play öffnen (offen) · REQ-423 Ebene aufklappen und Typen aufnehmen, auch ausserhalb der Kampagne (offen) · REQ-424 Typ aufklappen und einzelne Artikel aufschalten (offen) · REQ-425 Abhängigkeiten beim Aufschalten mitnehmen (offen) · REQ-426 Abschalten mit Warnung, Mitgenommenes aufräumen (offen) · REQ-427 Baum und Vorschau bei 47 000 Artikeln schnell (offen)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 
@@ -110,6 +110,11 @@ Register, Arten, Felder, Kanten, Ebenen und Fassungen, Ansichten — das Modell,
 | [[REQ-255]] | Ebenen teilweise aufschalten | 2 | **steht** | `activates` mit Auswahl nach Bereich und Art (T-105) |
 | [[REQ-348]] | Ebene am Artikel immer sichtbar | 1 | **steht** | T-251: Ebenen-Marke im Kopf jeder Artikelseite (Ebene, Ebenen der Fassungen, Grund), in der Kurzansicht und knapp in Listenzeilen |
 | [[REQ-370]] | Neuere Fassung zum Vergleich anfragen | 2 | **offen** |  |
+| [[REQ-423]] | Ebene aufklappen und Typen aufnehmen, auch ausserhalb der Kampagne | 2 | **offen** | Modell steht (`activates.props.types`, T-105; Baum `GET /api/layers/:layer/contents`, T-189). Die Typauswahl der Kampagnenseite öffnet sich nur für aufgeschaltete oder Vergleichsebenen (`ebenen.ts`). Konzept: docs/vorschlaege/Teilaufschaltung.md. |
+| [[REQ-424]] | Typ aufklappen und einzelne Artikel aufschalten | 2 | **offen** | `enables` steht (T-187), einzeln schaltbar nur an der Ebenenseite (T-189). Ausnahme aus einer gebrachten Art fehlt (`activates.props.except`, Rückfrage R3). Konzept: docs/vorschlaege/Teilaufschaltung.md. |
+| [[REQ-425]] | Abhängigkeiten beim Aufschalten mitnehmen | 2 | **offen** | Nichts gebaut. Die Übernahme rechnet Abhängigkeiten fest im Code (`withDependencies`, uebernahme.ts); vorgeschlagen ist eine Registerangabe `RelationDef.dependency` für Stapel, Freigabe (T-509) und Übernahme. Konzept: docs/vorschlaege/Teilaufschaltung.md. |
+| [[REQ-426]] | Abschalten mit Warnung, Mitgenommenes aufräumen | 2 | **offen** | Nichts gebaut; braucht `enables.props.via` aus REQ-425. Konzept: docs/vorschlaege/Teilaufschaltung.md. |
+| [[REQ-427]] | Baum und Vorschau bei 47 000 Artikeln schnell | 2 | **offen** | `GET /api/layers/:layer/contents` liefert heute alle Artikel aller Arten einer Ebene auf einmal (gegen P3). Konzept: docs/vorschlaege/Teilaufschaltung.md. |
 
 ### F-005 Fassungen & Varianten
 
@@ -170,7 +175,7 @@ Konten, Rollen je Kampagne, Sichtbarkeit und Wissen, Schreibrechte, API-Tokens, 
 
 **Erklärt in:** [Zugang.md](../docs/Zugang.md), [Wissen.md](../docs/Wissen.md), [Betrieb.md](../docs/Betrieb.md), [Architektur.md](../docs/Architektur.md)
 
-**Offen mit Prio 1–3:** REQ-041 Wer was schreiben darf (teils) · REQ-088 Massenänderungen an Wissen und Rechten (teils) · REQ-242 Felder der eigenen Figur sperren (offen) · REQ-268 Dev-Token aus der Werkbank erzeugen (teils) · REQ-269 Ankündigen, wann produktiv gearbeitet werden kann (teils) · REQ-270 Artikel von dev nach prod übernehmen (teils) · REQ-271 Konflikte bei der Übernahme nebeneinander lösen (offen) · REQ-354 Wissenspunkte bei eigener Herkunft und eigenem Hintergrund (offen) · REQ-367 Ebene eines Artikels im Bearbeiten ändern, als erstes Feld (teils) · REQ-368 Artikel mit ihrer Ebene in Layers und Visibility der Kampagne, einzeln und mehrfach entscheiden (teils) · REQ-371 Informationen selbst definieren: benannte Auswahl aus Feldern, Textteilen und Beziehungen (offen) · REQ-372 Regeln lernen, wenn sie vorkommen (offen) · REQ-381 Ein Rahmen für alle Werkbank-Seiten (offen) · REQ-392 Featureseiten im Projektbrett (offen) · REQ-393 Demo-Video der Seite (teils) · REQ-405 Sichtbarkeit je Art, Freigabe je Ebene und über Collections (teils) · REQ-418 Übernahme in der Seite einrichten (teils)
+**Offen mit Prio 1–3:** REQ-041 Wer was schreiben darf (teils) · REQ-088 Massenänderungen an Wissen und Rechten (teils) · REQ-242 Felder der eigenen Figur sperren (offen) · REQ-268 Dev-Token aus der Werkbank erzeugen (teils) · REQ-269 Ankündigen, wann produktiv gearbeitet werden kann (teils) · REQ-270 Artikel von dev nach prod übernehmen (teils) · REQ-271 Konflikte bei der Übernahme nebeneinander lösen (offen) · REQ-354 Wissenspunkte bei eigener Herkunft und eigenem Hintergrund (offen) · REQ-367 Ebene eines Artikels im Bearbeiten ändern, als erstes Feld (teils) · REQ-368 Artikel mit ihrer Ebene in Layers und Visibility der Kampagne, einzeln und mehrfach entscheiden (teils) · REQ-371 Informationen selbst definieren: benannte Auswahl aus Feldern, Textteilen und Beziehungen (offen) · REQ-372 Regeln lernen, wenn sie vorkommen (offen) · REQ-381 Ein Rahmen für alle Werkbank-Seiten (offen) · REQ-392 Featureseiten im Projektbrett (offen) · REQ-393 Demo-Video der Seite (teils) · REQ-405 Sichtbarkeit je Art, Freigabe je Ebene und über Collections (teils) · REQ-418 Übernahme in der Seite einrichten (teils) · REQ-428 Teilaufschaltung bei der Übernahme dev → prod (offen)
 
 **Aufgaben und offene Entscheidungen:** im Projektbrett, je Aufgabe mit ihren Stories.
 
@@ -266,6 +271,7 @@ Konten, Rollen je Kampagne, Sichtbarkeit und Wissen, Schreibrechte, API-Tokens, 
 | [[REQ-270]] | Artikel von dev nach prod übernehmen | 2 | **teils** | Übernahme (T-130) |
 | [[REQ-271]] | Konflikte bei der Übernahme nebeneinander lösen | 3 | **offen** | Konflikte werden heute nur gemeldet |
 | [[REQ-418]] | Übernahme in der Seite einrichten | 1 | **teils** | Admin › Transfer: Gegenstelle, Token verschlüsselt, Verbindung prüfen, Accept transfers (D118). Offen: auf prod ausrollen. |
+| [[REQ-428]] | Teilaufschaltung bei der Übernahme dev → prod | 2 | **offen** | `activates`/`enables` reisen als Kanten der Kampagne schon mit; fehlende Ziele auf der Gegenstelle nennt die Vorschau nicht. `withDependencies` rechnet fest im Code. Konzept: docs/vorschlaege/Teilaufschaltung.md. |
 
 ### F-019 Leistung & Laden
 
@@ -1179,6 +1185,12 @@ Offene und teilweise Stories mit Priorität 1 bis 3, nach Priorität:
 - **[[REQ-419]]** (2, teils, Regeln & Nachschlagen) — Gruppe und Crafting-Tabellen auf Play › Crafting — *Gruppe mit Berufen, gelernten Rezepten und Verteilung; Tabellen je Abschnitt mit Regeltext, Reiter, Anpassen und „Save as new crafting table“ (D120, Migration 192). Offen: die Kibbles-Tabellen als Table-Artikel (Rückfrage im PR).*
 - **[[REQ-420]]** (2, offen, Regeln & Nachschlagen) — Eine Ebene als Buch gestalten — *Konzept in docs/vorschlaege/Buchansicht.md; Modellfrage (Obertyp an Layer oder Art Book) offen.*
 - **[[REQ-421]]** (2, offen, Medien & Assets) — Buch und Artikel als PDF — *Konzept in docs/vorschlaege/Buchansicht.md; Server-Chromium im Abbild ist eine Rückfrage.*
+- **[[REQ-423]]** (2, offen, Inhaltsgerüst) — Ebene aufklappen und Typen aufnehmen, auch ausserhalb der Kampagne — *Modell steht (`activates.props.types`, T-105; Baum `GET /api/layers/:layer/contents`, T-189). Die Typauswahl der Kampagnenseite öffnet sich nur für aufgeschaltete oder Vergleichsebenen (`ebenen.ts`). Konzept: docs/vorschlaege/Teilaufschaltung.md.*
+- **[[REQ-424]]** (2, offen, Inhaltsgerüst) — Typ aufklappen und einzelne Artikel aufschalten — *`enables` steht (T-187), einzeln schaltbar nur an der Ebenenseite (T-189). Ausnahme aus einer gebrachten Art fehlt (`activates.props.except`, Rückfrage R3). Konzept: docs/vorschlaege/Teilaufschaltung.md.*
+- **[[REQ-425]]** (2, offen, Inhaltsgerüst) — Abhängigkeiten beim Aufschalten mitnehmen — *Nichts gebaut. Die Übernahme rechnet Abhängigkeiten fest im Code (`withDependencies`, uebernahme.ts); vorgeschlagen ist eine Registerangabe `RelationDef.dependency` für Stapel, Freigabe (T-509) und Übernahme. Konzept: docs/vorschlaege/Teilaufschaltung.md.*
+- **[[REQ-426]]** (2, offen, Inhaltsgerüst) — Abschalten mit Warnung, Mitgenommenes aufräumen — *Nichts gebaut; braucht `enables.props.via` aus REQ-425. Konzept: docs/vorschlaege/Teilaufschaltung.md.*
+- **[[REQ-427]]** (2, offen, Inhaltsgerüst) — Baum und Vorschau bei 47 000 Artikeln schnell — *`GET /api/layers/:layer/contents` liefert heute alle Artikel aller Arten einer Ebene auf einmal (gegen P3). Konzept: docs/vorschlaege/Teilaufschaltung.md.*
+- **[[REQ-428]]** (2, offen, Zugang & Betrieb) — Teilaufschaltung bei der Übernahme dev → prod — *`activates`/`enables` reisen als Kanten der Kampagne schon mit; fehlende Ziele auf der Gegenstelle nennt die Vorschau nicht. `withDependencies` rechnet fest im Code. Konzept: docs/vorschlaege/Teilaufschaltung.md.*
 - **[[REQ-429]]** (2, offen, Kreaturen & Figuren) — Getroffene Entscheidungen oben im Charakter-Assistenten — *Konzept (Nachtlauf 3.12.2026). Die Schrittleiste (`ol.leiste` in `apps/web/src/app/figur/assistent.ts`) zeigt nur Titel und ob ein Schritt erledigt ist, nicht was gewählt wurde.*
 - **[[REQ-431]]** (2, offen, Regeln & Nachschlagen) — Werkzeug eines Rezepts oder Berufs je Figur abweichend, von der Leitung erteilt — *Konzept (Nachtlauf 3.12.2026). Das Modell kann es schon: die Kante `craftsWith` von einer Figur zum Rezept mit `props.tool` ersetzt das Werkzeug (`craftCheck`, `packages/model/src/crafting.ts`, Quelle `actor`). Es fehlen der Weg in der Oberfläche, die Markierung, Begründung und Erteilung. Seit dem Nachtrag vom 4.12. ein Fall des Musters [[REQ-438]] (Abweichung, von der Leitung erteilt).*
 - **[[REQ-432]]** (2, offen, Regeln & Nachschlagen) — Gleichwertige Alternativ-Werkzeuge an Rezept oder Beruf — *Konzept (Nachtlauf 3.12.2026). Heute nennt ein Rezept genau ein Werkzeug (`Recipe.tool`); `craftsWith` ersetzt es, ergänzt aber nicht. `Trade.tools` gilt nur für Rezepte ohne eigenes Werkzeug (`recipeTools`).*
