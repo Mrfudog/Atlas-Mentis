@@ -48,7 +48,10 @@ flowchart LR
   aus — das Telefon schlief, das Netz wechselte —, verbindet die Seite
   selbst neu und holt nach, was sie verpasste; der Punkt in der Kopfleiste
   ist solange hohl. War zu viel weg (`reset`), fragen Karte, Play,
-  Initiative und Zugplaner neu.
+  Initiative und Zugplaner neu. Beim Nachholen trägt `hello` die Nummer,
+  ab der nachgeholt wird, nicht die neueste (#541, 04.12.2026): bricht die
+  Verbindung ab, bevor der Rückstand gesiebt und geschrieben ist, holt der
+  nächste Anlauf ihn noch einmal, statt ihn zu überspringen.
 - **Gleichzeitig auf der Karte:** zieht die Leitung ein Token, während
   jemand anders ein anderes zieht oder den Nebel ändert, gelten beide
   Änderungen. Wer dasselbe Token zur selben Zeit zieht, verliert gegen den,
