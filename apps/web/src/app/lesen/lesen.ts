@@ -2,19 +2,19 @@ import { Component, DestroyRef, ElementRef, computed, effect, inject, input, sig
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Title } from '@angular/platform-browser';
-import { entityName, nodeAtPage, primaryInterface } from '@nw/model';
-import type { VarScopes } from '@nw/model';
+import { dropCapFits, entityName, nodeAtPage, primaryInterface } from '@nw/model';
+import type { Entity, VarScopes } from '@nw/model';
 import { Api, type LeseBuch, type LeseStueck, type LeseTreffer, type LeseZeile } from '../kern/api';
 import { Bestand } from '../kern/bestand';
-import { Text } from '../artikel/text';
 import { KurzLink } from '../kern/kurzansicht';
 import { Ladeanzeige } from '../kern/ladeanzeige';
 import { bloeckeVon, type Block } from '../kern/buchtext';
 import { bildAdresse, illustration } from '../artikel/bild';
 import { LeseInhalt } from './inhalt';
+import { BuchBlock, BuchEinbettung } from './buchblock';
 import { Klappleiste, type Richtung } from '../muster/klappleiste';
 
-interface Abschnitt {
+export interface Abschnitt {
   id: string;
   /**
    * Ein Teil eines Kapitels (T-108) steht ohne eigene Kopfzeile im Fluss:
@@ -22,8 +22,10 @@ interface Abschnitt {
    * Überschriften sind Abschnitte mit Kopf (`undefined`).
    */
   teil?: 'text' | 'verweis';
-  /** Am Verweis-Teil: worauf er zeigt. */
-  ziel?: { id: string; name: string; art: string };
+  /** Am Verweis-Teil: worauf er zeigt — im Buchsatz als Statblock, Zauber, Gegenstand oder Verweis (REQ-422). */
+  ziel?: { artikel: Entity; art: string };
+  /** Der Block, der die Initiale bekommt: der erste Fliesstext nach einem Kapitelkopf (REQ-422). */
+  initiale?: string;
   /**
    * Am Bild-Teil (`Illustration`, T-210): die Adresse, wenn das Bild schon
    * hochgeladen ist, und die Unterschrift. Ohne Adresse steht die
@@ -60,9 +62,38 @@ interface Abschnitt {
  *
  * Gesiebt hat der Server: was hier ankommt, darf gezeigt werden.
  */
+const SPALTEN_SCHLUESSEL = 'nw.read.columns';
+
+function leseSpalten(): boolean {
+  try {
+    return localStorage.getItem(SPALTEN_SCHLUESSEL) !== '1';
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * **Die Initiale** (REQ-422): der erste Fliesstext nach einem Kapitelkopf
+ * (Stufe 1) bekommt sie, wie im Buch — wenn er mit einem Buchstaben
+ * beginnt (`dropCapFits`). Danach keiner mehr bis zum nächsten Kapitel.
+ */
+export function mitInitiale(liste: Abschnitt[]): Abschnitt[] {
+  let offen = false;
+  return liste.map((a) => {
+    /* Ein Kopf öffnet (Kapitel) oder schliesst (jeder tiefere) die Suche. */
+    if (!a.teil) offen = a.stufe === 1;
+    if (!offen) return a;
+    const erster = a.bloecke[0];
+    /* Ein Bild oder ein Verweis davor: weitersuchen. */
+    if (!erster) return a;
+    offen = false;
+    return erster.art === 'text' && dropCapFits(erster.text) ? { ...a, initiale: erster.key } : a;
+  });
+}
+
 @Component({
   selector: 'nw-lesen',
-  imports: [RouterLink, FormsModule, Text, KurzLink, Ladeanzeige, LeseInhalt, Klappleiste],
+  imports: [RouterLink, FormsModule, KurzLink, Ladeanzeige, LeseInhalt, Klappleiste, BuchBlock, BuchEinbettung],
   host: { '(document:keydown.escape)': 'tocOffen.set(false)' },
   template: `
     <div class="leser" [class.eingebettet]="eingebettet()">
@@ -100,6 +131,13 @@ interface Abschnitt {
             <span>Book</span>
           }
         </nav>
+        }
+        @if (stueck()) {
+          <!-- Eine oder zwei Spalten (REQ-422); wirkt nur, wo der Platz für zwei reicht. -->
+          <button type="button" class="spalten-knopf" [attr.aria-pressed]="spaltig()" (click)="spaltenUmschalten()"
+                  title="Set the text in two columns on wide screens, like a printed book">
+            {{ spaltig() ? 'One column' : 'Two columns' }}
+          </button>
         }
         @if (buch()?.toc?.length) {
         <button type="button" class="inhalt-knopf" [attr.aria-expanded]="tocOffen()" aria-controls="inhalt"
@@ -206,15 +244,16 @@ interface Abschnitt {
                 </p>
               }
             }
-            @for (a of abschnitte(); track a.id) {
+            <!-- Der Buchsatz (REQ-422): je Abschnitt mit Kopf ein Satz, auf breiten
+                 Schirmen in zwei Spalten; der Kopf, Karten und breite Tabellen über beide. -->
+            @for (g of gruppen(); track g.id) {
+            <div class="satz" [class.spaltig]="spaltig()">
+            @for (a of g.teile; track a.id) {
               @if (a.teil) {
                 <!-- Ein Teil des Kapitels (T-108): im Fluss, ohne Kopf; „open" am Rand. -->
-                <div class="teil" [id]="'s-' + a.id" [attr.data-id]="a.id">
+                <div class="teil" [id]="'s-' + a.id" [attr.data-id]="a.id" [class.ganz]="!!a.ziel">
                   @if (a.ziel; as z) {
-                    <div class="verweis">
-                      <span class="leg">{{ z.art }}</span>
-                      <a [routerLink]="['/artikel', z.id]" [nwQuick]="z.id">{{ z.name }}</a>
-                    </div>
+                    <nw-buch-einbettung [ziel]="z.artikel" [art]="z.art" [scopes]="scopes" />
                   }
                   @if (a.bild; as bi) {
                     <!-- Ein Bild im Text (T-210); noch nicht hochgeladen, steht die Unterschrift da. -->
@@ -230,12 +269,7 @@ interface Abschnitt {
                     </figure>
                   }
                   @for (bl of a.bloecke; track bl.key) {
-                    <div [class]="'block ' + bl.art">
-                      @if (bl.art !== 'text') {
-                        <span class="leg">{{ bl.label }}</span>
-                      }
-                      <nw-text [text]="bl.text" [scopes]="scopes" />
-                    </div>
+                    <nw-buchblock [block]="bl" [scopes]="scopes" [initiale]="a.initiale === bl.key" />
                   }
                   <a class="direkt oeffnen teil-oeffnen" [routerLink]="['/artikel', a.artikel]" title="Open as article"
                      [attr.aria-label]="'Open ' + a.name">open</a>
@@ -255,13 +289,13 @@ interface Abschnitt {
                     <a [routerLink]="['/artikel', o.id]" [nwQuick]="o.id">{{ o.name }}</a>
                   </div>
                 }
+              </section>
+              <!-- Der Rumpf läuft in den Spalten; der Abschnitt (Kopf) geht über beide.
+                   Stünde der Rumpf im Abschnitt, hätte ein Abschnitt aus nur einem Kopf
+                   im Spaltensatz keine Höhe (REQ-422). -->
+              <div class="rumpf">
                 @for (bl of a.bloecke; track bl.key) {
-                  <div class="block" [class]="'block ' + bl.art">
-                    @if (bl.art !== 'text') {
-                      <span class="leg">{{ bl.label }}</span>
-                    }
-                    <nw-text [text]="bl.text" [scopes]="scopes" />
-                  </div>
+                  <nw-buchblock [block]="bl" [scopes]="scopes" [initiale]="a.initiale === bl.key" />
                 }
                 @for (k of a.karten; track k.id) {
                   <figure class="karte">
@@ -291,8 +325,10 @@ interface Abschnitt {
                     }
                   </div>
                 }
-              </section>
+              </div>
               }
+            }
+            </div>
             }
             @if (stueck() && !abschnitte().length) {
               <p class="leer">Nothing in this chapter you may see.</p>
@@ -381,7 +417,36 @@ export class Lesen {
   }
 
   /** Die Abschnitte des Stücks, wie sie gezeichnet werden. */
-  protected readonly abschnitte = computed<Abschnitt[]>(() => {
+  protected readonly abschnitte = computed<Abschnitt[]>(() => mitInitiale(this.rohAbschnitte()));
+
+  /**
+   * **Je Kopf ein Satz** (REQ-422): ein Abschnitt mit Kopf und die Teile
+   * danach bis zum nächsten Kopf. Jeder Satz läuft für sich in Spalten —
+   * über ein ganzes Kapitel gesetzt, müsste man am Ende jeder Spalte das
+   * Kapitel hinauf zurückscrollen.
+   */
+  protected readonly gruppen = computed(() => {
+    const raus: { id: string; teile: Abschnitt[] }[] = [];
+    for (const a of this.abschnitte()) {
+      if (!a.teil || !raus.length) raus.push({ id: a.id, teile: [a] });
+      else raus[raus.length - 1]!.teile.push(a);
+    }
+    return raus;
+  });
+
+  /** Zwei Spalten auf breiten Schirmen (REQ-422) — oder eine, wer lieber so liest; im Browser gemerkt. */
+  protected readonly spaltig = signal(leseSpalten());
+  protected spaltenUmschalten(): void {
+    const neu = !this.spaltig();
+    this.spaltig.set(neu);
+    try {
+      localStorage.setItem(SPALTEN_SCHLUESSEL, neu ? '2' : '1');
+    } catch {
+      /* Ohne Speicher gilt die Wahl bis zum Neuladen. */
+    }
+  }
+
+  private readonly rohAbschnitte = computed<Abschnitt[]>(() => {
     const s = this.stueck();
     const r = this.bestand.registry();
     if (!s || !r) return [];
@@ -398,7 +463,7 @@ export class Lesen {
         ...(teil ? { teil } : {}),
         ...(bild ? { bild } : {}),
         ...(x.target
-          ? { ziel: { id: x.target.id, name: entityName(x.target), art: r.interfaces[primaryInterface(x.target)]?.label ?? primaryInterface(x.target) } }
+          ? { ziel: { artikel: x.target, art: r.interfaces[primaryInterface(x.target)]?.label ?? primaryInterface(x.target) } }
           : {}),
         artikel: e.id,
         name: entityName(e),

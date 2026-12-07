@@ -7,7 +7,7 @@ import { Bestand } from '../kern/bestand';
 import { bloeckeVon, type Block } from '../kern/buchtext';
 import { KurzLink } from '../kern/kurzansicht';
 import { illustration } from './bild';
-import { Text } from './text';
+import { BuchBlock } from '../lesen/buchblock';
 
 interface Zeile {
   id: string;
@@ -35,7 +35,7 @@ interface Zeile {
  */
 @Component({
   selector: 'nw-fluss',
-  imports: [RouterLink, Text, KurzLink],
+  imports: [RouterLink, KurzLink, BuchBlock],
   template: `
     @if (zeilen().length) {
       <section class="fluss" aria-label="Parts">
@@ -73,13 +73,9 @@ interface Zeile {
                 }
               }
             }
+            <!-- Derselbe Buchsatz wie in der Leseansicht (REQ-422). -->
             @for (bl of z.bloecke; track bl.key) {
-              <div [class]="'block ' + bl.art">
-                @if (bl.art !== 'text') {
-                  <span class="leg">{{ bl.label }}</span>
-                }
-                <nw-text [text]="bl.text" [scopes]="scopes" />
-              </div>
+              <nw-buchblock [block]="bl" [scopes]="scopes" />
             }
             @if (z.art !== 'szene') {
               <a class="foeffnen" [routerLink]="['/artikel', z.artikel]" [attr.aria-label]="'Open ' + z.name">open</a>
