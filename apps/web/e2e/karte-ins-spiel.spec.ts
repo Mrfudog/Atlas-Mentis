@@ -51,3 +51,24 @@ test('take into play from the map page and choose a map on the session page', as
   await expect(spielerin.getByRole('heading', { name: gruft.name }).first()).toBeVisible();
   await expect(spielerin.getByRole('button', { name: 'Take into play' })).toHaveCount(0);
 });
+
+/**
+ * **Lange Kartennamen machen die Sitzungsseite nicht breiter** (#542): die
+ * Wahl unter „On the table" wuchs mit dem längsten Namen, und am Telefon
+ * stand die ganze Seite seitlich verschoben — im CI verdeckten danach Reiter
+ * und Werkzeugleiste den Knopf „Done" des Boards (sitzung-ablauf.spec).
+ */
+test('a long map name does not widen the session page', async ({ leitung, api, eindeutig }) => {
+  const bild = await api.bild('leitung', eindeutig('wide'));
+  await api.anlegen('leitung', 'Map', eindeutig('A map with a very long name that would not fit on any phone screen at all'), {
+    fields: { 'Status.status': 'ready', 'Image.image': bild },
+  });
+  const sitzung = await api.anlegen('leitung', 'Session', eindeutig('Wide session'), { fields: { 'Status.status': 'ready' } });
+  await leitung.goto(`/artikel/${sitzung.id}`);
+  await expect(leitung.getByRole('combobox', { name: 'Put a map on the table' })).toBeVisible();
+  /* Gegen die Breite des Geräts: am Telefon wächst das Layout-Fenster mit
+     dem Inhalt mit (`innerWidth` hiesse dann 723). */
+  const geraet = leitung.viewportSize()!.width;
+  const seite = await leitung.evaluate(() => document.documentElement.scrollWidth);
+  expect(seite, `Seite ${seite} px, Gerät ${geraet} px`).toBeLessThanOrEqual(geraet);
+});

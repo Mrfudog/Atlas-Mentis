@@ -68,13 +68,16 @@ import { Session } from '../kern/session';
   styles: `
     .tisch { display: flex; flex-direction: column; gap: 0.4rem; }
     .tisch h3 { margin: 0; }
-    dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.3rem 0.8rem; margin: 0; }
+    /* minmax(0, …) und min-width: 0 (#542): sonst wächst die Spalte mit dem
+       längsten Kartennamen in der Wahl, und am Telefon wird die ganze Seite
+       breiter als der Schirm (sitzung-ablauf.spec im CI). */
+    dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.3rem 0.8rem; margin: 0; }
     dt { font-weight: 600; }
-    dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; }
+    dd { margin: 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; }
     .marke { font-size: 0.85rem; padding: 0 0.4rem; border: 1px solid var(--rule, currentColor); border-radius: 0.6rem; }
     .warn { color: var(--warn); }
-    .wahl { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
-    select { min-height: 32px; max-width: 100%; }
+    .wahl { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; min-width: 0; max-width: 100%; }
+    select { min-height: 32px; min-width: 0; max-width: 100%; }
     .dim { color: var(--dim); }
     .fehler { color: var(--warn); }
   `,
