@@ -297,3 +297,34 @@ test('the Play bar asks once for the dashboards and not again between its tabs (
   leitung.off('request', mit);
   expect(danach).toEqual([]);
 });
+
+/**
+ * **„On the table" und „Take into play" fragen einmal** (#542, P1, P2):
+ * Sitzungs- und Kartenseite holen den Tisch (`GET /api/play`) genau einmal
+ * und nur für die Leitung; die Spielerin fragt ihn gar nicht.
+ */
+test('session and map page ask for the table once, and only for the GM (#542)', async ({ leitung, spielerin, api, eindeutig }) => {
+  const fertig = { Status: { status: 'ready' } };
+  const bild = await api.bild('leitung', eindeutig('counted table'));
+  const karte = await api.anlegen('leitung', 'Map', eindeutig('Counted table map'), { fields: { 'Image.image': bild } });
+  const sitzung = await api.anlegen('leitung', 'Session', eindeutig('Counted table session'));
+  for (const a of [karte, sitzung]) await api.setzen('leitung', a.id, fertig);
+  const tisch = (l: string[]) => l.filter((x) => x === 'GET /api/play' || x.startsWith('GET /api/play?'));
+
+  const gmSitzung = await abrufe(leitung, `/artikel/${sitzung.id}`);
+  await expect(leitung.getByRole('region', { name: 'On the table' })).toBeVisible();
+  expect(tisch(gmSitzung), gmSitzung.join('\n')).toHaveLength(1);
+  expect(doppelt(gmSitzung), gmSitzung.join('\n')).toEqual([]);
+  console.log(`Abrufe Sitzungsseite (Leitung, mit On the table): ${gmSitzung.length}`);
+
+  const gmKarte = await abrufe(leitung, `/artikel/${karte.id}`);
+  expect(tisch(gmKarte), gmKarte.join('\n')).toHaveLength(1);
+  expect(doppelt(gmKarte), gmKarte.join('\n')).toEqual([]);
+  console.log(`Abrufe Kartenseite (Leitung, mit Take into play): ${gmKarte.length}`);
+
+  for (const weg of [`/artikel/${sitzung.id}`, `/artikel/${karte.id}`]) {
+    const l = await abrufe(spielerin, weg);
+    expect(tisch(l), l.join('\n')).toEqual([]);
+    console.log(`Abrufe ${weg.includes(karte.id) ? 'Kartenseite' : 'Sitzungsseite'} (Spielerin): ${l.length}`);
+  }
+});

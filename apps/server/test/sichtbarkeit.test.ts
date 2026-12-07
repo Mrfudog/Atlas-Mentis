@@ -302,3 +302,27 @@ describe('Das Regelwerk je Artikel (T-401, E-162 a)', () => {
     expect(await sieht('Sela')).toEqual(['p_markt', 'p_tor', 'p_zwei']);
   });
 });
+
+/* Ebenen ohne Gruppe (Rückmeldung der Leitung 3.12.2026: „Aus Nebel wacht
+   liegt in Astral Adventurer's Guide"): nach Ebenengruppe geordnet steht
+   die Ebene der Kampagne unter ihrer eigenen, gerechneten Gruppe. */
+describe('Ebenengruppe ohne Gruppe (3.12.)', () => {
+  it('stellt die Kampagnenebene unter „Campaign & player layers", Homebrew unter „Homebrew"', async () => {
+    const { app, repo, keks } = await aufbau();
+    await repo.putEntity({ ...ebene('ly_brew', 'gm'), components: { ...ebene('ly_brew', 'gm').components, Layer: { defaultAudience: 'gm', kind: 'campaign' } } });
+    const res = await app.inject({ method: 'GET', url: '/api/campaigns/camp_nebel/visibility?steps=group:layerGroup,group:layer', headers: { cookie: await keks('Mira') } });
+    expect(res.statusCode).toBe(200);
+    const knoten = res.json().nodes as { value: string; label: string; children: { value: string }[] }[];
+    const nach = new Map(knoten.map((n) => [n.value, n]));
+    expect(nach.get('@campaign')?.label).toBe('Campaign & player layers');
+    expect(nach.get('@campaign')?.children.map((c) => c.value)).toEqual(['ly_brew']);
+    expect(nach.get('@homebrew')?.children.map((c) => c.value)).toEqual(['ly_dnd']);
+    /* Unter „(none)" steht nur noch, was gar keine Ebene hat (die Figur). */
+    expect((nach.get('')?.children ?? []).map((c) => c.value)).toEqual(['']);
+    /* Eine Regel auf die gerechnete Gruppe greift wie jede (und die Spielerin wird danach gesiebt). */
+    const r = await app.inject({ method: 'PUT', url: '/api/campaigns/camp_nebel/visibility/rules', headers: { cookie: await keks('Mira') }, payload: { id: 'layerGroup:@homebrew', audience: 'gm' } });
+    expect(r.statusCode).toBe(200);
+    const sela = await app.inject({ method: 'GET', url: '/api/entities', headers: { cookie: await keks('Sela') } });
+    expect((sela.json() as Entity[]).map((e) => e.id).filter((id) => id.startsWith('p_'))).toEqual([]);
+  });
+});

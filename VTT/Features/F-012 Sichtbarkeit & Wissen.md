@@ -38,3 +38,7 @@ Epic: [[EP-02 Zugang & Betrieb]]
 | [[REQ-372]] Regeln lernen, wenn sie vorkommen | Spieler | 3 | offen |
 | [[REQ-405]] Sichtbarkeit je Art, Freigabe je Ebene und über Collections | Spielleitung | 1 | teils |
 <!-- stories:ende -->
+
+## Stand
+
+- **2026-12-03 (Rückmeldung der Leitung):** „Aus Nebel wacht liegt in Astral Adventurer's Guide“ — die Kampagnenebenen haben keine Ebenengruppe (`groups: []`) und standen in der Sichtbarkeit unter „(none)“, in den flachen Listen alphabetisch gleich hinter AAG. Jetzt rechnet `layerHome` (`packages/model/src/stack.ts`) eine Gruppe: „Campaign & player layers“, „Other books“, „Homebrew“; Regeln darauf greifen, die Zählung führt nicht ins Kompendium.

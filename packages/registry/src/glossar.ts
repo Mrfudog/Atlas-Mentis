@@ -40,6 +40,16 @@ export interface AppTerm {
 /** Die Wörter, mit denen die App über sich selbst spricht. */
 const APP: AppTerm[] = [
   {
+    term: 'On the table',
+    aliases: ['Map on the table', 'Take into play', 'Map in play'],
+    sort: 'app',
+    definition: 'The map, scene and fight a session runs now. A map goes on the table as a map in play: the session’s own copy of a prepared map, where tokens, fog and the fight live.',
+    effect: 'Shown on the session’s page; the GM chooses the map there, or presses Take into play on the map’s page (the campaign’s current session preselected). Play shows what is on the table on every screen. Players see a map in play only after Release to players; the prepared map stays untouched.',
+    example: 'The GM opens the crypt map, presses Take into play for Session 4 and then Open in Play; the session page now says the crypt is in play, not released.',
+    translations: { de: 'Auf dem Tisch' },
+    see: '/handbook#workflows',
+  },
+  {
     term: 'Session recording',
     aliases: ['Recording', 'Record session'],
     sort: 'app',
@@ -668,6 +678,13 @@ const APP: AppTerm[] = [
     translations: { de: 'Ebenengruppe' },
   },
   {
+    term: 'Campaign & player layers',
+    aliases: ['Homebrew group', 'Other books'],
+    sort: 'app',
+    definition: 'Where a layer without a layer group stands when the page groups by layer group: campaign and player layers under “Campaign & player layers”, a 5e.tools book without a group under “Other books”, any other layer under “Homebrew”. Worked out when read; nothing is stored.',
+    translations: { de: 'Kampagnen- und Spielerebenen' },
+  },
+  {
     term: 'Campaign layer',
     sort: 'app',
     definition: 'The layer that belongs to a campaign. Its GM and co-GMs write in it.',
@@ -676,7 +693,7 @@ const APP: AppTerm[] = [
   {
     term: 'Player layer',
     sort: 'app',
-    definition: 'Each player’s own layer in a campaign; what they create goes there unless they choose another.',
+    definition: 'Each player’s own layer in a campaign; what they create goes there unless they choose another. It is named after the account, or — when the account name is an e-mail address — after the character in that campaign, else “Player”.',
     translations: { de: 'Spielerebene' },
   },
   {

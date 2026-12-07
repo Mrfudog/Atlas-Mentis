@@ -52,6 +52,20 @@ export function spielerEbenen(grants: readonly LayerGrant[]): Map<string, { user
 }
 
 /** Die Spielerebene dieses Kontos in dieser Kampagne — die Id, oder `null`. */
+/**
+ * **Wie die Spielerebene ihre Spielerin nennt** (Rückmeldung der Leitung
+ * 3.12.2026, Datenschutz): der Kontoname, wie die Mitglieder ihn sehen —
+ * ausser er ist eine E-Mail-Adresse. Dann die Figur in dieser Kampagne,
+ * sonst „Player". Der Name der Ebene steht in Listen, im Kompendium und
+ * im Export; eine Adresse gehört an keine dieser Stellen.
+ */
+export function spielerAnzeige(kontoName: string, figuren: readonly string[] = []): string {
+  const name = kontoName.trim();
+  if (name && !name.includes('@')) return name;
+  const figur = figuren.map((f) => f.trim()).find((f) => f && !f.includes('@'));
+  return figur ?? 'Player';
+}
+
 export function spielerEbeneVon(grants: readonly LayerGrant[], userId: string, campaignId: string): string | null {
   return grants.find((g) => g.owner && g.userId === userId && g.campaign === campaignId)?.layerId ?? null;
 }
@@ -77,7 +91,8 @@ export async function sorgeSpielerEbene(repo: Repository, userId: string, campai
   const schon = spielerEbeneVon(grants, userId, campaignId);
   if (schon && map.has(schon)) return schon;
 
-  const name = `${konto.name} · ${entityName(kampagne) || 'Campaign'}`.slice(0, 80);
+  const figuren = (konto.actorIds ?? []).filter((a) => konto.actorCampaigns?.[a] === campaignId).map((a) => entityName(map.get(a)));
+  const name = `${spielerAnzeige(konto.name, figuren)} · ${entityName(kampagne) || 'Campaign'}`.slice(0, 80);
   let id = `ly_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
   while (map.has(id)) id = `ly_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
   const ebene: Entity = {

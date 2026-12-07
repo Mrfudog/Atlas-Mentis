@@ -253,6 +253,26 @@ describe("taking a map into play (T-289)", () => {
     ).toEqual([id]);
   });
 
+  it("says per session whether the map on the table is released — the session page shows it (#542)", async () => {
+    const { hole, nimm, sende } = await aufbau();
+    /* Ohne Sitzung (von der Artikelseite der Karte) nimmt auch nur die Leitung ins Spiel. */
+    expect((await sende("Sela", "POST", "/api/play/take", { map: "gruft" })).statusCode).toBe(403);
+    const id = await nimm("s_1", "gruft");
+    const vorher = (await hole("Mira", "/api/play?session=s_1")).json();
+    expect(vorher).toMatchObject({ map: id, inPlay: true, released: false });
+    expect(vorher.sessions.find((s: { id: string }) => s.id === "s_1")).toMatchObject({ activeMap: id, inPlay: true, released: false });
+    const voll = (await hole("Mira", `/api/entities/${id}`)).json() as Entity;
+    await sende("Mira", "PUT", `/api/entities/${id}`, {
+      ...voll,
+      components: { ...voll.components, Map: { ...(voll.components["Map"] as object), released: true } },
+    });
+    const nachher = (await hole("Mira", "/api/play?session=s_1")).json();
+    expect(nachher).toMatchObject({ map: id, released: true });
+    expect(nachher.sessions.find((s: { id: string }) => s.id === "s_1")).toMatchObject({ released: true });
+    /* Die Spielerin sieht die freigegebene Karte und ihren Stand. */
+    expect((await hole("Sela", "/api/play?session=s_1")).json()).toMatchObject({ map: id, released: true });
+  });
+
   it("release shares a map whose template was prepared for the GM only", async () => {
     const { repo, hole, nimm, sende } = await aufbau();
     /* Die Vorlage in Vorbereitung und nur für die Leitung — so liegt eine
