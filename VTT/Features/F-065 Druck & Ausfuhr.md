@@ -15,11 +15,12 @@ Epic: [[EP-10 Medien & Assets]]
 ## Stories
 
 <!-- stories:anfang — erzeugt von anforderungen.mjs, nicht von Hand ändern -->
-3 Stories · 10 Punkte · 1 steht · 2 offen
+4 Stories · 15 Punkte · 1 steht · 3 offen
 
 | Story | Rolle | Prio | Stand |
 |---|---|---|---|
 | [[REQ-029]] Ausfuhr und Einfuhr | Verwaltung | 3 | steht |
 | [[REQ-167]] Drucken | Spielleitung | 3 | offen |
 | [[REQ-195]] Statblock nach Obsidian ausführen | Spielleitung | 4 | offen |
+| [[REQ-421]] Buch und Artikel als PDF | Spielleitung | 2 | offen |
 <!-- stories:ende -->

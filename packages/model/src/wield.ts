@@ -200,7 +200,13 @@ function ohne(props: Record<string, unknown>, keys: readonly string[]): Record<s
 export function stowProps(props: Record<string, unknown>, spot: StowSpot, grid: boolean): Record<string, unknown> {
   const p = ohne(props, LAGE);
   p['tier'] = 'pack';
-  if (!grid) return p;
+  /* Ohne Raster gibt es keinen Platz, der fehlen könnte: „Not stowed"
+     fällt weg (#540). Sonst tat „Stow" nichts, und seit #518 wanderte
+     das Stück am Sitzungsende ins Gruppeninventar. */
+  if (!grid) {
+    delete p['unstowed'];
+    return p;
+  }
   if (spot) {
     delete p['unstowed'];
     return { ...p, gx: spot.gx, gy: spot.gy, rot: spot.rot };
