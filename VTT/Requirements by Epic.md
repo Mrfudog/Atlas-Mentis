@@ -1,7 +1,7 @@
 ---
 tags: [vtt, requirements, view]
 status: derived
-updated: 2026-12-04
+updated: 2026-12-07
 ---
 
 # Requirements by Epic
@@ -604,7 +604,7 @@ Namen für Figuren und Orte erzeugen. — [[F-041 Namensgenerator]]
 
 ## EP-07 Regeln & Nachschlagen
 
-31 Stories · 152 Punkte · 13 steht · 5 teils · 13 offen — [[EP-07 Regeln & Nachschlagen]]
+33 Stories · 160 Punkte · 14 steht · 5 teils · 14 offen — [[EP-07 Regeln & Nachschlagen]]
 
 ### F-042 Bereich Rules & Kompendium
 
@@ -626,6 +626,8 @@ Eine Ebene als Buch lesen, Kapitel aus Teilen. — [[F-043 Bücher & Leseansicht
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
 | [[REQ-247]] | Bücher lesen | Spieler | 2 | 8 | steht |
+| [[REQ-420]] | Eine Ebene als Buch gestalten | Spielleitung | 2 | 5 | offen |
+| [[REQ-422]] | Leseansicht wie ein Buch | Spieler | 2 | 3 | steht |
 
 ### F-044 Klassen
 
@@ -854,7 +856,7 @@ Zeichnen, Assets platzieren, Effekte. — [[F-061 Karteneditor]]
 
 ## EP-10 Medien & Assets
 
-23 Stories · 89 Punkte · 4 steht · 3 teils · 16 offen — [[EP-10 Medien & Assets]]
+24 Stories · 94 Punkte · 4 steht · 3 teils · 17 offen — [[EP-10 Medien & Assets]]
 
 ### F-062 Asset-Ablage
 
@@ -899,6 +901,7 @@ Ein Artikel auf einem Blatt, Karten und Bögen drucken, Ausfuhr nach Markdown. �
 
 | ID | Story | Rolle | Prio | Aufwand | Stand |
 |---|---|---|---|---|---|
+| [[REQ-421]] | Buch und Artikel als PDF | Spielleitung | 2 | 5 | offen |
 | [[REQ-029]] | Ausfuhr und Einfuhr | Verwaltung | 3 | 3 | steht |
 | [[REQ-167]] | Drucken | Spielleitung | 3 | 5 | offen |
 | [[REQ-195]] | Statblock nach Obsidian ausführen | Spielleitung | 4 | 2 | offen |

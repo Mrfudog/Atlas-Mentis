@@ -639,6 +639,15 @@
             "On dev: open Admin › Transfer, enter the address of prod and paste the token, Save. Check connection says “Connected to …, accepts transfers” when both sides are ready; otherwise its sentence says what to fix.",
             "Transfers are then started under Workbench › Transfer on dev. Afterwards switch Accept transfers off again on prod. No restart is needed at any step."
           ]
+        },
+        {
+          "heading": "Writing your own chapter like a book",
+          "text": [
+            "Create a Chapter in your layer and give it parts in order (part of, with a rank): Heading, Paragraph, Read-aloud text, Illustration and Embed.",
+            "A Paragraph of kind sidebar becomes a box; start its text with a line in bold — **Variant: Lamp Oaths** — and that line is the box's title. A Paragraph of kind quote ends with a line starting with — and that line is who said it.",
+            "An Embed points at any article: a statblock, spell or item stands in full in the text, anything else as a link with its quick view.",
+            "Open the layer and choose Read: the chapter is set like a rule book, in two columns on a wide screen. One column sets it in one."
+          ]
         }
       ]
     },
