@@ -205,3 +205,25 @@ export function grauMalen(ctx: NebelKontext, breite: number, hoehe: number, sich
   }
   ctx.globalCompositeOperation = 'source-over';
 }
+
+/**
+ * **Dasselbe Kartenbild, auch mit neuem Nebelstand?** (#541) Für Spielende
+ * trägt die Adresse des beschnittenen Bilds den Nebelstand (`fog=`,
+ * `apps/server/src/kartenbild.ts`), und der wechselt mit jedem Aufdecken.
+ * Das Bild bleibt dabei dasselbe Blatt in derselben Pixelgrösse — gemessen
+ * wird nur neu, wenn sich Blatt oder Karte ändern. Sonst stand die Karte
+ * nach jedem Aufdecken ganz verdeckt da, bis das neue Bild geladen war.
+ */
+export function gleichesKartenbild(a: string, b: string): boolean {
+  return ohneNebelstand(a) === ohneNebelstand(b);
+}
+
+function ohneNebelstand(adresse: string): string {
+  const frage = adresse.indexOf('?');
+  if (frage < 0) return adresse;
+  const teile = adresse
+    .slice(frage + 1)
+    .split('&')
+    .filter((t) => t && !t.startsWith('fog='));
+  return `${adresse.slice(0, frage)}?${teile.join('&')}`;
+}
