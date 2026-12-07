@@ -33,8 +33,10 @@
  * die Ebenen. Was es nicht gibt (die Gruppen), wird angelegt; an einer
  * bestehenden Ebene kommt dazu, was dort leer ist (Kürzel, Erscheinen,
  * Autor, Stufen, Beschreibung — was die Leitung geändert hat, bleibt), und
- * ihre Gruppen des Importers (`e5_group_*`) werden die der Datei. Kein
- * Artikel und keine Registerzeile wird angefasst.
+ * ihre Gruppen des Importers (`e5_group_*`) werden die der Datei. Heisst
+ * eine Buchebene noch nach ihrem Kürzel („DoD"), bekommt sie den Namen aus
+ * 5e.tools, ein Abenteuer mit `kind: 'book'` wird `adventure`
+ * (`ebenePlatzhalter`). Kein Artikel und keine Registerzeile wird angefasst.
  *
  * `--dry-run` sagt dasselbe
  * und schreibt nichts. Jeder Artikel geht durch `validateEntity` mit `knownTypes`, **bevor**
@@ -527,6 +529,38 @@ export function nummernAngleichen(ausDatei: Entity[], bestand: Entity[], neu: En
 /** Die Gruppen, die der Importer anlegt (`gruppeEbeneId`, `herausgeberEbeneId`, T-094) — nur deren Kanten ersetzt `--layers`. */
 const IMPORTER_GRUPPE = /^e5_(group|publisher)_/;
 
+/** Ein Kürzel zum Vergleichen: klein, nur Buchstaben und Ziffern („AitFR-AVT" ≙ „aitfr avt"). */
+const kuerzelForm = (s: unknown) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+
+/**
+ * **Was an einer Buchebene nur Platzhalter ist** (Rückmeldung 3.12.):
+ * Migration 026 legte je Quelle eine Ebene an und nannte sie nach dem
+ * Kürzel, wo ihre Titeltabelle das Buch nicht kannte („DoD", „AL",
+ * „AitFR-AVT"); 034 schrieb das Kürzel gross, und ein Abenteuer blieb
+ * `kind: 'book'`. `--only-new` überspringt bestehende Ebenen, `--layers`
+ * füllte nur Leeres — also blieb es dabei, auf dev wie auf prod.
+ *
+ * Ersetzt wird nur, was erkennbar nicht gewählt ist: ein Name, der das
+ * Kürzel ist (das der Ebene, das der Datei oder das aus der Id), ein
+ * Kürzel, das sich nur in der Schreibweise unterscheidet, und `book`, wo
+ * die Datei `adventure` sagt (`Layer.kind` ist Beschreibung, keine Regel).
+ * Einen Namen, den jemand gegeben hat, lässt es stehen.
+ */
+export function ebenePlatzhalter(alt: Entity, datei: Entity): { name?: string; kind?: string; abbreviation?: string } {
+  if (!alt.id.startsWith('e5_book_') || alt.id !== datei.id) return {};
+  const la = (alt.components?.['Layer'] ?? {}) as Record<string, unknown>;
+  const ld = (datei.components?.['Layer'] ?? {}) as Record<string, unknown>;
+  const kuerzel = new Set([kuerzelForm(la['abbreviation']), kuerzelForm(ld['abbreviation']), kuerzelForm(alt.id.slice('e5_book_'.length))].filter(Boolean));
+  const out: { name?: string; kind?: string; abbreviation?: string } = {};
+  const neuName = String(datei.name ?? '').trim();
+  if (neuName && neuName !== alt.name && kuerzel.has(kuerzelForm(alt.name)) && !kuerzel.has(kuerzelForm(neuName))) out.name = neuName;
+  if (la['kind'] === 'book' && ld['kind'] === 'adventure') out.kind = 'adventure';
+  const ka = typeof la['abbreviation'] === 'string' ? la['abbreviation'] : '';
+  const kd = typeof ld['abbreviation'] === 'string' ? ld['abbreviation'] : '';
+  if (ka && kd && ka !== kd && kuerzelForm(ka) === kuerzelForm(kd)) out.abbreviation = kd;
+  return out;
+}
+
 /**
  * **Nur die Ebenen** (`--layers`, T-088): neue anlegen, an bestehenden das
  * Leere füllen und die Gruppen des Importers auf den Stand der Datei
@@ -538,6 +572,7 @@ async function ebenenErgaenzen(repo: Repository, registry: Registry, ausDatei: E
   const zuSchreiben: Entity[] = [];
   let neu = 0;
   let ergaenzt = 0;
+  let umbenannt = 0;
   for (const datei of ausDatei.filter((e) => isLayer(e))) {
     const alt = bestand.get(datei.id);
     if (!alt) {
@@ -548,6 +583,24 @@ async function ebenenErgaenzen(repo: Repository, registry: Registry, ausDatei: E
     if (!isLayer(alt)) continue;
     const components = { ...alt.components };
     let anders = false;
+    /* Was nur ein Platzhalter war, bekommt den Stand der Datei (T-087,
+       Rückmeldung 3.12.): Name, Art und Schreibweise des Kürzels. */
+    const nachtrag = ebenePlatzhalter(alt, datei);
+    let name = alt.name;
+    if (nachtrag.name) {
+      name = nachtrag.name;
+      components['Identity'] = { ...((components['Identity'] as Record<string, unknown> | undefined) ?? {}), name };
+      anders = true;
+    }
+    if (nachtrag.kind || nachtrag.abbreviation) {
+      components['Layer'] = {
+        ...((components['Layer'] as Record<string, unknown> | undefined) ?? {}),
+        ...(nachtrag.kind ? { kind: nachtrag.kind } : {}),
+        ...(nachtrag.abbreviation ? { abbreviation: nachtrag.abbreviation } : {}),
+      };
+      anders = true;
+    }
+    if (nachtrag.name) umbenannt += 1;
     for (const karte of ['Layer', 'Description'] as const) {
       const von = datei.components?.[karte] as Record<string, unknown> | undefined;
       if (!von) continue;
@@ -569,7 +622,7 @@ async function ebenenErgaenzen(repo: Repository, registry: Registry, ausDatei: E
     const dazu = soll.filter((r) => !bleiben.some((x) => x.type === 'partOf' && x.to === r.to));
     if (dazu.length || bleiben.length !== (alt.relations ?? []).length) anders = true;
     if (!anders) continue;
-    zuSchreiben.push({ ...alt, components, relations: [...bleiben, ...dazu] });
+    zuSchreiben.push({ ...alt, name, components, relations: [...bleiben, ...dazu] });
     ergaenzt += 1;
   }
   const danach = new Map(bestand);
@@ -583,7 +636,7 @@ async function ebenenErgaenzen(repo: Repository, registry: Registry, ausDatei: E
     }
   }
   if (fehler.length) throw new ImportFehler(`${fehler.length} Fehler, nichts geschrieben:\n${fehler.slice(0, 30).join('\n')}`);
-  const satz = `${neu} Ebenen neu, ${ergaenzt} ergänzt; kein Artikel und keine Registerzeile angefasst.`;
+  const satz = `${neu} Ebenen neu, ${ergaenzt} ergänzt${umbenannt ? ` (${umbenannt} davon benannt: ${zuSchreiben.filter((e) => bestand.get(e.id)?.name !== e.name && bestand.has(e.id)).map((e) => `${bestand.get(e.id)!.name} → ${e.name}`).join(', ')})` : ''}; kein Artikel und keine Registerzeile angefasst.`;
   if (dryRun) return { text: `Probelauf, nichts geschrieben — nur Ebenen: ${satz}`, geschrieben: 0, geloescht: 0 };
   for (const e of zuSchreiben) await repo.putEntity(e);
   await repo.appendEvent('import', undefined, { layers: true, written: zuSchreiben.length });

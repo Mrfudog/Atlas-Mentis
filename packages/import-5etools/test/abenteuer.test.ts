@@ -248,3 +248,32 @@ describe('the image plan of an adventure (T-144)', () => {
     }
   });
 });
+
+/* Ein Abenteuer allein findet die Kreaturen des Bestiariums nicht
+   (Rückmeldung 3.12.: auf dev 27 statt 118 Begegnungen in CoS). Der Lauf
+   sagt, welche Quellen fehlen, statt still weniger anzulegen. */
+describe('Begegnungen und --sources', () => {
+  const begegnungen = (es: Entity[]) => es.filter((e) => art(e) === 'Encounter').map((e) => e.name);
+
+  it('zählt Begegnungen, deren Kreaturen ausserhalb des Laufs stehen', () => {
+    const { datei, bericht } = lauf(datenstand(), { quellen: ['TST'] });
+    expect(begegnungen(datei.entities)).toEqual([]);
+    expect(bericht.begegnungenFehlen).toBe(1);
+    /* „Two goblins and a wolf": zwei Nennungen aus dem MM; ohne Quelle heisst MM. */
+    expect([...bericht.begegnungAusserhalb.entries()]).toEqual([['MM', 2]]);
+  });
+
+  it('legt sie an, wenn die Quelle im Lauf ist, und meldet dann nichts', () => {
+    const { datei, bericht } = lauf(datenstand(), { quellen: ['TST', 'MM'] });
+    expect(begegnungen(datei.entities)).toEqual(['1. Mouth']);
+    expect(bericht.begegnungenFehlen).toBe(0);
+    expect(bericht.begegnungAusserhalb.size).toBe(0);
+  });
+
+  it('meldet nichts, wenn die Kreatur in 5e.tools gar nicht steht', () => {
+    const stand = datenstand();
+    stand.arten.set('monster', stand.arten.get('monster')!.filter((m) => m['name'] !== 'Wolf'));
+    const { bericht } = lauf(stand, { quellen: ['TST', 'MM'] });
+    expect(bericht.begegnungAusserhalb.size).toBe(0);
+  });
+});

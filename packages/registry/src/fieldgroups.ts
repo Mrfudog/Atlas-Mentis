@@ -3129,9 +3129,13 @@ export const fieldGroups = {
           type: 'string',
           title: 'Kind',
           /* `deck` (T-087): ein Kartendeck — eine Karte ziehen heisst auf
-             ihm würfeln, je Karte ein `entry` mit ihrer Anzahl als Gewicht. */
-          enum: ['loot', 'encounter', 'name', 'shop', 'event', 'generic', 'deck'],
+             ihm würfeln, je Karte ein `entry` mit ihrer Anzahl als Gewicht.
+             `crafting` (REQ-419): eine Tabelle für Looting, Gathering oder
+             Harvesting — sie steht unter Play › Crafting, der Abschnitt
+             kommt aus ihrer Marke oder ihrem Namen (`craftTableSection`). */
+          enum: ['loot', 'encounter', 'name', 'shop', 'event', 'generic', 'deck', 'crafting'],
           default: 'generic',
+          description: 'What the table is for. Crafting tables (looting, gathering, harvesting) show on Play › Crafting; tag them looting, gathering or harvesting to pick the section.',
         },
         die: { type: 'string', suggest: true, title: 'Die', default: '1d100' },
         /* **Spalten (M8):** die Beschriftungen einer Nachschlagetabelle. Mit
