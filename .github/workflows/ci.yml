@@ -139,6 +139,9 @@ jobs:
           path: |
             apps/web/e2e/.ergebnis/
             apps/web/e2e/.bericht/
+          # Beide Ordner beginnen mit einem Punkt; ohne das lädt v4 nichts
+          # hoch („No files were found“), und ein roter Lauf hatte keine Spur.
+          include-hidden-files: true
           retention-days: 14
 
   # Gebaut wird immer; nach GHCR geht das Abbild nur von preprod und main.
