@@ -109,7 +109,7 @@
             "Open the session to see the evening at a glance: below what is running stand its scenes and encounters, the people in the scenes (features), who fights in the encounters, their places (happens at) and maps (fought on). Nothing to arrange — what you link to the scenes and encounters shows up there, and each name opens its article.",
             "To set the foes on the map before the session, press Prepare on map in the encounter's initiative tracker: the map opens with its combatants placed in the middle, hidden from the players until you start the encounter. Drag them where they lurk.",
             "During play the session says which map, encounter and scene run; Play shows them to the table.",
-            "Taking a map into play (Take into play on Play, or Start encounter) makes the session's own copy of it — a map in play: tokens, fog and the fight live there, the prepared map stays untouched, and the next session on the same map starts fresh. Players see it only once you press Release to players, with the fog already on. Afterwards the map's page lists every table under Played, to look at again.",
+            "Taking a map into play (Take into play on the map’s page or in Play, choosing it under On the table on the session, or Start encounter) makes the session's own copy of it — a map in play: tokens, fog and the fight live there, the prepared map stays untouched, and the next session on the same map starts fresh. Players see it only once you press Release to players, with the fog already on. Afterwards the map's page lists every table under Played, to look at again.",
             "Players stay on the map on the table: frames of sub-maps are only picture for them. To let them zoom into a sub-map or out to the map above, press Players stay here on the map in play — it turns into Players change maps and is saved on the session. They still reach only maps you took into play and released in this session; you can always change maps yourself.",
             "While the fog is on, players get only the revealed part of the map image — the server cuts it out, and the full picture goes to them once everything is revealed (Reveal all) or the fog is off."
           ]
@@ -194,6 +194,15 @@
             "2. Current session: choose the session at the table. Play opens it for everyone — the beamer and every phone — unless a link names another session. “— newest with a map —” goes back to the old rule.",
             "3. Mode: Prep while you prepare — your stage opens on the campaign board, and players see that the session has not started. Press Play when the table starts: the stage opens on the map of the session.",
             "4. Boards in Play: open it, search a board and press + to have it on your stage beside the session’s and the campaign’s boards (marked GM); × takes it out. Players never get these boards in Play."
+          ]
+        },
+        {
+          "heading": "Putting a map on the table",
+          "text": [
+            "1. Open the session’s page. Under On the table stands what runs now: map, scene and fight.",
+            "2. As GM, choose a map under Put a map on the table (or Change map). It goes on the table as a map in play — the session’s own copy, fog on, nothing revealed; the prepared map stays as it is.",
+            "3. Or open the map’s page and press Take into play under Used in, beside the map. The campaign’s current session is preselected; choose another beside it. Without any session the map goes into play without a table.",
+            "4. Open in Play shows it on the table. Players see it only after Release to players on the map; On the table says “not released” until then."
           ]
         },
         {

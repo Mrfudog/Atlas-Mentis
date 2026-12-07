@@ -56,3 +56,31 @@ flowchart LR
   jemand anders ein anderes zieht oder den Nebel ändert, gelten beide
   Änderungen. Wer dasselbe Token zur selben Zeit zieht, verliert gegen den,
   der zuerst speicherte, und sieht „Someone else changed this meanwhile“.
+
+## Auf dem Tisch (#542, 04.12.2026)
+
+Was an der Sitzung läuft, war nur ein Feld (`Session.activeMap`,
+`activeScene`, `activeEncounter`) — leer stand es nicht auf der Seite, und
+„Take into play" gab es nur in Play mit gewählter Sitzung. In der Sitzung
+vom 03.12. fand die Leitung beides erst nach einem Hinweis.
+
+- **Sitzungsseite, Element `live`:** „On the table" nennt Karte, Szene und
+  Kampf mit Link. Die Leitung sieht, ob die Karte im Spiel und freigegeben
+  ist, und wählt eine Karte — eine Vorlage geht über `POST /api/play/take`
+  als Instanz auf den Tisch (T-289). Spielende sehen nur, was sie sehen
+  dürfen, ohne Wähler (`nw-auf-dem-tisch`).
+- **Kartenseite:** „Take into play" für die Leitung, vorgewählt die
+  aktuelle Sitzung der Kampagne (REQ-411), daneben eine Wahl; danach
+  „Open in Play" (`nw-ins-spiel`).
+- `GET /api/play` sagt dazu je Sitzung `released`; gefragt wird es je
+  Seite einmal und nur für die Leitung (P1, `abrufe.spec.ts`).
+
+```mermaid
+flowchart LR
+  K[Kartenseite: Take into play] --> T[POST /api/play/take]
+  S[Sitzungsseite: On the table wählen] --> T
+  T --> I[Instanz der Karte, activeMap an der Sitzung]
+  I --> P[Play zeigt sie]
+  I --> F{freigegeben?}
+  F -- ja --> Sp[Spielende sehen sie]
+```

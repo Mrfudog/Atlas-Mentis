@@ -66,6 +66,7 @@ import {
   INSIDE_MAP_RELATION,
   isMap,
   isPlayInstance,
+  isReleased,
   mapNavigationOn,
   playedInfo,
   playTemplateId,
@@ -744,6 +745,8 @@ export function registerKarten(app: FastifyInstance, deps: KartenDeps): void {
         mapName: id ? entityName(karten.get(id)) : null,
         /* Liegt eine Karte im Spiel (T-289) oder noch die Vorlage? */
         inPlay: id ? isPlayInstance(karten.get(id)) : false,
+        /* Freigegeben (#542): die Sitzungsseite sagt, ob die Spielenden die Karte im Spiel schon sehen. */
+        released: id ? isPlayInstance(karten.get(id)) && isReleased(karten.get(id)!) : false,
         encounter: typeof kampf === 'string' && begegnungen.has(kampf) ? kampf : null,
         sort: typeof t.sort === 'number' ? t.sort : Number.NEGATIVE_INFINITY,
         nummer: String((e.components?.['Identity'] as { id?: unknown } | undefined)?.id ?? ''),
@@ -765,6 +768,7 @@ export function registerKarten(app: FastifyInstance, deps: KartenDeps): void {
       session: gewaehlt?.id ?? null,
       map: gewaehlt?.activeMap ?? null,
       inPlay: gewaehlt?.inPlay ?? false,
+      released: gewaehlt?.released ?? false,
       encounter: gewaehlt?.encounter ?? null,
       /* Zur Wahl stehen Vorlagen; eine Karte im Spiel steht an ihrer Sitzung (T-289). */
       maps: [...karten.values()]

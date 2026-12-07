@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-04-on-the-table",
+      "date": "2026-12-04",
+      "title": "Put a map on the table from the session or the map",
+      "text": "A session’s page now shows On the table — map, scene and fight — and GMs choose the map there; it goes on the table as a map in play. A map’s page offers Take into play for the current session (or another), then Open in Play.",
+      "area": "Play",
+      "link": "/play"
+    },
+    {
       "id": "2026-12-04-inventory-saving",
       "date": "2026-12-04",
       "title": "The inventory says when it is still saving",

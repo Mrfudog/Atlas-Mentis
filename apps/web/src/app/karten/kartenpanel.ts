@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { Api, type KartenVerwendung } from '../kern/api';
 import { Bestand } from '../kern/bestand';
 import { KurzLink } from '../kern/kurzansicht';
+import { InsSpiel } from './ins-spiel';
 
 /**
  * **Wo eine Karte vorkommt** (T-202), auf ihrer Artikelseite: Sitzungen,
@@ -13,7 +14,7 @@ import { KurzLink } from '../kern/kurzansicht';
  */
 @Component({
   selector: 'nw-kartenpanel',
-  imports: [RouterLink, KurzLink],
+  imports: [RouterLink, KurzLink, InsSpiel],
   template: `
     <section class="kasten">
       <h2>Used in</h2>
@@ -27,7 +28,13 @@ import { KurzLink } from '../kern/kurzansicht';
           }
         </ul>
       } @else if (geladen()) {
-        <p class="dim">No session or scene uses this map yet. Set <i>Map on the table</i> on a session.</p>
+        <p class="dim">No session or scene uses this map yet. Take it into play below, or choose it under <i>On the table</i> on a session.</p>
+      }
+      <!-- „Take into play" auf der Artikelseite (#542): hier neben der Karte und nicht
+           in ihrer Werkzeugleiste — dort brach die Leiste um, und die Karte rutschte
+           weg, während man schon auf sie zeigte. Nur an einer Vorlage. -->
+      @if (vorlage()) {
+        <nw-ins-spiel [karte]="karte()" (genommenAus)="neuLaden()" />
       }
       <p class="wege">
         <a [routerLink]="['/play']" [queryParams]="{ map: karte() }">Open in Play</a>
@@ -84,6 +91,8 @@ import { KurzLink } from '../kern/kurzansicht';
 })
 export class KartenPanel {
   readonly karte = input.required<string>();
+  /** Eine Vorlage, keine Instanz im Spiel: nur dann „Take into play" (#542). */
+  readonly vorlage = input(true);
 
   private readonly api = inject(Api);
   private readonly bestand = inject(Bestand);
@@ -91,9 +100,16 @@ export class KartenPanel {
   protected readonly geladen = signal(false);
   private lauf = 0;
 
+  private readonly neu = signal(0);
+  /** Nach „Take into play" steht die Sitzung unter „Used in" (#542). */
+  protected neuLaden(): void {
+    this.neu.update((n) => n + 1);
+  }
+
   constructor() {
     effect(() => {
       const id = this.karte();
+      this.neu();
       const nr = ++this.lauf;
       this.geladen.set(false);
       this.api

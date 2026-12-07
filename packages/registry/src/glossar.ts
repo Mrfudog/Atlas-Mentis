@@ -40,6 +40,16 @@ export interface AppTerm {
 /** Die Wörter, mit denen die App über sich selbst spricht. */
 const APP: AppTerm[] = [
   {
+    term: 'On the table',
+    aliases: ['Map on the table', 'Take into play', 'Map in play'],
+    sort: 'app',
+    definition: 'The map, scene and fight a session runs now. A map goes on the table as a map in play: the session’s own copy of a prepared map, where tokens, fog and the fight live.',
+    effect: 'Shown on the session’s page; the GM chooses the map there, or presses Take into play on the map’s page (the campaign’s current session preselected). Play shows what is on the table on every screen. Players see a map in play only after Release to players; the prepared map stays untouched.',
+    example: 'The GM opens the crypt map, presses Take into play for Session 4 and then Open in Play; the session page now says the crypt is in play, not released.',
+    translations: { de: 'Auf dem Tisch' },
+    see: '/handbook#workflows',
+  },
+  {
     term: 'Session recording',
     aliases: ['Recording', 'Record session'],
     sort: 'app',
