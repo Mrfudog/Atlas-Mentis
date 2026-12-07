@@ -1,7 +1,7 @@
 ---
 tags: [vtt, requirements, view]
 status: derived
-updated: 2026-12-04
+updated: 2026-12-07
 ---
 
 # Requirements by Epic
@@ -344,11 +344,11 @@ Figur geführt erstellen und steigern: Klasse, Herkunft, Hintergrund, Wahlen, At
 | [[REQ-424]] | Wahlen im Charakter-Assistenten sofort und einheitlich speichern | Spieler | 1 | 3 | offen |
 | [[REQ-250]] | Startausrüstung je Kampagne | Spielleitung | 2 | 5 | steht |
 | [[REQ-273]] | Eigene Verfahren für Attributswerte | Spielleitung | 2 | 2 | steht |
-| [[REQ-422]] | Eigener Hintergrund im Charakter-Assistenten | Spieler | 2 | 3 | offen |
 | [[REQ-423]] | Getroffene Entscheidungen oben im Charakter-Assistenten | Spieler | 2 | 2 | offen |
 | [[REQ-437]] | Wissens-System als Hintergrund: Wissenspunkte verteilen, Wissensgebiete verfeinern, Wissenswurf | Spieler | 2 | 5 | offen |
 | [[REQ-438]] | Abweichungen, von der Leitung erteilt: ein Muster für Herkunft, Attribut und Werkzeug | Spielleitung | 2 | 3 | offen |
 | [[REQ-439]] | Herkunft mit abweichenden Boni, sichtbar eingebaut, mit Folgen für die Erscheinung | Spielleitung | 2 | 2 | offen |
+| [[REQ-441]] | Eigener Hintergrund im Charakter-Assistenten | Spieler | 2 | 3 | offen |
 | [[REQ-274]] | Charakter- und Kampagnenmanager jederzeit aufrufen | Spieler | 3 | 5 | offen |
 | [[REQ-056]] | Kreaturen-Baukasten | Spielleitung | 4 | 13 | offen |
 | [[REQ-057]] | Punktekauf für Attribute | Spieler | 4 | 2 | offen |

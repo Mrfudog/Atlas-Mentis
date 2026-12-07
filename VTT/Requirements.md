@@ -1,7 +1,7 @@
 ---
 tags: [vtt, requirements, registry]
 status: derived
-updated: 2026-12-04
+updated: 2026-12-07
 ---
 
 # Requirements Registry
@@ -457,7 +457,6 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | [[REQ-416]] | Assets für Plätze und weitere Erweiterungen der Allee | Spielleitung | [[F-040 Läden & Wirtschaft\|Läden & Wirtschaft]] | 2 | 3 | defined | offen |
 | [[REQ-417]] | Kostenmodell für Gebäude: ein Geldniveau je Kampagne, Preise aus einer Formel, Hauptbuch für die Leitung | Spielleitung | [[F-040 Läden & Wirtschaft\|Läden & Wirtschaft]] | 1 | 5 | in progress | teils |
 | [[REQ-418]] | Übernahme in der Seite einrichten | Verwaltung | [[F-018 Übernahme dev - prod\|Übernahme dev ↔ prod]] | 1 | 2 | in progress | teils |
-| [[REQ-422]] | Eigener Hintergrund im Charakter-Assistenten | Spieler | [[F-024 Charaktermanager\|Charaktermanager]] | 2 | 3 | defined | offen |
 | [[REQ-423]] | Getroffene Entscheidungen oben im Charakter-Assistenten | Spieler | [[F-024 Charaktermanager\|Charaktermanager]] | 2 | 2 | defined | offen |
 | [[REQ-424]] | Wahlen im Charakter-Assistenten sofort und einheitlich speichern | Spieler | [[F-024 Charaktermanager\|Charaktermanager]] | 1 | 3 | defined | offen |
 | [[REQ-425]] | Werkzeug eines Rezepts oder Berufs je Figur abweichend, von der Leitung erteilt | Spieler | [[F-047 Handwerk\|Handwerk]] | 2 | 2 | defined | offen |
@@ -470,6 +469,7 @@ Alle Anforderungen als **User Stories** (T-154, E-048 a): je Story eine Notiz `R
 | [[REQ-438]] | Abweichungen, von der Leitung erteilt: ein Muster für Herkunft, Attribut und Werkzeug | Spielleitung | [[F-024 Charaktermanager\|Charaktermanager]] | 2 | 3 | defined | offen |
 | [[REQ-439]] | Herkunft mit abweichenden Boni, sichtbar eingebaut, mit Folgen für die Erscheinung | Spielleitung | [[F-024 Charaktermanager\|Charaktermanager]] | 2 | 2 | defined | offen |
 | [[REQ-440]] | Attribut einer Fertigkeit oder eines Werkzeugwurfs je Figur übersteuern | Spielleitung | [[F-023 Charakterbogen\|Charakterbogen]] | 2 | 2 | defined | offen |
+| [[REQ-441]] | Eigener Hintergrund im Charakter-Assistenten | Spieler | [[F-024 Charaktermanager\|Charaktermanager]] | 2 | 3 | defined | offen |
 
 ## Verlauf
 - **0.9** (2026-10-14): Umstellung auf User Stories (T-154): 12 Epics, Features, je Story eine Notiz; REQ-236 … REQ-257 aus dem Projektbrett nachgetragen, REQ-258 ff. aus der Ernte aller Gespräche. Die Tabelle wird seither erzeugt.
