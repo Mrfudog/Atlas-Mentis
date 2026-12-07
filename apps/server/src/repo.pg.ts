@@ -268,18 +268,19 @@ export class PgRepository implements Repository {
   }
 
   /**
-   * Woran man sieht, dass sich der Bestand geändert hat: wie viele Artikel
-   * es gibt und wann zuletzt einer geschrieben wurde. Jedes Schreiben geht
-   * durch `putEntity` und setzt `updated_at`; ein Löschen ändert die Zahl.
-   * Gefragt wird die Datenbank und nicht ein Merker im Prozess, denn die
-   * Einfuhr läuft als eigener Prozess (`import.js`) und schreibt an diesem
-   * Server vorbei.
+   * Woran man sieht, dass sich der Bestand geändert hat: ein Zähler, den ein
+   * Auslöser bei jeder Anweisung auf `entity` hochzählt (Migration 193,
+   * #539). Gefragt wird die Datenbank und nicht ein Merker im Prozess, denn
+   * die Einfuhr läuft als eigener Prozess (`import.js`) und schreibt an
+   * diesem Server vorbei. Bis 193 war es `count(*)` und `max(updated_at)`:
+   * ein gleichzeitiges Löschen und Zurückholen liess beides gleich, und der
+   * Server las den alten Bestand weiter.
    */
   async version(): Promise<string> {
     return this.stempel();
   }
 
-  private static readonly STEMPEL = `select count(*)::text || '/' || coalesce(max(updated_at)::text, '') as s from entity`;
+  private static readonly STEMPEL = `select n::text as s from bestand_stand where id`;
 
   private async stempel(): Promise<string> {
     const { rows } = await this.pool.query<Row>(PgRepository.STEMPEL);

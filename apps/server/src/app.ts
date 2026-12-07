@@ -201,7 +201,8 @@ import { seedRegistry, UNASSIGNED_LAYER_ROW } from '@nw/registry';
 import { RelationIdTaken, RevisionConflict } from './repo.js';
 import type { ReadyStand, Repository, StoredEvent } from './repo.js';
 import type { AtlasEnv } from './config.js';
-import { buildListIndex, listProjection, parseListQuery, queryList, search, type ListIndex } from './liste.js';
+import { buildListIndex, listProjection, parseListQuery, patchListIndex, queryList, search, type ListIndex } from './liste.js';
+import { spielstandAenderung } from './nachfuehren.js';
 import { rechtAn, registerVerwaltung, siehtVergleich } from './verwaltung.js';
 import { registerLesen } from './lesen.js';
 import { registerQuelleninhalt } from './quelleninhalt.js';
@@ -974,7 +975,28 @@ export function buildApp({
    *  Konten — wer welche führt, steht am Server (`app_user_actor`). */
   async function ausgenommen(bestand: ReadonlyMap<string, Entity>, registry: Registry): Promise<Set<string>> {
     const ids = (await repo.listUsers()).filter((u) => !u.disabledAt).flatMap((u) => u.actorIds ?? []);
-    return mitBehaeltern(teileVon(spielerfiguren(ids, bestand, registry), bestand.values(), FIGUR_KANTEN), bestand.values());
+    /* Je Stand und Figuren einmal (#539): es läuft über den ganzen Bestand
+       und stand bis hierher in jedem Indexschlüssel jeder Anfrage. Es liest
+       nur Arten und Kanten, also gilt es nach reinem Spielstand weiter. */
+    const key = `${registerStempel(registry)}|${ids.join(',')}`;
+    return jeStand(ausgenommenJe, bestand, key, () => mitBehaeltern(teileVon(spielerfiguren(ids, bestand, registry), bestand.values(), FIGUR_KANTEN), bestand.values()));
+  }
+  const ausgenommenJe = new WeakMap<ReadonlyMap<string, Entity>, Map<string, Set<string>>>();
+  /**
+   * Ein Wert je Stand und Schlüssel — und nach einem Schreiben, das nur
+   * Spielstand änderte (#539, `spielstandAenderung`), der vom Stand davor:
+   * was nur Arten, Kanten, Namen, Stand und Sichtbarkeit liest, ist dann
+   * dasselbe.
+   */
+  function jeStand<T>(cache: WeakMap<ReadonlyMap<string, Entity>, Map<string, T>>, bestand: ReadonlyMap<string, Entity>, key: string, rechne: () => T): T {
+    let je = cache.get(bestand);
+    if (!je) cache.set(bestand, (je = new Map()));
+    if (je.has(key)) return je.get(key)!;
+    const vorher = letzteAenderung?.nach === bestand && letzteAenderung.ids ? cache.get(letzteAenderung.von) : undefined;
+    const wert = vorher?.has(key) ? vorher.get(key)! : rechne();
+    je.set(key, wert);
+    if (je.size > 32) je.delete(je.keys().next().value!);
+    return wert;
   }
 
   /**
@@ -1001,16 +1023,11 @@ export function buildApp({
       konten.map((u) => [u.id, u.disabledAt ?? null, u.actorIds ?? []]),
       registerStempel(registry),
     ]);
-    let je = augenJe.get(bestand);
-    if (!je) augenJe.set(bestand, (je = new Map()));
-    let lauf = je.get(key);
-    if (!lauf) {
-      lauf = messe('s.auge.neu', () => augeRechnen(user, bestand, registry));
-      je.set(key, lauf);
-      lauf.catch(() => je!.delete(key));
-      /* Wenige Betrachter je Stand; mehr als 32 heisst, es läuft etwas aus dem Ruder. */
-      if (je.size > 32) je.delete(je.keys().next().value!);
-    }
+    /* Nach reinem Spielstand die Augen von vorher (#539): Figuren, Eigenes,
+       Ausgenommenes und die Regeln der Kampagne lesen nichts davon.
+       Wenige Betrachter je Stand; mehr als 32 heisst, es läuft etwas aus dem Ruder. */
+    const lauf = jeStand(augenJe, bestand, key, () => messe('s.auge.neu', () => augeRechnen(user, bestand, registry)));
+    lauf.catch(() => augenJe.get(bestand)?.delete(key));
     return lauf;
   }
   /** Mit wessen Augen gesiebt wird: Figuren, Rollen, Eigenes, Ausgenommenes. */
@@ -2044,6 +2061,31 @@ export function buildApp({
     if (rohStand?.stempel === stempel) return rohStand;
     const alle = await repo.listEntities();
     const map = new Map(alle.map((e) => [e.id, e]));
+    /* **Nur Spielstand geändert** (#539): Namen, Aliasse und Kanten sind
+       dieselben, also stimmen die Tafeln weiter — nur die geänderten
+       Artikel werden darin ausgetauscht, statt alles neu zu sammeln. */
+    const alt = rohStand;
+    const ids = alt ? messeSync('aenderung', () => spielstandAenderung(alt.map, alle)) : null;
+    if (alt && ids) {
+      letzteAenderung = { von: alt.map, nach: map, ids };
+      const namenNeu = new Map(alt.namen);
+      const ueberschreiberNeu = new Map(alt.ueberschreiber);
+      const tausche = (tafel: Map<string, Entity[]>, k: string, vorher: Entity, nachher: Entity): void => {
+        const l = tafel.get(k);
+        if (l?.includes(vorher)) tafel.set(k, l.map((x) => (x === vorher ? nachher : x)));
+      };
+      for (const id of ids) {
+        const vorher = alt.map.get(id)!;
+        const nachher = map.get(id)!;
+        const aliases = nachher.components?.['Identity']?.['aliases'];
+        for (const k of [id, articleId(nachher), entityName(nachher), ...(Array.isArray(aliases) ? aliases.map(String) : [])]) {
+          tausche(namenNeu, k.trim().toLowerCase(), vorher, nachher);
+        }
+        for (const r of nachher.relations ?? []) if (r.type === OVERRIDES_RELATION) tausche(ueberschreiberNeu, r.to, vorher, nachher);
+      }
+      rohStand = { stempel, alle, map, namen: namenNeu, ersetzt: alt.ersetzt, ueberschreiber: ueberschreiberNeu };
+      return rohStand;
+    }
     const namen = new Map<string, Entity[]>();
     const merke = (k: string, e: Entity): void => {
       const key = k.trim().toLowerCase();
@@ -2086,6 +2128,18 @@ export function buildApp({
    * Leute gleichzeitig am Kompendium.
    */
   const indizes = new Map<string, Promise<ListIndex>>();
+  /** Der jüngste Index je Betrachter, ohne Stempel im Schlüssel — die
+   *  Grundlage zum Nachführen nach einem Schreiben (#539). `zeiten` ist der
+   *  Stand, aus dem die Zeilen ihre Zeiten lesen; er wandert beim Nachführen mit. */
+  const letzterIndex = new Map<string, { stempel: string; map: ReadonlyMap<string, Entity>; idx: Promise<ListIndex>; zeiten: { map: ReadonlyMap<string, Entity> } }>();
+  /** Was sich zwischen zwei Ständen geändert hat, wenn nur Spielstand — einmal je Paar, nicht je Betrachter. */
+  let letzteAenderung: { von: ReadonlyMap<string, Entity>; nach: ReadonlyMap<string, Entity>; ids: Set<string> | null } | null = null;
+  function aenderungZwischen(vorher: { map: ReadonlyMap<string, Entity> }, stand: { map: ReadonlyMap<string, Entity>; alle: Entity[] }): Set<string> | null {
+    if (letzteAenderung?.von !== vorher.map || letzteAenderung.nach !== stand.map) {
+      letzteAenderung = { von: vorher.map, nach: stand.map, ids: messeSync('aenderung', () => spielstandAenderung(vorher.map, stand.alle)) };
+    }
+    return letzteAenderung.ids;
+  }
   /** Wer die Werkbank hat (W9): die Verwaltung und die Leitung der laufenden
    *  Kampagne — sie sieht alle Ebenen (T-207), jede andere Seite nur den Stapel. */
   async function darfAlleEbenen(request: FastifyRequest): Promise<boolean> {
@@ -2166,8 +2220,42 @@ export function buildApp({
       if (ja === undefined) istGegenstand.set(typ, (ja = typeChain(registry, typ).includes('Item')));
       return projektion(ja ? withDefaultShape(e, vf.idx, vf).entity : e);
     };
+    /* **Nachführen statt neu bauen** (#539, P5): hat seit dem letzten
+       Index dieses Betrachters nur Spielstand geändert (Trefferpunkte,
+       Nebel, ein Tokenzug), werden nur diese Artikel neu gesiebt und ihre
+       Zeilen ersetzt. Sonst, und wenn das Nachführen etwas nicht sicher
+       sagen kann, wird wie bisher neu gebaut. Nur für den Stapel im Spiel:
+       das ist der Index, nach dem am Tisch gefragt wird. */
+    const basis = key.slice(stand.stempel.length);
+    const vorher = stapel === 'inPlay' && !alleEbenen ? letzterIndex.get(basis) : undefined;
+    const geaendert = vorher && vorher.stempel !== stand.stempel ? aenderungZwischen(vorher, stand) : null;
+    const neuBauen = (): Promise<ListIndex> => bauen();
+    lauf = (
+      vorher && geaendert
+        ? messe('nachfuehren', async () => {
+            const neu = [...geaendert].flatMap((id) => stand.map.get(id) ?? []);
+            const gesiebt = await sieve(request, neu, stand.map, mitForm, stapel);
+            vorher.zeiten.map = stand.map;
+            return patchListIndex(await vorher.idx, gesiebt, geaendert);
+          })
+        : Promise.resolve(null)
+    )
+      /* Was beim Nachführen schiefgeht, baut neu — nie ein halber Index. */
+      .catch(() => null)
+      .then((nachgefuehrt) => nachgefuehrt ?? neuBauen());
+    const zeiten = vorher && geaendert ? vorher.zeiten : { map: stand.map as ReadonlyMap<string, Entity> };
+    if (stapel === 'inPlay' && !alleEbenen) {
+      const eintrag = { stempel: stand.stempel, map: stand.map, idx: lauf, zeiten };
+      letzterIndex.delete(basis);
+      letzterIndex.set(basis, eintrag);
+      lauf.catch(() => {
+        if (letzterIndex.get(basis) === eintrag) letzterIndex.delete(basis);
+      });
+      while (letzterIndex.size > 16) letzterIndex.delete(letzterIndex.keys().next().value as string);
+    }
+    function bauen(): Promise<ListIndex> {
     /* Den Index zu bauen ist sein eigener Abschnitt (T-398): danach ist er da, und nur der erste zahlt. */
-    lauf = messe('index', () => sieve(request, stand.alle, stand.map, mitForm, stapel)).then(async (gesiebt) => {
+    return messe('index', () => sieve(request, stand.alle, stand.map, mitForm, stapel)).then(async (gesiebt) => {
       /* Herkunft (T-382): Zeiten aus dem ungesiebten Bestand, wer hinzufügte
          neben dem Konto. Nur für Zeilen, die ohnehin dastehen. */
       const [creators, konten] = await Promise.all([repo.creators(), repo.listUsers()]);
@@ -2176,8 +2264,9 @@ export function buildApp({
       for (const e of stand.alle) for (const r of e.relations ?? []) if (r.type === 'belongsTo') (boegenJe.get(r.to) ?? boegenJe.set(r.to, []).get(r.to)!).push(e);
       const herkunft = {
         statblocks: (id: string) => boegenJe.get(id) ?? [],
+        /* Aus dem jüngsten Stand: eine nachgeführte Zeile nennt ihre neue Zeit (#539). */
         times: (id: string) => {
-          const e = stand.map.get(id);
+          const e = zeiten.map.get(id);
           return e ? { createdAt: e.createdAt, updatedAt: e.updatedAt } : undefined;
         },
         creators,
@@ -2192,6 +2281,7 @@ export function buildApp({
       }
       return idx;
     });
+    }
     indizes.set(key, lauf);
     lauf.catch(() => indizes.delete(key));
     /* Alte Stempel fallen sofort, sonst die ältesten über acht. */
