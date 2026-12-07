@@ -1,12 +1,12 @@
 {
   "entries": [
     {
-      "id": "2026-12-04-faster-at-the-table",
+      "id": "2026-12-04-inventory-saving",
       "date": "2026-12-04",
-      "title": "The site stays quick while you play",
-      "text": "Hit points, fog, token moves and the round of a fight no longer make the server rebuild every list for every player. Search, lists and pages answer during a session as quickly as before it.",
-      "area": "Play",
-      "link": "/play"
+      "title": "The inventory says when it is still saving",
+      "text": "While a change to an inventory is being saved, it shows Saving…, and a click in the meantime tells you to try again in a moment instead of doing nothing. Stow now also clears Not stowed in weight and slot inventories, so the item no longer moves to the party at the end of the session.",
+      "area": "Inventory",
+      "link": "/handbook"
     },
     {
       "id": "2026-12-04-crafting-party-tables",
@@ -23,6 +23,22 @@
       "text": "When the GM uncovers an area, players’ maps no longer go fully dark while the updated image loads — the newly revealed area shows at once. A phone that reconnects also catches up on every reveal it missed.",
       "area": "Play",
       "link": "/play"
+    },
+    {
+      "id": "2026-12-04-faster-at-the-table",
+      "date": "2026-12-04",
+      "title": "The site stays quick while you play",
+      "text": "Hit points, fog, token moves and the round of a fight no longer make the server rebuild every list for every player. Search, lists and pages answer during a session as quickly as before it.",
+      "area": "Play",
+      "link": "/play"
+    },
+    {
+      "id": "2026-12-03-book-layout",
+      "date": "2026-12-03",
+      "title": "Read a layer like a printed rule book",
+      "text": "The Read view of a layer now sets its chapters like a book: two columns on a wide screen, a large initial at the start of a chapter, boxes with their title, quotes with who said them, and embedded statblocks, spells and items shown in full instead of as a link. One column switches back to a single column.",
+      "area": "Rules",
+      "link": "/campaign"
     },
     {
       "id": "2026-12-03-admin-transfer",

@@ -15,28 +15,7 @@
   font-size: 1.15rem;
   border-bottom: 1px solid var(--line);
 }
-.block {
-  margin: 0.5rem 0;
-}
-.block.vorlesen {
-  padding: 0.6rem 0.9rem;
-  border-left: 4px solid var(--gold);
-  background: var(--surface);
-  font-style: italic;
-}
-.block.rand {
-  padding: 0.6rem 0.9rem;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface);
-  font-family: var(--sans);
-  font-size: 0.94rem;
-}
-.block.zitat {
-  padding: 0.2rem 1rem;
-  border-left: 2px solid var(--line);
-  font-style: italic;
-}
+/* Die Blöcke setzt `nw-buchblock` (REQ-422), wie in der Leseansicht. */
 .verweis {
   margin: 0.75rem 0;
   padding: 0.45rem 0.75rem;
